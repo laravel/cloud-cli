@@ -1,0 +1,109 @@
+{
+  "name": "@laravel/cloud-cli",
+  "version": "0.0.0",
+  "description": "CLI to interact with Laravel Cloud",
+  "keywords": [
+    "cli",
+    "cloud",
+    "laravel"
+  ],
+  "homepage": "https://cloud.laravel.com",
+  "license": "MIT",
+  "bin": {
+    "cloud": "./bin/run.js"
+  },
+  "files": [
+    "bin",
+    "dist",
+    "assets",
+    "oclif.manifest.json"
+  ],
+  "type": "module",
+  "exports": "./dist/index.js",
+  "scripts": {
+    "build": "vp pack && oclif manifest",
+    "dev": "tsx bin/dev.ts",
+    "manifest": "oclif manifest",
+    "api:fetch": "curl -sSL https://cloud.laravel.com/api-docs/api.json -o openapi/cloud-api.json",
+    "api:normalize": "node openapi/normalize.mjs",
+    "api:generate": "pnpm run api:normalize && openapi-typescript openapi/cloud-api.normalized.json -o src/api/schema.d.ts",
+    "test": "vp test run",
+    "test:watch": "vp test",
+    "check": "vp check",
+    "format": "vp fmt",
+    "lint": "vp lint",
+    "parity": "tsx parity/run.ts",
+    "check:lazy-ui": "node scripts/check-lazy-ui.mjs",
+    "verify": "pnpm run build && pnpm run check:lazy-ui && vp check && pnpm run test",
+    "fix": "vp lint --fix && vp fmt"
+  },
+  "dependencies": {
+    "@inkjs/ui": "2.0.0",
+    "@noble/ciphers": "2.4.0",
+    "@noble/curves": "2.4.0",
+    "@noble/hashes": "2.4.0",
+    "@oclif/core": "5.0.0",
+    "@oclif/plugin-autocomplete": "4.0.0",
+    "@oclif/plugin-commands": "5.0.0",
+    "@oclif/plugin-not-found": "4.0.0",
+    "@oclif/plugin-warn-if-update-available": "4.0.0",
+    "ansis": "4.3.1",
+    "cli-highlight": "2.1.11",
+    "date-fns": "4.4.0",
+    "execa": "10.0.1",
+    "get-port": "7.2.0",
+    "ink": "7.1.1",
+    "open": "11.0.2",
+    "openapi-fetch": "0.17.0",
+    "p-retry": "8.0.1",
+    "react": "19.3.0",
+    "string-width": "8.2.2",
+    "zod": "4.6.1"
+  },
+  "devDependencies": {
+    "@changesets/cli": "3.0.2",
+    "@oclif/test": "5.0.0",
+    "@types/node": "22.20.2",
+    "@types/react": "19.3.0",
+    "ink-testing-library": "4.0.0",
+    "oclif": "5.0.1",
+    "openapi-typescript": "7.13.0",
+    "tsx": "4.23.13",
+    "type-fest": "5.9.0",
+    "typescript": "5.9.3",
+    "vite": "catalog:",
+    "vite-plus": "catalog:",
+    "vitest": "catalog:"
+  },
+  "oclif": {
+    "additionalHelpFlags": [
+      "-h"
+    ],
+    "bin": "cloud",
+    "commands": {
+      "identifier": "COMMANDS",
+      "strategy": "explicit",
+      "target": "./dist/index.js"
+    },
+    "dirname": "cloud",
+    "exitCodes": {
+      "default": 1,
+      "failedFlagParsing": 2,
+      "invalidArgsSpec": 2,
+      "nonExistentFlag": 2,
+      "requiredArgs": 2,
+      "unexpectedArgs": 2
+    },
+    "plugins": [
+      "@oclif/plugin-autocomplete",
+      "@oclif/plugin-commands",
+      "@oclif/plugin-not-found",
+      "@oclif/plugin-warn-if-update-available"
+    ],
+    "topicSeparator": ":"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "packageManager": "pnpm@12.3.4"
+}

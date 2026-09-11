@@ -1,0 +1,179 @@
+[
+  {
+    "name": "no agent",
+    "env": [],
+    "agent": null
+  },
+  {
+    "name": "claude code",
+    "env": {
+      "CLAUDECODE": "1"
+    },
+    "agent": "claude"
+  },
+  {
+    "name": "claude code empty string",
+    "env": {
+      "CLAUDECODE": ""
+    },
+    "agent": "claude"
+  },
+  {
+    "name": "claude code zero",
+    "env": {
+      "CLAUDECODE": "0"
+    },
+    "agent": "claude"
+  },
+  {
+    "name": "claude code cowork",
+    "env": {
+      "CLAUDECODE": "1",
+      "CLAUDE_CODE_IS_COWORK": "1"
+    },
+    "agent": "cowork"
+  },
+  {
+    "name": "cursor",
+    "env": {
+      "CURSOR_AGENT": "1"
+    },
+    "agent": "cursor"
+  },
+  {
+    "name": "cursor wins over claude",
+    "env": {
+      "CURSOR_AGENT": "1",
+      "CLAUDECODE": "1"
+    },
+    "agent": "cursor"
+  },
+  {
+    "name": "gemini",
+    "env": {
+      "GEMINI_CLI": "1"
+    },
+    "agent": "gemini"
+  },
+  {
+    "name": "codex via thread id",
+    "env": {
+      "CODEX_THREAD_ID": "abc"
+    },
+    "agent": "codex"
+  },
+  {
+    "name": "augment",
+    "env": {
+      "AUGMENT_AGENT": "1"
+    },
+    "agent": "augment-cli"
+  },
+  {
+    "name": "opencode client",
+    "env": {
+      "OPENCODE_CLIENT": "1"
+    },
+    "agent": "opencode"
+  },
+  {
+    "name": "amp",
+    "env": {
+      "AMP_CURRENT_THREAD_ID": "x"
+    },
+    "agent": "amp"
+  },
+  {
+    "name": "replit",
+    "env": {
+      "REPL_ID": "x"
+    },
+    "agent": "replit"
+  },
+  {
+    "name": "copilot model",
+    "env": {
+      "COPILOT_MODEL": "gpt"
+    },
+    "agent": "copilot"
+  },
+  {
+    "name": "copilot cli",
+    "env": {
+      "COPILOT_CLI": "1"
+    },
+    "agent": "copilot"
+  },
+  {
+    "name": "antigravity",
+    "env": {
+      "ANTIGRAVITY_AGENT": "1"
+    },
+    "agent": "antigravity"
+  },
+  {
+    "name": "pi",
+    "env": {
+      "PI_CODING_AGENT": "1"
+    },
+    "agent": "pi"
+  },
+  {
+    "name": "kiro",
+    "env": {
+      "KIRO_AGENT_PATH": "\/x"
+    },
+    "agent": "kiro-cli"
+  },
+  {
+    "name": "AI_AGENT override",
+    "env": {
+      "AI_AGENT": "my-bot"
+    },
+    "agent": "my-bot"
+  },
+  {
+    "name": "AI_AGENT blank ignored",
+    "env": {
+      "AI_AGENT": "   "
+    },
+    "agent": null
+  },
+  {
+    "name": "AI_AGENT github-copilot",
+    "env": {
+      "AI_AGENT": "github-copilot"
+    },
+    "agent": "copilot"
+  },
+  {
+    "name": "AI_AGENT github-copilot-cli",
+    "env": {
+      "AI_AGENT": "github-copilot-cli"
+    },
+    "agent": "copilot"
+  },
+  {
+    "name": "AI_AGENT claude-code prefix",
+    "env": {
+      "AI_AGENT": "claude-code-1m"
+    },
+    "agent": "claude"
+  },
+  {
+    "name": "AI_AGENT beats env vars",
+    "env": {
+      "AI_AGENT": "my-bot",
+      "CURSOR_AGENT": "1"
+    },
+    "agent": "my-bot"
+  },
+  {
+    "name": "blank AI_AGENT falls through",
+    "env": {
+      "AI_AGENT": "",
+      "CURSOR_AGENT": "1"
+    },
+    "agent": "cursor"
+  }
+]

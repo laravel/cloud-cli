@@ -1,0 +1,112 @@
+import {
+  relationshipId,
+  relationshipIds,
+  resolveIncluded,
+  resolveIncludedCollection,
+} from '../api/jsonapi.js'
+import { maskEnvironmentVariables } from '../core/sensitive.js'
+import { startWith } from '../support/strings.js'
+import { ApplicationModel } from './application.js'
+import type { Model } from './define-model.js'
+import { defineModel } from './define-model.js'
+import { undeclaredString } from './read.js'
+import { SecretModel } from './secret.js'
+import type { Environment, EnvironmentStatus } from './types.js'
+
+// Annotated explicitly: these three models reference each other, and without a type here
+// TypeScript cannot infer through the cycle.
+export const EnvironmentModel: Model<Environment, 'environments'> = defineModel<Environment>()({
+  resourceType: 'environments',
+  fields: [
+    'id',
+    'url',
+    'name',
+    'branch',
+    'status',
+    'instances',
+    'buildCommand',
+    'deployCommand',
+    'slug',
+    'statusEnum',
+    'createdFromAutomation',
+    'vanityDomain',
+    'phpMajorVersion',
+    'nodeVersion',
+    'usesOctane',
+    'usesHibernation',
+    'usesPushToDeploy',
+    'usesDeployHook',
+    'environmentVariables',
+    'networkSettings',
+    'createdAt',
+    'updatedAt',
+    'application',
+    'branchId',
+    'deploymentIds',
+    'currentDeploymentId',
+    'domainIds',
+    'primaryDomainId',
+    'databaseSchemaId',
+    'cacheId',
+    'websocketApplicationId',
+    'secrets',
+  ],
+  mask: (environment, reveal) => ({
+    ...environment,
+    environmentVariables: maskEnvironmentVariables(environment.environmentVariables, reveal),
+    application: environment.application
+      ? ApplicationModel.mask(environment.application, reveal)
+      : null,
+    secrets: environment.secrets.map((secret) => SecretModel.mask(secret, reveal)),
+  }),
+  fromResource: (resource, included) => {
+    const attributes = resource.attributes
+    const relationships = resource.relationships
+    const vanityDomain = attributes?.vanity_domain ?? ''
+
+    const branch = resolveIncluded(included, relationships?.branch, 'branches')
+    const application = resolveIncluded(included, relationships?.application, 'applications')
+
+    return {
+      id: resource.id,
+      // Field order matches the declaration order in `types.ts` and the `fields` list above, so
+      // the type, the help text and the output all agree.
+      url: vanityDomain ? startWith(vanityDomain, 'https://') : '',
+      name: attributes?.name ?? '',
+      branch: branch?.attributes?.name ?? null,
+      status: attributes?.status ?? null,
+      // Absent rather than empty when the relationship isn't returned, matching the PHP, where
+      // the constructor leaves `?array $instances` null.
+      instances: relationships?.instances ? relationshipIds(relationships.instances) : null,
+      buildCommand: attributes?.build_command ?? null,
+      deployCommand: attributes?.deploy_command ?? null,
+      slug: attributes?.slug ?? '',
+      statusEnum: (attributes?.status ?? 'stopped') as EnvironmentStatus,
+      createdFromAutomation: attributes?.created_from_automation ?? false,
+      vanityDomain,
+      phpMajorVersion: attributes?.php_major_version ?? '',
+      nodeVersion: attributes?.node_version ?? null,
+      usesOctane: attributes?.uses_octane ?? false,
+      usesHibernation: attributes?.uses_hibernation ?? false,
+      usesPushToDeploy: attributes?.uses_push_to_deploy ?? false,
+      usesDeployHook: attributes?.uses_deploy_hook ?? false,
+      environmentVariables: attributes?.environment_variables ?? [],
+      networkSettings: attributes?.network_settings ?? [],
+      createdAt: attributes?.created_at ?? null,
+      updatedAt: undeclaredString(attributes, 'updated_at'),
+      application: application ? ApplicationModel.fromResource(application, included) : null,
+      // Never populated by `Environment::createFromResponse` either. Kept for parity.
+      branchId: null,
+      deploymentIds: relationshipIds(relationships?.deployments),
+      currentDeploymentId: relationshipId(relationships?.currentDeployment),
+      domainIds: relationshipIds(relationships?.domains),
+      primaryDomainId: relationshipId(relationships?.primaryDomain),
+      databaseSchemaId: relationshipId(relationships?.database),
+      cacheId: relationshipId(relationships?.cache),
+      websocketApplicationId: relationshipId(relationships?.websocketApplication),
+      secrets: resolveIncludedCollection(included, relationships?.secrets, 'secrets').map(
+        (secret) => SecretModel.fromResource(secret, included),
+      ),
+    }
+  },
+})

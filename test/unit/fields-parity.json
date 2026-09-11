@@ -1,0 +1,310 @@
+[
+  {
+    "name": "flat exact",
+    "data": {
+      "id": "app-1",
+      "name": "Site",
+      "slug": "site"
+    },
+    "fields": "name",
+    "expected": {
+      "name": "Site"
+    }
+  },
+  {
+    "name": "flat multiple",
+    "data": {
+      "id": "app-1",
+      "name": "Site",
+      "slug": "site"
+    },
+    "fields": "id,slug",
+    "expected": {
+      "id": "app-1",
+      "slug": "site"
+    }
+  },
+  {
+    "name": "whitespace trimmed",
+    "data": {
+      "id": "app-1",
+      "name": "Site"
+    },
+    "fields": " id , name ",
+    "expected": {
+      "id": "app-1",
+      "name": "Site"
+    }
+  },
+  {
+    "name": "nested exact",
+    "data": {
+      "id": "a",
+      "organization": {
+        "id": "o1",
+        "slug": "acme"
+      }
+    },
+    "fields": "organization.slug",
+    "expected": {
+      "organization": {
+        "slug": "acme"
+      }
+    }
+  },
+  {
+    "name": "nested whole object by prefix",
+    "data": {
+      "id": "a",
+      "organization": {
+        "id": "o1",
+        "slug": "acme"
+      }
+    },
+    "fields": "organization",
+    "expected": {
+      "organization": {
+        "id": "o1",
+        "slug": "acme"
+      }
+    }
+  },
+  {
+    "name": "through array of objects",
+    "data": {
+      "id": "a",
+      "environments": [
+        {
+          "id": "e1",
+          "name": "prod"
+        },
+        {
+          "id": "e2",
+          "name": "stg"
+        }
+      ]
+    },
+    "fields": "environments.name",
+    "expected": {
+      "environments": [
+        {
+          "name": "prod"
+        },
+        {
+          "name": "stg"
+        }
+      ]
+    }
+  },
+  {
+    "name": "array of scalars",
+    "data": {
+      "id": "a",
+      "environmentIds": ["e1", "e2"]
+    },
+    "fields": "environmentIds",
+    "expected": {
+      "environmentIds": ["e1", "e2"]
+    }
+  },
+  {
+    "name": "empty array preserved",
+    "data": {
+      "id": "a",
+      "deployments": []
+    },
+    "fields": "deployments",
+    "expected": {
+      "deployments": []
+    }
+  },
+  {
+    "name": "null value",
+    "data": {
+      "id": "a",
+      "slackChannel": null
+    },
+    "fields": "slackChannel",
+    "expected": {
+      "slackChannel": null
+    }
+  },
+  {
+    "name": "unknown field ignored",
+    "data": {
+      "id": "a",
+      "name": "Site"
+    },
+    "fields": "nope",
+    "expected": []
+  },
+  {
+    "name": "partial unknown",
+    "data": {
+      "id": "a",
+      "name": "Site"
+    },
+    "fields": "nope,name",
+    "expected": {
+      "name": "Site"
+    }
+  },
+  {
+    "name": "list payload",
+    "data": [
+      {
+        "id": "a",
+        "name": "A"
+      },
+      {
+        "id": "b",
+        "name": "B"
+      }
+    ],
+    "fields": "name",
+    "expected": [
+      {
+        "name": "A"
+      },
+      {
+        "name": "B"
+      }
+    ]
+  },
+  {
+    "name": "deep nesting",
+    "data": {
+      "a": {
+        "b": {
+          "c": 1,
+          "d": 2
+        }
+      }
+    },
+    "fields": "a.b.c",
+    "expected": {
+      "a": {
+        "b": {
+          "c": 1
+        }
+      }
+    }
+  },
+  {
+    "name": "prefix does not match sibling",
+    "data": {
+      "name": "x",
+      "nameserver": "y"
+    },
+    "fields": "name",
+    "expected": {
+      "name": "x"
+    }
+  },
+  {
+    "name": "numeric-looking object key",
+    "data": {
+      "vars": {
+        "8080": "port",
+        "HOST": "h"
+      }
+    },
+    "fields": "vars",
+    "expected": {
+      "vars": {
+        "8080": "port",
+        "HOST": "h"
+      }
+    }
+  },
+  {
+    "name": "booleans and numbers",
+    "data": {
+      "on": true,
+      "count": 3,
+      "ratio": 1.5
+    },
+    "fields": "on,count,ratio",
+    "expected": {
+      "on": true,
+      "count": 3,
+      "ratio": 1.5
+    }
+  },
+  {
+    "name": "nested array in array",
+    "data": {
+      "envs": [
+        {
+          "tags": ["a", "b"]
+        },
+        {
+          "tags": []
+        }
+      ]
+    },
+    "fields": "envs.tags",
+    "expected": {
+      "envs": [
+        {
+          "tags": ["a", "b"]
+        },
+        {
+          "tags": []
+        }
+      ]
+    }
+  },
+  {
+    "name": "object with unknown field only",
+    "data": {
+      "id": "a",
+      "name": "N"
+    },
+    "fields": "nope",
+    "expected": []
+  },
+  {
+    "name": "list with unknown field only",
+    "data": [
+      {
+        "id": "a"
+      },
+      {
+        "id": "b"
+      }
+    ],
+    "fields": "nope",
+    "expected": [[], []]
+  },
+  {
+    "name": "nested object fully filtered out",
+    "data": {
+      "a": {
+        "b": 1
+      }
+    },
+    "fields": "a.zzz",
+    "expected": []
+  },
+  {
+    "name": "empty object input",
+    "data": [],
+    "fields": "name",
+    "expected": []
+  },
+  {
+    "name": "nested empty array survives",
+    "data": {
+      "a": {
+        "b": []
+      }
+    },
+    "fields": "a",
+    "expected": {
+      "a": {
+        "b": []
+      }
+    }
+  }
+]

@@ -1,0 +1,4021 @@
+{
+  "commands": {
+    "ApplicationCreate": {
+      "signature": "application:create\n                            {--name= : Application name}\n                            {--repository= : Repository (owner/repo format)}\n                            {--source-provider= : Source provider (github, gitlab, gitlab_self_hosted, bitbucket). Default: detected from the origin remote}\n                            {--region= : Application region}\n                            {--root-directory= : Repository subdirectory containing the app (monorepos)}",
+      "description": "Create a new application",
+      "aliases": ["app:create"],
+      "jsonDataClass": "App\\Dto\\Application",
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "ApplicationDelete": {
+      "signature": "application:delete\n                            {application? : The application ID or name}\n                            {--force : Skip confirmation}",
+      "description": "Delete an application",
+      "aliases": ["app:delete"],
+      "jsonDataClass": null,
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "ApplicationGet": {
+      "signature": "application:get {application? : The application ID or name}",
+      "description": "Get application details",
+      "aliases": ["app:get"],
+      "jsonDataClass": "App\\Dto\\Application",
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "ApplicationList": {
+      "signature": "application:list",
+      "description": "List all applications",
+      "aliases": ["app:list"],
+      "jsonDataClass": "App\\Dto\\Application",
+      "jsonDataIsCollection": true,
+      "noAuthRequired": false
+    },
+    "ApplicationUpdate": {
+      "signature": "application:update\n                            {application? : The application ID or name}\n                            {--name= : Application name}\n                            {--slug= : Application slug}\n                            {--slack-channel= : Slack channel for notifications}\n                            {--repository= : Repository URL}\n                            {--source-provider= : Source provider (github, gitlab, gitlab_self_hosted, bitbucket)}\n                            {--avatar= : Avatar URL or full path to a file}\n                            {--default-environment= : Default environment ID or name}\n                            {--force : Force update without confirmation}",
+      "description": "Update an application",
+      "aliases": ["app:update"],
+      "jsonDataClass": "App\\Dto\\Application",
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "Auth": {
+      "signature": "auth",
+      "description": "Authenticate with Laravel Cloud using browser-based OAuth",
+      "aliases": ["login"],
+      "jsonDataClass": null,
+      "jsonDataIsCollection": false,
+      "noAuthRequired": true
+    },
+    "AuthToken": {
+      "signature": "auth:token\n                            {--add : Add a new API token}\n                            {--remove : Remove an API token}\n                            {--token= : The API token to add or remove, for non-interactive use (may also be piped to STDIN)}\n                            {--reveal : Reveal the config file in Finder}\n                            {--list : List API tokens}",
+      "description": "Manage Laravel Cloud API tokens",
+      "aliases": [],
+      "jsonDataClass": null,
+      "jsonDataIsCollection": false,
+      "noAuthRequired": true
+    },
+    "BackgroundProcessCreate": {
+      "signature": "background-process:create\n                            {instance? : The instance ID}\n                            {--type= : Process type (worker|custom)}\n                            {--command= : The command to run (only for custom processes)}\n                            {--connection=database : Queue connection}\n                            {--queue=default : Queue name}\n                            {--backoff=30 : Backoff time}\n                            {--sleep=10 : Sleep time}\n                            {--rest=0 : Rest time}\n                            {--timeout=60 : Timeout time}\n                            {--tries=1 : Number of tries}\n                            {--force=0 : Force the process to run in maintenance mode}\n                            {--processes=1 : Number of processes}",
+      "description": "Create a new background process",
+      "aliases": ["process:create"],
+      "jsonDataClass": "App\\Dto\\BackgroundProcess",
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "BackgroundProcessDelete": {
+      "signature": "background-process:delete {process? : The background process ID} {--force : Skip confirmation}",
+      "description": "Delete a background process",
+      "aliases": ["process:delete"],
+      "jsonDataClass": null,
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "BackgroundProcessGet": {
+      "signature": "background-process:get {process? : The background process ID}",
+      "description": "Get background process details",
+      "aliases": ["process:get"],
+      "jsonDataClass": "App\\Dto\\BackgroundProcess",
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "BackgroundProcessList": {
+      "signature": "background-process:list {instance? : The instance ID}",
+      "description": "List all background processes for an instance",
+      "aliases": ["process:list"],
+      "jsonDataClass": "App\\Dto\\BackgroundProcess",
+      "jsonDataIsCollection": true,
+      "noAuthRequired": false
+    },
+    "BackgroundProcessUpdate": {
+      "signature": "background-process:update\n                            {process? : The background process ID}\n                            {--type= : Process type (worker|custom)}\n                            {--command= : The command to run (custom type only)}\n                            {--processes= : Number of processes (1-10)}\n                            {--connection= : Queue connection (worker only)}\n                            {--queue= : Queue name(s), comma-separated (worker only)}\n                            {--tries= : Number of job attempts (worker only)}\n                            {--backoff= : Seconds before retry (worker only)}\n                            {--sleep= : Seconds to sleep when no jobs (worker only)}\n                            {--rest= : Seconds to rest between jobs (worker only)}\n                            {--timeout= : Job timeout in seconds (worker only)}\n                            {--run-in-maintenance= : Run in maintenance mode (worker only)}\n                            {--force : Force update without confirmation}",
+      "description": "Update a background process",
+      "aliases": ["process:update"],
+      "jsonDataClass": "App\\Dto\\BackgroundProcess",
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "Browser": {
+      "signature": "browser\n                            {application? : The application ID or name}\n                            {environment? : The name of the environment to deploy} ",
+      "description": "Open the application in the browser",
+      "aliases": [],
+      "jsonDataClass": null,
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "BucketCreate": {
+      "signature": "bucket:create\n                            {--name= : Bucket name}\n                            {--region= : Region}\n                            {--visibility= : Visibility (private or public)}\n                            {--jurisdiction= : Jurisdiction (eu or default)}\n                            {--key-name= : Key name (required for S3 compatible buckets)}\n                            {--key-permission= : Key permission (read_only or read_write)}\n                            {--allowed-origins= : Allowed origins (comma-separated list)}",
+      "description": "Create an object storage bucket",
+      "aliases": [],
+      "jsonDataClass": "App\\Dto\\ObjectStorageBucket",
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "BucketDelete": {
+      "signature": "bucket:delete\n                            {bucket? : The bucket ID or name}\n                            {--force : Skip confirmation}",
+      "description": "Delete an object storage bucket",
+      "aliases": [],
+      "jsonDataClass": null,
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "BucketGet": {
+      "signature": "bucket:get {bucket? : The bucket ID or name}",
+      "description": "Get object storage bucket details",
+      "aliases": [],
+      "jsonDataClass": "App\\Dto\\ObjectStorageBucket",
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "BucketKeyCreate": {
+      "signature": "bucket-key:create\n                            {bucket? : The bucket ID or name}\n                            {--name= : Key name}\n                            {--permission= : Permission (read_only or read_write)}",
+      "description": "Create a bucket key",
+      "aliases": [],
+      "jsonDataClass": "App\\Dto\\BucketKey",
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "BucketKeyDelete": {
+      "signature": "bucket-key:delete\n                            {bucket? : The bucket ID or name}\n                            {key? : The key ID or name}\n                            {--force : Skip confirmation}",
+      "description": "Delete a bucket key",
+      "aliases": [],
+      "jsonDataClass": null,
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "BucketKeyGet": {
+      "signature": "bucket-key:get\n                            {bucket? : The bucket ID or name}\n                            {key? : The key ID or name}",
+      "description": "Get bucket key details",
+      "aliases": [],
+      "jsonDataClass": "App\\Dto\\BucketKey",
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "BucketKeyList": {
+      "signature": "bucket-key:list\n                            {bucket? : The bucket ID or name}",
+      "description": "List keys for an object storage bucket",
+      "aliases": [],
+      "jsonDataClass": "App\\Dto\\BucketKey",
+      "jsonDataIsCollection": true,
+      "noAuthRequired": false
+    },
+    "BucketKeyUpdate": {
+      "signature": "bucket-key:update\n                            {bucket? : The bucket ID or name}\n                            {key? : The key ID or name}\n                            {--name= : Key name}\n                            {--force : Force update without confirmation}",
+      "description": "Update a bucket key",
+      "aliases": [],
+      "jsonDataClass": "App\\Dto\\BucketKey",
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "BucketList": {
+      "signature": "bucket:list\n                            {--type= : Filter by type}\n                            {--status= : Filter by status}\n                            {--visibility= : Filter by visibility}",
+      "description": "List object storage buckets",
+      "aliases": [],
+      "jsonDataClass": "App\\Dto\\ObjectStorageBucket",
+      "jsonDataIsCollection": true,
+      "noAuthRequired": false
+    },
+    "BucketUpdate": {
+      "signature": "bucket:update\n                            {bucket? : The bucket ID or name}\n                            {--name= : Bucket name}\n                            {--visibility= : Visibility (private or public)}\n                            {--force : Force update without confirmation}",
+      "description": "Update an object storage bucket",
+      "aliases": [],
+      "jsonDataClass": "App\\Dto\\ObjectStorageBucket",
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "CacheCreate": {
+      "signature": "cache:create\n                            {--name= : Cache name}\n                            {--type= : Cache type}\n                            {--region= : Cache region}\n                            {--size= : Cache size}\n                            {--auto-upgrade-enabled= : Auto upgrade enabled}\n                            {--is-public= : Is public}\n                            {--eviction-policy= : Eviction policy}",
+      "description": "Create a new cache",
+      "aliases": [],
+      "jsonDataClass": "App\\Dto\\Cache",
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "CacheDelete": {
+      "signature": "cache:delete\n                            {cache? : The cache ID or name}\n                            {--force : Skip confirmation}",
+      "description": "Delete a cache",
+      "aliases": [],
+      "jsonDataClass": null,
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "CacheGet": {
+      "signature": "cache:get {cache? : The cache ID or name}",
+      "description": "Get cache details",
+      "aliases": [],
+      "jsonDataClass": "App\\Dto\\Cache",
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "CacheList": {
+      "signature": "cache:list",
+      "description": "List all caches",
+      "aliases": [],
+      "jsonDataClass": "App\\Dto\\Cache",
+      "jsonDataIsCollection": true,
+      "noAuthRequired": false
+    },
+    "CacheTypes": {
+      "signature": "cache:types",
+      "description": "List available cache types",
+      "aliases": [],
+      "jsonDataClass": "App\\Dto\\CacheType",
+      "jsonDataIsCollection": true,
+      "noAuthRequired": false
+    },
+    "CacheUpdate": {
+      "signature": "cache:update\n                            {cache? : The cache ID or name}\n                            {--name= : Cache name}\n                            {--size= : Cache size}\n                            {--auto-upgrade-enabled= : Enable auto upgrade}\n                            {--is-public= : Whether cache is public}\n                            {--force : Force update without confirmation}",
+      "description": "Update a cache",
+      "aliases": [],
+      "jsonDataClass": "App\\Dto\\Cache",
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "CommandGet": {
+      "signature": "command:get {commandId? : The command ID} {--copy-output : Copy the output to the clipboard}",
+      "description": "Get command details",
+      "aliases": ["cmd:get"],
+      "jsonDataClass": "App\\Dto\\Command",
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "CommandList": {
+      "signature": "command:list {environment? : The environment ID}",
+      "description": "List all commands for an environment",
+      "aliases": ["cmd:list"],
+      "jsonDataClass": "App\\Dto\\Command",
+      "jsonDataIsCollection": true,
+      "noAuthRequired": false
+    },
+    "CommandRun": {
+      "signature": "command:run\n                            {environment? : The environment ID}\n                            {--cmd= : The command to run}\n                            {--history : Select a command from recent history}\n                            {--no-monitor : Do not monitor the command in real-time}\n                            {--copy-output : Copy the output to the clipboard}",
+      "description": "Run a command on an environment",
+      "aliases": ["cmd:run"],
+      "jsonDataClass": "App\\Dto\\Command",
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "Completions": {
+      "signature": "completions\n                            {shell? : The shell type (bash, zsh, fish)}\n                            {--print : Print the completion script to stdout}",
+      "description": "Generate and install shell completion scripts",
+      "aliases": [],
+      "jsonDataClass": null,
+      "jsonDataIsCollection": false,
+      "noAuthRequired": true
+    },
+    "Dashboard": {
+      "signature": "dashboard\n                            {application? : The application ID or name}",
+      "description": "Open the application in the Cloud dashboard",
+      "aliases": [],
+      "jsonDataClass": null,
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "DatabaseClusterCreate": {
+      "signature": "database-cluster:create\n                            {--name= : Database cluster name}\n                            {--type= : Database type}\n                            {--region= : Database region}",
+      "description": "Create a new database cluster",
+      "aliases": ["db-cluster:create"],
+      "jsonDataClass": "App\\Dto\\DatabaseCluster",
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "DatabaseClusterDelete": {
+      "signature": "database-cluster:delete {database? : The database ID or name} {--force : Skip confirmation}",
+      "description": "Delete a database cluster",
+      "aliases": ["db-cluster:delete"],
+      "jsonDataClass": null,
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "DatabaseClusterGet": {
+      "signature": "database-cluster:get {cluster? : The cluster ID or name}",
+      "description": "Get database cluster details",
+      "aliases": ["db-cluster:get"],
+      "jsonDataClass": "App\\Dto\\DatabaseCluster",
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "DatabaseClusterList": {
+      "signature": "database-cluster:list",
+      "description": "List all database clusters",
+      "aliases": ["db-cluster:list"],
+      "jsonDataClass": "App\\Dto\\DatabaseCluster",
+      "jsonDataIsCollection": true,
+      "noAuthRequired": false
+    },
+    "DatabaseClusterUpdate": {
+      "signature": "database-cluster:update\n                            {cluster? : The cluster ID or name}\n                            {--size= : Instance size}\n                            {--storage= : Storage in GB}\n                            {--retention-days= : Days to retain backups}\n                            {--is-public= : Whether publicly accessible}\n                            {--uses-scheduled-snapshots= : Whether scheduled backups are enabled}\n                            {--cu-min= : Minimum compute units (Neon)}\n                            {--cu-max= : Maximum compute units (Neon)}\n                            {--suspend-seconds= : Seconds before scale to zero (Neon)}\n                            {--uses-pitr= : Whether point-in-time recovery is enabled}\n                            {--maintenance-window= : UTC maintenance window}\n                            {--deployment-option= : single-az or multi-az}\n                            {--force : Force update without confirmation}",
+      "description": "Update a database cluster",
+      "aliases": ["db-cluster:update"],
+      "jsonDataClass": "App\\Dto\\DatabaseCluster",
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "DatabaseCreate": {
+      "signature": "database:create\n                            {cluster? : The database cluster ID or name}\n                            {--name= : Database (schema) name}",
+      "description": "Create a new database (schema) in a database cluster",
+      "aliases": ["db:create"],
+      "jsonDataClass": "App\\Dto\\Database",
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "DatabaseDelete": {
+      "signature": "database:delete\n                            {cluster? : The database cluster ID or name}\n                            {database? : The database (schema) ID or name}\n                            {--force : Skip confirmation}",
+      "description": "Delete a database (schema) from a database cluster",
+      "aliases": ["db:delete"],
+      "jsonDataClass": null,
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "DatabaseGet": {
+      "signature": "database:get\n                            {cluster? : The database cluster ID or name}\n                            {database? : The database schema ID or name}",
+      "description": "Get database (schema) details",
+      "aliases": ["db:get"],
+      "jsonDataClass": null,
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "DatabaseList": {
+      "signature": "database:list\n                            {cluster? : The database cluster ID or name}",
+      "description": "List all databases (schemas) in a database cluster",
+      "aliases": ["db:list"],
+      "jsonDataClass": "App\\Dto\\Database",
+      "jsonDataIsCollection": true,
+      "noAuthRequired": false
+    },
+    "DatabaseOpen": {
+      "signature": "database:open {cluster? : The database cluster ID or name} {database? : The database ID or name}",
+      "description": "Open database locally",
+      "aliases": ["db:open"],
+      "jsonDataClass": null,
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "DatabaseRestoreCreate": {
+      "signature": "database-restore:create\n                            {cluster? : The database cluster ID or name}\n                            {name? : The name of the restore}\n                            {--snapshot= : Snapshot ID to restore from}\n                            {--point-in-time= : Point-in-time (ISO 8601) to restore to}",
+      "description": "Create a database restore from a snapshot or point-in-time",
+      "aliases": ["db-restore:create"],
+      "jsonDataClass": "App\\Dto\\DatabaseCluster",
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "DatabaseSnapshotCreate": {
+      "signature": "database-snapshot:create\n                            {cluster? : The database cluster ID or name}",
+      "description": "Create a database snapshot",
+      "aliases": ["db-snapshot:create"],
+      "jsonDataClass": "App\\Dto\\DatabaseSnapshot",
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "DatabaseSnapshotDelete": {
+      "signature": "database-snapshot:delete\n                            {cluster? : The database cluster ID or name}\n                            {snapshot? : The snapshot ID or name}\n                            {--force : Skip confirmation}",
+      "description": "Delete a database snapshot",
+      "aliases": ["db-snapshot:delete"],
+      "jsonDataClass": null,
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "DatabaseSnapshotGet": {
+      "signature": "database-snapshot:get\n                            {cluster? : The database cluster ID or name}\n                            {snapshot? : The snapshot ID or name}",
+      "description": "Get database snapshot details",
+      "aliases": ["db-snapshot:get"],
+      "jsonDataClass": "App\\Dto\\DatabaseSnapshot",
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "DatabaseSnapshotList": {
+      "signature": "database-snapshot:list\n                            {cluster? : The database cluster ID or name}",
+      "description": "List database snapshots for a cluster",
+      "aliases": ["db-snapshot:list"],
+      "jsonDataClass": "App\\Dto\\DatabaseSnapshot",
+      "jsonDataIsCollection": true,
+      "noAuthRequired": false
+    },
+    "DedicatedClusterList": {
+      "signature": "dedicated-cluster:list",
+      "description": "List dedicated clusters",
+      "aliases": [],
+      "jsonDataClass": "App\\Dto\\DedicatedCluster",
+      "jsonDataIsCollection": true,
+      "noAuthRequired": false
+    },
+    "Deploy": {
+      "signature": "deploy\n                            {application? : The application ID or name}\n                            {environment? : The name of the environment to deploy}\n                            {--open : Open the site in the browser after a successful deployment}\n                            {--no-wait : Initiate deployment and return immediately}",
+      "description": "Deploy an application to Laravel Cloud",
+      "aliases": [],
+      "jsonDataClass": null,
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "DeployMonitor": {
+      "signature": "deploy:monitor\n                            {application? : The application ID or name}\n                            {environment? : The name of the environment to deploy}",
+      "description": "Monitor application deployments to Laravel Cloud",
+      "aliases": [],
+      "jsonDataClass": null,
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "DeploymentGet": {
+      "signature": "deployment:get\n                            {deployment? : The deployment ID}",
+      "description": "Get deployment details",
+      "aliases": [],
+      "jsonDataClass": "App\\Dto\\Deployment",
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "DeploymentList": {
+      "signature": "deployment:list {environment? : The environment ID}",
+      "description": "List all deployments for an environment",
+      "aliases": [],
+      "jsonDataClass": "App\\Dto\\Deployment",
+      "jsonDataIsCollection": true,
+      "noAuthRequired": false
+    },
+    "DomainCreate": {
+      "signature": "domain:create\n                            {environment? : The environment ID or name}\n                            {--name= : The domain name}\n                            {--www-redirect= : The redirect strategy}\n                            {--wildcard-enabled= : Whether to enable wildcard}\n                            {--verification-method= : Force a verification method (pre_verification, real_time)}\n                            {--allow-downtime= : Allow downtime while the domain is verified}\n                            {--cloudflare-strategy= : The Cloudflare integration strategy (dns_proxy, dns, none)}",
+      "description": "Create a new domain",
+      "aliases": [],
+      "jsonDataClass": "App\\Dto\\Domain",
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "DomainDelete": {
+      "signature": "domain:delete {domain? : The domain ID} {--force : Skip confirmation}",
+      "description": "Delete a domain",
+      "aliases": [],
+      "jsonDataClass": null,
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "DomainGet": {
+      "signature": "domain:get {domain? : The domain ID or name}",
+      "description": "Get domain details",
+      "aliases": [],
+      "jsonDataClass": "App\\Dto\\Domain",
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "DomainList": {
+      "signature": "domain:list {environment? : The environment ID}",
+      "description": "List all domains for an environment",
+      "aliases": [],
+      "jsonDataClass": "App\\Dto\\Domain",
+      "jsonDataIsCollection": true,
+      "noAuthRequired": false
+    },
+    "DomainUpdate": {
+      "signature": "domain:update\n                            {domain? : The domain ID or name}\n                            {--verification-method= : Verification method (pre_verification or real_time)}\n                            {--force : Force update without confirmation}",
+      "description": "Update a domain",
+      "aliases": [],
+      "jsonDataClass": "App\\Dto\\Domain",
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "DomainVerify": {
+      "signature": "domain:verify {domain? : The domain ID}",
+      "description": "Verify domain DNS records are properly set up",
+      "aliases": [],
+      "jsonDataClass": "App\\Dto\\Domain",
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "EnvironmentCreate": {
+      "signature": "environment:create\n                            {application? : The application ID}\n                            {--name= : Environment name}\n                            {--branch= : Git branch}",
+      "description": "Create a new environment",
+      "aliases": ["env:create"],
+      "jsonDataClass": "App\\Dto\\Environment",
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "EnvironmentDelete": {
+      "signature": "environment:delete\n                            {environment? : The environment ID}\n                            {--force : Skip confirmation}",
+      "description": "Delete an environment",
+      "aliases": ["env:delete"],
+      "jsonDataClass": null,
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "EnvironmentGet": {
+      "signature": "environment:get {environment? : The environment ID or name}",
+      "description": "Get environment details",
+      "aliases": ["env:get"],
+      "jsonDataClass": "App\\Dto\\Environment",
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "EnvironmentList": {
+      "signature": "environment:list\n                            {application? : The application ID or name}",
+      "description": "List all environments for an application",
+      "aliases": ["env:list"],
+      "jsonDataClass": "App\\Dto\\Environment",
+      "jsonDataIsCollection": true,
+      "noAuthRequired": false
+    },
+    "EnvironmentLogs": {
+      "signature": "environment:logs\n                            {application? : The application ID or name}\n                            {environment? : The name or ID of the environment}\n                            {--from= : Start time for filtering logs}\n                            {--days= : Number of days to fetch logs}\n                            {--hours= : Number of hours to fetch logs}\n                            {--minutes= : Number of minutes to fetch logs}\n                            {--to= : End time for filtering logs}\n                            {--tail= : Number of lines to show from the end}\n                            {--live : Live log output}",
+      "description": "View environment logs",
+      "aliases": ["env:logs"],
+      "jsonDataClass": null,
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "EnvironmentSecretAttach": {
+      "signature": "environment-secret:attach\n                            {environment? : The environment ID or name}\n                            {secrets?* : The secret IDs to attach}",
+      "description": "Attach secrets to an environment",
+      "aliases": [],
+      "jsonDataClass": "App\\Dto\\Environment",
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "EnvironmentSecretList": {
+      "signature": "environment-secret:list\n                            {environment? : The environment ID or name}",
+      "description": "List the secrets attached to an environment",
+      "aliases": [],
+      "jsonDataClass": "App\\Dto\\Secret",
+      "jsonDataIsCollection": true,
+      "noAuthRequired": false
+    },
+    "EnvironmentUpdate": {
+      "signature": "environment:update\n                            {environment? : The environment ID or name}\n                            {--branch= : Git branch}\n                            {--build-command= : Build command}\n                            {--deploy-command= : Deploy command}\n                            {--database-id= : Database ID to attach (empty string to detach)}\n                            {--cache-id= : Cache ID to attach (empty string to detach)}\n                            {--websocket-application-id= : WebSocket application ID to attach (empty string to detach)}\n                            {--force : Force update without confirmation}",
+      "description": "Update an environment",
+      "aliases": ["env:update"],
+      "jsonDataClass": "App\\Dto\\Environment",
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "EnvironmentVariables": {
+      "signature": "environment:variables\n                            {environment? : The environment ID or name}\n                            {--action= : append, set, or delete}\n                            {--key= : Variable key, or a comma-separated list when deleting}\n                            {--value= : Variable value}\n                            {--force : Force update without confirmation}",
+      "description": "Add, update or delete environment variables",
+      "aliases": ["env:variables", "env:vars", "environment:vars"],
+      "jsonDataClass": null,
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "InstanceCreate": {
+      "signature": "instance:create\n                            {environment? : The environment ID}\n                            {--name= : Instance name}\n                            {--type=service : Instance type (app|worker)}\n                            {--size= : Instance size}\n                            {--scaling-type= : Autoscaling type (none|custom)}\n                            {--min-replicas= : Minimum replicas}\n                            {--max-replicas= : Maximum replicas}\n                            {--scaling-cpu-threshold-percentage= : CPU threshold for custom scaling}\n                            {--scaling-memory-threshold-percentage= : Memory threshold for custom scaling}\n                            {--uses-scheduler= : Enable scheduler (true|false)}",
+      "description": "Create a new instance",
+      "aliases": [],
+      "jsonDataClass": "App\\Dto\\EnvironmentInstance",
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "InstanceDelete": {
+      "signature": "instance:delete {instance? : The instance ID} {--force : Skip confirmation}",
+      "description": "Delete an instance",
+      "aliases": [],
+      "jsonDataClass": null,
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "InstanceGet": {
+      "signature": "instance:get {instance? : The instance ID}",
+      "description": "Get instance details",
+      "aliases": [],
+      "jsonDataClass": "App\\Dto\\EnvironmentInstance",
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "InstanceList": {
+      "signature": "instance:list\n                            {environment? : The environment ID or name}",
+      "description": "List all instances for an environment",
+      "aliases": [],
+      "jsonDataClass": "App\\Dto\\EnvironmentInstance",
+      "jsonDataIsCollection": true,
+      "noAuthRequired": false
+    },
+    "InstanceSizes": {
+      "signature": "instance:sizes",
+      "description": "List available instance sizes",
+      "aliases": [],
+      "jsonDataClass": null,
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "InstanceUpdate": {
+      "signature": "instance:update\n                            {instance? : The instance ID or name}\n                            {--size= : Instance size}\n                            {--min-replicas= : Minimum replicas}\n                            {--max-replicas= : Maximum replicas}\n                            {--scaling-type= : Scaling type}\n                            {--uses-scheduler= : Uses scheduler}\n                            {--scaling-cpu-threshold-percentage= : Scaling CPU threshold percentage}\n                            {--scaling-memory-threshold-percentage= : Scaling memory threshold percentage}\n                            {--uses-octane= : Uses Octane}\n                            {--uses-inertia-ssr= : Uses Inertia SSR}\n                            {--scale-to-zero= : Uses scale to zero}\n                            {--scale-to-zero-timeout= : Scale to zero timeout}\n                            {--hibernation= : Deprecated alias for --scale-to-zero}\n                            {--hibernation-timeout= : Deprecated alias for --scale-to-zero-timeout}\n                            {--force : Force update without confirmation}",
+      "description": "Update an instance",
+      "aliases": [],
+      "jsonDataClass": "App\\Dto\\EnvironmentInstance",
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "IpAddresses": {
+      "signature": "ip:addresses\n                            {--copy : Copy to clipboard}\n                            {--region= : Filter by region}",
+      "description": "Get Laravel Cloud IP addresses by region",
+      "aliases": [],
+      "jsonDataClass": null,
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "ManagedQueueCreate": {
+      "signature": "managed-queue:create\n                            {environment? : The environment ID or name}\n                            {--name= : Queue name}\n                            {--size= : Instance size}\n                            {--max-workers= : Maximum number of workers}\n                            {--visibility-timeout= : Visibility timeout in seconds (0-43200)}\n                            {--polling-interval= : Polling interval in seconds (0-60)}\n                            {--shutdown-timeout= : Shutdown timeout in seconds}",
+      "description": "Create a new managed queue",
+      "aliases": ["queue:create"],
+      "jsonDataClass": "App\\Dto\\EnvironmentInstance",
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "ManagedQueueFailedJobDelete": {
+      "signature": "managed-queue:delete-failed-job {instance? : The instance ID} {job? : The failed job ID} {--force : Skip confirmation}",
+      "description": "Delete a failed job from a managed queue",
+      "aliases": ["queue:delete-failed-job"],
+      "jsonDataClass": null,
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "ManagedQueueFailedJobList": {
+      "signature": "managed-queue:failed-jobs {instance? : The instance ID}",
+      "description": "List failed jobs for a managed queue",
+      "aliases": ["queue:failed-jobs"],
+      "jsonDataClass": "App\\Dto\\ManagedQueueFailedJob",
+      "jsonDataIsCollection": true,
+      "noAuthRequired": false
+    },
+    "ManagedQueueFailedJobRetry": {
+      "signature": "managed-queue:retry-failed-job {instance? : The instance ID} {job? : The failed job ID}",
+      "description": "Retry a failed job on a managed queue",
+      "aliases": ["queue:retry-failed-job"],
+      "jsonDataClass": null,
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "ManagedQueuePause": {
+      "signature": "managed-queue:pause {instance? : The instance ID} {--force : Skip confirmation}",
+      "description": "Pause a managed queue",
+      "aliases": ["queue:pause"],
+      "jsonDataClass": "App\\Dto\\EnvironmentInstance",
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "ManagedQueuePurge": {
+      "signature": "managed-queue:purge {instance? : The instance ID} {--force : Skip confirmation}",
+      "description": "Purge all messages from a managed queue",
+      "aliases": ["queue:purge"],
+      "jsonDataClass": "App\\Dto\\EnvironmentInstance",
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "ManagedQueueResume": {
+      "signature": "managed-queue:resume {instance? : The instance ID}",
+      "description": "Resume a managed queue",
+      "aliases": ["queue:resume"],
+      "jsonDataClass": "App\\Dto\\EnvironmentInstance",
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "ManagedQueueSetDefault": {
+      "signature": "managed-queue:set-default {instance? : The instance ID}",
+      "description": "Set a managed queue as the default",
+      "aliases": ["queue:set-default"],
+      "jsonDataClass": "App\\Dto\\EnvironmentInstance",
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "RepoConfig": {
+      "signature": "repo:config\n                            {application? : The application ID or name to use as the default}\n                            {--organization= : The organization ID, name, or slug to use as the default}",
+      "description": "Configure Laravel Cloud defaults for the current repository",
+      "aliases": [],
+      "jsonDataClass": null,
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "SecretCreate": {
+      "signature": "secret:create\n                            {--name= : The secret name, e.g. STRIPE_KEY}\n                            {--value= : The secret value (may also be piped to STDIN)}\n                            {--notes= : Notes describing the secret (max 500 characters)}",
+      "description": "Create a new secret",
+      "aliases": [],
+      "jsonDataClass": "App\\Dto\\Secret",
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "SecretDelete": {
+      "signature": "secret:delete\n                            {secret? : The secret ID}\n                            {--force : Skip confirmation}",
+      "description": "Delete a secret",
+      "aliases": [],
+      "jsonDataClass": null,
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "SecretList": {
+      "signature": "secret:list",
+      "description": "List secrets",
+      "aliases": [],
+      "jsonDataClass": "App\\Dto\\Secret",
+      "jsonDataIsCollection": true,
+      "noAuthRequired": false
+    },
+    "SecretUpdate": {
+      "signature": "secret:update\n                            {secret? : The secret ID}\n                            {--name= : The secret name, e.g. STRIPE_KEY}\n                            {--value= : A new secret value (may also be piped to STDIN)}\n                            {--notes= : Notes describing the secret (max 500 characters)}\n                            {--force : Force update without confirmation}",
+      "description": "Update a secret",
+      "aliases": [],
+      "jsonDataClass": "App\\Dto\\Secret",
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "Ship": {
+      "signature": "ship\n                            {--database= : Database type or alias (postgres, postgres18, postgres17, mysql, or a full type like neon_serverless_postgres_18). Default: postgres18}\n                            {--database-preset= : Preset tier for the database (dev, prod, scale \u2014 case-insensitive). Default: dev}\n                            {--name= : Application name (non-interactive). Default: derived from repository}\n                            {--region= : Region (non-interactive). Default: most-used or us-east-2}\n                            {--root-directory= : Repository subdirectory containing the app (monorepos)}\n                            {--source-provider= : Source provider (github, gitlab, gitlab_self_hosted, bitbucket). Default: detected from the origin remote}\n",
+      "description": "Ship a new application to Laravel Cloud",
+      "aliases": [],
+      "jsonDataClass": null,
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "SkillsInstall": {
+      "signature": "skills:install\n                            {--global : Install skills globally}\n                            {--project : Install skills to the current project}\n                            {--agent=* : Agents to install for (claude, cursor, junie, github, agents)}\n                            {--force : Overwrite existing skills}",
+      "description": "Install Laravel Cloud CLI agent skills for all supported coding agents",
+      "aliases": [],
+      "jsonDataClass": null,
+      "jsonDataIsCollection": false,
+      "noAuthRequired": true
+    },
+    "Tinker": {
+      "signature": "tinker\n        {environment? : The environment ID or name}\n        {--code= : The code to execute}\n        {--editor= : Open the code in the editor}\n        {--timeout=60 : Maximum seconds to wait for output}",
+      "description": "Tinker in your Laravel Cloud environment",
+      "aliases": [],
+      "jsonDataClass": "App\\Dto\\CodeExecution",
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "Usage": {
+      "signature": "usage\n                            {--period=current : Billing period (current, previous, 1, 2, or 3)}\n                            {--environment= : Filter usage by environment ID or name}\n                            {--detailed : Show full breakdown with per-resource and per-application tables}",
+      "description": "View billing and usage for the current organization",
+      "aliases": [],
+      "jsonDataClass": "App\\Dto\\Usage",
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "WebsocketApplicationCreate": {
+      "signature": "websocket-application:create\n                            {cluster? : The WebSocket cluster ID or name}\n                            {--name= : Application name}\n                            {--ping-interval= : Ping interval in seconds}\n                            {--activity-timeout= : Activity timeout in seconds}\n                            {--allowed-origins= : Allowed origins (newline-separated)}",
+      "description": "Create a WebSocket application",
+      "aliases": ["ws-app:create"],
+      "jsonDataClass": "App\\Dto\\WebsocketApplication",
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "WebsocketApplicationDelete": {
+      "signature": "websocket-application:delete\n                            {application? : The application ID or name}\n                            {--force : Skip confirmation}",
+      "description": "Delete a WebSocket application",
+      "aliases": ["ws-app:delete"],
+      "jsonDataClass": null,
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "WebsocketApplicationGet": {
+      "signature": "websocket-application:get\n                            {application? : The application ID or name}",
+      "description": "Get WebSocket application details",
+      "aliases": ["ws-app:get"],
+      "jsonDataClass": "App\\Dto\\WebsocketApplication",
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "WebsocketApplicationList": {
+      "signature": "websocket-application:list\n                            {cluster? : The WebSocket cluster ID or name}",
+      "description": "List WebSocket applications for a cluster",
+      "aliases": ["ws-app:list"],
+      "jsonDataClass": "App\\Dto\\WebsocketApplication",
+      "jsonDataIsCollection": true,
+      "noAuthRequired": false
+    },
+    "WebsocketApplicationUpdate": {
+      "signature": "websocket-application:update\n                            {application? : The application ID or name}\n                            {--name= : Application name}\n                            {--force : Force update without confirmation}",
+      "description": "Update a WebSocket application",
+      "aliases": ["ws-app:update"],
+      "jsonDataClass": "App\\Dto\\WebsocketApplication",
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "WebsocketClusterCreate": {
+      "signature": "websocket-cluster:create\n                            {--name= : Cluster name}\n                            {--region= : Region}\n                            {--max-connections= : Maximum connections per server}",
+      "description": "Create a WebSocket cluster",
+      "aliases": ["ws-cluster:create"],
+      "jsonDataClass": "App\\Dto\\WebsocketCluster",
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "WebsocketClusterDelete": {
+      "signature": "websocket-cluster:delete\n                            {cluster? : The cluster ID or name}\n                            {--force : Skip confirmation}",
+      "description": "Delete a WebSocket cluster",
+      "aliases": ["ws-cluster:delete"],
+      "jsonDataClass": null,
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "WebsocketClusterGet": {
+      "signature": "websocket-cluster:get {cluster? : The cluster ID or name}",
+      "description": "Get WebSocket cluster details",
+      "aliases": ["ws-cluster:get"],
+      "jsonDataClass": "App\\Dto\\WebsocketCluster",
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    },
+    "WebsocketClusterList": {
+      "signature": "websocket-cluster:list",
+      "description": "List WebSocket clusters",
+      "aliases": ["ws-cluster:list"],
+      "jsonDataClass": "App\\Dto\\WebsocketCluster",
+      "jsonDataIsCollection": true,
+      "noAuthRequired": false
+    },
+    "WebsocketClusterUpdate": {
+      "signature": "websocket-cluster:update\n                            {cluster? : The cluster ID or name}\n                            {--name= : Cluster name}\n                            {--force : Force update without confirmation}",
+      "description": "Update a WebSocket cluster",
+      "aliases": ["ws-cluster:update"],
+      "jsonDataClass": "App\\Dto\\WebsocketCluster",
+      "jsonDataIsCollection": false,
+      "noAuthRequired": false
+    }
+  },
+  "dtos": {
+    "ApiToken": [
+      {
+        "name": "organization",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "token",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "source",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      }
+    ],
+    "Application": [
+      {
+        "name": "id",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "slug",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "region",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "environmentIds",
+        "type": "array",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": []
+      },
+      {
+        "name": "deploymentIds",
+        "type": "array",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": []
+      },
+      {
+        "name": "repositoryFullName",
+        "type": "string",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "repositoryBranch",
+        "type": "string",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "slackChannel",
+        "type": "string",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "avatarUrl",
+        "type": "string",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "rootDirectory",
+        "type": "string",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "createdAt",
+        "type": "Carbon\\CarbonImmutable",
+        "nullable": true,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "repositoryId",
+        "type": "string",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "organizationId",
+        "type": "string",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "defaultEnvironmentId",
+        "type": "string",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "organization",
+        "type": "App\\Dto\\Organization",
+        "nullable": true,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "environments",
+        "type": "array",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": "App\\Dto\\Environment",
+        "hasDefault": true,
+        "default": []
+      },
+      {
+        "name": "deployments",
+        "type": "array",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": "App\\Dto\\Deployment",
+        "hasDefault": true,
+        "default": []
+      }
+    ],
+    "BackgroundProcess": [
+      {
+        "name": "id",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "type",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "processes",
+        "type": "int",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "command",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "config",
+        "type": "array",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "strategyType",
+        "type": "string",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "strategyThreshold",
+        "type": "int",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "createdAt",
+        "type": "Carbon\\CarbonImmutable",
+        "nullable": true,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "instanceId",
+        "type": "string",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "queue",
+        "type": "string",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "connection",
+        "type": "string",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "timeout",
+        "type": "int",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "sleep",
+        "type": "int",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "tries",
+        "type": "int",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "backoff",
+        "type": "int",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "rest",
+        "type": "int",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "force",
+        "type": "bool",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      }
+    ],
+    "BucketKey": [
+      {
+        "name": "id",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "permission",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "createdAt",
+        "type": "Carbon\\CarbonImmutable",
+        "nullable": true,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "accessKeyId",
+        "type": "string",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "secretAccessKey",
+        "type": "string",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      }
+    ],
+    "Cache": [
+      {
+        "name": "id",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "type",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "status",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "region",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "size",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "autoUpgradeEnabled",
+        "type": "bool",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "isPublic",
+        "type": "bool",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "createdAt",
+        "type": "Carbon\\CarbonImmutable",
+        "nullable": true,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "connection",
+        "type": "array",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": []
+      },
+      {
+        "name": "environmentIds",
+        "type": "array",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": []
+      }
+    ],
+    "CacheType": [
+      {
+        "name": "type",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "regions",
+        "type": "array",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "sizes",
+        "type": "array",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": "App\\Dto\\CacheTypeSize",
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "supportsAutoUpgrade",
+        "type": "bool",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      }
+    ],
+    "CacheTypeSize": [
+      {
+        "name": "value",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      }
+    ],
+    "CodeExecution": [
+      {
+        "name": "id",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "code",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "status",
+        "type": "App\\Enums\\CommandStatus",
+        "nullable": false,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "output",
+        "type": "string",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "exitCode",
+        "type": "int",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "failureReason",
+        "type": "string",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "startedAt",
+        "type": "Carbon\\CarbonImmutable",
+        "nullable": true,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "finishedAt",
+        "type": "Carbon\\CarbonImmutable",
+        "nullable": true,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "createdAt",
+        "type": "Carbon\\CarbonImmutable",
+        "nullable": true,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      }
+    ],
+    "Command": [
+      {
+        "name": "id",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "command",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "status",
+        "type": "App\\Enums\\CommandStatus",
+        "nullable": false,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "output",
+        "type": "string",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "exitCode",
+        "type": "int",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "startedAt",
+        "type": "Carbon\\CarbonImmutable",
+        "nullable": true,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "finishedAt",
+        "type": "Carbon\\CarbonImmutable",
+        "nullable": true,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "createdAt",
+        "type": "Carbon\\CarbonImmutable",
+        "nullable": true,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "updatedAt",
+        "type": "Carbon\\CarbonImmutable",
+        "nullable": true,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "environment",
+        "type": "App\\Dto\\Environment",
+        "nullable": true,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "instance",
+        "type": "App\\Dto\\EnvironmentInstance",
+        "nullable": true,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "initiator",
+        "type": "App\\Dto\\User",
+        "nullable": true,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      }
+    ],
+    "ConfigSchema": [
+      {
+        "name": "name",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "type",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "required",
+        "type": "bool",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "nullable",
+        "type": "bool",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "description",
+        "type": "string",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "min",
+        "type": "int",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "max",
+        "type": "int",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "enum",
+        "type": "array",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "example",
+        "type": "string",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      }
+    ],
+    "Database": [
+      {
+        "name": "id",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "createdAt",
+        "type": "Carbon\\CarbonImmutable",
+        "nullable": true,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      }
+    ],
+    "DatabaseCluster": [
+      {
+        "name": "id",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "type",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "status",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "region",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "config",
+        "type": "array",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "connection",
+        "type": "array",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "createdAt",
+        "type": "Carbon\\CarbonImmutable",
+        "nullable": true,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "updatedAt",
+        "type": "Carbon\\CarbonImmutable",
+        "nullable": true,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "schemas",
+        "type": "array",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": "App\\Dto\\Database",
+        "hasDefault": true,
+        "default": []
+      }
+    ],
+    "DatabaseSnapshot": [
+      {
+        "name": "id",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "createdAt",
+        "type": "Carbon\\CarbonImmutable",
+        "nullable": true,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "status",
+        "type": "string",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      }
+    ],
+    "DatabaseType": [
+      {
+        "name": "type",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "regions",
+        "type": "array",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "configSchema",
+        "type": "array",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": "App\\Dto\\ConfigSchema",
+        "hasDefault": false,
+        "default": null
+      }
+    ],
+    "DedicatedCluster": [
+      {
+        "name": "id",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "region",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "status",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      }
+    ],
+    "Deployment": [
+      {
+        "name": "id",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "status",
+        "type": "App\\Enums\\DeploymentStatus",
+        "nullable": false,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "commitHash",
+        "type": "string",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "commitMessage",
+        "type": "string",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "commitAuthor",
+        "type": "string",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "startedAt",
+        "type": "Carbon\\CarbonImmutable",
+        "nullable": true,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "finishedAt",
+        "type": "Carbon\\CarbonImmutable",
+        "nullable": true,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "createdAt",
+        "type": "Carbon\\CarbonImmutable",
+        "nullable": true,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "updatedAt",
+        "type": "Carbon\\CarbonImmutable",
+        "nullable": true,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "failureReason",
+        "type": "string",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "branchName",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": ""
+      },
+      {
+        "name": "phpMajorVersion",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": ""
+      },
+      {
+        "name": "buildCommand",
+        "type": "string",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "nodeVersion",
+        "type": "string",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "usesOctane",
+        "type": "bool",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": false
+      },
+      {
+        "name": "usesHibernation",
+        "type": "bool",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": false
+      },
+      {
+        "name": "environment",
+        "type": "App\\Dto\\Environment",
+        "nullable": true,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "initiatorId",
+        "type": "string",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      }
+    ],
+    "Domain": [
+      {
+        "name": "id",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "type",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "hostnameStatus",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "sslStatus",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "originStatus",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "redirect",
+        "type": "string",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "dnsRecords",
+        "type": "array",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": []
+      },
+      {
+        "name": "wildcard",
+        "type": "array",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "www",
+        "type": "array",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "lastVerifiedAt",
+        "type": "Carbon\\CarbonImmutable",
+        "nullable": true,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "createdAt",
+        "type": "Carbon\\CarbonImmutable",
+        "nullable": true,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "environmentId",
+        "type": "string",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      }
+    ],
+    "Environment": [
+      {
+        "name": "id",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "url",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "branch",
+        "type": "string",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "status",
+        "type": "string",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "instances",
+        "type": "array",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "buildCommand",
+        "type": "string",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "deployCommand",
+        "type": "string",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "slug",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "statusEnum",
+        "type": "App\\Enums\\EnvironmentStatus",
+        "nullable": false,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "createdFromAutomation",
+        "type": "bool",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "vanityDomain",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "phpMajorVersion",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "nodeVersion",
+        "type": "string",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "usesOctane",
+        "type": "bool",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": false
+      },
+      {
+        "name": "usesHibernation",
+        "type": "bool",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": false
+      },
+      {
+        "name": "usesPushToDeploy",
+        "type": "bool",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": false
+      },
+      {
+        "name": "usesDeployHook",
+        "type": "bool",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": false
+      },
+      {
+        "name": "environmentVariables",
+        "type": "array",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": []
+      },
+      {
+        "name": "networkSettings",
+        "type": "array",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": []
+      },
+      {
+        "name": "createdAt",
+        "type": "Carbon\\CarbonImmutable",
+        "nullable": true,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "updatedAt",
+        "type": "Carbon\\CarbonImmutable",
+        "nullable": true,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "application",
+        "type": "App\\Dto\\Application",
+        "nullable": true,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "branchId",
+        "type": "string",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "deploymentIds",
+        "type": "array",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": []
+      },
+      {
+        "name": "currentDeploymentId",
+        "type": "string",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "domainIds",
+        "type": "array",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": []
+      },
+      {
+        "name": "primaryDomainId",
+        "type": "string",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "databaseSchemaId",
+        "type": "string",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "cacheId",
+        "type": "string",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "websocketApplicationId",
+        "type": "string",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "secrets",
+        "type": "array",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": "App\\Dto\\Secret",
+        "hasDefault": true,
+        "default": []
+      }
+    ],
+    "EnvironmentInstance": [
+      {
+        "name": "id",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "type",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "size",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "scalingType",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "minReplicas",
+        "type": "int",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "maxReplicas",
+        "type": "int",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "usesScheduler",
+        "type": "bool",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "scalingCpuThresholdPercentage",
+        "type": "int",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "scalingMemoryThresholdPercentage",
+        "type": "int",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "queueStatus",
+        "type": "string",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "paused",
+        "type": "bool",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "isDefault",
+        "type": "bool",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "visibilityTimeout",
+        "type": "int",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "pollingInterval",
+        "type": "int",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "createdAt",
+        "type": "Carbon\\CarbonImmutable",
+        "nullable": true,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "updatedAt",
+        "type": "Carbon\\CarbonImmutable",
+        "nullable": true,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "environment",
+        "type": "App\\Dto\\Environment",
+        "nullable": true,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "backgroundProcessIds",
+        "type": "array",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": []
+      }
+    ],
+    "EnvironmentLog": [
+      {
+        "name": "message",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "level",
+        "type": "App\\Enums\\LogLevel",
+        "nullable": false,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "type",
+        "type": "App\\Enums\\LogType",
+        "nullable": false,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "loggedAt",
+        "type": "Carbon\\CarbonImmutable",
+        "nullable": false,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "data",
+        "type": "array",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      }
+    ],
+    "InstanceSizeOption": [
+      {
+        "name": "name",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "description",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "cpuType",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "computeClass",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "cpuCount",
+        "type": "int",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "memoryMib",
+        "type": "int",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      }
+    ],
+    "InstanceSizes": [
+      {
+        "name": "categories",
+        "type": "array",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      }
+    ],
+    "ManagedQueueFailedJob": [
+      {
+        "name": "id",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "queue",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "attempts",
+        "type": "int",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "exception",
+        "type": "string",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "failedAt",
+        "type": "Carbon\\CarbonImmutable",
+        "nullable": true,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "startedAt",
+        "type": "Carbon\\CarbonImmutable",
+        "nullable": true,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "retriedAt",
+        "type": "Carbon\\CarbonImmutable",
+        "nullable": true,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "retryReservedUntil",
+        "type": "Carbon\\CarbonImmutable",
+        "nullable": true,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      }
+    ],
+    "ObjectStorageBucket": [
+      {
+        "name": "id",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "type",
+        "type": "App\\Enums\\FilesystemType",
+        "nullable": false,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "status",
+        "type": "App\\Enums\\FilesystemStatus",
+        "nullable": false,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "visibility",
+        "type": "App\\Enums\\FilesystemVisibility",
+        "nullable": false,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "jurisdiction",
+        "type": "App\\Enums\\FilesystemJurisdiction",
+        "nullable": false,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "endpoint",
+        "type": "string",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "url",
+        "type": "string",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "allowedOrigins",
+        "type": "array",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "createdAt",
+        "type": "Carbon\\CarbonImmutable",
+        "nullable": true,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "keyIds",
+        "type": "array",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": []
+      }
+    ],
+    "Organization": [
+      {
+        "name": "id",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "slug",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      }
+    ],
+    "Region": [
+      {
+        "name": "value",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "flag",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      }
+    ],
+    "Secret": [
+      {
+        "name": "id",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "key",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "notes",
+        "type": "string",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "createdAt",
+        "type": "Carbon\\CarbonImmutable",
+        "nullable": true,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "updatedAt",
+        "type": "Carbon\\CarbonImmutable",
+        "nullable": true,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      }
+    ],
+    "SecretPublicKey": [
+      {
+        "name": "id",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "publicKey",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      }
+    ],
+    "Usage": [
+      {
+        "name": "currency",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "period",
+        "type": "int",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "currentSpendCents",
+        "type": "int",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "bandwidth",
+        "type": "App\\Dto\\UsageBandwidth",
+        "nullable": true,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "credits",
+        "type": "App\\Dto\\UsageCredits",
+        "nullable": true,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "alert",
+        "type": "App\\Dto\\UsageAlert",
+        "nullable": true,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "resourcesTotalCostCents",
+        "type": "int",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "addonsTotalCostCents",
+        "type": "int",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "applicationCount",
+        "type": "int",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "applicationsTotalCostCents",
+        "type": "int",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "environmentUsageTotalCostCents",
+        "type": "int",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "lastUpdatedAt",
+        "type": "Carbon\\CarbonImmutable",
+        "nullable": true,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "availablePeriods",
+        "type": "array",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": "App\\Dto\\UsagePeriod",
+        "hasDefault": true,
+        "default": []
+      },
+      {
+        "name": "databases",
+        "type": "array",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": "App\\Dto\\UsageDatabase",
+        "hasDefault": true,
+        "default": []
+      },
+      {
+        "name": "caches",
+        "type": "array",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": "App\\Dto\\UsageCache",
+        "hasDefault": true,
+        "default": []
+      },
+      {
+        "name": "buckets",
+        "type": "array",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": "App\\Dto\\UsageBucket",
+        "hasDefault": true,
+        "default": []
+      },
+      {
+        "name": "websockets",
+        "type": "array",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": "App\\Dto\\UsageWebsocket",
+        "hasDefault": true,
+        "default": []
+      },
+      {
+        "name": "applications",
+        "type": "array",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": "App\\Dto\\UsageApplication",
+        "hasDefault": true,
+        "default": []
+      },
+      {
+        "name": "addonItems",
+        "type": "array",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": "App\\Dto\\UsageAddon",
+        "hasDefault": true,
+        "default": []
+      },
+      {
+        "name": "environmentUsageItems",
+        "type": "array",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": "App\\Dto\\UsageEnvironmentItem",
+        "hasDefault": true,
+        "default": []
+      }
+    ],
+    "UsageAddon": [
+      {
+        "name": "name",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "totalCents",
+        "type": "int",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      }
+    ],
+    "UsageAlert": [
+      {
+        "name": "thresholdCents",
+        "type": "int",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "remainingPercentage",
+        "type": "int|float",
+        "nullable": false,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      }
+    ],
+    "UsageApplication": [
+      {
+        "name": "identifier",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "totalCostCents",
+        "type": "int",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      }
+    ],
+    "UsageBandwidth": [
+      {
+        "name": "costCents",
+        "type": "int",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "usagePercentage",
+        "type": "int|float",
+        "nullable": false,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "allowanceBytes",
+        "type": "int",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      }
+    ],
+    "UsageBucket": [
+      {
+        "name": "name",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "identifier",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "classARequestsCount",
+        "type": "int",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "classARequestsCents",
+        "type": "int",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "classBRequestsCount",
+        "type": "int",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "classBRequestsCents",
+        "type": "int",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "storageGb",
+        "type": "int|float",
+        "nullable": false,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "storageCents",
+        "type": "int",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "totalCents",
+        "type": "int",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      }
+    ],
+    "UsageCache": [
+      {
+        "name": "name",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "identifier",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "type",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "storage",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "computeHours",
+        "type": "int|float",
+        "nullable": false,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "computeCents",
+        "type": "int",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "totalCents",
+        "type": "int",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      }
+    ],
+    "UsageCredits": [
+      {
+        "name": "usedCents",
+        "type": "int",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "totalCents",
+        "type": "int",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      }
+    ],
+    "UsageDatabase": [
+      {
+        "name": "name",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "identifier",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "type",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "storageGb",
+        "type": "int|float",
+        "nullable": false,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "storageCents",
+        "type": "int",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "computeUnits",
+        "type": "int|float",
+        "nullable": false,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "computeUnitLabel",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "computeCents",
+        "type": "int",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "backupsGb",
+        "type": "int|float",
+        "nullable": false,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "backupsCents",
+        "type": "int",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "totalCents",
+        "type": "int",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      }
+    ],
+    "UsageEnvironmentItem": [
+      {
+        "name": "identifier",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "type",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "computeProfile",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "computeDescription",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "cpuHours",
+        "type": "int|float",
+        "nullable": false,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "totalCents",
+        "type": "int",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      }
+    ],
+    "UsagePeriod": [
+      {
+        "name": "from",
+        "type": "string",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "to",
+        "type": "string",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      }
+    ],
+    "UsageWebsocket": [
+      {
+        "name": "name",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "identifier",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "maxConnections",
+        "type": "int",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "usageTimeHours",
+        "type": "int|float",
+        "nullable": false,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "usageTimeCents",
+        "type": "int",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "totalCents",
+        "type": "int",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      }
+    ],
+    "User": [
+      {
+        "name": "id",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "email",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "avatarUrl",
+        "type": "string",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "createdAt",
+        "type": "Carbon\\CarbonImmutable",
+        "nullable": true,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      }
+    ],
+    "WebsocketApplication": [
+      {
+        "name": "id",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "appId",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "allowedOrigins",
+        "type": "array",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "pingInterval",
+        "type": "int",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "activityTimeout",
+        "type": "int",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "maxMessageSize",
+        "type": "int",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "maxConnections",
+        "type": "int",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "key",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "secret",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "createdAt",
+        "type": "Carbon\\CarbonImmutable",
+        "nullable": true,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "serverId",
+        "type": "string",
+        "nullable": true,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "server",
+        "type": "App\\Dto\\WebsocketCluster",
+        "nullable": true,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      }
+    ],
+    "WebsocketCluster": [
+      {
+        "name": "id",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "type",
+        "type": "App\\Enums\\WebsocketServerType",
+        "nullable": false,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "region",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "status",
+        "type": "App\\Enums\\WebsocketServerStatus",
+        "nullable": false,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "maxConnections",
+        "type": "App\\Enums\\WebsocketServerMaxConnection",
+        "nullable": false,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "connectionDistributionStrategy",
+        "type": "App\\Enums\\WebsocketServerConnectionDistributionStrategy",
+        "nullable": false,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "hostname",
+        "type": "string",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "createdAt",
+        "type": "Carbon\\CarbonImmutable",
+        "nullable": true,
+        "builtin": false,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": null
+      },
+      {
+        "name": "applicationIds",
+        "type": "array",
+        "nullable": false,
+        "builtin": true,
+        "collectionOf": null,
+        "hasDefault": true,
+        "default": []
+      }
+    ]
+  }
+}

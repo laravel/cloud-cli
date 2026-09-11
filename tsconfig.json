@@ -1,0 +1,36 @@
+{
+  "compilerOptions": {
+    "target": "es2023",
+    "lib": ["es2023"],
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "moduleDetection": "force",
+    "jsx": "react-jsx",
+
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+
+    "noEmit": true,
+    "types": ["node"],
+
+    // oclif maps its `commands.target` (dist/index.js) back to source using these, which is what
+    // lets `pnpm dev` run from src instead of the last build (see @oclif/core's ts-path, which
+    // reads `rootDirs[0]` and `outDir`). `rootDirs` rather than `rootDir` because the latter
+    // requires every included file to sit under it, and we also include test, parity and bin.
+    "rootDirs": ["src"],
+    "outDir": "dist"
+  },
+  "include": ["src", "test", "parity", "bin", "*.config.ts"]
+}

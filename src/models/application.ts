@@ -1,0 +1,83 @@
+import {
+  relationshipId,
+  relationshipIds,
+  resolveIncluded,
+  resolveIncludedCollection,
+} from '../api/jsonapi.js'
+import type { Model } from './define-model.js'
+import { defineModel } from './define-model.js'
+import { DeploymentModel } from './deployment.js'
+import { EnvironmentModel } from './environment.js'
+import { OrganizationModel } from './organization.js'
+import type { Application } from './types.js'
+
+// Annotated explicitly: these three models reference each other, and without a type here
+// TypeScript cannot infer through the cycle.
+export const ApplicationModel: Model<Application, 'applications'> = defineModel<Application>()({
+  resourceType: 'applications',
+  fields: [
+    'id',
+    'name',
+    'slug',
+    'region',
+    'environmentIds',
+    'deploymentIds',
+    'repositoryFullName',
+    'repositoryBranch',
+    'slackChannel',
+    'avatarUrl',
+    'rootDirectory',
+    'createdAt',
+    'repositoryId',
+    'organizationId',
+    'defaultEnvironmentId',
+    'organization',
+    'environments',
+    'deployments',
+  ],
+  defaultIncludes: ['organization', 'environments', 'defaultEnvironment'],
+  mask: (application, reveal) => ({
+    ...application,
+    environments: application.environments.map((environment) =>
+      EnvironmentModel.mask(environment, reveal),
+    ),
+    deployments: application.deployments.map((deployment) =>
+      DeploymentModel.mask(deployment, reveal),
+    ),
+  }),
+  fromResource: (resource, included) => {
+    const attributes = resource.attributes
+    const relationships = resource.relationships
+
+    const organization = resolveIncluded(included, relationships?.organization, 'organizations')
+
+    return {
+      id: resource.id,
+      name: attributes?.name ?? '',
+      slug: attributes?.slug ?? '',
+      region: attributes?.region ?? '',
+      environmentIds: relationshipIds(relationships?.environments),
+      deploymentIds: relationshipIds(relationships?.deployments),
+      repositoryFullName: attributes?.repository?.full_name ?? null,
+      repositoryBranch: attributes?.repository?.default_branch ?? null,
+      slackChannel: attributes?.slack_channel ?? null,
+      avatarUrl: attributes?.avatar_url ?? null,
+      rootDirectory: attributes?.root_directory ?? null,
+      createdAt: attributes?.created_at ?? null,
+      repositoryId: relationshipId(relationships?.repository),
+      organizationId: relationshipId(relationships?.organization),
+      defaultEnvironmentId: relationshipId(relationships?.defaultEnvironment),
+      organization: organization ? OrganizationModel.fromResource(organization, included) : null,
+      environments: resolveIncludedCollection(
+        included,
+        relationships?.environments,
+        'environments',
+      ).map((environment) => EnvironmentModel.fromResource(environment, included)),
+      deployments: resolveIncludedCollection(
+        included,
+        relationships?.deployments,
+        'deployments',
+      ).map((deployment) => DeploymentModel.fromResource(deployment, included)),
+    }
+  },
+})

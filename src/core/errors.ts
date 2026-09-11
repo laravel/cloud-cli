@@ -1,0 +1,68 @@
+import { EXIT_CODES } from './exit-codes.js'
+
+/**
+ * A stable machine-readable error identifier. Callers can branch on `code` instead of matching
+ * message text — the messages themselves stay as they are today.
+ */
+export type ErrorCode =
+  | 'command_failed'
+  | 'force_required'
+  | 'resource_not_found'
+  | 'auth_required'
+  | 'validation_failed'
+  | 'unreadable_response'
+  | 'unknown_field'
+
+/** Non-local exit. Ported from `App\Exceptions\CommandExitException`. */
+export class CommandExit extends Error {
+  constructor(
+    readonly exitCode: number,
+    message = '',
+  ) {
+    super(message)
+    this.name = 'CommandExit'
+  }
+}
+
+export class CloudError extends Error {
+  readonly code: ErrorCode
+  readonly exitCode: number
+  readonly fields: Record<string, string[]> | undefined
+
+  constructor(
+    message: string,
+    options: {
+      code?: ErrorCode
+      exitCode?: number
+      fields?: Record<string, string[]>
+      cause?: unknown
+    } = {},
+  ) {
+    super(message, options.cause === undefined ? undefined : { cause: options.cause })
+    this.name = 'CloudError'
+    this.code = options.code ?? 'command_failed'
+    this.exitCode = options.exitCode ?? EXIT_CODES.failure
+    this.fields = options.fields
+  }
+}
+
+/**
+ * The body came back non-empty and non-JSON — an HTML error page from a proxy, typically.
+ * Message shape matches `UnreadableResponseException::for()`.
+ */
+export class UnreadableResponseError extends CloudError {
+  constructor(status: number, method: string, url: string, body: string) {
+    super(
+      `Laravel Cloud sent back a response we could not read: HTTP ${status} from ${method} ${url}. The body started with: ${squishAndLimit(body, 80)}`,
+      { code: 'unreadable_response' },
+    )
+    this.name = 'UnreadableResponseError'
+  }
+}
+
+/** Laravel's `Str::squish()` then `Str::limit()` — collapse whitespace, then ellipsize. */
+export function squishAndLimit(value: string, limit: number): string {
+  const squished = value.replace(/\s+/g, ' ').trim()
+
+  return squished.length <= limit ? squished : `${squished.slice(0, limit)}...`
+}
