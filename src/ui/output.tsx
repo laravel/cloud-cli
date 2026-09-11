@@ -1,3 +1,4 @@
+import type { Instance } from 'ink'
 import { render, renderToString, Text } from 'ink'
 import type { ReactNode } from 'react'
 import { EXIT_CODES } from '../core/exit-codes.js'
@@ -16,11 +17,14 @@ import { Note } from './components/Note.js'
 import type { SelectOption } from './components/Select.js'
 import { Select } from './components/Select.js'
 import { Spinner } from './components/Spinner.js'
+import { Task, TaskMessages } from './components/Task.js'
 import { TextInput } from './components/TextInput.js'
 import { TitledBox } from './components/TitledBox.js'
 import { glyph, RAIL_COLOR } from './glyphs.js'
 import { graphemes } from './keys.js'
 import { type Info, infoText } from './options.js'
+import type { TaskLogger, TaskMessage } from './task-log.js'
+import { createTaskStore, silentLogger } from './task-log.js'
 
 /**
  * The only place human output reaches the terminal — one door is what lets a mounted Ink view
@@ -55,6 +59,20 @@ function scheduleClose(): void {
       `${toText(glyph.bar)}\n${toText(<Text color={RAIL_COLOR}>{BOTTOM_CAP}</Text>)}\n`,
     )
   })
+}
+
+/**
+ * Takes a live view off the screen.
+ *
+ * Ink throttles renders, so a state change from the last moment of a view's life can still be
+ * pending — clearing before it flushes leaves the frame repainted underneath. `cleanup()` rather
+ * than `unmount()`: unmount leaves the instance registered, so the next `render()` reuses a torn
+ * down one — it draws, but its stdin listeners are gone.
+ */
+async function close(instance: Instance): Promise<void> {
+  await instance.waitUntilRenderFlush()
+  instance.clear()
+  instance.cleanup()
 }
 
 /** `||` not `??`: a pty can report 0 columns, and a zero width collapses every box. */
@@ -143,14 +161,10 @@ export async function runDataTable(options: DataTableOptions): Promise<number | 
         scroll={options.scroll ?? 10}
         columns={columns()}
         onSubmit={(index) => {
-          instance.clear()
-          instance.cleanup()
-          resolve(index)
+          void close(instance).then(() => resolve(index))
         }}
         onCancel={() => {
-          instance.clear()
-          instance.cleanup()
-          cancel(options.title ?? '', '')
+          void close(instance).then(() => cancel(options.title ?? '', ''))
         }}
       />,
       { exitOnCtrlC: false },
@@ -232,14 +246,10 @@ async function runTextInput(options: TextOptions, masked: boolean): Promise<stri
       transform: options.transform,
       width: Math.min(BOX_WIDTH, columns() - GUTTER_WIDTH),
       onSubmit: (entered: string) => {
-        instance.clear()
-        instance.cleanup()
-        resolve(entered)
+        void close(instance).then(() => resolve(entered))
       },
       onCancel: (entered: string) => {
-        instance.clear()
-        instance.cleanup()
-        cancel(options.label, display(entered))
+        void close(instance).then(() => cancel(options.label, display(entered)))
       },
     }
 
@@ -292,14 +302,10 @@ export async function number(options: NumberOptions): Promise<number | null> {
         validate={options.validate}
         width={Math.min(BOX_WIDTH, columns() - GUTTER_WIDTH)}
         onSubmit={(value) => {
-          instance.clear()
-          instance.cleanup()
-          resolve(value)
+          void close(instance).then(() => resolve(value))
         }}
         onCancel={(value) => {
-          instance.clear()
-          instance.cleanup()
-          cancel(options.label, value)
+          void close(instance).then(() => cancel(options.label, value))
         }}
       />,
       { exitOnCtrlC: false },
@@ -337,14 +343,12 @@ export async function select(options: SelectOptions): Promise<string> {
         validate={options.validate}
         width={Math.min(BOX_WIDTH, columns() - GUTTER_WIDTH)}
         onSubmit={(value) => {
-          instance.clear()
-          instance.cleanup()
-          resolve(options.options.find((option) => option.value === value) as SelectOption)
+          void close(instance).then(() =>
+            resolve(options.options.find((option) => option.value === value) as SelectOption),
+          )
         }}
         onCancel={(label) => {
-          instance.clear()
-          instance.cleanup()
-          cancel(options.label, label)
+          void close(instance).then(() => cancel(options.label, label))
         }}
       />,
       { exitOnCtrlC: false },
@@ -385,14 +389,10 @@ export async function confirm(options: ConfirmOptions): Promise<boolean> {
         validate={options.validate}
         width={Math.min(BOX_WIDTH, columns() - GUTTER_WIDTH)}
         onSubmit={(answer) => {
-          instance.clear()
-          instance.cleanup()
-          resolve(answer)
+          void close(instance).then(() => resolve(answer))
         }}
         onCancel={(chosen) => {
-          instance.clear()
-          instance.cleanup()
-          cancel(options.label, chosen)
+          void close(instance).then(() => cancel(options.label, chosen))
         }}
       />,
       { exitOnCtrlC: false },
@@ -432,14 +432,10 @@ export async function multiselect(options: MultiSelectOptions): Promise<readonly
         validate={options.validate}
         width={Math.min(BOX_WIDTH, columns() - GUTTER_WIDTH)}
         onSubmit={(chosen) => {
-          instance.clear()
-          instance.cleanup()
-          resolve(chosen)
+          void close(instance).then(() => resolve(chosen))
         }}
         onCancel={(labels) => {
-          instance.clear()
-          instance.cleanup()
-          cancel(options.label, labels.join(', '))
+          void close(instance).then(() => cancel(options.label, labels.join(', ')))
         }}
       />,
       { exitOnCtrlC: false },
@@ -457,6 +453,59 @@ export async function multiselect(options: MultiSelectOptions): Promise<readonly
   return values
 }
 
+export type TaskOptions = {
+  label: string
+  /** The dim line under the label, for what is happening right now. */
+  status?: string
+  /** How many log lines stay on screen. */
+  limit?: number
+  /** Leave the messages on the timeline once it finishes. */
+  keepSummary?: boolean
+}
+
+/** What a finished task leaves behind: the label and everything it asked to be remembered. */
+function TaskSummary({ label, messages }: { label: string; messages: readonly TaskMessage[] }) {
+  return (
+    <Gutter symbol={glyph.dot}>
+      <Text>{label}</Text>
+      <TaskMessages messages={messages} width={columns() - GUTTER_WIDTH} />
+    </Gutter>
+  )
+}
+
+/**
+ * Runs `work` while showing what it reports. The logger is always safe to call — headless runs
+ * get a no-op one — so a task never has to ask whether anyone is watching.
+ */
+export async function task<T>(
+  options: TaskOptions,
+  work: (log: TaskLogger) => Promise<T>,
+): Promise<T> {
+  if (!process.stdout.isTTY) {
+    return work(silentLogger)
+  }
+
+  const limit = options.limit ?? 10
+  const store = createTaskStore(limit, options.status ?? '')
+
+  const instance = render(
+    <Task label={options.label} store={store} limit={limit} width={columns() - GUTTER_WIDTH} />,
+    { exitOnCtrlC: false },
+  )
+
+  try {
+    return await work(store.logger)
+  } finally {
+    await close(instance)
+
+    const { messages } = store.snapshot()
+
+    if (options.keepSummary === true && messages.length > 0) {
+      writeBlock(<TaskSummary label={options.label} messages={messages} />)
+    }
+  }
+}
+
 export async function withSpinner<T>(label: string, work: () => Promise<T>): Promise<T> {
   if (!process.stdout.isTTY) {
     return work()
@@ -467,10 +516,7 @@ export async function withSpinner<T>(label: string, work: () => Promise<T>): Pro
   try {
     return await work()
   } finally {
-    instance.clear()
-    // `cleanup()` not `unmount()`: unmount leaves the instance registered, so the next `render()`
-    // reuses a torn-down one — it draws, but its stdin listeners are gone.
-    instance.cleanup()
+    await close(instance)
   }
 }
 

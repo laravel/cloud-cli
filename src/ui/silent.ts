@@ -1,6 +1,8 @@
 import type { DataListEntry } from './components/DataList.js'
 import type { DataTableRow } from './components/DataTable.js'
 import type { Info } from './options.js'
+import type { TaskLogger } from './task-log.js'
+import { silentLogger } from './task-log.js'
 import type { MultiSelectOption } from './components/MultiSelect.js'
 import type { SelectOption } from './components/Select.js'
 
@@ -85,6 +87,10 @@ export type Ui = {
         })
       | undefined
   }) => Promise<number | null>
+  task: <T>(
+    options: { label: string; status?: string; limit?: number; keepSummary?: boolean },
+    work: (log: TaskLogger) => Promise<T>,
+  ) => Promise<T>
   withSpinner: <T>(label: string, work: () => Promise<T>) => Promise<T>
 }
 
@@ -109,5 +115,6 @@ export const silentUi: Ui = {
   /** A headless run never destroys anything it was not explicitly told to. */
   confirm: () => Promise.resolve(false),
   runDataTable: () => Promise.resolve(null),
+  task: (_options, work) => work(silentLogger),
   withSpinner: (_label, work) => work(),
 }

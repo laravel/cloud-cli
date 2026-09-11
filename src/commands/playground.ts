@@ -37,6 +37,7 @@ const COMPONENTS: readonly (readonly [string, string])[] = [
   ['playground:table', 'Data table — scrolling viewport, search, selection'],
   ['playground:notes', 'Notes, the answered box and data lists'],
   ['playground:spinner', 'Spinner'],
+  ['playground:task', 'Task — status, messages and a window onto its output'],
 ]
 
 export class Playground extends PlaygroundCommand {
@@ -287,6 +288,61 @@ export class PlaygroundSpinner extends PlaygroundCommand {
   }
 }
 
+const BUILD_OUTPUT = [
+  'npm install',
+  'added 412 packages in 6s',
+  'vite v7.2.0 building for production...',
+  'transforming...',
+  '✓ 184 modules transformed.',
+  'rendering chunks...',
+  'dist/index.html                 0.46 kB',
+  'dist/assets/index-C2f9a1.css   12.31 kB',
+  'dist/assets/index-9b31fe.js   142.07 kB',
+  '✓ built in 3.12s',
+  'npm install',
+  'added 412 packages in 6s',
+  'vite v7.2.0 building for production...',
+  'transforming...',
+  '✓ 184 modules transformed.',
+  'rendering chunks...',
+  'dist/index.html                 0.46 kB',
+  'dist/assets/index-C2f9a1.css   12.31 kB',
+  'dist/assets/index-9b31fe.js   142.07 kB',
+  '✓ built in 3.12s',
+]
+
+export class PlaygroundTask extends PlaygroundCommand {
+  static override description = 'Task — status, messages and a window onto its output'
+
+  async run(): Promise<void> {
+    const ui = await this.start()
+
+    ui.intro('Task')
+
+    await ui.task({ label: 'Deploying', status: 'Connecting', keepSummary: true }, async (log) => {
+      log.status('Installing dependencies')
+
+      for (const line of BUILD_OUTPUT) {
+        await sleep(400)
+        log.write(`${line}\n`)
+      }
+
+      log.success('Dependencies installed')
+      log.status('Building assets')
+      await sleep(800)
+
+      log.warning('2 peer dependency warnings')
+      await sleep(800)
+
+      log.status('Uploading')
+      await sleep(800)
+      log.success('Deployed to production')
+    })
+
+    ui.outro()
+  }
+}
+
 export const PLAYGROUND_COMMANDS = {
   playground: Playground,
   'playground:select': PlaygroundSelect,
@@ -298,4 +354,5 @@ export const PLAYGROUND_COMMANDS = {
   'playground:table': PlaygroundTable,
   'playground:notes': PlaygroundNotes,
   'playground:spinner': PlaygroundSpinner,
+  'playground:task': PlaygroundTask,
 }

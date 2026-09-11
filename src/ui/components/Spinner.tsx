@@ -2,8 +2,18 @@ import { Box, Text, useAnimation } from 'ink'
 import { glyph } from '../glyphs.js'
 import { Gutter } from './Gutter.js'
 
-const FRAMES = ['\u2802', '\u2812', '\u2810', '\u2830', '\u2820', '\u2824', '\u2804', '\u2806']
-const INTERVAL = 80
+export const FRAMES = [
+  '\u2802',
+  '\u2812',
+  '\u2810',
+  '\u2830',
+  '\u2820',
+  '\u2824',
+  '\u2804',
+  '\u2806',
+]
+
+export const INTERVAL = 80
 
 /**
  * Ink owns the redraw, which matters: the hand-rolled version rewound a fixed two lines, so a
