@@ -18,6 +18,7 @@ import type { SelectOption } from './components/Select.js'
 import { Select } from './components/Select.js'
 import { Spinner } from './components/Spinner.js'
 import { Task, TaskMessages } from './components/Task.js'
+import { Textarea } from './components/Textarea.js'
 import { TextInput } from './components/TextInput.js'
 import { TitledBox } from './components/TitledBox.js'
 import { glyph, RAIL_COLOR } from './glyphs.js'
@@ -451,6 +452,47 @@ export async function multiselect(options: MultiSelectOptions): Promise<readonly
   )
 
   return values
+}
+
+export type TextareaOptions = {
+  label: string
+  placeholder?: string
+  defaultValue?: string
+  hint?: string
+  required?: boolean | string
+  rows?: number
+  validate?: ((value: string) => string | undefined) | undefined
+  transform?: ((value: string) => string) | undefined
+}
+
+/** Enter starts a new line, so Ctrl-D is what submits. */
+export async function textarea(options: TextareaOptions): Promise<string> {
+  const value = await new Promise<string>((resolve) => {
+    const instance = render(
+      <Textarea
+        label={options.label}
+        placeholder={options.placeholder ?? ''}
+        defaultValue={options.defaultValue ?? ''}
+        hint={options.hint ?? ''}
+        required={options.required ?? false}
+        rows={options.rows ?? 5}
+        validate={options.validate}
+        transform={options.transform}
+        width={Math.min(BOX_WIDTH, columns() - GUTTER_WIDTH)}
+        onSubmit={(entered) => {
+          void close(instance).then(() => resolve(entered))
+        }}
+        onCancel={(entered) => {
+          void close(instance).then(() => cancel(options.label, entered))
+        }}
+      />,
+      { exitOnCtrlC: false },
+    )
+  })
+
+  answered(options.label, value)
+
+  return value
 }
 
 export type TaskOptions = {

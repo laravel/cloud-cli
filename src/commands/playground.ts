@@ -33,6 +33,7 @@ const COMPONENTS: readonly (readonly [string, string])[] = [
   ['playground:multiselect', 'Multi-select — toggle, toggle all, required'],
   ['playground:text', 'Text input — placeholder, default, validation'],
   ['playground:password', 'Password — masked input, required, validation'],
+  ['playground:textarea', 'Textarea — wrapping, row movement, Ctrl-D to submit'],
   ['playground:number', 'Number — arrow stepping, min/max, validation'],
   ['playground:table', 'Data table — scrolling viewport, search, selection'],
   ['playground:notes', 'Notes, the answered box and data lists'],
@@ -176,6 +177,25 @@ export class PlaygroundText extends PlaygroundCommand {
       defaultValue: '/',
       required: 'A root directory is required.',
       validate: (value) => (value.startsWith('/') ? undefined : 'Must start with a slash.'),
+    })
+
+    ui.outro()
+  }
+}
+
+export class PlaygroundTextarea extends PlaygroundCommand {
+  static override description = 'Textarea — wrapping, row movement, Ctrl-D to submit'
+
+  async run(): Promise<void> {
+    const ui = await this.start()
+
+    ui.intro('Textarea')
+
+    await ui.textarea({
+      label: 'Build command',
+      defaultValue: 'composer install --no-dev --optimize-autoloader && npm ci && npm run build',
+      hint: 'Enter starts a new line. Up and down move a row at a time.',
+      required: true,
     })
 
     ui.outro()
@@ -349,6 +369,7 @@ export const PLAYGROUND_COMMANDS = {
   'playground:confirm': PlaygroundConfirm,
   'playground:multiselect': PlaygroundMultiSelect,
   'playground:text': PlaygroundText,
+  'playground:textarea': PlaygroundTextarea,
   'playground:password': PlaygroundPassword,
   'playground:number': PlaygroundNumber,
   'playground:table': PlaygroundTable,

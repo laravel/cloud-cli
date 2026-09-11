@@ -43,6 +43,16 @@ export type Ui = {
     validate?: ((value: string) => string | undefined) | undefined
     transform?: ((value: string) => string) | undefined
   }) => Promise<string>
+  textarea: (options: {
+    label: string
+    placeholder?: string
+    defaultValue?: string
+    hint?: string
+    required?: boolean | string
+    rows?: number
+    validate?: ((value: string) => string | undefined) | undefined
+    transform?: ((value: string) => string) | undefined
+  }) => Promise<string>
   select: (options: {
     label: string
     options: readonly SelectOption[]
@@ -110,6 +120,7 @@ export const silentUi: Ui = {
   text: () => Promise.resolve(''),
   password: () => Promise.resolve(''),
   number: () => Promise.resolve(null),
+  textarea: () => Promise.resolve(''),
   select: () => Promise.resolve(''),
   multiselect: () => Promise.resolve([]),
   /** A headless run never destroys anything it was not explicitly told to. */
