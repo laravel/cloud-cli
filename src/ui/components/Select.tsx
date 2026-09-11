@@ -13,6 +13,7 @@ import {
 } from '../options.js'
 import { thumbRow, windowFor } from '../scroll.js'
 import { truncate } from '../truncate.js'
+import { STOCK_REQUIRED } from '../validate.js'
 import { Gutter } from './Gutter.js'
 import { TitledBox } from './TitledBox.js'
 
@@ -113,7 +114,7 @@ export function Select({
       const chosen = visible[current.highlighted]
 
       if (chosen === undefined) {
-        return { ...current, error: 'Required.' }
+        return { ...current, error: STOCK_REQUIRED }
       }
 
       const failure = validate?.(chosen.value)

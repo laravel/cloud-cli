@@ -29,6 +29,7 @@ import { TitledBox } from './components/TitledBox.js'
 import { glyph, RAIL_COLOR } from './glyphs.js'
 import { graphemes } from './keys.js'
 import { type Info, infoText } from './options.js'
+import type { RequiredOption } from './validate.js'
 import type { TaskLogger, TaskMessage } from './task-log.js'
 import { createTaskStore, headlessLogger } from './task-log.js'
 
@@ -252,7 +253,7 @@ export type TextOptions = {
   placeholder?: string
   defaultValue?: string
   hint?: string
-  required?: boolean | string
+  required?: RequiredOption
   validate?: ((value: string) => string | undefined) | undefined
   transform?: ((value: string) => string) | undefined
 }
@@ -311,7 +312,7 @@ export type NumberOptions = {
   min?: number
   max?: number
   step?: number
-  required?: boolean | string
+  required?: RequiredOption
   validate?: ((value: number) => string | undefined) | undefined
 }
 
@@ -396,7 +397,7 @@ export type ConfirmOptions = {
   no?: string
   hint?: string
   info?: Info<boolean>
-  required?: boolean | string
+  required?: RequiredOption
   validate?: ((value: boolean) => string | undefined) | undefined
 }
 
@@ -441,7 +442,7 @@ export type MultiSelectOptions = {
   info?: Info<readonly MultiSelectOption[]>
   scroll?: number
   searchable?: boolean
-  required?: boolean | string
+  required?: RequiredOption
   validate?: ((values: readonly string[]) => string | undefined) | undefined
 }
 
@@ -488,7 +489,7 @@ export type AutoCompleteOptions = {
   placeholder?: string
   defaultValue?: string
   hint?: string
-  required?: boolean | string
+  required?: RequiredOption
   validate?: ((value: string) => string | undefined) | undefined
   transform?: ((value: string) => string) | undefined
 }
@@ -528,7 +529,7 @@ export type TextareaOptions = {
   placeholder?: string
   defaultValue?: string
   hint?: string
-  required?: boolean | string
+  required?: RequiredOption
   rows?: number
   validate?: ((value: string) => string | undefined) | undefined
   transform?: ((value: string) => string) | undefined

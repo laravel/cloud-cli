@@ -5,6 +5,8 @@ import { isCancel, isEnter, keystrokes } from '../keys.js'
 import type { Info, NavigationKey } from '../options.js'
 import { infoText, navigate } from '../options.js'
 import { truncate } from '../truncate.js'
+import type { RequiredOption } from '../validate.js'
+import { blankAnswer, validator } from '../validate.js'
 import { Gutter } from './Gutter.js'
 import { TitledBox } from './TitledBox.js'
 
@@ -21,8 +23,8 @@ export type ConfirmProps = {
   hint?: string
   /** Right-aligned in the bottom border. A function is given the current answer. */
   info?: Info<boolean>
-  /** `true` for the stock message, or the message itself. Rejects "no", never "yes". */
-  required?: boolean | string
+  /** Rejects a "no": on a confirm, requiring an answer means requiring a yes. */
+  required?: RequiredOption
   validate?: ((value: boolean) => string | undefined) | undefined
   width: number
   onSubmit: (value: boolean) => void
@@ -53,13 +55,7 @@ export function Confirm({
   const [state, setState] = useState<State>({ confirmed: defaultValue, error: '' })
   const { confirmed, error } = state
 
-  const check = (value: boolean): string => {
-    if (required !== false && !value) {
-      return typeof required === 'string' && required.length > 0 ? required : 'Required.'
-    }
-
-    return validate?.(value) ?? ''
-  }
+  const check = validator({ required, blank: blankAnswer, validate })
 
   const reduce = (current: State, input: string, key: InputKey): State => {
     if (isEnter(input, key)) {

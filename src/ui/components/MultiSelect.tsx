@@ -13,6 +13,8 @@ import {
 } from '../options.js'
 import { thumbRow } from '../scroll.js'
 import { truncate } from '../truncate.js'
+import type { RequiredOption } from '../validate.js'
+import { blankList, validator } from '../validate.js'
 import { Gutter } from './Gutter.js'
 import { TitledBox } from './TitledBox.js'
 
@@ -33,8 +35,7 @@ export type MultiSelectProps = {
   scroll?: number
   /** `/` filters the options in place. Off by default: it costs a line and has to be discovered. */
   searchable?: boolean
-  /** `true` for the stock message, or the message itself. */
-  required?: boolean | string
+  required?: RequiredOption
   validate?: ((values: readonly string[]) => string | undefined) | undefined
   width: number
   onSubmit: (values: readonly string[]) => void
@@ -105,13 +106,7 @@ export function MultiSelect({
   const { highlighted, firstVisible, selected, error, searching, query } = state
   const filtered = filterOptions(options, query)
 
-  const check = (values: readonly string[]): string => {
-    if (required !== false && values.length === 0) {
-      return typeof required === 'string' && required.length > 0 ? required : 'Required.'
-    }
-
-    return validate?.(values) ?? ''
-  }
+  const check = validator<readonly string[]>({ required, blank: blankList, validate })
 
   const reduce = (current: State, input: string, key: InputKey): State => {
     const visible = filterOptions(options, current.query)

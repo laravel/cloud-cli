@@ -6,6 +6,8 @@ import { glyph } from '../glyphs.js'
 import type { Edit, EditKey } from '../edit.js'
 import { edit } from '../edit.js'
 import { graphemes, isCancel, keystrokes } from '../keys.js'
+import type { RequiredOption } from '../validate.js'
+import { blankText, validator } from '../validate.js'
 import { Gutter } from './Gutter.js'
 import { TitledBox } from './TitledBox.js'
 
@@ -21,8 +23,7 @@ export type TextInputProps = {
   placeholder?: string
   defaultValue?: string
   hint?: string
-  /** `true` for the stock message, or the message itself. */
-  required?: boolean | string
+  required?: RequiredOption
   /** Returns an error message, or undefined when the value is fine. */
   validate?: ((value: string) => string | undefined) | undefined
   transform?: ((value: string) => string) | undefined
@@ -129,15 +130,7 @@ export function TextInput({
     validated: false,
   })
 
-  const check = (value: string): string => {
-    const candidate = transform ? transform(value) : value
-
-    if (required !== false && candidate.trim() === '') {
-      return typeof required === 'string' && required.length > 0 ? required : 'Required.'
-    }
-
-    return validate?.(candidate) ?? ''
-  }
+  const check = validator({ required, blank: blankText, validate, transform })
 
   const reduce = (current: State, input: string, key: InputKey): State => {
     const next = onKey?.(current, input, key) ?? edit(current, input, key)

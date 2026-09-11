@@ -6,6 +6,8 @@ import { glyph } from '../glyphs.js'
 import { ctrl, graphemes, isCancel, isEnter, keystrokes } from '../keys.js'
 import { truncate } from '../truncate.js'
 import { wrapIndex } from '../scroll.js'
+import type { RequiredOption } from '../validate.js'
+import { blankText, validator } from '../validate.js'
 import { Gutter } from './Gutter.js'
 import { ValueWithCursor } from './TextInput.js'
 import { TitledBox } from './TitledBox.js'
@@ -23,8 +25,7 @@ export type AutoCompleteProps = {
   placeholder?: string
   defaultValue?: string
   hint?: string
-  /** `true` for the stock message, or the message itself. */
-  required?: boolean | string
+  required?: RequiredOption
   validate?: ((value: string) => string | undefined) | undefined
   transform?: ((value: string) => string) | undefined
   width: number
@@ -98,15 +99,7 @@ export function AutoComplete({
     return match.slice(candidate.length)
   }
 
-  const check = (candidate: string): string => {
-    const transformed = transform ? transform(candidate) : candidate
-
-    if (required !== false && transformed.trim() === '') {
-      return typeof required === 'string' && required.length > 0 ? required : 'Required.'
-    }
-
-    return validate?.(transformed) ?? ''
-  }
+  const check = validator({ required, blank: blankText, validate, transform })
 
   const atEnd = (current: State): boolean => current.cursor >= graphemes(current.value).length
 
