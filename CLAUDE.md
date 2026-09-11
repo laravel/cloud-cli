@@ -37,6 +37,10 @@ Traps that have already cost turns here:
 
 - **`node bin/run.js` runs `dist`.** Editing `src` and testing that binary means testing the last
   build. Use `pnpm dev`. If a change "does nothing", check this first.
+- **`oclif.manifest.json` outranks the `COMMANDS` map.** It is gitignored, written by
+  `pnpm run build`, and once it exists oclif takes the command ids from it — including under
+  `pnpm dev`. A newly registered command is simply "not a cloud command" until the next build.
+  Nothing may be registered conditionally for that reason; hide it instead.
 - **A flattened pty capture is not the screen.** It contains every frame ever written, including
   erased ones, so spinner frames and cleared tables look like they are still there. It cannot
   answer "is there a blank line here". Ask the user to look, or assert on component output via
@@ -56,6 +60,7 @@ Traps that have already cost turns here:
 
 ```sh
 pnpm dev <command>      # from src
+pnpm dev playground     # the UI components, each state, no API
 pnpm run verify         # build + lazy-UI guard + vp check + tests
 pnpm run fix            # vp lint --fix && vp fmt — order matters
 pnpm run parity         # our --json vs the PHP CLI's
@@ -104,14 +109,20 @@ expect eof
 
 ## The contract
 
-Must not drift: `--json` shape, `--fields` paths (unknown fields ignored, not an error), exit
-codes, and `~/.config/cloud/config.json` (byte-compatible with the PHP CLI's, so both can be
-installed at once; a non-default `CLOUD_BASE_URL` gets its own file keyed by host, which keeps
-staging tokens off production).
+The contract is what a machine consumes: `--json` shape, `--fields` paths (unknown fields ignored,
+not an error), exit codes for command outcomes, and `~/.config/cloud/config.json`
+(byte-compatible with the PHP CLI's, so both can be installed at once; a non-default
+`CLOUD_BASE_URL` gets its own file keyed by host, which keeps staging tokens off production).
 
 `wantsJson` = `--json` **or** non-interactive. Every command works headlessly.
 
 `pnpm run parity` is the check. Human output diverges deliberately; JSON does not.
+
+**Outside the contract, write the correct code — do not match PHP.** The PHP is a reference for
+behaviour worth keeping, not an authority. Interactive behaviour, exit codes for things only a
+human can trigger, component structure and visual design are all ours to get right. Ctrl-C exits
+`130` because that is the POSIX convention, not `1` because Prompts does. Stop raising PHP
+divergence on anything a script cannot observe.
 
 ### Quirks kept on purpose — these look like bugs
 
@@ -148,6 +159,16 @@ still to come.
 Pass `isBox` to `Gutter` for a boxed child. The box then drops its own left border and uses the
 rail as its left edge, joined at the bottom by `├` — one line, not two parallel ones. Always give
 `TitledBox` an explicit `width`; without one the rule blows past the terminal (see `flexBasis`).
+
+A scrollbar is **its own line, inset one column from the right border** — never the border itself,
+which is what `DataTable` did first and was wrong. Thumb `┃` in cyan on a `│` rail, then a space,
+then the border. That space is the box's padding, the way Prompts' `DrawsBoxes` pads its body.
+
+The box's bottom border is the only line under the content — `DataTable` had a second rule closing
+its columns and it read as a double border. The column dividers just meet the border.
+
+Shared across the interactive components: `ui/keys.ts` (one stdin callback is rarely one
+keypress), `ui/scroll.ts` (window and thumb maths) and `ui/truncate.ts`.
 
 `answered()` is the canonical resolved-value presentation: label in the top border, identifier in
 the bottom. A selected table row collapses into exactly this box, so a value reads the same however
@@ -195,6 +216,8 @@ assertions.
   invokes the real `BaseCommand::filterByFields` and `AgentDetector`. This caught two behaviours I
   had guessed wrong.
 - Tests are paused while the UI design is in flux. Ask before investing in them.
+- `test/ui/components.test.tsx` still asserts the pre-redesign `Gutter`, so `pnpm run verify`
+  fails at its last step. The live gates are the build, `check:lazy-ui` and `vp check`.
 
 ## House style
 
