@@ -1,8 +1,10 @@
 import { Box, Text, useInput } from 'ink'
 import { useState } from 'react'
-import { glyph, RAIL_COLOR } from '../glyphs.js'
-import { ctrl, isCancel, isEnter, keystrokes, type ModifierKey } from '../keys.js'
-import { clampIndex, thumbRow, windowFor, wrapIndex } from '../scroll.js'
+import { glyph } from '../glyphs.js'
+import { ctrl, isCancel, isEnter, keystrokes } from '../keys.js'
+import type { Info, NavigationKey, Option } from '../options.js'
+import { infoText, navigate, OptionRow, optionLabelWidth } from '../options.js'
+import { thumbRow, windowFor } from '../scroll.js'
 import { truncate } from '../truncate.js'
 import { Gutter } from './Gutter.js'
 import { TitledBox } from './TitledBox.js'
@@ -12,15 +14,15 @@ import { TitledBox } from './TitledBox.js'
  * border, the options inside, the hint or error below.
  */
 
-export type SelectOption = { value: string; label: string }
+export type SelectOption = Option
 
 export type SelectProps = {
   label: string
   options: readonly SelectOption[]
   defaultValue?: string
   hint?: string
-  /** Right-aligned in the bottom border, the way `answered()` trails an identifier. */
-  info?: string | undefined
+  /** Right-aligned in the bottom border. A function is given the highlighted option. */
+  info?: Info<SelectOption | undefined>
   scroll?: number
   validate?: ((value: string) => string | undefined) | undefined
   width: number
@@ -29,22 +31,9 @@ export type SelectProps = {
   onCancel: (label: string) => void
 }
 
-/** `\u203a \u25cf ` before the label, then the box's padding and right border after it. */
-const CHROME = 6
-
 type State = { highlighted: number; firstVisible: number; error: string }
 
-type InputKey = ModifierKey & {
-  upArrow: boolean
-  downArrow: boolean
-  leftArrow: boolean
-  rightArrow: boolean
-  pageUp: boolean
-  pageDown: boolean
-  tab: boolean
-  shift: boolean
-  return: boolean
-}
+type InputKey = NavigationKey & { return: boolean }
 
 export function Select({
   label,
@@ -72,16 +61,6 @@ export function Select({
   const { highlighted, firstVisible, error } = state
 
   const reduce = (current: State, input: string, key: InputKey): State => {
-    const moveTo = (target: number): State => ({
-      ...current,
-      ...windowFor(clampIndex(target, count), current.firstVisible, scroll),
-    })
-
-    const step = (delta: number): State => ({
-      ...current,
-      ...windowFor(wrapIndex(current.highlighted + delta, count), current.firstVisible, scroll),
-    })
-
     if (isEnter(input, key)) {
       const chosen = options[current.highlighted]
 
@@ -101,47 +80,17 @@ export function Select({
       return current
     }
 
-    if (
-      key.upArrow ||
-      key.leftArrow ||
-      (key.tab && key.shift) ||
-      ctrl(input, key, 'p') ||
-      ctrl(input, key, 'b') ||
-      input === 'k' ||
-      input === 'h'
-    ) {
-      return step(-1)
-    }
-
-    if (
-      key.downArrow ||
-      key.rightArrow ||
-      key.tab ||
-      ctrl(input, key, 'n') ||
-      ctrl(input, key, 'f') ||
-      input === 'j' ||
-      input === 'l'
-    ) {
-      return step(1)
-    }
-
-    if (key.pageUp) {
-      return moveTo(current.highlighted - scroll)
-    }
-
-    if (key.pageDown) {
-      return moveTo(current.highlighted + scroll)
-    }
-
     if (ctrl(input, key, 'a')) {
-      return moveTo(0)
+      return { ...current, ...windowFor(0, current.firstVisible, scroll) }
     }
 
     if (ctrl(input, key, 'e')) {
-      return moveTo(count - 1)
+      return { ...current, ...windowFor(count - 1, current.firstVisible, scroll) }
     }
 
-    return current
+    const moved = navigate(current, input, key, count, scroll)
+
+    return moved === null ? current : { ...current, ...moved }
   }
 
   useInput((input, key) => {
@@ -159,9 +108,7 @@ export function Select({
   const visible = options.slice(firstVisible, firstVisible + scroll)
   const thumb = thumbRow(count, scroll, firstVisible)
   const failed = error !== ''
-
-  const scrollable = thumb >= 0
-  const labelWidth = width - CHROME - (scrollable ? 1 : 0)
+  const labelWidth = optionLabelWidth(width, thumb >= 0)
 
   // The rail line lives inside the tree so clearing the prompt takes it away too. The hint and
   // error sit in their own gutter below the box, not inside it, or the `├` connector pins itself
@@ -172,7 +119,7 @@ export function Select({
       <Gutter isBox={true} symbol={failed ? glyph.warning : glyph.dot}>
         <TitledBox
           title={label}
-          footer={info}
+          footer={infoText(info, options[highlighted])}
           width={width}
           {...(failed ? { titleColor: 'yellow' } : {})}
         >
@@ -183,22 +130,14 @@ export function Select({
               const isHighlighted = firstVisible + row === highlighted
 
               return (
-                <Box key={option.value}>
+                <OptionRow key={option.value} row={row} thumb={thumb}>
                   {isHighlighted ? (
-                    <Text color="cyan">{'\u203a \u25cf '}</Text>
+                    <Text color="cyan">{'› ● '}</Text>
                   ) : (
-                    <Text dimColor>{'  \u25cb '}</Text>
+                    <Text dimColor>{'  ○ '}</Text>
                   )}
                   <Text dimColor={!isHighlighted}>{truncate(option.label, labelWidth)}</Text>
-                  <Box flexGrow={1} />
-                  {scrollable ? (
-                    <Text color={row === thumb ? 'cyan' : RAIL_COLOR}>
-                      {row === thumb ? '┃' : '│'}
-                    </Text>
-                  ) : null}
-                  {/* The box's own padding, so the scrollbar reads as a line of its own. */}
-                  <Text> </Text>
-                </Box>
+                </OptionRow>
               )
             })
           )}

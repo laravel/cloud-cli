@@ -29,6 +29,7 @@ abstract class PlaygroundCommand extends Command {
 
 const COMPONENTS: readonly (readonly [string, string])[] = [
   ['playground:select', 'Select prompt — scrolling, wrapping, validation'],
+  ['playground:multiselect', 'Multi-select — toggle, toggle all, required'],
   ['playground:text', 'Text input — placeholder, default, validation'],
   ['playground:table', 'Data table — scrolling viewport, search, selection'],
   ['playground:notes', 'Notes, the answered box and data lists'],
@@ -70,7 +71,7 @@ export class PlaygroundSelect extends PlaygroundCommand {
 
     await ui.select({
       label: 'Which region?',
-      info: `${REGIONS.length} regions`,
+      info: (option) => option?.value,
       hint: 'Arrows, j/k, tab. Wraps at both ends.',
       options: REGIONS,
     })
@@ -86,6 +87,37 @@ export class PlaygroundSelect extends PlaygroundCommand {
       ],
       validate: (value) =>
         value === 'scheduler' ? 'Schedulers are not available on this plan.' : undefined,
+    })
+
+    ui.outro()
+  }
+}
+
+export class PlaygroundMultiSelect extends PlaygroundCommand {
+  static override description = 'Multi-select — toggle, toggle all, required'
+
+  async run(): Promise<void> {
+    const ui = await this.start()
+
+    ui.intro('Multi-select')
+
+    await ui.multiselect({
+      label: 'Which regions?',
+      hint: 'Space toggles, ctrl-a toggles all.',
+      info: (picked) => (picked.length === 0 ? 'none' : `${picked.length} of ${REGIONS.length}`),
+      defaultValues: ['us-east-2'],
+      options: REGIONS,
+    })
+
+    await ui.multiselect({
+      label: 'Deployment types',
+      hint: 'Short enough not to scroll. Submit nothing to see the warning state.',
+      required: 'Pick at least one type.',
+      options: [
+        { value: 'web', label: 'Web' },
+        { value: 'worker', label: 'Worker' },
+        { value: 'scheduler', label: 'Scheduler' },
+      ],
     })
 
     ui.outro()
@@ -185,6 +217,7 @@ export class PlaygroundSpinner extends PlaygroundCommand {
 export const PLAYGROUND_COMMANDS = {
   playground: Playground,
   'playground:select': PlaygroundSelect,
+  'playground:multiselect': PlaygroundMultiSelect,
   'playground:text': PlaygroundText,
   'playground:table': PlaygroundTable,
   'playground:notes': PlaygroundNotes,

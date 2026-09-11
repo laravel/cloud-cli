@@ -1,5 +1,7 @@
 import type { DataListEntry } from './components/DataList.js'
 import type { DataTableRow } from './components/DataTable.js'
+import type { Info } from './options.js'
+import type { MultiSelectOption } from './components/MultiSelect.js'
 import type { SelectOption } from './components/Select.js'
 
 export type Ui = {
@@ -25,10 +27,20 @@ export type Ui = {
     options: readonly SelectOption[]
     defaultValue?: string
     hint?: string
-    info?: string
+    info?: Info<SelectOption | undefined>
     scroll?: number
     validate?: ((value: string) => string | undefined) | undefined
   }) => Promise<string>
+  multiselect: (options: {
+    label: string
+    options: readonly MultiSelectOption[]
+    defaultValues?: readonly string[]
+    hint?: string
+    info?: Info<readonly MultiSelectOption[]>
+    scroll?: number
+    required?: boolean | string
+    validate?: ((values: readonly string[]) => string | undefined) | undefined
+  }) => Promise<readonly string[]>
   runDataTable: (options: {
     title?: string | undefined
     headers: readonly string[]
@@ -60,6 +72,7 @@ export const silentUi: Ui = {
   dataList: () => {},
   text: () => Promise.resolve(''),
   select: () => Promise.resolve(''),
+  multiselect: () => Promise.resolve([]),
   runDataTable: () => Promise.resolve(null),
   withSpinner: (_label, work) => work(),
 }

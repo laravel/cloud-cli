@@ -45,6 +45,12 @@ Traps that have already cost turns here:
   erased ones, so spinner frames and cleared tables look like they are still there. It cannot
   answer "is there a blank line here". Ask the user to look, or assert on component output via
   `renderToString`. Do not build a screen emulator; that was tried and was worse than useless.
+- **My pty testing is often the thing that is broken.** `sleep` in an expect script does not
+  drain the pty — expect only reads inside an `expect` command — so a frame big enough to fill
+  the buffer blocks the child mid-write and the prompt looks frozen or the output looks lost.
+  That cost ~20 tool calls chasing a raw-mode bug in oclif that did not exist. When a TUI result
+  looks wrong, suspect the harness, give it one or two turns, then ask the user to run
+  `pnpm dev playground:<thing>` and say what they see.
 - **`expect` sends faster than the app starts reading.** Everything coalesces into one chunk and
   the whole script runs as a single event. Always `expect` a rendered string before sending keys.
 - **The agent env vars are set in this session.** Any capture of the CLI will print JSON unless the
@@ -216,6 +222,8 @@ assertions.
   invokes the real `BaseCommand::filterByFields` and `AgentDetector`. This caught two behaviours I
   had guessed wrong.
 - Tests are paused while the UI design is in flux. Ask before investing in them.
+- `pnpm dev playground` renders every component in each of its states with no API behind it.
+  That is the fastest way to get a human to look, and a human looking beats a pty capture.
 - `test/ui/components.test.tsx` still asserts the pre-redesign `Gutter`, so `pnpm run verify`
   fails at its last step. The live gates are the build, `check:lazy-ui` and `vp check`.
 

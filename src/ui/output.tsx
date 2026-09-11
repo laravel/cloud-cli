@@ -5,6 +5,9 @@ import { DataList } from './components/DataList.js'
 import type { DataTableRow } from './components/DataTable.js'
 import { DataTable } from './components/DataTable.js'
 import { Gutter } from './components/Gutter.js'
+import { type Info, infoText } from './options.js'
+import type { MultiSelectOption } from './components/MultiSelect.js'
+import { MultiSelect } from './components/MultiSelect.js'
 import type { NoteType } from './components/Note.js'
 import { Note } from './components/Note.js'
 import type { SelectOption } from './components/Select.js'
@@ -242,7 +245,7 @@ export type SelectOptions = {
   options: readonly SelectOption[]
   defaultValue?: string
   hint?: string
-  info?: string
+  info?: Info<SelectOption | undefined>
   scroll?: number
   validate?: ((value: string) => string | undefined) | undefined
 }
@@ -275,9 +278,60 @@ export async function select(options: SelectOptions): Promise<string> {
     )
   })
 
-  answered(options.label, chosen.label, options.info)
+  answered(options.label, chosen.label, infoText(options.info, chosen))
 
   return chosen.value
+}
+
+export type MultiSelectOptions = {
+  label: string
+  options: readonly MultiSelectOption[]
+  defaultValues?: readonly string[]
+  hint?: string
+  info?: Info<readonly MultiSelectOption[]>
+  scroll?: number
+  required?: boolean | string
+  validate?: ((values: readonly string[]) => string | undefined) | undefined
+}
+
+/** Resolves with the chosen values, in the order the options were offered. */
+export async function multiselect(options: MultiSelectOptions): Promise<readonly string[]> {
+  const values = await new Promise<readonly string[]>((resolve) => {
+    const instance = render(
+      <MultiSelect
+        label={options.label}
+        options={options.options}
+        defaultValues={options.defaultValues ?? []}
+        hint={options.hint ?? ''}
+        info={options.info}
+        scroll={options.scroll ?? 5}
+        required={options.required ?? false}
+        validate={options.validate}
+        width={Math.min(BOX_WIDTH, columns() - GUTTER_WIDTH)}
+        onSubmit={(chosen) => {
+          instance.clear()
+          instance.cleanup()
+          resolve(chosen)
+        }}
+        onCancel={(labels) => {
+          instance.clear()
+          instance.cleanup()
+          cancel(options.label, labels.join(', '))
+        }}
+      />,
+      { exitOnCtrlC: false },
+    )
+  })
+
+  const picked = options.options.filter((option) => values.includes(option.value))
+
+  answered(
+    options.label,
+    values.length === 0 ? 'None' : picked.map((option) => option.label).join('\n'),
+    infoText(options.info, picked) ?? `${values.length} selected`,
+  )
+
+  return values
 }
 
 export async function withSpinner<T>(label: string, work: () => Promise<T>): Promise<T> {
@@ -297,4 +351,4 @@ export async function withSpinner<T>(label: string, work: () => Promise<T>): Pro
   }
 }
 
-export type { DataListEntry, DataTableRow, SelectOption }
+export type { DataListEntry, DataTableRow, Info, MultiSelectOption, SelectOption }
