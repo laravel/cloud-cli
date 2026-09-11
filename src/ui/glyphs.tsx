@@ -1,5 +1,8 @@
 import { Text } from 'ink'
 
+/** The rail, its connectors and the box borders all share this, so they read as one line. */
+export const RAIL_COLOR = 'gray'
+
 /**
  * The status glyphs, ready to render.
  *
@@ -12,5 +15,5 @@ export const glyph = {
   success: <Text color="green">✔</Text>,
   failure: <Text color="red">✘</Text>,
   warning: <Text color="yellow">▲</Text>,
-  bar: <Text dimColor>│</Text>,
+  bar: <Text color={RAIL_COLOR}>│</Text>,
 }

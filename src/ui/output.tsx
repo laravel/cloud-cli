@@ -7,7 +7,7 @@ import type { NoteType } from './components/Note.js'
 import { Note } from './components/Note.js'
 import { Spinner } from './components/Spinner.js'
 import { TitledBox } from './components/TitledBox.js'
-import { glyph } from './glyphs.js'
+import { glyph, RAIL_COLOR } from './glyphs.js'
 
 /**
  * The only place human output reaches the terminal.
@@ -46,7 +46,7 @@ export function toText(node: ReactNode): string {
 }
 
 function writeBlock(node: ReactNode): void {
-  const opener = wroteFirstBlock ? glyph.bar : <Text dimColor>{TOP_CAP}</Text>
+  const opener = wroteFirstBlock ? glyph.bar : <Text color={RAIL_COLOR}>{TOP_CAP}</Text>
 
   wroteFirstBlock = true
 
@@ -69,13 +69,13 @@ export function outro(message = ''): void {
     note(message, 'intro')
   }
 
-  process.stdout.write(`${toText(<Text dimColor>{BOTTOM_CAP}</Text>)}\n`)
+  process.stdout.write(`${toText(<Text color={RAIL_COLOR}>{BOTTOM_CAP}</Text>)}\n`)
 }
 
 /** A resolved value: the label sits in the box's top border, the id in its bottom border. */
 export function answered(label: string, value: string, info?: string): void {
   writeBlock(
-    <Gutter symbol={glyph.success}>
+    <Gutter symbol={glyph.success} isBox={true}>
       <TitledBox
         title={label}
         footer={info}

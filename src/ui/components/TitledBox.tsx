@@ -33,37 +33,28 @@ export type TitledBoxProps = {
   /** Total width including borders. Content wraps rather than widening the box. */
   width?: number | undefined
   borderStyle?: 'round' | 'square' | undefined
-  /** Renders the border, title and footer dim. */
-  dim?: boolean | undefined
+  /**
+   * The border, corners, rule and footer. Bright black, matching Laravel Prompts' `DrawsBoxes`,
+   * which wraps all of them in one colour span. The title is deliberately excluded — Prompts
+   * renders it dim instead, so it reads as a label rather than as more border.
+   */
   color?: string | undefined
   children: ReactNode
 }
 
-function Edge({
-  children,
-  dim,
-  color,
-}: {
-  children: string
-  dim: boolean
-  color?: string | undefined
-}) {
+function Edge({ children, color }: { children: string; color: string }) {
   return (
     <Box flexShrink={0}>
-      <Text dimColor={dim} {...(color === undefined ? {} : { color })}>
-        {children}
-      </Text>
+      <Text color={color}>{children}</Text>
     </Box>
   )
 }
 
 /** Fills the space between the corners. Clipped by height so no ellipsis is added. */
-function Rule({ dim, color }: { dim: boolean; color?: string | undefined }) {
+function Rule({ color }: { color: string }) {
   return (
     <Box flexGrow={1} overflow="hidden" height={1}>
-      <Text dimColor={dim} {...(color === undefined ? {} : { color })}>
-        {RULE}
-      </Text>
+      <Text color={color}>{RULE}</Text>
     </Box>
   )
 }
@@ -73,8 +64,7 @@ export function TitledBox({
   footer,
   width,
   borderStyle = 'round',
-  dim = true,
-  color,
+  color = 'gray',
   children,
 }: TitledBoxProps) {
   const corners = borderStyle === 'round' ? ROUND : SQUARE
@@ -84,57 +74,42 @@ export function TitledBox({
   return (
     <Box flexDirection="column" alignSelf="flex-start" {...(width === undefined ? {} : { width })}>
       <Box>
-        <Edge dim={dim} color={color}>
+        {/* <Edge color={color}>
           {hasTitle ? `${corners.topLeft} ` : corners.topLeft}
-        </Edge>
+        </Edge> */}
         {hasTitle ? (
           <Box flexShrink={0}>
-            <Text {...(color === undefined ? {} : { color })}>{title}</Text>
+            <Text dimColor>{title}</Text>
           </Box>
         ) : null}
-        {hasTitle ? (
-          <Edge dim={dim} color={color}>
-            {' '}
-          </Edge>
-        ) : null}
-        <Rule dim={dim} color={color} />
-        <Edge dim={dim} color={color}>
-          {corners.topRight}
-        </Edge>
+        {hasTitle ? <Edge color={color}> </Edge> : null}
+        <Rule color={color} />
+        <Edge color={color}>{corners.topRight}</Edge>
       </Box>
 
       <Box
         borderStyle={borderStyle === 'round' ? 'round' : 'single'}
         borderTop={false}
         borderBottom={false}
-        borderDimColor={dim}
-        {...(color === undefined ? {} : { borderColor: color })}
-        paddingX={1}
+        borderLeft={false}
+        borderColor={color}
         flexDirection="column"
       >
         {children}
       </Box>
 
       <Box>
-        <Edge dim={dim} color={color}>
+        {/* <Edge color={color}>
           {corners.bottomLeft}
-        </Edge>
-        <Rule dim={dim} color={color} />
-        {hasFooter ? (
-          <Edge dim={dim} color={color}>
-            {' '}
-          </Edge>
-        ) : null}
+        </Edge> */}
+        <Rule color={color} />
+        {hasFooter ? <Edge color={color}> </Edge> : null}
         {hasFooter ? (
           <Box flexShrink={0}>
-            <Text dimColor={dim} {...(color === undefined ? {} : { color })}>
-              {footer}
-            </Text>
+            <Text color={color}>{footer}</Text>
           </Box>
         ) : null}
-        <Edge dim={dim} color={color}>
-          {hasFooter ? ` ${corners.bottomRight}` : corners.bottomRight}
-        </Edge>
+        <Edge color={color}>{hasFooter ? ` ${corners.bottomRight}` : corners.bottomRight}</Edge>
       </Box>
     </Box>
   )

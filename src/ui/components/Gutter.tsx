@@ -1,6 +1,6 @@
-import { Box } from 'ink'
+import { Box, Text } from 'ink'
 import type { ReactElement, ReactNode } from 'react'
-import { glyph } from '../glyphs.js'
+import { glyph, RAIL_COLOR } from '../glyphs.js'
 
 /**
  * The timeline rail.
@@ -17,12 +17,13 @@ export type GutterProps = {
   /** The glyph on the first row. Defaults to an unbroken rail. */
   symbol?: ReactElement
   children: ReactNode
+  isBox?: boolean
 }
 
-export function Gutter({ symbol = glyph.bar, children }: GutterProps) {
+export function Gutter({ symbol = glyph.bar, children, isBox }: GutterProps) {
   return (
     <Box flexDirection="row">
-      <Box flexDirection="column" width={3}>
+      <Box flexDirection="column" width={isBox ? 1 : 3}>
         <Box flexShrink={0} flexDirection="column">
           {symbol}
         </Box>
@@ -31,11 +32,18 @@ export function Gutter({ symbol = glyph.bar, children }: GutterProps) {
           borderTop={false}
           borderRight={false}
           borderBottom={false}
-          borderLeftDimColor
+          borderLeftColor={RAIL_COLOR}
           flexGrow={1}
         />
+        {isBox ? <Text color={RAIL_COLOR}>├</Text> : null}
       </Box>
-      <Box flexDirection="column" flexGrow={1}>
+      <Box flexDirection="row" flexGrow={1}>
+        {isBox ? (
+          <Box flexDirection="column" width={2}>
+            <Box flexGrow={1} />
+            <Text color={RAIL_COLOR}>──</Text>
+          </Box>
+        ) : null}
         {children}
       </Box>
     </Box>
