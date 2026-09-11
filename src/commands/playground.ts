@@ -295,7 +295,7 @@ export class PlaygroundTable extends PlaygroundCommand {
 
     ui.intro('Data table')
 
-    await ui.runDataTable({
+    await ui.dataTable({
       headers: ['ID', 'Name', 'Region', 'Repository'],
       rows: APPLICATIONS,
       describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'Application' }),
@@ -384,7 +384,7 @@ export class PlaygroundSpinner extends PlaygroundCommand {
 
     ui.intro('Spinner')
 
-    await ui.withSpinner('Fetching applications...', () => sleep(3000))
+    await ui.spin('Fetching applications...', () => sleep(3000))
 
     ui.success('Done.')
     ui.outro()

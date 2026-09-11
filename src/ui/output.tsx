@@ -173,10 +173,10 @@ export type DataTableOptions = {
 }
 
 /**
- * On selection the table collapses into the box `answered()` draws, so a resolved value reads the
- * same however it was chosen.
+ * The interactive table, the way `dataList` is the static list. On selection it collapses into
+ * the box `answered()` draws, so a resolved value reads the same however it was chosen.
  */
-export async function runDataTable(options: DataTableOptions): Promise<number | null> {
+export async function dataTable(options: DataTableOptions): Promise<number | null> {
   if (!process.stdout.isTTY) {
     return null
   }
@@ -644,7 +644,8 @@ export async function slideIn(message: string): Promise<void> {
   process.stdout.write(`${toText(<SlideInFrame message={message} />)}\n`)
 }
 
-export async function withSpinner<T>(label: string, work: () => Promise<T>): Promise<T> {
+/** A label and the work it stands for. `task` is the same idea when the work has more to say. */
+export async function spin<T>(label: string, work: () => Promise<T>): Promise<T> {
   if (!process.stdout.isTTY) {
     return work()
   }

@@ -40,7 +40,7 @@ export default class ApplicationGet extends CloudCommand {
 
     ui.intro('Application Details')
 
-    const application = await ui.withSpinner('Fetching application...', () => request)
+    const application = await ui.spin('Fetching application...', () => request)
 
     this.emitJsonAndExit(application)
 

@@ -198,6 +198,17 @@ the bottom. A selected table row collapses into exactly this box, so a value rea
 it was arrived at — picked from a list, passed as an argument, or resolved from config. New
 resolvers should land here too.
 
+The surface has one shape per kind of call, so a new one has nowhere to be inconsistent:
+
+| kind            | shape                        | examples                                                                        |
+| --------------- | ---------------------------- | ------------------------------------------------------------------------------- |
+| writes a block  | positional                   | `intro(message)`, `answered(label, value, info?)`, `codeBlock(code, language?)` |
+| asks a question | one options object           | `text({…})`, `select({…})`, `dataTable({…})`                                    |
+| wraps work      | subject first, callback last | `spin(label, work)`, `task(options, work)`                                      |
+
+No `with*` or `run*` prefixes — the noun is the call. `dataTable` is interactive and `dataList` is
+static, which is the vocabulary the PHP's 22 call sites already use.
+
 Colour carries meaning, so keep it:
 
 | role                                | colour                             |

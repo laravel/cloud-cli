@@ -32,7 +32,7 @@ export default class ApplicationList extends CloudCommand {
 
     ui.intro('Applications')
 
-    const applications = await ui.withSpinner('Fetching applications...', () => request)
+    const applications = await ui.spin('Fetching applications...', () => request)
 
     this.emitJsonAndExit(applications)
 
@@ -43,7 +43,7 @@ export default class ApplicationList extends CloudCommand {
       return
     }
 
-    const chosen = await ui.runDataTable({
+    const chosen = await ui.dataTable({
       headers: ['ID', 'Name', 'Region', 'Repository'],
       // Collapses to the same box `application:get` opens with: name, id trailing.
       describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'Application' }),

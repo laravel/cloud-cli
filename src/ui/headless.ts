@@ -39,8 +39,8 @@ export const headlessUi: Ui = {
   multiselect: () => Promise.resolve([]),
   number: () => Promise.resolve(null),
   confirm: () => Promise.resolve(false),
-  runDataTable: () => Promise.resolve(null),
+  dataTable: () => Promise.resolve(null),
 
   task: (_options, work) => work(headlessLogger),
-  withSpinner: (_label, work) => work(),
+  spin: (_label, work) => work(),
 }
