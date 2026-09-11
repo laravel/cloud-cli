@@ -8,6 +8,7 @@ import { Gutter } from './components/Gutter.js'
 import type { NoteType } from './components/Note.js'
 import { Note } from './components/Note.js'
 import { Spinner } from './components/Spinner.js'
+import { TextInput } from './components/TextInput.js'
 import { TitledBox } from './components/TitledBox.js'
 import { glyph, RAIL_COLOR } from './glyphs.js'
 
@@ -154,6 +155,46 @@ export async function runDataTable(options: DataTableOptions): Promise<number | 
   }
 
   return chosen
+}
+
+export type TextOptions = {
+  label: string
+  placeholder?: string
+  defaultValue?: string
+  hint?: string
+  required?: boolean | string
+  validate?: ((value: string) => string | undefined) | undefined
+  transform?: ((value: string) => string) | undefined
+}
+
+/** Resolves with the entered value, or null if cancelled. Collapses into `answered()` on submit. */
+export async function text(options: TextOptions): Promise<string | null> {
+  const value = await new Promise<string | null>((resolve) => {
+    const instance = render(
+      <TextInput
+        label={options.label}
+        placeholder={options.placeholder ?? ''}
+        defaultValue={options.defaultValue ?? ''}
+        hint={options.hint ?? ''}
+        required={options.required ?? false}
+        validate={options.validate}
+        transform={options.transform}
+        width={Math.min(BOX_WIDTH, columns() - GUTTER_WIDTH)}
+        onSubmit={(entered) => {
+          instance.clear()
+          instance.cleanup()
+          resolve(entered)
+        }}
+      />,
+      { exitOnCtrlC: false },
+    )
+  })
+
+  if (value !== null) {
+    answered(options.label, value)
+  }
+
+  return value
 }
 
 export async function withSpinner<T>(label: string, work: () => Promise<T>): Promise<T> {

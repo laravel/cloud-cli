@@ -38,7 +38,9 @@ export function Gutter({ symbol = glyph.bar, children, isBox }: GutterProps) {
             <Text color={RAIL_COLOR}>──</Text>
           </Box>
         ) : null}
-        {children}
+        <Box flexDirection="column" flexGrow={1}>
+          {children}
+        </Box>
       </Box>
     </Box>
   )
