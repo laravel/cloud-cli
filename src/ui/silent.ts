@@ -1,9 +1,6 @@
 import type { DataListEntry } from './components/DataList.js'
 import type { DataTableRow } from './components/DataTable.js'
 
-/**
- * The human output surface, declared once so both implementations must satisfy it.
- */
 export type Ui = {
   intro: (message: string) => void
   outro: (message?: string) => void
@@ -30,11 +27,8 @@ export type Ui = {
 }
 
 /**
- * Every call a no-op.
- *
- * `CloudCommand.ui()` hands this back on JSON runs, which does two things at once: human chrome
- * can never leak into machine output, and Ink, React and yoga are never imported at all. It
- * replaces the PHP's `SuppressOutputIfJson` middleware and its `Renderer::$suppressOutput` static.
+ * Handed back on JSON runs, which does two things at once: human chrome can never leak into
+ * machine output, and Ink, React and yoga are never imported at all.
  */
 export const silentUi: Ui = {
   intro: () => {},

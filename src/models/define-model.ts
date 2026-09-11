@@ -5,11 +5,9 @@ type Decrement = [never, 0, 1, 2, 3, 4]
 type Leaf = string | number | boolean | null | undefined
 
 /**
- * Every `--fields` path a model exposes, e.g. 'name' | 'organization' | 'organization.slug'.
- *
- * Arrays contribute their element's paths without an index, because the picker strips numeric
- * segments — `environments.name` is what reaches into every element. Depth is capped so the type
- * terminates on the circular models (an Environment has an Application, which has Environments).
+ * Every `--fields` path a model exposes. Arrays contribute their element's paths without an
+ * index, since the picker strips numeric segments. Depth is capped so the type terminates on the
+ * circular models — an Environment has an Application, which has Environments.
  */
 export type FieldPath<T, Depth extends number = 3> = [Depth] extends [never]
   ? never
@@ -25,21 +23,16 @@ export type FieldPath<T, Depth extends number = 3> = [Depth] extends [never]
           }[keyof T & string]
         : never
 
-/** Where a model's own keys sit — the top level of `FieldPath`, used for the help text. */
 export type TopLevelField<T> = keyof T & string
 
 export type Model<T, Type extends ResourceType> = {
-  /** The JSON:API `type` discriminator this model is built from. */
   readonly resourceType: Type
-  /** Every path `--fields` accepts, in the order the help text lists them. */
   readonly fields: readonly string[]
   /**
-   * Masks sensitive values for `--json` output. Replaces the per-property Spatie transformers;
-   * the strategy differs by field (whole value, value-by-key, suffix-preserving), so it's a
+   * The strategy differs by field — whole value, value-by-key, suffix-preserving — so this is a
    * function rather than a list of paths. Must delegate to nested models.
    */
   mask(value: T, reveal: boolean): T
-  /** Relationships requested via `?include=` when the caller asks for none specifically. */
   readonly defaultIncludes: readonly string[]
   fromResource: (resource: ResourceOfType<Type>, included?: readonly AnyResource[]) => T
 }
@@ -53,9 +46,9 @@ type ModelDefinition<T, Type extends ResourceType> = {
 }
 
 /**
- * Declares a model. Curried so `T` is given explicitly while the field literals stay inferred,
- * which is what lets `fields` be checked against `FieldPath<T>` — a typo or a renamed property
- * fails the build instead of silently dropping out of `--fields` and the help text.
+ * Curried so `T` is explicit while the field literals stay inferred — that is what lets `fields`
+ * be checked against `FieldPath<T>`, so a typo fails the build instead of silently dropping out
+ * of `--fields` and the help text.
  */
 export function defineModel<T>() {
   return <Type extends ResourceType>(definition: ModelDefinition<T, Type>): Model<T, Type> => ({
@@ -67,18 +60,13 @@ export function defineModel<T>() {
   })
 }
 
-/**
- * A model with its value type erased — what the base command holds when it only needs to mask and
- * to know the field list. `mask` takes `never` so any concrete `Model<T, …>` remains assignable
- * despite `T` sitting in a contravariant position.
- */
+/** `mask` takes `never` so any concrete `Model<T, …>` stays assignable despite `T` being contravariant. */
 export type AnyModel = {
   readonly fields: readonly string[]
   readonly defaultIncludes: readonly string[]
   mask(value: never, reveal: boolean): unknown
 }
 
-/** Maps a collection document's resources through a model. */
 export function fromResources<T, Type extends ResourceType>(
   model: Model<T, Type>,
   resources: readonly ResourceOfType<Type>[],

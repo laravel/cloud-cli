@@ -13,7 +13,6 @@ export type ErrorCode =
   | 'unreadable_response'
   | 'unknown_field'
 
-/** Non-local exit. Ported from `App\Exceptions\CommandExitException`. */
 export class CommandExit extends Error {
   constructor(
     readonly exitCode: number,

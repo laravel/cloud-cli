@@ -1,15 +1,9 @@
 import stringWidth from 'string-width'
 
 /**
- * Column widths for the data table, ported from Laravel Prompts' `DataTableRenderer`.
- *
- * The interesting part is the per-column strategy. Taking the widest cell would let one long
- * value — a build command, a repository URL — blow out a column and squeeze everything else. So a
- * column whose longest value is more than twice its 90th percentile is treated as having outliers
- * and sized to the P90 instead, letting those few cells truncate.
- *
- * Widths are always computed from *all* rows, never the filtered ones, so the table doesn't
- * reflow while someone is typing a search.
+ * Ported from Laravel Prompts' `DataTableRenderer`. Taking the widest cell would let one long
+ * value blow out a column and squeeze the rest, so a column whose longest value exceeds twice its
+ * 90th percentile is sized to the P90 instead and those few cells truncate.
  */
 
 const cellWidth = (cell: string): number =>

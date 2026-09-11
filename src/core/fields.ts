@@ -1,10 +1,7 @@
 /**
- * The `--fields` selector.
- *
- * This is a public contract — agents and scripts pass field paths we have already shipped — so the
- * semantics here mirror `BaseCommand::filterByFields`/`pickFields`/`matchesRequestedField` and
- * Laravel's `Arr::dot`/`Arr::undot` rather than being redesigned. Unknown fields are silently
- * ignored, as they are today.
+ * A public contract — agents and scripts pass field paths we have already shipped — so this
+ * mirrors `BaseCommand::filterByFields` and Laravel's `Arr::dot`/`Arr::undot` rather than being
+ * redesigned. Unknown fields are silently ignored, as they are today.
  */
 
 export type JsonValue =
@@ -22,18 +19,11 @@ const isPlainObject = (value: JsonValue | undefined): value is JsonObject =>
 const isRecursable = (value: JsonValue): value is JsonObject | JsonValue[] =>
   typeof value === 'object' && value !== null
 
-/**
- * PHP's `is_numeric`, close enough for path segments. Object keys that merely look numeric (an
- * env var named `8080`, say) are stripped too — that matches the PHP and is why a field path can
- * never address one.
- */
+/** PHP's `is_numeric`. An env var named `8080` is stripped too, which is why no path reaches it. */
 const isNumericSegment = (segment: string): boolean =>
   segment !== '' && /^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/.test(segment)
 
-/**
- * Flattens to dot-delimited leaf paths. Mirrors `Arr::dot`: empty arrays and objects are leaves,
- * so a key with no children survives filtering instead of vanishing.
- */
+/** `Arr::dot`: empty arrays and objects are leaves, so a childless key survives filtering. */
 export function dot(value: JsonValue, prefix = ''): Record<string, JsonValue> {
   if (!isRecursable(value)) {
     return { [prefix]: value }
@@ -56,13 +46,9 @@ export function dot(value: JsonValue, prefix = ''): Record<string, JsonValue> {
   return flattened
 }
 
-/**
- * Rebuilds nested structure from dot paths. Mirrors `Arr::undot` followed by `json_encode`: a
- * level whose keys are exactly 0..n-1 becomes an array, anything else stays an object.
- */
+/** `Arr::undot` then `json_encode`: keys of exactly 0..n-1 become an array, anything else stays an object. */
 export function undot(flattened: Record<string, JsonValue>): JsonValue {
-  // `Arr::undot([])` is an empty PHP array, which json_encode renders as `[]`, not `{}`. So a
-  // filter that matches nothing emits `[]` today, and callers depend on that.
+  // `Arr::undot([])` json_encodes as `[]`, not `{}`, so a filter matching nothing emits `[]`.
   if (Object.keys(flattened).length === 0) {
     return []
   }
@@ -107,10 +93,7 @@ function arrayifySequential(value: JsonValue): JsonValue {
   return isList ? keys.map((key) => converted[key] as JsonValue) : converted
 }
 
-/**
- * Whether a dotted leaf path was requested. Numeric segments are dropped first, which is what
- * makes `--fields=environments.name` select that key across every element of the array.
- */
+/** Numeric segments drop first, which is what makes `--fields=environments.name` reach every element. */
 export function matchesRequestedField(dottedKey: string, fields: readonly string[]): boolean {
   const normalized = dottedKey
     .split('.')
@@ -120,7 +103,6 @@ export function matchesRequestedField(dottedKey: string, fields: readonly string
   return fields.some((field) => normalized === field || normalized.startsWith(`${field}.`))
 }
 
-/** Picks the requested paths out of one object. */
 export function pickFields(item: JsonValue, fields: readonly string[]): JsonValue {
   const flattened = dot(item)
   const kept: Record<string, JsonValue> = {}
@@ -138,7 +120,6 @@ export function parseFieldList(fields: string): string[] {
   return fields.split(',').map((field) => field.trim())
 }
 
-/** Applies a `--fields` value, mapping over the elements when the payload is a list. */
 export function filterByFields(data: JsonValue, fields: string): JsonValue {
   const fieldList = parseFieldList(fields)
 

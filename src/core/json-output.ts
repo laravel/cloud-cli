@@ -14,7 +14,6 @@ export function writeJson(data: unknown, fields?: string): void {
   process.stdout.write(`${JSON.stringify(payload)}\n`)
 }
 
-/** `BaseCommand::toJson()` wraps a bare string so the output is always an object. */
 export function toJsonPayload(data: unknown): unknown {
   return typeof data === 'string' ? { message: data } : data
 }

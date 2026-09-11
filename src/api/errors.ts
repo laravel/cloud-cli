@@ -35,7 +35,6 @@ export class CloudApiError extends CloudError {
   }
 }
 
-/** Pulls `{errors: {field: [messages]}}` out of a 422 body when it's there. */
 export function validationFields(body: unknown): ValidationFields | undefined {
   if (typeof body !== 'object' || body === null) {
     return undefined
@@ -60,7 +59,6 @@ export function validationFields(body: unknown): ValidationFields | undefined {
   return Object.keys(fields).length > 0 ? fields : undefined
 }
 
-/** The most useful message the API gave us, falling back to the status line. */
 export function apiErrorMessage(status: number, body: unknown): string {
   if (typeof body === 'object' && body !== null) {
     const record = body as Record<string, unknown>

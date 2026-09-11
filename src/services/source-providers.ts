@@ -1,12 +1,9 @@
 import { remoteHost, remoteRepo } from './git.js'
 
 /**
- * Turns a repository's `owner/name` into a browsable URL.
- *
  * The API does not say which provider an application uses, so the only hint is the origin remote
- * in the current directory — and only when it points at the same repository. Anything else falls
- * back to GitHub and may well be wrong. This mirrors `SourceProviderManager::forRepository`,
- * including that caveat; both can go once the repository attributes carry the provider.
+ * in the current directory, and only when it points at the same repository. Anything else falls
+ * back to GitHub and may well be wrong. Goes once the repository attributes carry the provider.
  */
 
 export const SOURCE_PROVIDERS = {
@@ -33,7 +30,6 @@ const BASE_URLS: Record<SourceProvider, string> = {
   [SOURCE_PROVIDERS.gitlabSelfHosted]: '',
 }
 
-/** The provider behind the current directory's origin remote, if the host is recognised. */
 export async function detectProvider(): Promise<SourceProvider | null> {
   const host = await remoteHost()
 

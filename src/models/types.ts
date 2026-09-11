@@ -1,12 +1,7 @@
 /**
- * The shapes the CLI prints.
- *
- * These mirror `app/Dto/*` field for field, including its quirks, because they *are* the `--json`
- * and `--fields` contract. The generated OpenAPI types describe the wire format instead and stay
- * behind `src/api/`.
- *
- * Dates are ISO-8601 strings rather than a date type: the PHP casts to CarbonImmutable but
- * serializes back to a string, and nothing downstream does date arithmetic on them.
+ * These mirror `app/Dto/*` field for field, quirks included, because they *are* the `--json` and
+ * `--fields` contract. The generated OpenAPI types describe the wire format and stay behind
+ * `src/api/`. Dates stay ISO-8601 strings: nothing downstream does arithmetic on them.
  */
 
 export type EnvironmentStatus = 'deploying' | 'running' | 'hibernating' | 'stopped'

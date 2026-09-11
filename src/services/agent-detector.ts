@@ -1,13 +1,8 @@
 /**
- * Port of `laravel/agent-detector`.
- *
- * There is no JS release of that package, so this table has to be kept in step with
- * `vendor/laravel/agent-detector/src/AgentDetector.php`. Two details are easy to get wrong and
- * matter, because agent detection forces non-interactive mode and therefore JSON output:
- *
- *  - Detection is presence-based. The PHP tests `getenv($var) === false`, so a variable set to an
- *    empty string or `0` still identifies an agent.
- *  - Order is significant. The first matching variable in declaration order wins.
+ * Port of `laravel/agent-detector`, which has no JS release — keep in step with
+ * `AgentDetector.php`. Detection forces non-interactive mode and therefore JSON output, so two
+ * details matter: it is presence-based, so a variable set to `""` or `0` still counts; and the
+ * first match in declaration order wins.
  */
 import { existsSync } from 'node:fs'
 
@@ -100,7 +95,6 @@ function fromFileSystem(): string | null {
   return existsSync('/opt/.devin') ? KNOWN_AGENTS.devin : null
 }
 
-/** The detected agent's name, or null when this isn't an agent session. */
 export function detectAgent(): string | null {
   return fromAiAgentEnvVar() ?? fromKnownEnvVars() ?? fromFileSystem()
 }

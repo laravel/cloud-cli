@@ -20,11 +20,8 @@ export type ClientOptions = {
 const JSON_API_CONTENT_TYPE = 'application/vnd.api+json'
 
 /**
- * Guards against a non-empty, non-JSON body — an HTML error page from a proxy, say — reaching the
- * JSON:API mappers as `undefined`. Port of `Connector::boot`'s `failOnUnreadableBody` middleware.
- *
- * `openapi-fetch` only parses a body it believes is JSON, so without this a 200 carrying HTML
- * would surface as a successful response with no data.
+ * `openapi-fetch` only parses a body it believes is JSON, so without this a 200 carrying an HTML
+ * error page from a proxy surfaces as a successful response with no data.
  */
 const failOnUnreadableBody: Middleware = {
   async onResponse({ request, response }) {
@@ -49,7 +46,6 @@ const failOnUnreadableBody: Middleware = {
   },
 }
 
-/** Turns a non-2xx response into a thrown `CloudApiError`, as Saloon's AlwaysThrowOnErrors does. */
 const throwOnError: Middleware = {
   async onResponse({ response }) {
     if (response.ok) {

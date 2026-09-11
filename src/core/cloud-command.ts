@@ -11,11 +11,9 @@ import { isInteractive, wantsJson } from './interactivity.js'
 import { toJsonPayload, writeErrorJson, writeJson } from './json-output.js'
 
 /**
- * The base every command extends. Port of `App\Commands\BaseCommand`.
- *
- * oclif's own JSON convention is inverted from ours — it emits `run()`'s return value, last,
- * pretty-printed and colourised — so `jsonEnabled` and `logJson` are overridden below and
- * commands emit explicitly instead of returning a value.
+ * oclif's JSON convention is inverted from ours — it emits `run()`'s return value, last,
+ * pretty-printed and colourised — so `jsonEnabled` and `logJson` are overridden and commands
+ * emit explicitly instead of returning a value.
  */
 export abstract class CloudCommand extends Command {
   static override enableJsonFlag = true
@@ -38,16 +36,12 @@ export abstract class CloudCommand extends Command {
     }),
   }
 
-  /** Set by a subclass so `--json` and the help text know the available field list. */
   static jsonModel?: AnyModel
   static jsonModelIsCollection = false
 
   protected configStore = new ConfigStore()
 
-  /**
-   * True when `--json` was passed *or* the run is not interactive. Parse-independent on purpose:
-   * oclif calls this before `parse()` when rendering an error.
-   */
+  /** Parse-independent on purpose: oclif calls this before `parse()` when rendering an error. */
   override jsonEnabled(): boolean {
     return wantsJson(this.argv)
   }
@@ -56,10 +50,7 @@ export abstract class CloudCommand extends Command {
     return isInteractive(this.argv)
   }
 
-  /**
-   * Neutralises oclif's automatic emit of `run()`'s return value and replaces its pretty-printed,
-   * colourised format with the compact single line the PHP CLI produces.
-   */
+  /** Neutralises oclif's automatic emit and its colourised format, which breaks `jq`. */
   override logJson(json: unknown): void {
     if (json === undefined) {
       return
@@ -90,10 +81,7 @@ export abstract class CloudCommand extends Command {
     throw new CommandExit(EXIT_CODES.success)
   }
 
-  /**
-   * Masks sensitive values unless `--show-sensitive` was passed, using the model the command
-   * declared. Replaces the PHP's global `SensitiveValues::$reveal` static.
-   */
+  /** Replaces the PHP's global `SensitiveValues::$reveal` static with an explicit parameter. */
   protected maskForOutput(data: unknown): unknown {
     const model = (this.constructor as typeof CloudCommand).jsonModel
 
@@ -112,15 +100,13 @@ export abstract class CloudCommand extends Command {
     throw new CloudError(message, { exitCode })
   }
 
-  /** Populated by subclasses after `this.parse(...)` so the base class can read global flags. */
   protected parsedFlags:
     | { fields?: string | undefined; 'show-sensitive'?: boolean | undefined }
     | undefined
 
   /**
-   * The human output surface. Returns no-ops on JSON runs, so a command can call `ui.intro(...)`
-   * unconditionally without leaking chrome into machine output — and Ink is only imported when
-   * there is actually a human to render for.
+   * No-ops on JSON runs, so a command can call `ui.intro(...)` unconditionally without leaking
+   * chrome into machine output — and Ink is only imported when there is a human to render for.
    */
   protected async ui(): Promise<Ui> {
     if (this.jsonEnabled()) {
@@ -136,10 +122,7 @@ export abstract class CloudCommand extends Command {
     return createCloudClient({ token: this.resolveApiToken() })
   }
 
-  /**
-   * `LARAVEL_CLOUD_TOKEN` wins over stored tokens. The full multi-token, multi-organisation
-   * ladder from `HasAClient::resolveApiToken()` lands with the auth commands.
-   */
+  /** The full multi-token, multi-organisation ladder lands with the auth commands. */
   protected resolveApiToken(): string {
     const fromEnvironment = apiTokenFromEnvironment()
 
@@ -160,10 +143,6 @@ export abstract class CloudCommand extends Command {
     return token
   }
 
-  /**
-   * Human errors go to stdout through the UI layer; machine errors go to stderr as one line of
-   * JSON. Both paths exit non-zero.
-   */
   override async catch(error: unknown): Promise<never> {
     if (error instanceof CommandExit) {
       return this.exit(error.exitCode) as never

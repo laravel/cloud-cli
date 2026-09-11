@@ -15,11 +15,8 @@ export function isNonInteractiveEnvironment(): boolean {
 }
 
 /**
- * Port of `BaseCommand::isInteractive()`.
- *
- * Deliberately reads raw argv rather than parsed flags: oclif calls `jsonEnabled()` before
- * `parse()` on the error path, and the PHP does the same thing for the same reason
- * (`DetectsNonInteractiveEnvironments::isInteractiveSession()` scans `$_SERVER['argv']`).
+ * Reads raw argv rather than parsed flags: oclif calls `jsonEnabled()` before `parse()` on the
+ * error path, and the PHP scans `$_SERVER['argv']` for the same reason.
  */
 export function isInteractive(argv: readonly string[]): boolean {
   if (argv.includes('--no-interaction') || argv.includes('-n')) {
@@ -41,10 +38,7 @@ export function isInteractive(argv: readonly string[]): boolean {
   return true
 }
 
-/**
- * The core contract: JSON is emitted whenever `--json` is passed *or* the run is not interactive,
- * so every command has to work headlessly.
- */
+/** The core contract: `--json` *or* non-interactive, so every command has to work headlessly. */
 export function wantsJson(argv: readonly string[]): boolean {
   return argv.includes('--json') || !isInteractive(argv)
 }

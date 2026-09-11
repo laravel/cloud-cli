@@ -1,7 +1,3 @@
-/**
- * Exit codes. 0/1/2 match what the PHP CLI returns today; the rest are additions that let a
- * caller distinguish failure kinds without parsing the message, per AI_CLI_DESIGN_PRINCIPLES §8.
- */
 export const EXIT_CODES = {
   success: 0,
   failure: 1,

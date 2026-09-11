@@ -2,22 +2,15 @@ import { Box, Text } from 'ink'
 import type { ReactNode } from 'react'
 
 /**
- * A rounded box whose top border carries a title and whose bottom border carries a right-aligned
- * footer — the shape Ink's own `<Box>` can't produce, since a border is drawn as a unit and
- * nothing can be painted over it.
+ * A box whose borders carry a title and footer — a shape Ink's `<Box>` can't produce, since a
+ * border is drawn as a unit and nothing can be painted over it. The borders are composed from
+ * flex rows instead, so Yoga still sizes and wraps the content.
  *
- * The borders are composed rather than drawn: the top and bottom are flex rows of
- * `edge | label | rule | edge`, and the body is a Box with only its left and right borders, so
- * Yoga still sizes and wraps the content.
- *
- * The rule between the corners is a long run of `─` inside a `flexGrow` box clipped to one row.
- * That fills the free space exactly, without measuring. `ink-titled-box` instead measures with
- * `measureElement` in a `useEffect` and re-renders, which cannot work here: under
- * `renderToString` the effect runs but its state update never reaches the output, so every
- * one-shot command would render a zero-width border.
+ * `ink-titled-box` measures with `measureElement` in a `useEffect` and re-renders, which cannot
+ * work here: under `renderToString` the effect runs but its state update never reaches the
+ * output, so every one-shot command would render a zero-width border.
  */
 
-/** Long enough to span any terminal; it is clipped, never printed in full. */
 const RULE = '─'.repeat(400)
 
 type Corners = { topLeft: string; topRight: string; bottomLeft: string; bottomRight: string }
@@ -26,18 +19,11 @@ const ROUND: Corners = { topLeft: '╭', topRight: '╮', bottomLeft: '╰', bot
 const SQUARE: Corners = { topLeft: '┌', topRight: '┐', bottomLeft: '└', bottomRight: '┘' }
 
 export type TitledBoxProps = {
-  /** Sits in the top border, just after the corner. */
   title?: string | undefined
-  /** Sits in the bottom border, right-aligned against the closing corner. */
   footer?: string | undefined
-  /** Total width including borders. Content wraps rather than widening the box. */
   width?: number | undefined
   borderStyle?: 'round' | 'square' | undefined
-  /**
-   * The border, corners, rule and footer. Bright black, matching Laravel Prompts' `DrawsBoxes`,
-   * which wraps all of them in one colour span. The title is deliberately excluded — Prompts
-   * renders it dim instead, so it reads as a label rather than as more border.
-   */
+  /** The title is excluded on purpose: it renders dim, so it reads as a label not more border. */
   color?: string | undefined
   children: ReactNode
   fullBleedX?: boolean
@@ -52,12 +38,11 @@ function Edge({ children, color }: { children: string; color: string }) {
 }
 
 /**
- * Fills the space between the corners. Clipped by height so no ellipsis is added.
+ * Clipped by height so no ellipsis is added.
  *
- * `flexBasis={0}` is load-bearing: without it the 400-character rule counts towards the row's
- * natural width, so a box with no explicit `width` grows to 400 columns, wraps, and becomes
- * taller than the terminal — at which point Ink can no longer erase its own frame and every
- * render appends a fresh copy instead of replacing the last.
+ * `flexBasis={0}` is load-bearing: without it the rule's 400 characters count towards the row's
+ * natural width, so a box with no explicit `width` grows past the terminal — and once a frame is
+ * taller than the terminal Ink can no longer erase it, so every render appends a fresh copy.
  */
 function Rule({ color }: { color: string }) {
   return (

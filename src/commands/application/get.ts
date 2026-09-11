@@ -29,8 +29,6 @@ export default class ApplicationGet extends CloudCommand {
     const identifier = args.application
 
     if (identifier === undefined) {
-      // Resolving from a local config file, the origin remote, or an interactive select arrives
-      // with the resolver layer.
       this.failAndExit('An application ID or name is required. Provide it as an argument.')
     }
 

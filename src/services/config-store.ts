@@ -5,10 +5,8 @@ import { z } from 'zod'
 import { baseUrl, DEFAULT_URL } from './cloud.js'
 
 /**
- * User config at `~/.config/cloud/config.json`.
- *
- * The on-disk format is deliberately byte-compatible with the PHP CLI's, so both can be installed
- * at once and a user can switch between them without re-authenticating. Do not restructure it.
+ * The on-disk format is byte-compatible with the PHP CLI's, so both can be installed at once and
+ * a user can switch between them without re-authenticating. Do not restructure it.
  */
 const ConfigSchema = z
   .object({

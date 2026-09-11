@@ -1,10 +1,5 @@
 import { execa } from 'execa'
 
-/**
- * All git work goes through here, mirroring `App\Git`. Commands take array arguments so nothing
- * reaches a shell.
- */
-
 type RunResult = { ok: boolean; stdout: string; stderr: string; exitCode: number }
 
 async function run(args: readonly string[]): Promise<RunResult> {

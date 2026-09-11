@@ -6,18 +6,7 @@ import { glyph, RAIL_COLOR } from '../glyphs.js'
 import { Gutter } from './Gutter.js'
 import { TitledBox } from './TitledBox.js'
 
-/**
- * A scrolling, searchable table. Modelled on Laravel Prompts' `DataTablePrompt` rather than the
- * paginated table the PHP CLI hand-rolled, so it scrolls a viewport instead of turning pages and
- * has no jump-to-page.
- *
- * Two details from the original are load-bearing and easy to lose:
- *
- *  - The search line is always present, even when empty, so entering search doesn't shift the
- *    layout by a row.
- *  - The body is padded to a fixed height, so the table doesn't grow and shrink as a filter
- *    narrows the results.
- */
+/** Modelled on Laravel Prompts' `DataTablePrompt`: a scrolling viewport, not pages. */
 
 export type DataTableRow = readonly string[]
 
@@ -25,10 +14,8 @@ export type DataTableProps = {
   title?: string | undefined
   headers: readonly string[]
   rows: readonly DataTableRow[]
-  /** Visible rows before scrolling. */
   scroll?: number
   columns: number
-  /** Called with the highlighted row's index, or null when cancelled. */
   onSubmit?: ((index: number | null) => void) | undefined
 }
 
@@ -39,7 +26,6 @@ type Mode = 'browse' | 'search'
 
 type TableState = { mode: Mode; query: string; highlighted: number; firstVisible: number }
 
-/** The subset of Ink's key flags this table reads. */
 type InputKey = {
   upArrow: boolean
   downArrow: boolean
@@ -54,10 +40,8 @@ type InputKey = {
 }
 
 /**
- * Enter, however the terminal chose to deliver it.
- *
- * A pty translates CR to CR+LF, and when both arrive in one read Ink reports the input as `\n`
- * with no `return` flag — so checking `key.return` alone silently drops the keypress.
+ * A pty translates CR to CR+LF, and when both land in one read Ink reports `\n` with no `return`
+ * flag — so `key.return` alone silently drops the keypress.
  */
 const isEnter = (input: string, key: { return: boolean }): boolean =>
   key.return || input.includes('\r') || input.includes('\n')
@@ -66,10 +50,8 @@ const matches = (row: DataTableRow, query: string): boolean =>
   row.join(' ').toLowerCase().includes(query.toLowerCase())
 
 /**
- * Splits into user-perceived characters rather than code points or UTF-16 units.
- *
- * It matters in both directions: a pasted emoji has to fold through the reducer as one keystroke,
- * and backspace has to delete the whole cluster instead of half a surrogate pair.
+ * Graphemes, not code points: a pasted emoji must fold through the reducer as one keystroke, and
+ * backspace must delete the whole cluster rather than half a surrogate pair.
  */
 const SEGMENTER = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
 
@@ -79,10 +61,7 @@ const graphemes = (value: string): string[] =>
 const filterRows = (rows: readonly DataTableRow[], query: string): readonly DataTableRow[] =>
   query === '' ? rows : rows.filter((row) => matches(row, query))
 
-/**
- * Truncates and pads to an exact display width. Display width, not code units: a cell holding
- * CJK or an emoji would otherwise overflow its column and shunt every column after it.
- */
+/** Display width, not code units, or a CJK cell overflows and shunts every column after it. */
 const cell = (value: string, width: number): string => {
   const flat = value.split('\n')[0] ?? ''
 
@@ -107,7 +86,6 @@ const cell = (value: string, width: number): string => {
   return `${clipped}…${' '.repeat(Math.max(0, width - stringWidth(clipped) - 1))}`
 }
 
-/** One row of cells, separated the way the official renderer separates them. */
 function Cells({
   values,
   widths,
@@ -119,7 +97,6 @@ function Cells({
   inverse?: boolean
   dim?: boolean
 }) {
-  // The separator inverts with the row, so a highlighted row reads as one continuous band.
   const separator = inverse ? <Text inverse>│</Text> : <Text color={RAIL_COLOR}>│</Text>
 
   return (
@@ -145,13 +122,12 @@ export function DataTable({
   onSubmit,
 }: DataTableProps) {
   /**
-   * All interaction state in one object, updated only through functional updates.
+   * One object, updated only through functional updates.
    *
-   * Ink's `useInput` handler does not see later renders' values, and key repeat arrives as a
-   * single stdin chunk — so Ink fires the handler several times synchronously and React batches
-   * them into one render. Anything read from the closure, or from a ref refreshed during render,
-   * is stale for every press but the first. Passing an updater is the only way to see pending
-   * state, so the cursor, the scroll window, the mode and the query all live here together.
+   * Ink's `useInput` handler never sees later renders' values, and a held key arrives as one
+   * stdin chunk — so the handler fires several times synchronously and React batches them into a
+   * single render. Closures and refs are both stale for every press but the first; only an
+   * updater sees pending state.
    */
   const [state, setState] = useState<TableState>({
     mode: 'browse',
@@ -164,11 +140,7 @@ export function DataTable({
 
   const columnCount = headers.length > 0 ? headers.length : Math.max(...rows.map((r) => r.length))
 
-  /**
-   * Everything the frame costs, so the columns fill the box exactly rather than leaving a gap:
-   * the gutter and its connector, the box's right border, a space either side of every cell, a
-   * separator between columns, and the scrollbar.
-   */
+  /** Everything the frame costs, so columns fill the box instead of leaving a gap. */
   const cellSpace = columns - GUTTER - 1 - columnCount * 2 - (columnCount - 1) - 1
 
   // From all rows, never the filtered ones, so the table doesn't reflow while searching.
@@ -180,7 +152,6 @@ export function DataTable({
   const filtered = useMemo(() => filterRows(rows, query), [rows, query])
   const total = filtered.length
 
-  /** One keystroke against the current state. Pure, so a chunk can be folded through it. */
   const reduce = (current: TableState, input: string, key: InputKey): TableState => {
     {
       const visibleRows = filterRows(rows, current.query)
@@ -216,7 +187,6 @@ export function DataTable({
         }
 
         if (input && !key.ctrl && !key.meta) {
-          // `input` can carry several characters at once when keystrokes coalesce in the pty.
           return { ...atTop, query: current.query + input }
         }
 
@@ -274,11 +244,7 @@ export function DataTable({
 
   useInput((input, key) => {
     setState((current) => {
-      /**
-       * A terminal delivers whatever has buffered, so one callback can carry several keystrokes —
-       * a held arrow key, fast typing, or a paste all arrive as a single string. Treating the
-       * chunk as one key drops everything after the first character, so fold each one through.
-       */
+      // One callback can carry several keystrokes; treating the chunk as one key drops the rest.
       const keystrokes = input.length > 1 && !key.ctrl && !key.meta ? graphemes(input) : [input]
 
       return keystrokes.reduce((state, keystroke) => reduce(state, keystroke, key), current)
@@ -288,7 +254,6 @@ export function DataTable({
   const visible = filtered.slice(firstVisible, firstVisible + scroll)
   const searching = mode === 'search'
 
-  /** The scrollbar thumb's row, or -1 when everything fits. */
   const thumb = useMemo(() => {
     if (total <= scroll) {
       return -1
@@ -307,12 +272,11 @@ export function DataTable({
     return Math.round((firstVisible / maxFirst) * (scroll - 3)) + 1
   }, [total, scroll, firstVisible])
 
-  // The separating rail line lives inside the tree rather than being written before mounting, so
-  // clearing the table takes it away too and whatever follows supplies its own.
+  // The rail line lives inside the tree so clearing the table takes it away too.
   return (
     <Box flexDirection="column">
       {glyph.bar}
-      <Gutter isBox={true} symbol={glyph.dot} hasTitle={typeof title !== 'undefined'}>
+      <Gutter isBox={true} symbol={glyph.dot}>
         <TitledBox
           fullBleedX={true}
           title={title}

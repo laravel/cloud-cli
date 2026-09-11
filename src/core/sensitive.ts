@@ -1,9 +1,6 @@
 /**
- * Masking for `--json` output.
- *
- * Port of `App\Support\SensitiveValues` plus the four `App\Dto\Transformers\Mask*` transformers.
- * The PHP drives these off a global static (`SensitiveValues::$reveal`) because Spatie
- * transformers get no context; here `reveal` is an explicit parameter instead.
+ * The PHP drives masking off a global static because Spatie transformers get no context; here
+ * `reveal` is an explicit parameter instead.
  */
 
 export const MASK = '*****'
@@ -14,7 +11,7 @@ export function isSensitiveKey(key: string): boolean {
   return SENSITIVE_KEY_PATTERN.test(key)
 }
 
-/** `SensitiveValues::mask` — null passes through so absence stays distinguishable from a secret. */
+/** Null passes through, so absence stays distinguishable from a masked secret. */
 export function mask(value: string | null, reveal: boolean): string | null {
   if (reveal || value === null) {
     return value
@@ -23,17 +20,13 @@ export function mask(value: string | null, reveal: boolean): string | null {
   return MASK
 }
 
-/**
- * `SensitiveValues::maskWithSuffix` — keeps the last few characters so tokens for the same
- * organization stay tellable apart. Uses code points, matching `mb_substr`.
- */
+/** Keeps the last few characters so tokens for one organization stay tellable apart. */
 export function maskWithSuffix(value: string, reveal: boolean, suffix = 4): string {
   if (reveal) {
     return value
   }
-  // Code points, deliberately: this ports PHP's `mb_substr`, which counts code points too. The
-  // rule's concern about splitting grapheme clusters applies equally to the CLI we're matching,
-  // and the values masked here are API tokens.
+  // Code points, deliberately: this ports `mb_substr`, which counts them too. The values here
+  // are API tokens, so the rule's grapheme-cluster concern doesn't apply.
   // oxlint-disable-next-line typescript/no-misused-spread
   const characters = [...value]
 
@@ -44,7 +37,6 @@ export function maskWithSuffix(value: string, reveal: boolean, suffix = 4): stri
   return MASK + characters.slice(-suffix).join('')
 }
 
-/** `MaskEnvironmentVariables` — replaces each item's `value`, leaving `key` visible. */
 export function maskEnvironmentVariables<T extends { value: string }>(
   items: readonly T[],
   reveal: boolean,
@@ -57,11 +49,9 @@ export function maskEnvironmentVariables<T extends { value: string }>(
 }
 
 /**
- * `MaskSensitiveKeys` — walks a nested structure masking any value whose *key* looks sensitive.
- * This is what covers untyped maps like a database cluster's connection details.
- *
- * Two details from the PHP: a null value is left alone, and a nested array is recursed into
- * before the key check, so an object under a sensitive key is traversed rather than replaced.
+ * Masks any value whose *key* looks sensitive, covering untyped maps like connection details.
+ * Two details from the PHP: null is left alone, and a nested object is recursed into before the
+ * key check, so it is traversed rather than replaced wholesale.
  */
 export function maskSensitiveKeys<T>(value: T, reveal: boolean): T {
   if (reveal) {

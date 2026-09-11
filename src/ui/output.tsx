@@ -12,37 +12,25 @@ import { TitledBox } from './components/TitledBox.js'
 import { glyph, RAIL_COLOR } from './glyphs.js'
 
 /**
- * The only place human output reaches the terminal.
- *
- * Nothing else may write to stdout for humans — one door is what lets a mounted Ink view take over
- * the terminal safely. JSON runs never reach here at all; `CloudCommand.ui()` hands back the
- * no-op surface instead.
+ * The only place human output reaches the terminal — one door is what lets a mounted Ink view
+ * take over safely. JSON runs never reach here; `CloudCommand.ui()` hands back the no-op surface.
  *
  * One-shot blocks go through `renderToString`, so a static command never mounts a reconciler.
- * Blocks are separated by a bare rail line; the first opens the timeline with the top cap, and
- * `outro` closes it.
  */
 
-/** Total box width including borders, so boxes share a rhythm down the timeline. */
 const BOX_WIDTH = 64
 
-/** The timeline's opening and closing caps. */
 const TOP_CAP = '\u256d'
 const BOTTOM_CAP = '\u2570'
 
-/** The rail and its two spaces, which a box sits to the right of. */
 const GUTTER_WIDTH = 3
 
 let wroteFirstBlock = false
 let closeScheduled = false
 
 /**
- * Closes the timeline once, when the process ends.
- *
- * A command that runs another command — picking a row in `application:list` and opening it with
- * `application:get` — would otherwise stamp a `╰` in the middle of the run and start a second
- * timeline. Deferring the cap to exit keeps the whole session reading as one continuous piece of
- * work, whatever nesting happened inside it.
+ * Closed once, at process exit. A command that runs another would otherwise stamp a `╰` mid-run
+ * and start a second timeline.
  */
 function scheduleClose(): void {
   if (closeScheduled) {
@@ -58,10 +46,7 @@ function scheduleClose(): void {
   })
 }
 
-/**
- * `||` rather than `??`: a pty can report 0 columns, and a zero width collapses every box.
- * Treat anything falsy as unknown.
- */
+/** `||` not `??`: a pty can report 0 columns, and a zero width collapses every box. */
 export function columns(): number {
   return process.stdout.columns || 80
 }
@@ -89,18 +74,13 @@ export const info = (message: string): void => note(message, 'info')
 export const warning = (message: string): void => note(message, 'warning')
 export const error = (message: string): void => note(message, 'error')
 
-/** Closes the timeline. Every command ends with one. */
-/**
- * Ends a command's own output. The timeline's closing cap is not written here — it is deferred to
- * process exit so nested commands read as one continuous run.
- */
+/** Ends a command's output. The closing cap is deferred to exit; see `scheduleClose`. */
 export function outro(message = ''): void {
   if (message !== '') {
     note(message, 'intro')
   }
 }
 
-/** A resolved value: the label sits in the box's top border, the id in its bottom border. */
 export function answered(label: string, value: string, info?: string): void {
   writeBlock(
     <Gutter symbol={glyph.success} isBox={true}>
@@ -119,19 +99,12 @@ export function dataList(entries: readonly DataListEntry[]): void {
   writeBlock(<DataList entries={entries} />)
 }
 
-/**
- * Mounts the interactive table and resolves with the chosen row's index, or null if the viewer
- * quit. The instance is cleared before resolving so the next block writes over it.
- */
 export type DataTableOptions = {
   title?: string | undefined
   headers: readonly string[]
   rows: readonly DataTableRow[]
   scroll?: number
-  /**
-   * How the chosen row reads once the table collapses. Defaults to joining the cells, matching
-   * Laravel Prompts' submit state; commands usually want a name with its id trailing instead.
-   */
+  /** How the chosen row reads once the table collapses. Defaults to joining the cells. */
   describe?:
     | ((row: DataTableRow) => {
         value: string
@@ -142,12 +115,8 @@ export type DataTableOptions = {
 }
 
 /**
- * Mounts the interactive table and resolves with the chosen row's index, or null if the viewer
- * quit.
- *
- * On selection the table is replaced in place by the same box `answered()` draws, so a resolved
- * value reads identically however it was chosen — picked from a list here, passed as an argument,
- * or resolved from local config.
+ * On selection the table collapses into the box `answered()` draws, so a resolved value reads the
+ * same however it was chosen.
  */
 export async function runDataTable(options: DataTableOptions): Promise<number | null> {
   if (!process.stdout.isTTY) {
@@ -187,7 +156,6 @@ export async function runDataTable(options: DataTableOptions): Promise<number | 
   return chosen
 }
 
-/** Mounts a live spinner for the duration of the work, then clears it. */
 export async function withSpinner<T>(label: string, work: () => Promise<T>): Promise<T> {
   if (!process.stdout.isTTY) {
     return work()
@@ -199,9 +167,8 @@ export async function withSpinner<T>(label: string, work: () => Promise<T>): Pro
     return await work()
   } finally {
     instance.clear()
-    // `cleanup()` rather than `unmount()`: Ink keeps one instance per stdout, and unmount leaves
-    // it registered, so the next `render()` reuses a torn-down instance. It still draws, but its
-    // stdin listeners are gone — which silently breaks every key in the next interactive view.
+    // `cleanup()` not `unmount()`: unmount leaves the instance registered, so the next `render()`
+    // reuses a torn-down one — it draws, but its stdin listeners are gone.
     instance.cleanup()
   }
 }
