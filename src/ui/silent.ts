@@ -31,6 +31,16 @@ export type Ui = {
     scroll?: number
     validate?: ((value: string) => string | undefined) | undefined
   }) => Promise<string>
+  confirm: (options: {
+    label: string
+    defaultValue?: boolean
+    yes?: string
+    no?: string
+    hint?: string
+    info?: Info<boolean>
+    required?: boolean | string
+    validate?: ((value: boolean) => string | undefined) | undefined
+  }) => Promise<boolean>
   multiselect: (options: {
     label: string
     options: readonly MultiSelectOption[]
@@ -73,6 +83,8 @@ export const silentUi: Ui = {
   text: () => Promise.resolve(''),
   select: () => Promise.resolve(''),
   multiselect: () => Promise.resolve([]),
+  /** A headless run never destroys anything it was not explicitly told to. */
+  confirm: () => Promise.resolve(false),
   runDataTable: () => Promise.resolve(null),
   withSpinner: (_label, work) => work(),
 }

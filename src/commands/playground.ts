@@ -29,6 +29,7 @@ abstract class PlaygroundCommand extends Command {
 
 const COMPONENTS: readonly (readonly [string, string])[] = [
   ['playground:select', 'Select prompt — scrolling, wrapping, validation'],
+  ['playground:confirm', 'Confirm — y/n, toggling, required'],
   ['playground:multiselect', 'Multi-select — toggle, toggle all, required'],
   ['playground:text', 'Text input — placeholder, default, validation'],
   ['playground:table', 'Data table — scrolling viewport, search, selection'],
@@ -87,6 +88,33 @@ export class PlaygroundSelect extends PlaygroundCommand {
       ],
       validate: (value) =>
         value === 'scheduler' ? 'Schedulers are not available on this plan.' : undefined,
+    })
+
+    ui.outro()
+  }
+}
+
+export class PlaygroundConfirm extends PlaygroundCommand {
+  static override description = 'Confirm — y/n, toggling, required'
+
+  async run(): Promise<void> {
+    const ui = await this.start()
+
+    ui.intro('Confirm')
+
+    await ui.confirm({
+      label: 'Deploy to production?',
+      hint: 'y / n, or anything that moves a cursor.',
+      info: (value) => (value ? 'will deploy' : 'will stop'),
+    })
+
+    await ui.confirm({
+      label: 'Delete this application?',
+      defaultValue: false,
+      yes: 'Delete it',
+      no: 'Keep it',
+      required: 'Say yes or cancel with ctrl-c.',
+      hint: 'Answering no shows the warning state.',
     })
 
     ui.outro()
@@ -217,6 +245,7 @@ export class PlaygroundSpinner extends PlaygroundCommand {
 export const PLAYGROUND_COMMANDS = {
   playground: Playground,
   'playground:select': PlaygroundSelect,
+  'playground:confirm': PlaygroundConfirm,
   'playground:multiselect': PlaygroundMultiSelect,
   'playground:text': PlaygroundText,
   'playground:table': PlaygroundTable,

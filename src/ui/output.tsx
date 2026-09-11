@@ -1,11 +1,12 @@
 import { render, renderToString, Text } from 'ink'
 import type { ReactNode } from 'react'
+import { EXIT_CODES } from '../core/exit-codes.js'
+import { Confirm } from './components/Confirm.js'
 import type { DataListEntry } from './components/DataList.js'
 import { DataList } from './components/DataList.js'
 import type { DataTableRow } from './components/DataTable.js'
 import { DataTable } from './components/DataTable.js'
 import { Gutter } from './components/Gutter.js'
-import { type Info, infoText } from './options.js'
 import type { MultiSelectOption } from './components/MultiSelect.js'
 import { MultiSelect } from './components/MultiSelect.js'
 import type { NoteType } from './components/Note.js'
@@ -15,8 +16,8 @@ import { Select } from './components/Select.js'
 import { Spinner } from './components/Spinner.js'
 import { TextInput } from './components/TextInput.js'
 import { TitledBox } from './components/TitledBox.js'
-import { EXIT_CODES } from '../core/exit-codes.js'
 import { glyph, RAIL_COLOR } from './glyphs.js'
+import { type Info, infoText } from './options.js'
 
 /**
  * The only place human output reaches the terminal — one door is what lets a mounted Ink view
@@ -281,6 +282,54 @@ export async function select(options: SelectOptions): Promise<string> {
   answered(options.label, chosen.label, infoText(options.info, chosen))
 
   return chosen.value
+}
+
+export type ConfirmOptions = {
+  label: string
+  defaultValue?: boolean
+  yes?: string
+  no?: string
+  hint?: string
+  info?: Info<boolean>
+  required?: boolean | string
+  validate?: ((value: boolean) => string | undefined) | undefined
+}
+
+/** Resolves with the answer. Collapses into `answered()` with the yes/no label. */
+export async function confirm(options: ConfirmOptions): Promise<boolean> {
+  const yes = options.yes ?? 'Yes'
+  const no = options.no ?? 'No'
+
+  const value = await new Promise<boolean>((resolve) => {
+    const instance = render(
+      <Confirm
+        label={options.label}
+        defaultValue={options.defaultValue ?? true}
+        yes={yes}
+        no={no}
+        hint={options.hint ?? ''}
+        info={options.info}
+        required={options.required ?? false}
+        validate={options.validate}
+        width={Math.min(BOX_WIDTH, columns() - GUTTER_WIDTH)}
+        onSubmit={(answer) => {
+          instance.clear()
+          instance.cleanup()
+          resolve(answer)
+        }}
+        onCancel={(chosen) => {
+          instance.clear()
+          instance.cleanup()
+          cancel(options.label, chosen)
+        }}
+      />,
+      { exitOnCtrlC: false },
+    )
+  })
+
+  answered(options.label, value ? yes : no, infoText(options.info, value))
+
+  return value
 }
 
 export type MultiSelectOptions = {
