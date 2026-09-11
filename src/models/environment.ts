@@ -5,7 +5,6 @@ import {
   resolveIncludedCollection,
 } from '../api/jsonapi.js'
 import { maskEnvironmentVariables } from '../core/sensitive.js'
-import { startWith } from '../support/strings.js'
 import { ApplicationModel } from './application.js'
 import type { Model } from './define-model.js'
 import { defineModel } from './define-model.js'
@@ -15,6 +14,10 @@ import type { Environment, EnvironmentStatus } from './types.js'
 
 // Annotated explicitly: these three models reference each other, and without a type here
 // TypeScript cannot infer through the cycle.
+/** The API returns a bare host for a vanity domain; everything printing it wants a URL. */
+const withScheme = (domain: string): string =>
+  domain.startsWith('https://') ? domain : `https://${domain}`
+
 export const EnvironmentModel: Model<Environment, 'environments'> = defineModel<Environment>()({
   resourceType: 'environments',
   fields: [
@@ -71,7 +74,7 @@ export const EnvironmentModel: Model<Environment, 'environments'> = defineModel<
       id: resource.id,
       // Field order matches the declaration order in `types.ts` and the `fields` list above, so
       // the type, the help text and the output all agree.
-      url: vanityDomain ? startWith(vanityDomain, 'https://') : '',
+      url: vanityDomain ? withScheme(vanityDomain) : '',
       name: attributes?.name ?? '',
       branch: branch?.attributes?.name ?? null,
       status: attributes?.status ?? null,

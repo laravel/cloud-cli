@@ -147,6 +147,11 @@ divergence on anything a script cannot observe.
 - **Generated types stay behind `src/api/`.** `schema.d.ts` is the wire format (`attributes`
   optional, `included` an `anyOf`). `src/models/` maps it to what we print.
 - **Only `src/ui/output.tsx` writes human output to stdout.**
+- **Five directories, named for what they hold.** `api/` the wire, `models/` the shapes we print,
+  `ui/` human output, `commands/` the surface, `core/` the machinery they all stand on. The plan
+  drew a tree mirroring `app/` — `services/`, `support/`, `enums/`, `forms/`, `resolvers/` — and
+  most of it was empty scaffolding advertising a structure nobody had committed to. Do not add a
+  directory for a layer; add one when there are files to put in it.
 
 ## Design
 

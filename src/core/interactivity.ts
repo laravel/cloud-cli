@@ -1,4 +1,4 @@
-import { detectAgent } from '../services/agent-detector.js'
+import { detectAgent } from './agent-detector.js'
 
 const CI_ENV_VARS = ['CI', 'GITHUB_ACTIONS', 'GITLAB_CI', 'JENKINS_URL', 'CIRCLECI', 'TRAVIS']
 

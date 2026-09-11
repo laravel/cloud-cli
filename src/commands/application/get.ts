@@ -77,7 +77,7 @@ export default class ApplicationGet extends CloudCommand {
 
     if (application.repositoryFullName !== null) {
       // Lazily imported: it shells out via execa, which JSON runs should not pay to load.
-      const { repositoryUrl } = await import('../../services/source-providers.js')
+      const { repositoryUrl } = await import('../../core/source-providers.js')
 
       entries.push(['Repository', await repositoryUrl(application.repositoryFullName)])
     }

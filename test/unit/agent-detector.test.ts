@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { detectAgent } from '../../src/services/agent-detector.js'
+import { detectAgent } from '../../src/core/agent-detector.js'
 import parityCases from './agent-parity.json' with { type: 'json' }
 
 type ParityCase = { name: string; env: Record<string, string>; agent: string | null }
