@@ -25,3 +25,199 @@ release. Add a tool name to select part of the graph. For example, run
 - [ ] If setup, runtime, or package-manager behavior looks wrong, run `vp env doctor` and include its output when asking for help.
 
 <!--VITE PLUS END-->
+
+# Cloud CLI (TypeScript)
+
+Port of `laravel/cloud-cli` (PHP, Laravel Zero) at `~/Dev/cloud-cli`. Internals are ours. The
+public surface is a contract.
+
+## Read this before you start
+
+Traps that have already cost turns here:
+
+- **`node bin/run.js` runs `dist`.** Editing `src` and testing that binary means testing the last
+  build. Use `pnpm dev`. If a change "does nothing", check this first.
+- **A flattened pty capture is not the screen.** It contains every frame ever written, including
+  erased ones, so spinner frames and cleared tables look like they are still there. It cannot
+  answer "is there a blank line here". Ask the user to look, or assert on component output via
+  `renderToString`. Do not build a screen emulator; that was tried and was worse than useless.
+- **`expect` sends faster than the app starts reading.** Everything coalesces into one chunk and
+  the whole script runs as a single event. Always `expect` a rendered string before sending keys.
+- **The agent env vars are set in this session.** Any capture of the CLI will print JSON unless the
+  expect script unsets `CLAUDECODE` and friends. Not a bug — that is `wantsJson` working.
+- **Verify, don't infer.** `oxfmt --init` writes a near-empty file; that does not mean it has no
+  options (it has Prettier's). A lint rule that produces no output may just need options, not be
+  absent. Check the source or the docs before asserting.
+- **Ground truth for PHP behaviour is the PHP CLI**, run under a pty — not the renderer source.
+  The source does not tell you about trailing spaces, and both times I read it instead of running
+  it, I was wrong about the output.
+
+## Commands
+
+```sh
+pnpm dev <command>      # from src
+pnpm run verify         # build + lazy-UI guard + vp check + tests
+pnpm run fix            # vp lint --fix && vp fmt — order matters
+pnpm run parity         # our --json vs the PHP CLI's
+pnpm run api:generate   # normalise spec, regenerate src/api/schema.d.ts
+```
+
+`pnpm dev` only works because `tsconfig.json` sets **both** `outDir` and `rootDirs` — oclif maps
+`commands.target` (`dist/index.js`) back to source through them. `rootDirs`, not `rootDir`, since
+`rootDir` demands every included file live under it and we include `test`, `parity`, `bin`.
+
+`fix` order: the blank-line fixer inserts newlines at column 0; oxfmt re-indents after.
+
+## Harness snippets
+
+Token, without printing it:
+
+```sh
+TOKEN=$(node -e 'const c=require(require("os").homedir()+"/.config/cloud/config.json");process.stdout.write(c.api_tokens[0])')
+```
+
+Capture the **PHP** CLI's human output (needs a pty on stdin _and_ stdout, and the agent vars gone):
+
+```tcl
+foreach v {AI_AGENT CLAUDECODE CLAUDE_CODE CLAUDE_CODE_IS_COWORK CI GITHUB_ACTIONS} {
+  if {[info exists env($v)]} { unset env($v) }
+}
+set env(LARAVEL_CLOUD_TOKEN) $token
+spawn -noecho php cloud {*}$cmdargs
+stty columns 120 < $spawn_out(slave,name)
+expect eof
+```
+
+Drive our TUI — same preamble, then wait before typing:
+
+```tcl
+spawn -noecho npx tsx bin/dev.ts application:list
+stty columns 120 < $spawn_out(slave,name)
+expect "Viewing"
+sleep 1
+for {set i 0} {$i < 12} {incr i} { send -- "\033\[B"; sleep 0.15 }
+send -- "\r"
+expect eof
+```
+
+`env COLUMNS=` does not reach `process.stdout.columns` when stdout is piped. Resize the pty.
+
+## The contract
+
+Must not drift: `--json` shape, `--fields` paths (unknown fields ignored, not an error), exit
+codes, and `~/.config/cloud/config.json` (byte-compatible with the PHP CLI's, so both can be
+installed at once; a non-default `CLOUD_BASE_URL` gets its own file keyed by host, which keeps
+staging tokens off production).
+
+`wantsJson` = `--json` **or** non-interactive. Every command works headlessly.
+
+`pnpm run parity` is the check. Human output diverges deliberately; JSON does not.
+
+### Quirks kept on purpose — these look like bugs
+
+- `Arr::undot([])` json_encodes as `[]`, so a filter matching nothing emits `[]`, not `{}`.
+- `Environment.branchId` is never populated. Always null.
+- `application:list` includes less than `application:get`, so `defaultEnvironmentId` is null there.
+- Agent detection is presence-based: `CLAUDECODE=""` and `CURSOR_AGENT=0` both count.
+- `RequestData::filter()` strips only null, so no field can be cleared by sending null.
+
+## Invariants
+
+- **JSON runs never load Ink.** `CloudCommand.ui()` returns no-ops, so commands call
+  `ui.intro(...)` unconditionally. `pnpm run check:lazy-ui` fails the build on a static import of
+  ink/react/yoga. It inspects import _statements_ — deps are external and never inlined.
+- **Generated types stay behind `src/api/`.** `schema.d.ts` is the wire format (`attributes`
+  optional, `included` an `anyOf`). `src/models/` maps it to what we print.
+- **Only `src/ui/output.tsx` writes human output to stdout.**
+
+## Design
+
+Everything is one timeline: a dim-to-gray rail down the left, blocks hanging off it, one blank rail
+line between each. The rail opens with `╭` on the first block and closes with `╰` once at process
+exit — **not** per command, so a command that runs another still reads as continuous work.
+
+`Gutter` owns the rail. The status glyph sits in the rail's first row and the rail continues
+beneath it, so the glyph substitutes into the line rather than sitting beside it.
+
+**`TitledBox` is the template for every boxed component.** Do not hand-roll borders. It gives a
+title in the top border and a right-aligned footer in the bottom border — a shape Ink's `<Box>`
+cannot produce, since a border draws as a unit and nothing can be painted over it. Anything that
+needs a frame goes through it: the answered value, the data table, and the prompts and monitors
+still to come.
+
+Pass `isBox` to `Gutter` for a boxed child. The box then drops its own left border and uses the
+rail as its left edge, joined at the bottom by `├` — one line, not two parallel ones. Always give
+`TitledBox` an explicit `width`; without one the rule blows past the terminal (see `flexBasis`).
+
+`answered()` is the canonical resolved-value presentation: label in the top border, identifier in
+the bottom. A selected table row collapses into exactly this box, so a value reads the same however
+it was arrived at — picked from a list, passed as an argument, or resolved from config. New
+resolvers should land here too.
+
+Colour carries meaning, so keep it:
+
+| role                                | colour                             |
+| ----------------------------------- | ---------------------------------- |
+| rail, box borders, connectors, caps | `RAIL_COLOR` (gray / `90`)         |
+| labels, box titles, trailing ids    | dim (`2`)                          |
+| values                              | green                              |
+| intro and active/search state       | cyan                               |
+| status glyphs                       | per `glyph` in `src/ui/glyphs.tsx` |
+
+Structure is `90`; secondary text is `2`. The box title is dim on purpose so it reads as a label
+rather than as more border.
+
+Boxes take a fixed width (`BOX_WIDTH`, 64, clamped to the terminal) so they share a rhythm down the
+timeline; content wraps rather than widening the box.
+
+## Ink
+
+- **`useInput` handlers never see later renders' values**, and a held key arrives as one chunk, so
+  the handler fires repeatedly _synchronously_ and React batches it into one render. Closures and
+  refs are both stale after the first press. Functional `setState` updaters only.
+- **One callback can carry several keystrokes.** Fold each character through a reducer.
+- **Enter can arrive without `key.return`** — a pty sends CR+LF and Ink reports `\n`, no flag.
+- **`process.stdout.columns` can be `0`.** `|| 80`, never `?? 80`.
+- **A frame taller than the terminal cannot be erased** — Ink appends and the view appears to
+  repeat. Cause is almost always content with no width constraint (see `flexBasis={0}` in
+  `TitledBox`).
+- **`cleanup()`, not `unmount()`** — unmount leaves the instance registered and the next `render()`
+  reuses a dead one: it draws, but stdin is gone.
+- `<Transform>` is Text-level, cannot wrap a `<Box>`. `minWidth` is border-box. A live view must
+  carry its own leading blank line inside its tree so clearing removes it.
+
+`renderToString` needs no terminal — static blocks never mount a reconciler, and tests are string
+assertions.
+
+## Testing
+
+- **Generate parity fixtures from PHP**, never hand-write them: `test/unit/generate-*-parity.php`
+  invokes the real `BaseCommand::filterByFields` and `AgentDetector`. This caught two behaviours I
+  had guessed wrong.
+- Tests are paused while the UI design is in flux. Ask before investing in them.
+
+## House style
+
+Enforced: no inline `if` (`curly`); blank lines around declarations, control flow and returns
+(`tools/oxlint-plugin-house-style.js`, since oxlint lacks `padding-line-between-statements`).
+Consecutive `const`/`let` may group.
+
+Convention: single-expression helpers are arrows; anything with statements is a `function`
+declaration, so hoisting lets helpers sit below their caller.
+
+Comments explain **why**. A stale comment is worse than none — one here claimed `outro` closed the
+timeline long after that moved to process exit.
+
+## The spec
+
+`openapi/cloud-api.json` is vendored; `openapi/normalize.mjs` fixes three upstream bugs and prints
+each, so the output goes quiet when they are fixed upstream:
+
+1. Database `config` discriminators map to schemas never emitted — hard bundle error.
+2. Laravel `mergeWhen()` groups serialize as a property named `""`. Left alone,
+   `environment_variables`, connection `username`/`password` and websocket `key`/`secret` vanish
+   from the generated types.
+3. `null` entries in `required`.
+
+`/cli/auth-sessions` and its exchange endpoint are not in the spec at all; the auth commands will
+need them hand-written.
