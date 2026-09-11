@@ -1,4 +1,5 @@
 import type { Instance } from 'ink'
+import type { ReactElement } from 'react'
 import { render, renderToString, Text } from 'ink'
 import type { ReactNode } from 'react'
 import { EXIT_CODES } from '../core/exit-codes.js'
@@ -107,6 +108,9 @@ function writeBlock(node: ReactNode): void {
   process.stdout.write(`${toText(node)}\n`)
 }
 
+/** Boxes share a width so they keep a rhythm down the timeline; content wraps rather than grows. */
+const boxWidth = (): number => Math.min(BOX_WIDTH, columns() - GUTTER_WIDTH)
+
 export function note(message: string, type: NoteType): void {
   writeBlock(<Note message={message} type={type} />)
 }
@@ -127,11 +131,7 @@ export function outro(message = ''): void {
 export function answered(label: string, value: string, info?: string): void {
   writeBlock(
     <Gutter symbol={glyph.success} isBox={true}>
-      <TitledBox
-        title={label}
-        footer={info}
-        width={Math.min(BOX_WIDTH, columns() - GUTTER_WIDTH - 1)}
-      >
+      <TitledBox title={label} footer={info} width={boxWidth()}>
         <Text>{value}</Text>
       </TitledBox>
     </Gutter>,
@@ -145,13 +145,7 @@ export function table(options: { headers?: readonly string[]; rows: readonly Tab
 
 /** `php` is highlighted and titled Code; anything else is output, shown as it came. */
 export function codeBlock(code: string, language = 'php'): void {
-  writeBlock(
-    <CodeBlock
-      code={code}
-      language={language}
-      width={Math.min(BOX_WIDTH, columns() - GUTTER_WIDTH)}
-    />,
-  )
+  writeBlock(<CodeBlock code={code} language={language} width={boxWidth()} />)
 }
 
 export function dataList(entries: readonly DataListEntry[]): void {
@@ -177,43 +171,93 @@ export type DataTableOptions = {
  * The interactive table, the way `dataList` is the static list. On selection it collapses into
  * the box `answered()` draws, so a resolved value reads the same however it was chosen.
  */
+type PromptHandlers<Submitted, Cancelled> = {
+  width: number
+  onSubmit: (value: Submitted) => void
+  onCancel: (value: Cancelled) => void
+}
+
+type PromptSpec<Submitted, Cancelled> = {
+  /** The title of the box, and of the answered and cancelled blocks that replace it. */
+  label: string
+  element: (handlers: PromptHandlers<Submitted, Cancelled>) => ReactElement
+  /**
+   * How the answer reads once the prompt collapses. `null` leaves no block behind, and `label`
+   * overrides the prompt's own — a chosen table row names itself.
+   */
+  describe: (
+    value: Submitted,
+  ) => { value: string; info?: string | undefined; label?: string | undefined } | null
+  /** How the abandoned answer reads in the cancelled block. */
+  cancelled: (value: Cancelled) => string
+}
+
+/**
+ * Mount a prompt, wait for it, and leave the right block on the timeline.
+ *
+ * Every prompt does exactly this and used to do it in its own copy, which is how a race in
+ * `close()` came to need fixing fourteen times.
+ */
+async function runPrompt<Submitted, Cancelled>(
+  spec: PromptSpec<Submitted, Cancelled>,
+): Promise<Submitted> {
+  const submitted = await new Promise<Submitted>((resolve) => {
+    const instance: Instance = render(
+      spec.element({
+        width: boxWidth(),
+        onSubmit: (value) => {
+          void close(instance).then(() => resolve(value))
+        },
+        onCancel: (value) => {
+          void close(instance).then(() => cancel(spec.label, spec.cancelled(value)))
+        },
+      }),
+      { exitOnCtrlC: false },
+    )
+  })
+
+  const described = spec.describe(submitted)
+
+  if (described !== null) {
+    answered(described.label ?? spec.label, described.value, described.info)
+  }
+
+  return submitted
+}
+
 export async function dataTable(options: DataTableOptions): Promise<number | null> {
   if (!process.stdout.isTTY) {
     return null
   }
 
-  const chosen = await new Promise<number | null>((resolve) => {
-    const instance = render(
+  return runPrompt<number | null, void>({
+    label: options.title ?? '',
+    // The width it is handed goes unused: a table fills the terminal rather than sharing the
+    // fixed box rhythm, which is why it draws its own right edge.
+    element: ({ onSubmit, onCancel }) => (
       <DataTable
         title={options.title}
         headers={options.headers}
         rows={options.rows}
         scroll={options.scroll ?? 10}
         columns={columns()}
-        onSubmit={(index) => {
-          void close(instance).then(() => resolve(index))
-        }}
-        onCancel={() => {
-          void close(instance).then(() => cancel(options.title ?? '', ''))
-        }}
-      />,
-      { exitOnCtrlC: false },
-    )
+        onSubmit={onSubmit}
+        onCancel={() => onCancel()}
+      />
+    ),
+    describe: (chosen) => {
+      const row = chosen === null ? undefined : options.rows[chosen]
+
+      if (row === undefined) {
+        return null
+      }
+
+      const { value, info, title } = options.describe?.(row) ?? { value: row.join(', ') }
+
+      return { value, info, label: title }
+    },
+    cancelled: () => '',
   })
-
-  if (chosen === null) {
-    return null
-  }
-
-  const row = options.rows[chosen]
-
-  if (row !== undefined) {
-    const { value, info } = options.describe?.(row) ?? { value: row.join(', ') }
-
-    answered(options.describe?.(row)?.title ?? options.title ?? '', value, info)
-  }
-
-  return chosen
 }
 
 /**
@@ -226,11 +270,7 @@ export function cancel(label: string, value: string): never {
   writeBlock(
     <>
       <Gutter isBox={true} symbol={glyph.failure}>
-        <TitledBox
-          title={label}
-          titleColor="red"
-          width={Math.min(BOX_WIDTH, columns() - GUTTER_WIDTH)}
-        >
+        <TitledBox title={label} titleColor="red" width={boxWidth()}>
           <Text dimColor strikethrough>
             {value === '' ? ' ' : value}
           </Text>
@@ -266,36 +306,30 @@ async function runTextInput(options: TextOptions, masked: boolean): Promise<stri
   const display = (value: string): string =>
     masked ? PASSWORD_MASK.repeat(graphemes(value).length) : value
 
-  const value = await new Promise<string>((resolve) => {
-    const shared = {
-      label: options.label,
-      placeholder: options.placeholder ?? '',
-      hint: options.hint ?? '',
-      required: options.required ?? false,
-      validate: options.validate,
-      transform: options.transform,
-      width: Math.min(BOX_WIDTH, columns() - GUTTER_WIDTH),
-      onSubmit: (entered: string) => {
-        void close(instance).then(() => resolve(entered))
-      },
-      onCancel: (entered: string) => {
-        void close(instance).then(() => cancel(options.label, display(entered)))
-      },
-    }
+  return runPrompt<string, string>({
+    label: options.label,
+    element: ({ width, onSubmit, onCancel }) => {
+      const shared = {
+        label: options.label,
+        placeholder: options.placeholder ?? '',
+        hint: options.hint ?? '',
+        required: options.required ?? false,
+        validate: options.validate,
+        transform: options.transform,
+        width,
+        onSubmit,
+        onCancel,
+      }
 
-    const instance = render(
-      masked ? (
+      return masked ? (
         <Password {...shared} />
       ) : (
         <TextInput {...shared} defaultValue={options.defaultValue ?? ''} />
-      ),
-      { exitOnCtrlC: false },
-    )
+      )
+    },
+    describe: (value) => ({ value: display(value) }),
+    cancelled: display,
   })
-
-  answered(options.label, display(value))
-
-  return value
 }
 
 /** Resolves with the entered value. Collapses into `answered()` on submit. */
@@ -318,8 +352,9 @@ export type NumberOptions = {
 
 /** Resolves with the number, or null when left blank and not required. */
 export async function number(options: NumberOptions): Promise<number | null> {
-  const entered = await new Promise<string>((resolve) => {
-    const instance = render(
+  const entered = await runPrompt<string, string>({
+    label: options.label,
+    element: ({ width, onSubmit, onCancel }) => (
       <NumberInput
         label={options.label}
         placeholder={options.placeholder ?? ''}
@@ -330,19 +365,14 @@ export async function number(options: NumberOptions): Promise<number | null> {
         step={options.step ?? 1}
         required={options.required ?? false}
         validate={options.validate}
-        width={Math.min(BOX_WIDTH, columns() - GUTTER_WIDTH)}
-        onSubmit={(value) => {
-          void close(instance).then(() => resolve(value))
-        }}
-        onCancel={(value) => {
-          void close(instance).then(() => cancel(options.label, value))
-        }}
-      />,
-      { exitOnCtrlC: false },
-    )
+        width={width}
+        onSubmit={onSubmit}
+        onCancel={onCancel}
+      />
+    ),
+    describe: (value) => ({ value }),
+    cancelled: (value) => value,
   })
-
-  answered(options.label, entered)
 
   return entered.trim() === '' ? null : Number(entered)
 }
@@ -360,8 +390,12 @@ export type SelectOptions = {
 
 /** Resolves with the chosen option's value. Collapses into `answered()` on submit. */
 export async function select(options: SelectOptions): Promise<string> {
-  const chosen = await new Promise<SelectOption>((resolve) => {
-    const instance = render(
+  const chosen = (value: string): SelectOption | undefined =>
+    options.options.find((option) => option.value === value)
+
+  return runPrompt<string, string>({
+    label: options.label,
+    element: ({ width, onSubmit, onCancel }) => (
       <Select
         label={options.label}
         options={options.options}
@@ -371,23 +405,17 @@ export async function select(options: SelectOptions): Promise<string> {
         scroll={options.scroll ?? 5}
         searchable={options.searchable ?? false}
         validate={options.validate}
-        width={Math.min(BOX_WIDTH, columns() - GUTTER_WIDTH)}
-        onSubmit={(value) => {
-          void close(instance).then(() =>
-            resolve(options.options.find((option) => option.value === value) as SelectOption),
-          )
-        }}
-        onCancel={(label) => {
-          void close(instance).then(() => cancel(options.label, label))
-        }}
-      />,
-      { exitOnCtrlC: false },
-    )
+        width={width}
+        onSubmit={onSubmit}
+        onCancel={onCancel}
+      />
+    ),
+    describe: (value) => ({
+      value: chosen(value)?.label ?? value,
+      info: infoText(options.info, chosen(value)),
+    }),
+    cancelled: (label) => label,
   })
-
-  answered(options.label, chosen.label, infoText(options.info, chosen))
-
-  return chosen.value
 }
 
 export type ConfirmOptions = {
@@ -406,8 +434,9 @@ export async function confirm(options: ConfirmOptions): Promise<boolean> {
   const yes = options.yes ?? 'Yes'
   const no = options.no ?? 'No'
 
-  const value = await new Promise<boolean>((resolve) => {
-    const instance = render(
+  return runPrompt<boolean, string>({
+    label: options.label,
+    element: ({ width, onSubmit, onCancel }) => (
       <Confirm
         label={options.label}
         defaultValue={options.defaultValue ?? true}
@@ -417,21 +446,14 @@ export async function confirm(options: ConfirmOptions): Promise<boolean> {
         info={options.info}
         required={options.required ?? false}
         validate={options.validate}
-        width={Math.min(BOX_WIDTH, columns() - GUTTER_WIDTH)}
-        onSubmit={(answer) => {
-          void close(instance).then(() => resolve(answer))
-        }}
-        onCancel={(chosen) => {
-          void close(instance).then(() => cancel(options.label, chosen))
-        }}
-      />,
-      { exitOnCtrlC: false },
-    )
+        width={width}
+        onSubmit={onSubmit}
+        onCancel={onCancel}
+      />
+    ),
+    describe: (value) => ({ value: value ? yes : no, info: infoText(options.info, value) }),
+    cancelled: (chosen) => chosen,
   })
-
-  answered(options.label, value ? yes : no, infoText(options.info, value))
-
-  return value
 }
 
 export type MultiSelectOptions = {
@@ -448,8 +470,12 @@ export type MultiSelectOptions = {
 
 /** Resolves with the chosen values, in the order the options were offered. */
 export async function multiselect(options: MultiSelectOptions): Promise<readonly string[]> {
-  const values = await new Promise<readonly string[]>((resolve) => {
-    const instance = render(
+  const picked = (values: readonly string[]): readonly MultiSelectOption[] =>
+    options.options.filter((option) => values.includes(option.value))
+
+  return runPrompt<readonly string[], readonly string[]>({
+    label: options.label,
+    element: ({ width, onSubmit, onCancel }) => (
       <MultiSelect
         label={options.label}
         options={options.options}
@@ -460,27 +486,22 @@ export async function multiselect(options: MultiSelectOptions): Promise<readonly
         searchable={options.searchable ?? false}
         required={options.required ?? false}
         validate={options.validate}
-        width={Math.min(BOX_WIDTH, columns() - GUTTER_WIDTH)}
-        onSubmit={(chosen) => {
-          void close(instance).then(() => resolve(chosen))
-        }}
-        onCancel={(labels) => {
-          void close(instance).then(() => cancel(options.label, labels.join(', ')))
-        }}
-      />,
-      { exitOnCtrlC: false },
-    )
+        width={width}
+        onSubmit={onSubmit}
+        onCancel={onCancel}
+      />
+    ),
+    describe: (values) => ({
+      value:
+        values.length === 0
+          ? 'None'
+          : picked(values)
+              .map((option) => option.label)
+              .join('\n'),
+      info: infoText(options.info, picked(values)) ?? `${values.length} selected`,
+    }),
+    cancelled: (labels) => labels.join(', '),
   })
-
-  const picked = options.options.filter((option) => values.includes(option.value))
-
-  answered(
-    options.label,
-    values.length === 0 ? 'None' : picked.map((option) => option.label).join('\n'),
-    infoText(options.info, picked) ?? `${values.length} selected`,
-  )
-
-  return values
 }
 
 export type AutoCompleteOptions = {
@@ -496,8 +517,9 @@ export type AutoCompleteOptions = {
 
 /** A text input that suggests the rest of its best match. The value need not be one of them. */
 export async function autocomplete(options: AutoCompleteOptions): Promise<string> {
-  const value = await new Promise<string>((resolve) => {
-    const instance = render(
+  return runPrompt<string, string>({
+    label: options.label,
+    element: ({ width, onSubmit, onCancel }) => (
       <AutoComplete
         label={options.label}
         options={options.options}
@@ -507,21 +529,14 @@ export async function autocomplete(options: AutoCompleteOptions): Promise<string
         required={options.required ?? false}
         validate={options.validate}
         transform={options.transform}
-        width={Math.min(BOX_WIDTH, columns() - GUTTER_WIDTH)}
-        onSubmit={(entered) => {
-          void close(instance).then(() => resolve(entered))
-        }}
-        onCancel={(entered) => {
-          void close(instance).then(() => cancel(options.label, entered))
-        }}
-      />,
-      { exitOnCtrlC: false },
-    )
+        width={width}
+        onSubmit={onSubmit}
+        onCancel={onCancel}
+      />
+    ),
+    describe: (value) => ({ value }),
+    cancelled: (value) => value,
   })
-
-  answered(options.label, value)
-
-  return value
 }
 
 export type TextareaOptions = {
@@ -537,8 +552,9 @@ export type TextareaOptions = {
 
 /** Enter starts a new line, so Ctrl-D is what submits. */
 export async function textarea(options: TextareaOptions): Promise<string> {
-  const value = await new Promise<string>((resolve) => {
-    const instance = render(
+  return runPrompt<string, string>({
+    label: options.label,
+    element: ({ width, onSubmit, onCancel }) => (
       <Textarea
         label={options.label}
         placeholder={options.placeholder ?? ''}
@@ -548,21 +564,14 @@ export async function textarea(options: TextareaOptions): Promise<string> {
         rows={options.rows ?? 5}
         validate={options.validate}
         transform={options.transform}
-        width={Math.min(BOX_WIDTH, columns() - GUTTER_WIDTH)}
-        onSubmit={(entered) => {
-          void close(instance).then(() => resolve(entered))
-        }}
-        onCancel={(entered) => {
-          void close(instance).then(() => cancel(options.label, entered))
-        }}
-      />,
-      { exitOnCtrlC: false },
-    )
+        width={width}
+        onSubmit={onSubmit}
+        onCancel={onCancel}
+      />
+    ),
+    describe: (value) => ({ value }),
+    cancelled: (value) => value,
   })
-
-  answered(options.label, value)
-
-  return value
 }
 
 export type TaskOptions = {
