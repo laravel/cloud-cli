@@ -2,6 +2,7 @@ import type { Instance } from 'ink'
 import { render, renderToString, Text } from 'ink'
 import type { ReactNode } from 'react'
 import { EXIT_CODES } from '../core/exit-codes.js'
+import { AutoComplete } from './components/AutoComplete.js'
 import { Confirm } from './components/Confirm.js'
 import type { DataListEntry } from './components/DataList.js'
 import { DataList } from './components/DataList.js'
@@ -459,6 +460,47 @@ export async function multiselect(options: MultiSelectOptions): Promise<readonly
   )
 
   return values
+}
+
+export type AutoCompleteOptions = {
+  label: string
+  options: readonly string[] | ((value: string) => readonly string[])
+  placeholder?: string
+  defaultValue?: string
+  hint?: string
+  required?: boolean | string
+  validate?: ((value: string) => string | undefined) | undefined
+  transform?: ((value: string) => string) | undefined
+}
+
+/** A text input that suggests the rest of its best match. The value need not be one of them. */
+export async function autocomplete(options: AutoCompleteOptions): Promise<string> {
+  const value = await new Promise<string>((resolve) => {
+    const instance = render(
+      <AutoComplete
+        label={options.label}
+        options={options.options}
+        placeholder={options.placeholder ?? ''}
+        defaultValue={options.defaultValue ?? ''}
+        hint={options.hint ?? ''}
+        required={options.required ?? false}
+        validate={options.validate}
+        transform={options.transform}
+        width={Math.min(BOX_WIDTH, columns() - GUTTER_WIDTH)}
+        onSubmit={(entered) => {
+          void close(instance).then(() => resolve(entered))
+        }}
+        onCancel={(entered) => {
+          void close(instance).then(() => cancel(options.label, entered))
+        }}
+      />,
+      { exitOnCtrlC: false },
+    )
+  })
+
+  answered(options.label, value)
+
+  return value
 }
 
 export type TextareaOptions = {

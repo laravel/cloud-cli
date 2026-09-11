@@ -45,6 +45,16 @@ export type Ui = {
     validate?: ((value: string) => string | undefined) | undefined
     transform?: ((value: string) => string) | undefined
   }) => Promise<string>
+  autocomplete: (options: {
+    label: string
+    options: readonly string[] | ((value: string) => readonly string[])
+    placeholder?: string
+    defaultValue?: string
+    hint?: string
+    required?: boolean | string
+    validate?: ((value: string) => string | undefined) | undefined
+    transform?: ((value: string) => string) | undefined
+  }) => Promise<string>
   textarea: (options: {
     label: string
     placeholder?: string
@@ -123,6 +133,7 @@ export const silentUi: Ui = {
   text: () => Promise.resolve(''),
   password: () => Promise.resolve(''),
   number: () => Promise.resolve(null),
+  autocomplete: () => Promise.resolve(''),
   textarea: () => Promise.resolve(''),
   select: () => Promise.resolve(''),
   multiselect: () => Promise.resolve([]),

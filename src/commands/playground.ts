@@ -34,6 +34,7 @@ const COMPONENTS: readonly (readonly [string, string])[] = [
   ['playground:text', 'Text input — placeholder, default, validation'],
   ['playground:password', 'Password — masked input, required, validation'],
   ['playground:textarea', 'Textarea — wrapping, row movement, Ctrl-D to submit'],
+  ['playground:autocomplete', 'Autocomplete — ghost text, tab to accept'],
   ['playground:number', 'Number — arrow stepping, min/max, validation'],
   ['playground:table', 'Data table — scrolling viewport, search, selection'],
   ['playground:statictable', 'Static table — multi-line cells, no interaction'],
@@ -178,6 +179,39 @@ export class PlaygroundText extends PlaygroundCommand {
       defaultValue: '/',
       required: 'A root directory is required.',
       validate: (value) => (value.startsWith('/') ? undefined : 'Must start with a slash.'),
+    })
+
+    ui.outro()
+  }
+}
+
+const ARTISAN_COMMANDS = [
+  'migrate',
+  'migrate:fresh',
+  'migrate:rollback',
+  'migrate:status',
+  'queue:work',
+  'queue:restart',
+  'cache:clear',
+  'config:cache',
+  'route:list',
+  'storage:link',
+]
+
+export class PlaygroundAutoComplete extends PlaygroundCommand {
+  static override description = 'Autocomplete — ghost text, tab to accept'
+
+  async run(): Promise<void> {
+    const ui = await this.start()
+
+    ui.intro('Autocomplete')
+
+    await ui.autocomplete({
+      label: 'Command',
+      options: ARTISAN_COMMANDS,
+      placeholder: 'migrate',
+      hint: 'Up and down cycle the suggestion, tab or right accepts it.',
+      required: true,
     })
 
     ui.outro()
@@ -398,6 +432,7 @@ export const PLAYGROUND_COMMANDS = {
   'playground:confirm': PlaygroundConfirm,
   'playground:multiselect': PlaygroundMultiSelect,
   'playground:text': PlaygroundText,
+  'playground:autocomplete': PlaygroundAutoComplete,
   'playground:textarea': PlaygroundTextarea,
   'playground:password': PlaygroundPassword,
   'playground:number': PlaygroundNumber,
