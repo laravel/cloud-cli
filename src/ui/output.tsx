@@ -2,6 +2,8 @@ import { render, renderToString, Text } from 'ink'
 import type { ReactNode } from 'react'
 import type { DataListEntry } from './components/DataList.js'
 import { DataList } from './components/DataList.js'
+import { DataTable } from './components/DataTable.js'
+import type { DataTableRow } from './components/DataTable.js'
 import { Gutter } from './components/Gutter.js'
 import type { NoteType } from './components/Note.js'
 import { Note } from './components/Note.js'
@@ -91,6 +93,39 @@ export function dataList(entries: readonly DataListEntry[]): void {
   writeBlock(<DataList entries={entries} />)
 }
 
+/**
+ * Mounts the interactive table and resolves with the chosen row's index, or null if the viewer
+ * quit. The instance is cleared before resolving so the next block writes over it.
+ */
+export async function runDataTable(options: {
+  title?: string | undefined
+  headers: readonly string[]
+  rows: readonly DataTableRow[]
+  scroll?: number
+}): Promise<number | null> {
+  if (!process.stdout.isTTY) {
+    return null
+  }
+
+  return new Promise((resolve) => {
+    const instance = render(
+      <DataTable
+        title={options.title}
+        headers={options.headers}
+        rows={options.rows}
+        scroll={options.scroll ?? 10}
+        columns={columns()}
+        onSubmit={(index) => {
+          instance.clear()
+          instance.cleanup()
+          resolve(index)
+        }}
+      />,
+      { exitOnCtrlC: false },
+    )
+  })
+}
+
 /** Mounts a live spinner for the duration of the work, then clears it. */
 export async function withSpinner<T>(label: string, work: () => Promise<T>): Promise<T> {
   if (!process.stdout.isTTY) {
@@ -103,8 +138,12 @@ export async function withSpinner<T>(label: string, work: () => Promise<T>): Pro
     return await work()
   } finally {
     instance.clear()
-    instance.unmount()
+    // `cleanup()` rather than `unmount()`: Ink keeps one instance per stdout, and unmount leaves
+    // it registered, so the next `render()` reuses a torn-down instance. It still draws, but its
+    // stdin listeners are gone — which silently breaks every key in the next interactive view.
+    instance.cleanup()
   }
 }
 
 export type { DataListEntry }
+export type { DataTableRow }

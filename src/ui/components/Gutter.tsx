@@ -17,6 +17,7 @@ export type GutterProps = {
   /** The glyph on the first row. Defaults to an unbroken rail. */
   symbol?: ReactElement
   children: ReactNode
+  hasTitle?: boolean
   isBox?: boolean
 }
 
@@ -24,8 +25,9 @@ export function Gutter({ symbol = glyph.bar, children, isBox }: GutterProps) {
   return (
     <Box flexDirection="row">
       <Box flexDirection="column" width={isBox ? 1 : 3}>
-        <Box flexShrink={0} flexDirection="column">
+        <Box flexShrink={0} flexDirection="row">
           {symbol}
+          {/* {!isBox || hasTitle ? null : <Text color={RAIL_COLOR}>──</Text>} */}
         </Box>
         <Box
           borderStyle="single"

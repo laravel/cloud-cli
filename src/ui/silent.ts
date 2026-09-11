@@ -1,4 +1,5 @@
 import type { DataListEntry } from './components/DataList.js'
+import type { DataTableRow } from './components/DataTable.js'
 
 /**
  * The human output surface, declared once so both implementations must satisfy it.
@@ -12,6 +13,12 @@ export type Ui = {
   error: (message: string) => void
   answered: (label: string, value: string, info?: string) => void
   dataList: (entries: readonly DataListEntry[]) => void
+  runDataTable: (options: {
+    title?: string | undefined
+    headers: readonly string[]
+    rows: readonly DataTableRow[]
+    scroll?: number
+  }) => Promise<number | null>
   withSpinner: <T>(label: string, work: () => Promise<T>) => Promise<T>
 }
 
@@ -31,5 +38,6 @@ export const silentUi: Ui = {
   error: () => {},
   answered: () => {},
   dataList: () => {},
+  runDataTable: () => Promise.resolve(null),
   withSpinner: (_label, work) => work(),
 }

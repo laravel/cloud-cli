@@ -16,9 +16,9 @@ export default class ApplicationList extends CloudCommand {
   static override jsonModelIsCollection = true
 
   /**
-   * What the PHP command asks for, which is narrower than the resource-level default. Notably it
-   * omits `defaultEnvironment`, so `defaultEnvironmentId` comes back null here — keeping that
-   * means `--fields=defaultEnvironmentId` behaves as it does today.
+   * What the PHP command asks for, which is narrower than the resource-level default. It omits
+   * `defaultEnvironment`, so `defaultEnvironmentId` comes back null here — keeping that means
+   * `--fields=defaultEnvironmentId` behaves as it does today.
    */
   static readonly includes = ['organization', 'environments'] as const
 
@@ -27,11 +27,42 @@ export default class ApplicationList extends CloudCommand {
 
     this.parsedFlags = flags
 
-    const applications = await this.fetchApplications()
+    const request = this.fetchApplications()
+    const ui = await this.ui()
+
+    ui.intro('Applications')
+
+    const applications = await ui.withSpinner('Fetching applications...', () => request)
 
     this.emitJsonAndExit(applications)
 
-    // Human rendering lands with the UI layer.
+    if (applications.length === 0) {
+      ui.warning('No applications found.')
+      ui.outro()
+
+      return
+    }
+
+    const chosen = await ui.runDataTable({
+      headers: ['ID', 'Name', 'Region', 'Repository'],
+      rows: applications.map((application) => [
+        application.id,
+        application.name,
+        application.region,
+        application.repositoryFullName ?? '—',
+      ]),
+    })
+
+    ui.outro()
+
+    // Selecting a row opens it, the way the PHP table's ENTER action does.
+    if (chosen !== null) {
+      const application = applications[chosen]
+
+      if (application !== undefined) {
+        await this.config.runCommand('application:get', [application.id])
+      }
+    }
   }
 
   protected async fetchApplications(): Promise<Application[]> {

@@ -40,6 +40,7 @@ export type TitledBoxProps = {
    */
   color?: string | undefined
   children: ReactNode
+  fullBleedX?: boolean
 }
 
 function Edge({ children, color }: { children: string; color: string }) {
@@ -50,10 +51,17 @@ function Edge({ children, color }: { children: string; color: string }) {
   )
 }
 
-/** Fills the space between the corners. Clipped by height so no ellipsis is added. */
+/**
+ * Fills the space between the corners. Clipped by height so no ellipsis is added.
+ *
+ * `flexBasis={0}` is load-bearing: without it the 400-character rule counts towards the row's
+ * natural width, so a box with no explicit `width` grows to 400 columns, wraps, and becomes
+ * taller than the terminal — at which point Ink can no longer erase its own frame and every
+ * render appends a fresh copy instead of replacing the last.
+ */
 function Rule({ color }: { color: string }) {
   return (
-    <Box flexGrow={1} overflow="hidden" height={1}>
+    <Box flexGrow={1} flexBasis={0} overflow="hidden" height={1}>
       <Text color={color}>{RULE}</Text>
     </Box>
   )
@@ -66,6 +74,7 @@ export function TitledBox({
   borderStyle = 'round',
   color = 'gray',
   children,
+  fullBleedX = false,
 }: TitledBoxProps) {
   const corners = borderStyle === 'round' ? ROUND : SQUARE
   const hasTitle = title !== undefined && title !== ''
@@ -74,9 +83,6 @@ export function TitledBox({
   return (
     <Box flexDirection="column" alignSelf="flex-start" {...(width === undefined ? {} : { width })}>
       <Box>
-        {/* <Edge color={color}>
-          {hasTitle ? `${corners.topLeft} ` : corners.topLeft}
-        </Edge> */}
         {hasTitle ? (
           <Box flexShrink={0}>
             <Text dimColor>{title}</Text>
@@ -92,6 +98,7 @@ export function TitledBox({
         borderTop={false}
         borderBottom={false}
         borderLeft={false}
+        borderRight={!fullBleedX}
         borderColor={color}
         flexDirection="column"
       >
@@ -99,9 +106,6 @@ export function TitledBox({
       </Box>
 
       <Box>
-        {/* <Edge color={color}>
-          {corners.bottomLeft}
-        </Edge> */}
         <Rule color={color} />
         {hasFooter ? <Edge color={color}> </Edge> : null}
         {hasFooter ? (
