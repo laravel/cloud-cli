@@ -22,6 +22,14 @@ export type Ui = {
     validate?: ((value: string) => string | undefined) | undefined
     transform?: ((value: string) => string) | undefined
   }) => Promise<string>
+  password: (options: {
+    label: string
+    placeholder?: string
+    hint?: string
+    required?: boolean | string
+    validate?: ((value: string) => string | undefined) | undefined
+    transform?: ((value: string) => string) | undefined
+  }) => Promise<string>
   select: (options: {
     label: string
     options: readonly SelectOption[]
@@ -81,6 +89,7 @@ export const silentUi: Ui = {
   answered: () => {},
   dataList: () => {},
   text: () => Promise.resolve(''),
+  password: () => Promise.resolve(''),
   select: () => Promise.resolve(''),
   multiselect: () => Promise.resolve([]),
   /** A headless run never destroys anything it was not explicitly told to. */

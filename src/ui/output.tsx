@@ -10,6 +10,7 @@ import { Gutter } from './components/Gutter.js'
 import type { MultiSelectOption } from './components/MultiSelect.js'
 import { MultiSelect } from './components/MultiSelect.js'
 import type { NoteType } from './components/Note.js'
+import { PASSWORD_MASK, Password } from './components/Password.js'
 import { Note } from './components/Note.js'
 import type { SelectOption } from './components/Select.js'
 import { Select } from './components/Select.js'
@@ -17,6 +18,7 @@ import { Spinner } from './components/Spinner.js'
 import { TextInput } from './components/TextInput.js'
 import { TitledBox } from './components/TitledBox.js'
 import { glyph, RAIL_COLOR } from './glyphs.js'
+import { graphemes } from './keys.js'
 import { type Info, infoText } from './options.js'
 
 /**
@@ -198,6 +200,9 @@ export function cancel(label: string, value: string): never {
   process.exit(EXIT_CODES.interrupted)
 }
 
+/** A password prompt takes no default: a pre-filled secret nobody can read is a trap. */
+export type PasswordOptions = Omit<TextOptions, 'defaultValue'>
+
 export type TextOptions = {
   label: string
   placeholder?: string
@@ -208,38 +213,55 @@ export type TextOptions = {
   transform?: ((value: string) => string) | undefined
 }
 
-/** Resolves with the entered value, or null if cancelled. Collapses into `answered()` on submit. */
-export async function text(options: TextOptions): Promise<string> {
+/**
+ * Both text prompts, since they differ only in whether the value is shown. The masked value is
+ * what reaches `answered()` and the cancelled block — the real one is only ever returned.
+ */
+async function runTextInput(options: TextOptions, masked: boolean): Promise<string> {
+  const display = (value: string): string =>
+    masked ? PASSWORD_MASK.repeat(graphemes(value).length) : value
+
   const value = await new Promise<string>((resolve) => {
+    const shared = {
+      label: options.label,
+      placeholder: options.placeholder ?? '',
+      hint: options.hint ?? '',
+      required: options.required ?? false,
+      validate: options.validate,
+      transform: options.transform,
+      width: Math.min(BOX_WIDTH, columns() - GUTTER_WIDTH),
+      onSubmit: (entered: string) => {
+        instance.clear()
+        instance.cleanup()
+        resolve(entered)
+      },
+      onCancel: (entered: string) => {
+        instance.clear()
+        instance.cleanup()
+        cancel(options.label, display(entered))
+      },
+    }
+
     const instance = render(
-      <TextInput
-        label={options.label}
-        placeholder={options.placeholder ?? ''}
-        defaultValue={options.defaultValue ?? ''}
-        hint={options.hint ?? ''}
-        required={options.required ?? false}
-        validate={options.validate}
-        transform={options.transform}
-        width={Math.min(BOX_WIDTH, columns() - GUTTER_WIDTH)}
-        onSubmit={(entered) => {
-          instance.clear()
-          instance.cleanup()
-          resolve(entered)
-        }}
-        onCancel={(entered) => {
-          instance.clear()
-          instance.cleanup()
-          cancel(options.label, entered)
-        }}
-      />,
+      masked ? (
+        <Password {...shared} />
+      ) : (
+        <TextInput {...shared} defaultValue={options.defaultValue ?? ''} />
+      ),
       { exitOnCtrlC: false },
     )
   })
 
-  answered(options.label, value)
+  answered(options.label, display(value))
 
   return value
 }
+
+/** Resolves with the entered value. Collapses into `answered()` on submit. */
+export const text = (options: TextOptions): Promise<string> => runTextInput(options, false)
+
+/** As `text`, but the value renders as bullets throughout. */
+export const password = (options: PasswordOptions): Promise<string> => runTextInput(options, true)
 
 export type SelectOptions = {
   label: string

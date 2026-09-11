@@ -13,6 +13,8 @@ import { TitledBox } from './TitledBox.js'
 
 export type TextInputProps = {
   label: string
+  /** Renders every grapheme as this character. The placeholder is never masked. */
+  mask?: string | undefined
   placeholder?: string
   defaultValue?: string
   hint?: string
@@ -55,11 +57,13 @@ export function ValueWithCursor({
   cursor,
   placeholder,
   maxWidth,
+  mask,
 }: {
   value: string
   cursor: number
   placeholder: string
   maxWidth: number
+  mask?: string | undefined
 }) {
   if (value === '') {
     const [head = ' ', ...rest] = graphemes(placeholder.length > 0 ? placeholder : ' ')
@@ -72,7 +76,7 @@ export function ValueWithCursor({
     )
   }
 
-  const characters = graphemes(value)
+  const characters = mask === undefined ? graphemes(value) : graphemes(value).map(() => mask)
   const current = characters[cursor] ?? ' '
   let before = characters.slice(0, cursor).join('')
   let after = characters.slice(cursor + 1).join('')
@@ -113,6 +117,7 @@ type InputKey = ModifierKey & {
 
 export function TextInput({
   label,
+  mask,
   placeholder = '',
   defaultValue = '',
   hint = '',
@@ -266,6 +271,7 @@ export function TextInput({
             cursor={state.cursor}
             placeholder={placeholder}
             maxWidth={width - 4}
+            mask={mask}
           />
         </TitledBox>
       </Gutter>

@@ -32,6 +32,7 @@ const COMPONENTS: readonly (readonly [string, string])[] = [
   ['playground:confirm', 'Confirm — y/n, toggling, required'],
   ['playground:multiselect', 'Multi-select — toggle, toggle all, required'],
   ['playground:text', 'Text input — placeholder, default, validation'],
+  ['playground:password', 'Password — masked input, required, validation'],
   ['playground:table', 'Data table — scrolling viewport, search, selection'],
   ['playground:notes', 'Notes, the answered box and data lists'],
   ['playground:spinner', 'Spinner'],
@@ -177,6 +178,26 @@ export class PlaygroundText extends PlaygroundCommand {
   }
 }
 
+export class PlaygroundPassword extends PlaygroundCommand {
+  static override description = 'Password — masked input, required, validation'
+
+  async run(): Promise<void> {
+    const ui = await this.start()
+
+    ui.intro('Password')
+
+    await ui.password({
+      label: 'Database password',
+      placeholder: 'not shown once typed',
+      hint: 'Arrows, ctrl-a/e, ctrl-w all still work.',
+      required: true,
+      validate: (value) => (value.length < 8 ? 'At least 8 characters.' : undefined),
+    })
+
+    ui.outro()
+  }
+}
+
 const APPLICATIONS = Array.from({ length: 24 }, (_, index) => [
   `app-${(index + 1).toString().padStart(4, '0')}-4e0b-a720-9c2f1b7d8e3a`,
   `application-${index + 1}`,
@@ -248,6 +269,7 @@ export const PLAYGROUND_COMMANDS = {
   'playground:confirm': PlaygroundConfirm,
   'playground:multiselect': PlaygroundMultiSelect,
   'playground:text': PlaygroundText,
+  'playground:password': PlaygroundPassword,
   'playground:table': PlaygroundTable,
   'playground:notes': PlaygroundNotes,
   'playground:spinner': PlaygroundSpinner,
