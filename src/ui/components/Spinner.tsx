@@ -1,6 +1,8 @@
 import { Text, useAnimation } from 'ink'
-import { SPINNER_FRAMES, SPINNER_INTERVAL } from '../theme.js'
 import { Gutter } from './Gutter.js'
+
+const FRAMES = ['\u2802', '\u2812', '\u2810', '\u2830', '\u2820', '\u2824', '\u2804', '\u2806']
+const INTERVAL = 80
 
 /**
  * A braille spinner on a labelled line.
@@ -10,8 +12,8 @@ import { Gutter } from './Gutter.js'
  * every animated component, so several live views cost one render cycle.
  */
 export function Spinner({ label }: { label: string }) {
-  const { frame } = useAnimation({ interval: SPINNER_INTERVAL })
-  const glyph = SPINNER_FRAMES[frame % SPINNER_FRAMES.length]
+  const { frame } = useAnimation({ interval: INTERVAL })
+  const glyph = FRAMES[frame % FRAMES.length]
 
   // The frame goes in the gutter, where the status glyph belongs, so the spinner reads as part
   // of the timeline rather than as indented content.

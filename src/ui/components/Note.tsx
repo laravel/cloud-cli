@@ -1,40 +1,26 @@
 import { Text } from 'ink'
-import type { SymbolName } from '../theme.js'
-import { SYMBOL_COLORS } from '../theme.js'
+import { glyph } from '../glyphs.js'
 import { Gutter } from './Gutter.js'
 
-/**
- * A one-line status block. `info` deliberately pairs the dot glyph with green text, as the PHP's
- * `NoteRenderer` does.
- */
+/** A one-line status block: a glyph in the rail, the message beside it. */
 
-export type NoteType = 'intro' | 'outro' | 'success' | 'info' | 'warning' | 'error'
+export type NoteType = 'intro' | 'success' | 'info' | 'warning' | 'error'
 
-const NOTE_SYMBOLS: Record<NoteType, SymbolName> = {
-  intro: 'dot',
-  outro: 'dot',
-  success: 'success',
-  info: 'dot',
-  warning: 'warning',
-  error: 'failure',
-}
-
-/** The text colour, which is not always the glyph's. */
-const NOTE_COLORS: Record<NoteType, string> = {
-  intro: 'cyan',
-  outro: 'cyan',
-  success: 'green',
-  info: 'green',
-  warning: 'yellow',
-  error: 'red',
-}
+const NOTES = {
+  intro: { symbol: glyph.dot, color: 'cyan' },
+  // `info` pairs the dot with green rather than the dot's own cyan.
+  info: { symbol: glyph.dot, color: 'green' },
+  success: { symbol: glyph.success, color: 'green' },
+  warning: { symbol: glyph.warning, color: 'yellow' },
+  error: { symbol: glyph.failure, color: 'red' },
+} as const
 
 export function Note({ message, type }: { message: string; type: NoteType }) {
-  const symbol = NOTE_SYMBOLS[type]
+  const { symbol, color } = NOTES[type]
 
   return (
     <Gutter symbol={symbol}>
-      <Text color={NOTE_COLORS[type] ?? SYMBOL_COLORS[symbol]} wrap="wrap">
+      <Text color={color} wrap="wrap">
         {message}
       </Text>
     </Gutter>

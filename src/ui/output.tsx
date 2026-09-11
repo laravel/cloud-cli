@@ -1,14 +1,57 @@
-import { render, Text } from 'ink'
+import { render, renderToString, Text } from 'ink'
+import type { ReactNode } from 'react'
 import type { DataListEntry } from './components/DataList.js'
 import { DataList } from './components/DataList.js'
 import { Gutter } from './components/Gutter.js'
 import type { NoteType } from './components/Note.js'
 import { Note } from './components/Note.js'
 import { Spinner } from './components/Spinner.js'
-import { ThemeBox } from './components/ThemeBox.js'
-import { closeTimeline, isSuppressed, writeBlock } from './render.js'
+import { TitledBox } from './components/TitledBox.js'
+import { glyph } from './glyphs.js'
 
-/** Command-facing output helpers. Ports the globals in `app/helpers.php`. */
+/**
+ * The only place human output reaches the terminal.
+ *
+ * Nothing else may write to stdout for humans — one door is what lets a mounted Ink view take over
+ * the terminal safely. JSON runs never reach here at all; `CloudCommand.ui()` hands back the
+ * no-op surface instead.
+ *
+ * One-shot blocks go through `renderToString`, so a static command never mounts a reconciler.
+ * Blocks are separated by a bare rail line; the first opens the timeline with the top cap, and
+ * `outro` closes it.
+ */
+
+/** Total box width including borders, so boxes share a rhythm down the timeline. */
+const BOX_WIDTH = 64
+
+/** The timeline's opening and closing caps. */
+const TOP_CAP = '\u256d'
+const BOTTOM_CAP = '\u2570'
+
+/** The rail and its two spaces, which a box sits to the right of. */
+const GUTTER_WIDTH = 3
+
+let wroteFirstBlock = false
+
+/**
+ * `||` rather than `??`: a pty can report 0 columns, and a zero width collapses every box.
+ * Treat anything falsy as unknown.
+ */
+export function columns(): number {
+  return process.stdout.columns || 80
+}
+
+export function toText(node: ReactNode): string {
+  return renderToString(node, { columns: columns() })
+}
+
+function writeBlock(node: ReactNode): void {
+  const opener = wroteFirstBlock ? glyph.bar : <Text dimColor>{TOP_CAP}</Text>
+
+  wroteFirstBlock = true
+
+  process.stdout.write(`${toText(opener)}\n${toText(node)}\n`)
+}
 
 export function note(message: string, type: NoteType): void {
   writeBlock(<Note message={message} type={type} />)
@@ -20,22 +63,26 @@ export const info = (message: string): void => note(message, 'info')
 export const warning = (message: string): void => note(message, 'warning')
 export const error = (message: string): void => note(message, 'error')
 
-/** Closes the timeline. Called at the end of every command. */
+/** Closes the timeline. Every command ends with one. */
 export function outro(message = ''): void {
   if (message !== '') {
-    note(message, 'outro')
+    note(message, 'intro')
   }
 
-  closeTimeline()
+  process.stdout.write(`${toText(<Text dimColor>{BOTTOM_CAP}</Text>)}\n`)
 }
 
-/** `answered()` — a resolved value shown so the choice the CLI made is visible. */
+/** A resolved value: the label sits in the box's top border, the id in its bottom border. */
 export function answered(label: string, value: string, info?: string): void {
   writeBlock(
-    <Gutter symbol="success">
-      <ThemeBox label={label} {...(info === undefined ? {} : { info })}>
+    <Gutter symbol={glyph.success}>
+      <TitledBox
+        title={label}
+        footer={info}
+        width={Math.min(BOX_WIDTH, columns() - GUTTER_WIDTH - 1)}
+      >
         <Text>{value}</Text>
-      </ThemeBox>
+      </TitledBox>
     </Gutter>,
   )
 }
@@ -44,12 +91,9 @@ export function dataList(entries: readonly DataListEntry[]): void {
   writeBlock(<DataList entries={entries} />)
 }
 
-/**
- * `spin()` — mounts a live spinner for the duration of the work, then clears it so the next
- * block takes its place.
- */
+/** Mounts a live spinner for the duration of the work, then clears it. */
 export async function withSpinner<T>(label: string, work: () => Promise<T>): Promise<T> {
-  if (isSuppressed() || !process.stdout.isTTY) {
+  if (!process.stdout.isTTY) {
     return work()
   }
 

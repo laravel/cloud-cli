@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vite-plus/test'
 import { DataList } from '../../src/ui/components/DataList.js'
 import { Gutter } from '../../src/ui/components/Gutter.js'
 import { Note } from '../../src/ui/components/Note.js'
-import { ThemeBox } from '../../src/ui/components/ThemeBox.js'
+import { TitledBox } from '../../src/ui/components/TitledBox.js'
+import { glyph } from '../../src/ui/glyphs.js'
 
 const lines = (node: React.ReactNode, columns = 100): string[] =>
   ansis.strip(renderToString(node, { columns })).split('\n')
@@ -17,7 +18,7 @@ const lines = (node: React.ReactNode, columns = 100): string[] =>
 describe('Gutter', () => {
   it('draws a continuous rail sized to its content', () => {
     const output = lines(
-      <Gutter symbol="success">
+      <Gutter symbol={glyph.success}>
         <Text>one</Text>
         <Text>two</Text>
         <Text>three</Text>
@@ -29,7 +30,7 @@ describe('Gutter', () => {
 
   it('grows the rail when content wraps, which the hand-rolled version could not', () => {
     const output = lines(
-      <Gutter symbol="dot">
+      <Gutter symbol={glyph.dot}>
         <Text wrap="wrap">{'word '.repeat(12).trim()}</Text>
       </Gutter>,
       24,
@@ -43,16 +44,16 @@ describe('Gutter', () => {
   })
 
   it('reserves the glyph column when no symbol is given', () => {
-    expect(lines(<Gutter symbol={null}>{<Text>x</Text>}</Gutter>)).toEqual(['│   x'])
+    expect(lines(<Gutter>{<Text>x</Text>}</Gutter>)).toEqual(['│   x'])
   })
 })
 
-describe('ThemeBox', () => {
+describe('TitledBox', () => {
   it('renders a rounded box with the label and info inside', () => {
     const output = lines(
-      <ThemeBox label="Application" info="app-123">
+      <TitledBox title="Application" footer="app-123" width={64}>
         <Text>drumkit</Text>
-      </ThemeBox>,
+      </TitledBox>,
     )
 
     expect(output[0]?.startsWith('╭')).toBe(true)
@@ -64,9 +65,9 @@ describe('ThemeBox', () => {
 
   it('holds a minimum width so boxes share a rhythm across commands', () => {
     const short = lines(
-      <ThemeBox>
+      <TitledBox width={60}>
         <Text>x</Text>
-      </ThemeBox>,
+      </TitledBox>,
     )
     // minWidth covers the border box, so 60 total rather than 60 of content.
     expect(short[0]).toHaveLength(60)
@@ -74,9 +75,9 @@ describe('ThemeBox', () => {
 
   it('grows past the minimum for longer content', () => {
     const long = lines(
-      <ThemeBox>
+      <TitledBox width={60}>
         <Text>{'x'.repeat(80)}</Text>
-      </ThemeBox>,
+      </TitledBox>,
     )
 
     expect(long[0]?.length).toBeGreaterThan(60)

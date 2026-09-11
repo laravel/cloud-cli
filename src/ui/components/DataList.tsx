@@ -1,4 +1,5 @@
 import { Box, Text } from 'ink'
+import { glyph } from '../glyphs.js'
 import { Gutter } from './Gutter.js'
 
 /**
@@ -71,7 +72,7 @@ function Value({ value }: { value: DataListValue }) {
 
 export function DataList({ entries }: { entries: readonly DataListEntry[] }) {
   return (
-    <Gutter symbol="dot">
+    <Gutter symbol={glyph.dot}>
       <Box flexDirection="column">
         {entries.map(([label, value], index) => (
           <Box
