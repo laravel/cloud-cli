@@ -36,6 +36,7 @@ const COMPONENTS: readonly (readonly [string, string])[] = [
   ['playground:textarea', 'Textarea — wrapping, row movement, Ctrl-D to submit'],
   ['playground:number', 'Number — arrow stepping, min/max, validation'],
   ['playground:table', 'Data table — scrolling viewport, search, selection'],
+  ['playground:statictable', 'Static table — multi-line cells, no interaction'],
   ['playground:notes', 'Notes, the answered box and data lists'],
   ['playground:spinner', 'Spinner'],
   ['playground:task', 'Task — status, messages and a window onto its output'],
@@ -268,6 +269,34 @@ export class PlaygroundTable extends PlaygroundCommand {
   }
 }
 
+export class PlaygroundStaticTable extends PlaygroundCommand {
+  static override description = 'Static table — multi-line cells, no interaction'
+
+  async run(): Promise<void> {
+    const ui = await this.start()
+
+    ui.intro('Static table')
+
+    ui.table({
+      headers: ['Identifier', 'Type', 'Profile', 'CPU Hours', 'Cost'],
+      rows: [
+        ['env-a224', 'web', 'Standard\n2 vCPU, 4 GB', '128.40', '$24.18'],
+        ['env-b118', 'worker', 'Compact\n1 vCPU, 2 GB', '12.05', '$1.94'],
+        ['env-c907', 'scheduler', 'Compact\n1 vCPU, 2 GB', '0.40', '$0.06'],
+      ],
+    })
+
+    ui.table({
+      rows: [
+        ['Total', '$26.18'],
+        ['Credit applied', '-$5.00'],
+      ],
+    })
+
+    ui.outro()
+  }
+}
+
 export class PlaygroundNotes extends PlaygroundCommand {
   static override description = 'Notes, the answered box and data lists'
 
@@ -373,6 +402,7 @@ export const PLAYGROUND_COMMANDS = {
   'playground:password': PlaygroundPassword,
   'playground:number': PlaygroundNumber,
   'playground:table': PlaygroundTable,
+  'playground:statictable': PlaygroundStaticTable,
   'playground:notes': PlaygroundNotes,
   'playground:spinner': PlaygroundSpinner,
   'playground:task': PlaygroundTask,

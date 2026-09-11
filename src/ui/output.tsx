@@ -14,6 +14,8 @@ import { NumberInput } from './components/NumberInput.js'
 import type { NoteType } from './components/Note.js'
 import { PASSWORD_MASK, Password } from './components/Password.js'
 import { Note } from './components/Note.js'
+import type { TableRow } from './components/Table.js'
+import { Table } from './components/Table.js'
 import type { SelectOption } from './components/Select.js'
 import { Select } from './components/Select.js'
 import { Spinner } from './components/Spinner.js'
@@ -123,6 +125,11 @@ export function answered(label: string, value: string, info?: string): void {
       </TitledBox>
     </Gutter>,
   )
+}
+
+/** A cell may hold several lines; everything after the first renders dim. */
+export function table(options: { headers?: readonly string[]; rows: readonly TableRow[] }): void {
+  writeBlock(<Table headers={options.headers} rows={options.rows} columns={columns()} />)
 }
 
 export function dataList(entries: readonly DataListEntry[]): void {
@@ -562,4 +569,4 @@ export async function withSpinner<T>(label: string, work: () => Promise<T>): Pro
   }
 }
 
-export type { DataListEntry, DataTableRow, Info, MultiSelectOption, SelectOption }
+export type { DataListEntry, DataTableRow, Info, MultiSelectOption, SelectOption, TableRow }

@@ -1,11 +1,10 @@
 import { Box, Text, useInput } from 'ink'
 import { Fragment, useMemo, useState } from 'react'
-import stringWidth from 'string-width'
 import { computeColumnWidths } from '../column-widths.js'
 import { glyph, RAIL_COLOR } from '../glyphs.js'
 import { ctrl, graphemes, isCancel, isEnter, keystrokes, type ModifierKey } from '../keys.js'
 import { clampIndex, thumbRow, windowFor } from '../scroll.js'
-import { truncate } from '../truncate.js'
+import { cell } from '../cell.js'
 import { Gutter } from './Gutter.js'
 import { Rule, TitledBox } from './TitledBox.js'
 
@@ -51,12 +50,6 @@ const matches = (row: DataTableRow, query: string): boolean =>
 const filterRows = (rows: readonly DataTableRow[], query: string): readonly DataTableRow[] =>
   query === '' ? rows : rows.filter((row) => matches(row, query))
 
-const cell = (value: string, width: number): string => {
-  const clipped = truncate(value.split('\n')[0] ?? '', width)
-
-  return clipped + ' '.repeat(Math.max(0, width - stringWidth(clipped)))
-}
-
 function Cells({
   values,
   widths,
@@ -76,7 +69,7 @@ function Cells({
         <Fragment key={`cell-${column}`}>
           {column > 0 ? separator : null}
           <Text inverse={inverse} dimColor={dim}>
-            {` ${cell(values[column] ?? '', width)} `}
+            {` ${cell((values[column] ?? '').split('\n')[0] ?? '', width)} `}
           </Text>
         </Fragment>
       ))}

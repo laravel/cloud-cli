@@ -5,6 +5,7 @@ import type { TaskLogger } from './task-log.js'
 import { silentLogger } from './task-log.js'
 import type { MultiSelectOption } from './components/MultiSelect.js'
 import type { SelectOption } from './components/Select.js'
+import type { TableRow } from './components/Table.js'
 
 export type Ui = {
   intro: (message: string) => void
@@ -15,6 +16,7 @@ export type Ui = {
   error: (message: string) => void
   answered: (label: string, value: string, info?: string) => void
   dataList: (entries: readonly DataListEntry[]) => void
+  table: (options: { headers?: readonly string[]; rows: readonly TableRow[] }) => void
   text: (options: {
     label: string
     placeholder?: string
@@ -117,6 +119,7 @@ export const silentUi: Ui = {
   error: () => {},
   answered: () => {},
   dataList: () => {},
+  table: () => {},
   text: () => Promise.resolve(''),
   password: () => Promise.resolve(''),
   number: () => Promise.resolve(null),
