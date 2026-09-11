@@ -48,6 +48,7 @@ export type Ui = {
     hint?: string
     info?: Info<SelectOption | undefined>
     scroll?: number
+    searchable?: boolean
     validate?: ((value: string) => string | undefined) | undefined
   }) => Promise<string>
   confirm: (options: {
@@ -67,6 +68,7 @@ export type Ui = {
     hint?: string
     info?: Info<readonly MultiSelectOption[]>
     scroll?: number
+    searchable?: boolean
     required?: boolean | string
     validate?: ((values: readonly string[]) => string | undefined) | undefined
   }) => Promise<readonly string[]>

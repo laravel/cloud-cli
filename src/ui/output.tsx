@@ -318,6 +318,7 @@ export type SelectOptions = {
   hint?: string
   info?: Info<SelectOption | undefined>
   scroll?: number
+  searchable?: boolean
   validate?: ((value: string) => string | undefined) | undefined
 }
 
@@ -332,6 +333,7 @@ export async function select(options: SelectOptions): Promise<string> {
         hint={options.hint ?? ''}
         info={options.info}
         scroll={options.scroll ?? 5}
+        searchable={options.searchable ?? false}
         validate={options.validate}
         width={Math.min(BOX_WIDTH, columns() - GUTTER_WIDTH)}
         onSubmit={(value) => {
@@ -409,6 +411,7 @@ export type MultiSelectOptions = {
   hint?: string
   info?: Info<readonly MultiSelectOption[]>
   scroll?: number
+  searchable?: boolean
   required?: boolean | string
   validate?: ((values: readonly string[]) => string | undefined) | undefined
 }
@@ -424,6 +427,7 @@ export async function multiselect(options: MultiSelectOptions): Promise<readonly
         hint={options.hint ?? ''}
         info={options.info}
         scroll={options.scroll ?? 5}
+        searchable={options.searchable ?? false}
         required={options.required ?? false}
         validate={options.validate}
         width={Math.min(BOX_WIDTH, columns() - GUTTER_WIDTH)}

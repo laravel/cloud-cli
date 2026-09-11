@@ -1,9 +1,16 @@
 import { Box, Text, useInput } from 'ink'
 import { useState } from 'react'
 import { glyph } from '../glyphs.js'
-import { ctrl, isCancel, isEnter, keystrokes } from '../keys.js'
+import { ctrl, graphemes, isCancel, isEnter, keystrokes } from '../keys.js'
 import type { Info, NavigationKey, Option } from '../options.js'
-import { infoText, navigate, OptionRow, optionLabelWidth } from '../options.js'
+import {
+  filterOptions,
+  infoText,
+  navigate,
+  OptionRow,
+  optionLabelWidth,
+  SearchRow,
+} from '../options.js'
 import { thumbRow } from '../scroll.js'
 import { truncate } from '../truncate.js'
 import { Gutter } from './Gutter.js'
@@ -24,6 +31,8 @@ export type MultiSelectProps = {
   /** Right-aligned in the bottom border. A function is given the ticked options. */
   info?: Info<readonly MultiSelectOption[]>
   scroll?: number
+  /** `/` filters the options in place. Off by default: it costs a line and has to be discovered. */
+  searchable?: boolean
   /** `true` for the stock message, or the message itself. */
   required?: boolean | string
   validate?: ((values: readonly string[]) => string | undefined) | undefined
@@ -39,9 +48,16 @@ type State = {
   /** A set, so toggling stays O(1) and the order of `options` is what decides output order. */
   selected: ReadonlySet<string>
   error: string
+  searching: boolean
+  query: string
 }
 
-type InputKey = NavigationKey & { return: boolean }
+type InputKey = NavigationKey & {
+  return: boolean
+  escape: boolean
+  backspace: boolean
+  delete: boolean
+}
 
 /**
  * Cyan is the colour of what you have taken, so a selected box stays cyan wherever the cursor is.
@@ -70,22 +86,24 @@ export function MultiSelect({
   hint = '',
   info,
   scroll = 5,
+  searchable = false,
   required = false,
   validate,
   width,
   onSubmit,
   onCancel,
 }: MultiSelectProps) {
-  const count = options.length
-
   const [state, setState] = useState<State>({
     highlighted: 0,
     firstVisible: 0,
     selected: new Set(defaultValues),
     error: '',
+    searching: false,
+    query: '',
   })
 
-  const { highlighted, firstVisible, selected, error } = state
+  const { highlighted, firstVisible, selected, error, searching, query } = state
+  const filtered = filterOptions(options, query)
 
   const check = (values: readonly string[]): string => {
     if (required !== false && values.length === 0) {
@@ -96,6 +114,35 @@ export function MultiSelect({
   }
 
   const reduce = (current: State, input: string, key: InputKey): State => {
+    const visible = filterOptions(options, current.query)
+    const count = visible.length
+    const atTop = { ...current, highlighted: 0, firstVisible: 0 }
+
+    if (current.searching) {
+      if (isEnter(input, key)) {
+        return { ...atTop, searching: false }
+      }
+
+      if (key.escape) {
+        return { ...atTop, searching: false, query: '' }
+      }
+
+      if (key.backspace || key.delete) {
+        return { ...atTop, query: graphemes(current.query).slice(0, -1).join('') }
+      }
+
+      // Space is a character while searching, not a toggle.
+      if (input !== '' && !key.ctrl && !key.meta) {
+        return { ...atTop, query: current.query + input }
+      }
+
+      return current
+    }
+
+    if (searchable && input === '/') {
+      return { ...atTop, searching: true, query: '' }
+    }
+
     if (isEnter(input, key)) {
       const values = chosen(options, current.selected).map((option) => option.value)
       const failure = check(values)
@@ -111,7 +158,7 @@ export function MultiSelect({
     }
 
     if (input === ' ') {
-      const option = options[current.highlighted]
+      const option = visible[current.highlighted]
 
       if (option === undefined) {
         return current
@@ -126,14 +173,20 @@ export function MultiSelect({
       return { ...current, selected, error: '' }
     }
 
+    // Toggling all applies to what is on screen, so a filter narrows what it reaches.
     if (ctrl(input, key, 'a')) {
-      const all = current.selected.size === count
+      const every = visible.every((option) => current.selected.has(option.value))
+      const selected = new Set(current.selected)
 
-      return {
-        ...current,
-        selected: all ? new Set() : new Set(options.map((option) => option.value)),
-        error: '',
+      for (const option of visible) {
+        if (every) {
+          selected.delete(option.value)
+        } else {
+          selected.add(option.value)
+        }
       }
+
+      return { ...current, selected, error: '' }
     }
 
     const moved = navigate(current, input, key, count, scroll)
@@ -154,8 +207,8 @@ export function MultiSelect({
   })
 
   const picked = chosen(options, selected)
-  const visible = options.slice(firstVisible, firstVisible + scroll)
-  const thumb = thumbRow(count, scroll, firstVisible)
+  const visible = filtered.slice(firstVisible, firstVisible + scroll)
+  const thumb = thumbRow(filtered.length, scroll, firstVisible)
   const failed = error !== ''
   const labelWidth = optionLabelWidth(width, thumb >= 0)
 
@@ -169,11 +222,12 @@ export function MultiSelect({
           width={width}
           {...(failed ? { titleColor: 'yellow' } : {})}
         >
-          {count === 0 ? (
-            <Text dimColor>No options.</Text>
+          {searchable ? <SearchRow query={query} active={searching} /> : null}
+          {filtered.length === 0 ? (
+            <Text dimColor>{query === '' ? 'No options.' : 'No results.'}</Text>
           ) : (
             visible.map((option, row) => {
-              const isHighlighted = firstVisible + row === highlighted
+              const isHighlighted = !searching && firstVisible + row === highlighted
               const isSelected = selected.has(option.value)
 
               return (

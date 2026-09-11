@@ -1,6 +1,7 @@
 import { Text } from 'ink'
 import { RAIL_COLOR } from '../glyphs.js'
-import type { Edit, TextInputProps } from './TextInput.js'
+import type { Edit } from '../edit.js'
+import type { TextInputProps } from './TextInput.js'
 import { TextInput } from './TextInput.js'
 
 /**

@@ -7,7 +7,7 @@ import { ctrl, graphemes, isCancel, isEnter, keystrokes, type ModifierKey } from
 import { clampIndex, thumbRow, windowFor } from '../scroll.js'
 import { truncate } from '../truncate.js'
 import { Gutter } from './Gutter.js'
-import { TitledBox } from './TitledBox.js'
+import { Rule, TitledBox } from './TitledBox.js'
 
 /** Modelled on Laravel Prompts' `DataTablePrompt`: a scrolling viewport, not pages. */
 
@@ -55,19 +55,6 @@ const cell = (value: string, width: number): string => {
   const clipped = truncate(value.split('\n')[0] ?? '', width)
 
   return clipped + ' '.repeat(Math.max(0, width - stringWidth(clipped)))
-}
-
-/**
- * Takes up whatever the columns left over, so a rule still reaches the right border when the
- * natural column widths come in under budget. `flexBasis={0}` for the reason it is in
- * `TitledBox` — otherwise the 400 characters count towards the row's natural width.
- */
-function RuleFill() {
-  return (
-    <Box flexGrow={1} flexBasis={0} overflow="hidden" height={1}>
-      <Text color={RAIL_COLOR}>{'─'.repeat(400)}</Text>
-    </Box>
-  )
 }
 
 function Cells({
@@ -275,7 +262,7 @@ export function DataTable({
                 {i === widths.length - 1 ? '─' : '┬'}
               </Text>
             ))}
-            <RuleFill />
+            <Rule color={RAIL_COLOR} />
             <Text color={RAIL_COLOR}>┤</Text>
           </Box>
 
@@ -292,7 +279,7 @@ export function DataTable({
                 {i === widths.length - 1 ? '─' : '┼'}
               </Text>
             ))}
-            <RuleFill />
+            <Rule color={RAIL_COLOR} />
             <Text color={RAIL_COLOR}>┤</Text>
           </Box>
           {total === 0 ? (

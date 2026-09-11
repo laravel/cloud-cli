@@ -1,5 +1,6 @@
 import { Box, Text } from 'ink'
 import type { ReactNode } from 'react'
+import { Rule } from './components/TitledBox.js'
 import { RAIL_COLOR } from './glyphs.js'
 import { ctrl, type ModifierKey } from './keys.js'
 import { clampIndex, type Window, windowFor, wrapIndex } from './scroll.js'
@@ -16,6 +17,40 @@ export type Info<T> = string | undefined | ((current: T) => string | undefined)
 
 export const infoText = <T,>(info: Info<T>, current: T): string | undefined =>
   typeof info === 'function' ? info(current) : info
+
+/**
+ * Filtering a list the prompt already holds. Options that come from a query are a different
+ * thing — that is Prompts' `search()`, and it would make this component sometimes async.
+ */
+export const filterOptions = (options: readonly Option[], query: string): readonly Option[] =>
+  query === ''
+    ? options
+    : options.filter((option) => option.label.toLowerCase().includes(query.toLowerCase()))
+
+/**
+ * Always drawn when a prompt is searchable, so entering search costs no vertical shift. The rule
+ * below it is part of the row — the query is chrome, not one of the things being chosen.
+ */
+export function SearchRow({ query, active }: { query: string; active: boolean }) {
+  return (
+    <>
+      <Box>
+        {active ? <Text color="cyan">{'/ '}</Text> : <Text dimColor>{'/ '}</Text>}
+        {query === '' ? (
+          <Text dimColor>{active ? '█' : 'Search'}</Text>
+        ) : (
+          <Text>
+            {query}
+            {active ? '█' : ''}
+          </Text>
+        )}
+      </Box>
+      <Box height={1}>
+        <Rule color={RAIL_COLOR} />
+      </Box>
+    </>
+  )
+}
 
 /** `› ◻ ` before the label, then the box's padding and right border after it. */
 const CHROME = 6

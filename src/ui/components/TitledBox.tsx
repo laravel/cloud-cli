@@ -49,7 +49,7 @@ function Edge({ children, color }: { children: string; color: string }) {
  * natural width, so a box with no explicit `width` grows past the terminal — and once a frame is
  * taller than the terminal Ink can no longer erase it, so every render appends a fresh copy.
  */
-function Rule({ color }: { color: string }) {
+export function Rule({ color }: { color: string }) {
   return (
     <Box flexGrow={1} flexBasis={0} overflow="hidden" height={1}>
       <Text color={color}>{RULE}</Text>

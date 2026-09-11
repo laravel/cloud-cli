@@ -74,8 +74,9 @@ export class PlaygroundSelect extends PlaygroundCommand {
 
     await ui.select({
       label: 'Which region?',
+      searchable: true,
       info: (option) => option?.value,
-      hint: 'Arrows, j/k, tab. Wraps at both ends.',
+      hint: 'Arrows, j/k, tab. `/` filters, esc clears.',
       options: REGIONS,
     })
 
@@ -133,7 +134,8 @@ export class PlaygroundMultiSelect extends PlaygroundCommand {
 
     await ui.multiselect({
       label: 'Which regions?',
-      hint: 'Space toggles, ctrl-a toggles all.',
+      searchable: true,
+      hint: 'Space toggles, ctrl-a toggles what is on screen, `/` filters.',
       info: (picked) => (picked.length === 0 ? 'none' : `${picked.length} of ${REGIONS.length}`),
       defaultValues: ['us-east-2'],
       options: REGIONS,

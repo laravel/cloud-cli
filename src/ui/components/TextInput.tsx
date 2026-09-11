@@ -3,7 +3,9 @@ import { useState } from 'react'
 import type { ReactNode } from 'react'
 import stringWidth from 'string-width'
 import { glyph } from '../glyphs.js'
-import { codePoint, ctrl, graphemes, isCancel, keystrokes, type ModifierKey } from '../keys.js'
+import type { Edit, EditKey } from '../edit.js'
+import { edit } from '../edit.js'
+import { graphemes, isCancel, keystrokes } from '../keys.js'
 import { Gutter } from './Gutter.js'
 import { TitledBox } from './TitledBox.js'
 
@@ -39,25 +41,6 @@ export type TextInputProps = {
 
 /** The trailing decoration's own columns, plus a gap so it never touches the value. */
 const TRAILING = 3
-
-/** Letters and numbers make a word; punctuation breaks one, so `a.b` deletes in two steps. */
-const WORD = /[\p{L}\p{M}\p{N}]+/gu
-
-function wordStartBefore(value: string, cursor: number): number {
-  const before = [...graphemes(value)].slice(0, cursor).join('')
-
-  if (before === '') {
-    return 0
-  }
-
-  let start = 0
-
-  for (const match of before.matchAll(WORD)) {
-    start = graphemes(before.slice(0, match.index)).length
-  }
-
-  return start
-}
 
 /**
  * The value with an inverse block where the cursor is, trimmed to fit with `…` on whichever side
@@ -115,17 +98,11 @@ export function ValueWithCursor({
   )
 }
 
-export type Edit = { value: string; cursor: number }
-
 type State = Edit & { error: string; validated: boolean }
 
-export type InputKey = ModifierKey & {
+export type InputKey = EditKey & {
   upArrow: boolean
   downArrow: boolean
-  leftArrow: boolean
-  rightArrow: boolean
-  backspace: boolean
-  delete: boolean
   return: boolean
   escape: boolean
 }
@@ -163,80 +140,13 @@ export function TextInput({
   }
 
   const reduce = (current: State, input: string, key: InputKey): State => {
-    const claimed = onKey?.(current, input, key)
+    const next = onKey?.(current, input, key) ?? edit(current, input, key)
 
-    if (claimed !== null && claimed !== undefined) {
-      return { ...current, ...claimed, error: current.validated ? check(claimed.value) : '' }
-    }
-
-    const characters = graphemes(current.value)
-    const insert = (at: number, text: string): State => ({
-      ...current,
-      value: characters.slice(0, at).join('') + text + characters.slice(at).join(''),
-      cursor: at + graphemes(text).length,
-      error: current.validated
-        ? check(characters.slice(0, at).join('') + text + characters.slice(at).join(''))
-        : current.error,
-    })
-
-    const control = codePoint(input)
-
-    if (key.leftArrow || ctrl(input, key, 'b')) {
-      return { ...current, cursor: Math.max(0, current.cursor - 1) }
-    }
-
-    if (key.rightArrow || ctrl(input, key, 'f')) {
-      return { ...current, cursor: Math.min(characters.length, current.cursor + 1) }
-    }
-
-    if (ctrl(input, key, 'a')) {
-      return { ...current, cursor: 0 }
-    }
-
-    if (ctrl(input, key, 'e')) {
-      return { ...current, cursor: characters.length }
-    }
-
-    // Ctrl-W deletes the word before the cursor. Option-Backspace would too, but Ink reports it
-    // as a plain delete with no meta flag, so it cannot be told apart from forward-delete.
-    if (ctrl(input, key, 'w')) {
-      const start = wordStartBefore(current.value, current.cursor)
-
-      return {
-        ...current,
-        value: characters.slice(0, start).join('') + characters.slice(current.cursor).join(''),
-        cursor: start,
-      }
-    }
-
-    if (key.backspace || control === 0x7f || control === 0x08) {
-      if (current.cursor === 0) {
-        return current
-      }
-
-      return {
-        ...current,
-        value:
-          characters.slice(0, current.cursor - 1).join('') +
-          characters.slice(current.cursor).join(''),
-        cursor: current.cursor - 1,
-      }
-    }
-
-    if (key.delete) {
-      return {
-        ...current,
-        value:
-          characters.slice(0, current.cursor).join('') +
-          characters.slice(current.cursor + 1).join(''),
-      }
-    }
-
-    if (input === '' || key.meta || (control !== undefined && control < 32)) {
+    if (next === null) {
       return current
     }
 
-    return insert(current.cursor, input)
+    return { ...current, ...next, error: current.validated ? check(next.value) : current.error }
   }
 
   useInput((input, key) => {

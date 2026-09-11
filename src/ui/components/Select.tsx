@@ -1,9 +1,16 @@
 import { Box, Text, useInput } from 'ink'
 import { useState } from 'react'
 import { glyph } from '../glyphs.js'
-import { ctrl, isCancel, isEnter, keystrokes } from '../keys.js'
+import { ctrl, graphemes, isCancel, isEnter, keystrokes } from '../keys.js'
 import type { Info, NavigationKey, Option } from '../options.js'
-import { infoText, navigate, OptionRow, optionLabelWidth } from '../options.js'
+import {
+  filterOptions,
+  infoText,
+  navigate,
+  OptionRow,
+  optionLabelWidth,
+  SearchRow,
+} from '../options.js'
 import { thumbRow, windowFor } from '../scroll.js'
 import { truncate } from '../truncate.js'
 import { Gutter } from './Gutter.js'
@@ -24,6 +31,8 @@ export type SelectProps = {
   /** Right-aligned in the bottom border. A function is given the highlighted option. */
   info?: Info<SelectOption | undefined>
   scroll?: number
+  /** `/` filters the options in place. Off by default: it costs a line and has to be discovered. */
+  searchable?: boolean
   validate?: ((value: string) => string | undefined) | undefined
   width: number
   onSubmit: (value: string) => void
@@ -31,9 +40,20 @@ export type SelectProps = {
   onCancel: (label: string) => void
 }
 
-type State = { highlighted: number; firstVisible: number; error: string }
+type State = {
+  highlighted: number
+  firstVisible: number
+  error: string
+  searching: boolean
+  query: string
+}
 
-type InputKey = NavigationKey & { return: boolean }
+type InputKey = NavigationKey & {
+  return: boolean
+  escape: boolean
+  backspace: boolean
+  delete: boolean
+}
 
 export function Select({
   label,
@@ -42,27 +62,55 @@ export function Select({
   hint = '',
   info,
   scroll = 5,
+  searchable = false,
   validate,
   width,
   onSubmit,
   onCancel,
 }: SelectProps) {
-  const count = options.length
-
   const [state, setState] = useState<State>(() => {
     const start = Math.max(
       0,
       options.findIndex((option) => option.value === defaultValue),
     )
 
-    return { ...windowFor(start, 0, scroll), error: '' }
+    return { ...windowFor(start, 0, scroll), error: '', searching: false, query: '' }
   })
 
-  const { highlighted, firstVisible, error } = state
+  const { highlighted, firstVisible, error, searching, query } = state
+  const filtered = filterOptions(options, query)
 
   const reduce = (current: State, input: string, key: InputKey): State => {
+    const visible = filterOptions(options, current.query)
+    const count = visible.length
+    const atTop = { ...current, highlighted: 0, firstVisible: 0 }
+
+    if (current.searching) {
+      if (isEnter(input, key)) {
+        return { ...atTop, searching: false }
+      }
+
+      if (key.escape) {
+        return { ...atTop, searching: false, query: '' }
+      }
+
+      if (key.backspace || key.delete) {
+        return { ...atTop, query: graphemes(current.query).slice(0, -1).join('') }
+      }
+
+      if (input !== '' && !key.ctrl && !key.meta) {
+        return { ...atTop, query: current.query + input }
+      }
+
+      return current
+    }
+
+    if (searchable && input === '/') {
+      return { ...atTop, searching: true, query: '' }
+    }
+
     if (isEnter(input, key)) {
-      const chosen = options[current.highlighted]
+      const chosen = visible[current.highlighted]
 
       if (chosen === undefined) {
         return { ...current, error: 'Required.' }
@@ -95,7 +143,7 @@ export function Select({
 
   useInput((input, key) => {
     if (isCancel(input, key)) {
-      onCancel(options[state.highlighted]?.label ?? '')
+      onCancel(filtered[state.highlighted]?.label ?? '')
 
       return
     }
@@ -105,8 +153,8 @@ export function Select({
     )
   })
 
-  const visible = options.slice(firstVisible, firstVisible + scroll)
-  const thumb = thumbRow(count, scroll, firstVisible)
+  const visible = filtered.slice(firstVisible, firstVisible + scroll)
+  const thumb = thumbRow(filtered.length, scroll, firstVisible)
   const failed = error !== ''
   const labelWidth = optionLabelWidth(width, thumb >= 0)
 
@@ -123,20 +171,23 @@ export function Select({
           width={width}
           {...(failed ? { titleColor: 'yellow' } : {})}
         >
-          {count === 0 ? (
-            <Text dimColor>No options.</Text>
+          {searchable ? <SearchRow query={query} active={searching} /> : null}
+          {filtered.length === 0 ? (
+            <Text dimColor>{query === '' ? 'No options.' : 'No results.'}</Text>
           ) : (
             visible.map((option, row) => {
               const isHighlighted = firstVisible + row === highlighted
 
               return (
                 <OptionRow key={option.value} row={row} thumb={thumb}>
-                  {isHighlighted ? (
+                  {isHighlighted && !searching ? (
                     <Text color="cyan">{'› ● '}</Text>
                   ) : (
                     <Text dimColor>{'  ○ '}</Text>
                   )}
-                  <Text dimColor={!isHighlighted}>{truncate(option.label, labelWidth)}</Text>
+                  <Text dimColor={!isHighlighted || searching}>
+                    {truncate(option.label, labelWidth)}
+                  </Text>
                 </OptionRow>
               )
             })
