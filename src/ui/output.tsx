@@ -9,6 +9,7 @@ import { DataTable } from './components/DataTable.js'
 import { Gutter } from './components/Gutter.js'
 import type { MultiSelectOption } from './components/MultiSelect.js'
 import { MultiSelect } from './components/MultiSelect.js'
+import { NumberInput } from './components/NumberInput.js'
 import type { NoteType } from './components/Note.js'
 import { PASSWORD_MASK, Password } from './components/Password.js'
 import { Note } from './components/Note.js'
@@ -262,6 +263,53 @@ export const text = (options: TextOptions): Promise<string> => runTextInput(opti
 
 /** As `text`, but the value renders as bullets throughout. */
 export const password = (options: PasswordOptions): Promise<string> => runTextInput(options, true)
+
+export type NumberOptions = {
+  label: string
+  placeholder?: string
+  defaultValue?: number
+  hint?: string
+  min?: number
+  max?: number
+  step?: number
+  required?: boolean | string
+  validate?: ((value: number) => string | undefined) | undefined
+}
+
+/** Resolves with the number, or null when left blank and not required. */
+export async function number(options: NumberOptions): Promise<number | null> {
+  const entered = await new Promise<string>((resolve) => {
+    const instance = render(
+      <NumberInput
+        label={options.label}
+        placeholder={options.placeholder ?? ''}
+        defaultValue={options.defaultValue === undefined ? '' : String(options.defaultValue)}
+        hint={options.hint ?? ''}
+        min={options.min}
+        max={options.max}
+        step={options.step ?? 1}
+        required={options.required ?? false}
+        validate={options.validate}
+        width={Math.min(BOX_WIDTH, columns() - GUTTER_WIDTH)}
+        onSubmit={(value) => {
+          instance.clear()
+          instance.cleanup()
+          resolve(value)
+        }}
+        onCancel={(value) => {
+          instance.clear()
+          instance.cleanup()
+          cancel(options.label, value)
+        }}
+      />,
+      { exitOnCtrlC: false },
+    )
+  })
+
+  answered(options.label, entered)
+
+  return entered.trim() === '' ? null : Number(entered)
+}
 
 export type SelectOptions = {
   label: string

@@ -1,5 +1,6 @@
-import { Text, useInput } from 'ink'
+import { Box, Text, useInput } from 'ink'
 import { useState } from 'react'
+import type { ReactNode } from 'react'
 import stringWidth from 'string-width'
 import { glyph } from '../glyphs.js'
 import { codePoint, ctrl, graphemes, isCancel, keystrokes, type ModifierKey } from '../keys.js'
@@ -23,11 +24,21 @@ export type TextInputProps = {
   /** Returns an error message, or undefined when the value is fine. */
   validate?: ((value: string) => string | undefined) | undefined
   transform?: ((value: string) => string) | undefined
+  /**
+   * Claims a key before the editing keys see it, so a variant can add its own. Return the new
+   * value and cursor, or null to let the normal handling run.
+   */
+  onKey?: ((current: Edit, input: string, key: InputKey) => Edit | null) | undefined
+  /** Right-aligned on the value row, given the current value so it can react to it. */
+  trailing?: ((value: string) => ReactNode) | undefined
   width: number
   onSubmit: (value: string) => void
   /** Ctrl-C. Ends the run rather than handing a value back. */
   onCancel: (value: string) => void
 }
+
+/** The trailing decoration's own columns, plus a gap so it never touches the value. */
+const TRAILING = 3
 
 /** Letters and numbers make a word; punctuation breaks one, so `a.b` deletes in two steps. */
 const WORD = /[\p{L}\p{M}\p{N}]+/gu
@@ -104,9 +115,13 @@ export function ValueWithCursor({
   )
 }
 
-type State = { value: string; cursor: number; error: string; validated: boolean }
+export type Edit = { value: string; cursor: number }
 
-type InputKey = ModifierKey & {
+type State = Edit & { error: string; validated: boolean }
+
+export type InputKey = ModifierKey & {
+  upArrow: boolean
+  downArrow: boolean
   leftArrow: boolean
   rightArrow: boolean
   backspace: boolean
@@ -124,6 +139,8 @@ export function TextInput({
   required = false,
   validate,
   transform,
+  onKey,
+  trailing,
   width,
   onSubmit,
   onCancel,
@@ -146,6 +163,12 @@ export function TextInput({
   }
 
   const reduce = (current: State, input: string, key: InputKey): State => {
+    const claimed = onKey?.(current, input, key)
+
+    if (claimed !== null && claimed !== undefined) {
+      return { ...current, ...claimed, error: current.validated ? check(claimed.value) : '' }
+    }
+
     const characters = graphemes(current.value)
     const insert = (at: number, text: string): State => ({
       ...current,
@@ -266,13 +289,21 @@ export function TextInput({
       {glyph.bar}
       <Gutter isBox={true} symbol={failed ? glyph.warning : glyph.dot}>
         <TitledBox title={label} width={width} {...(failed ? { titleColor: 'yellow' } : {})}>
-          <ValueWithCursor
-            value={state.value}
-            cursor={state.cursor}
-            placeholder={placeholder}
-            maxWidth={width - 4}
-            mask={mask}
-          />
+          <Box>
+            <ValueWithCursor
+              value={state.value}
+              cursor={state.cursor}
+              placeholder={placeholder}
+              maxWidth={width - 4 - (trailing === undefined ? 0 : TRAILING)}
+              mask={mask}
+            />
+            {trailing === undefined ? null : (
+              <>
+                <Box flexGrow={1} />
+                {trailing(state.value)}
+              </>
+            )}
+          </Box>
         </TitledBox>
       </Gutter>
       {failed ? (

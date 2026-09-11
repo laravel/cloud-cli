@@ -33,6 +33,7 @@ const COMPONENTS: readonly (readonly [string, string])[] = [
   ['playground:multiselect', 'Multi-select — toggle, toggle all, required'],
   ['playground:text', 'Text input — placeholder, default, validation'],
   ['playground:password', 'Password — masked input, required, validation'],
+  ['playground:number', 'Number — arrow stepping, min/max, validation'],
   ['playground:table', 'Data table — scrolling viewport, search, selection'],
   ['playground:notes', 'Notes, the answered box and data lists'],
   ['playground:spinner', 'Spinner'],
@@ -198,6 +199,27 @@ export class PlaygroundPassword extends PlaygroundCommand {
   }
 }
 
+export class PlaygroundNumber extends PlaygroundCommand {
+  static override description = 'Number — arrow stepping, min/max, validation'
+
+  async run(): Promise<void> {
+    const ui = await this.start()
+
+    ui.intro('Number')
+
+    await ui.number({
+      label: 'How many instances?',
+      defaultValue: 2,
+      min: 1,
+      max: 8,
+      hint: 'Up and down step it. The arrows dim at each bound.',
+      required: true,
+    })
+
+    ui.outro()
+  }
+}
+
 const APPLICATIONS = Array.from({ length: 24 }, (_, index) => [
   `app-${(index + 1).toString().padStart(4, '0')}-4e0b-a720-9c2f1b7d8e3a`,
   `application-${index + 1}`,
@@ -270,6 +292,7 @@ export const PLAYGROUND_COMMANDS = {
   'playground:multiselect': PlaygroundMultiSelect,
   'playground:text': PlaygroundText,
   'playground:password': PlaygroundPassword,
+  'playground:number': PlaygroundNumber,
   'playground:table': PlaygroundTable,
   'playground:notes': PlaygroundNotes,
   'playground:spinner': PlaygroundSpinner,
