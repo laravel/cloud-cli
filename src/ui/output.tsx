@@ -90,13 +90,20 @@ export function toText(node: ReactNode): string {
   return renderToString(node, { columns: columns() })
 }
 
-function writeBlock(node: ReactNode): void {
+/** The rail line above a block — or the cap, when it is the first thing on the timeline. */
+function writeOpener(): void {
   const opener = wroteFirstBlock ? glyph.bar : <Text color={RAIL_COLOR}>{TOP_CAP}</Text>
 
   scheduleClose()
   wroteFirstBlock = true
 
-  process.stdout.write(`${toText(opener)}\n${toText(node)}\n`)
+  process.stdout.write(`${toText(opener)}\n`)
+}
+
+function writeBlock(node: ReactNode): void {
+  writeOpener()
+
+  process.stdout.write(`${toText(node)}\n`)
 }
 
 export function note(message: string, type: NoteType): void {
@@ -611,8 +618,10 @@ export async function task<T>(
 }
 
 /**
- * Announces a command in ASCII, outside the timeline — it runs before the first block. `*` marks
- * the loud part of the message.
+ * Announces a command in ASCII. `*` marks the loud part of the message.
+ *
+ * The cap is written before the animation rather than after, so the art hangs off the rail as it
+ * arrives instead of shifting down a line once it settles.
  */
 export async function slideIn(message: string): Promise<void> {
   if (!process.stdout.isTTY) {
@@ -625,12 +634,14 @@ export async function slideIn(message: string): Promise<void> {
     signal = resolve
   })
 
+  writeOpener()
+
   const instance = render(<SlideIn message={message} onDone={signal} />, { exitOnCtrlC: false })
 
   await finished
   await close(instance)
 
-  process.stdout.write(`${toText(<SlideInFrame message={message} />)}\n\n`)
+  process.stdout.write(`${toText(<SlideInFrame message={message} />)}\n`)
 }
 
 export async function withSpinner<T>(label: string, work: () => Promise<T>): Promise<T> {

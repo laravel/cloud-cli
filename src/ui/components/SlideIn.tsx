@@ -3,6 +3,7 @@ import { useEffect, useMemo } from 'react'
 import stringWidth from 'string-width'
 import type { Font } from '../font.js'
 import { loadFont } from '../font.js'
+import { Gutter } from './Gutter.js'
 
 /**
  * The message's letters rise into place one after another.
@@ -14,7 +15,14 @@ import { loadFont } from '../font.js'
 
 const INTERVAL = 25
 
-/** `*` toggles emphasis, the way Prompts marks the loud part of the message. */
+/**
+ * `*` toggles emphasis, the way Prompts marks the loud part of the message.
+ *
+ * Prompts colours these with Symfony's `comment` and `info` — yellow and green — which mean
+ * warning and resolved value everywhere else here. The loud letters take cyan, which is what an
+ * intro is; the quiet ones stay the terminal's own foreground. Gray was tried and six rows of
+ * solid block at `90` has nothing like enough contrast to read.
+ */
 function parse(message: string, font: Font) {
   const letters: (readonly string[])[] = []
   const emphasised: boolean[] = []
@@ -39,6 +47,7 @@ function parse(message: string, font: Font) {
   return { letters, emphasised }
 }
 
+/** Hung off the rail like every other block, so the announcement opens the timeline. */
 function Art({
   letters,
   emphasised,
@@ -52,22 +61,29 @@ function Art({
   revealed: (index: number) => number
 }) {
   return (
-    <Box flexDirection="column">
+    <Gutter>
       {Array.from({ length: height }, (_, row) => (
         <Box key={`row-${row}`}>
           {letters.map((glyph, index) => {
             const shown = revealed(index)
             const from = height - shown
 
-            return (
-              <Text key={`letter-${index}`} color={emphasised[index] === true ? 'green' : 'yellow'}>
-                {row < from ? ' '.repeat(stringWidth(glyph[0] ?? '')) : (glyph[row - from] ?? '')}
-              </Text>
-            )
+            const text =
+              row < from ? ' '.repeat(stringWidth(glyph[0] ?? '')) : (glyph[row - from] ?? '')
+
+            if (emphasised[index] === true) {
+              return (
+                <Text key={`letter-${index}`} color="cyan">
+                  {text}
+                </Text>
+              )
+            }
+
+            return <Text key={`letter-${index}`}>{text}</Text>
           })}
         </Box>
       ))}
-    </Box>
+    </Gutter>
   )
 }
 

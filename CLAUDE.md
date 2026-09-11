@@ -176,6 +176,17 @@ its columns and it read as a double border. The column dividers just meet the bo
 Shared across the interactive components: `ui/keys.ts` (one stdin callback is rarely one
 keypress), `ui/scroll.ts` (window and thumb maths) and `ui/truncate.ts`.
 
+`slideIn` hangs off the rail too, and opens the timeline with the cap. The PHP writes it as loose
+art above everything — nothing else in the design sits outside the rail, so neither does this.
+
+**Open: `slideIn` overflows a narrow terminal.** The `computer` face is 7 columns a letter, so
+`EYES ON THE *SKY*` needs 87 and `deploy:monitor` wraps at 80. The other two messages fit. Both
+faces in the PHP repo are this wide or wider — `colossal` is 13 — so the fix is a narrower one
+(`Font.php`'s docblock shopping list has `3x5`, `small`, `4max`). Joe is sourcing it; do not
+invent the glyphs. `loadFont(source)` already takes raw text, so landing a second face is a
+constant plus a pick-by-width call. A width guard that skips the art when it will not fit is
+worth having either way.
+
 `answered()` is the canonical resolved-value presentation: label in the top border, identifier in
 the bottom. A selected table row collapses into exactly this box, so a value reads the same however
 it was arrived at — picked from a list, passed as an argument, or resolved from config. New
