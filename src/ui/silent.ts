@@ -114,6 +114,7 @@ export type Ui = {
     options: { label: string; status?: string; limit?: number; keepSummary?: boolean },
     work: (log: TaskLogger) => Promise<T>,
   ) => Promise<T>
+  slideIn: (message: string) => Promise<void>
   withSpinner: <T>(label: string, work: () => Promise<T>) => Promise<T>
 }
 
@@ -143,5 +144,6 @@ export const silentUi: Ui = {
   confirm: () => Promise.resolve(false),
   runDataTable: () => Promise.resolve(null),
   task: (_options, work) => work(silentLogger),
+  slideIn: () => Promise.resolve(),
   withSpinner: (_label, work) => work(),
 }

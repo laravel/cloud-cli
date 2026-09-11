@@ -41,6 +41,7 @@ const COMPONENTS: readonly (readonly [string, string])[] = [
   ['playground:notes', 'Notes, the answered box and data lists'],
   ['playground:codeblock', 'Code block — highlighted source and its result'],
   ['playground:spinner', 'Spinner'],
+  ['playground:slidein', 'Slide in — the ASCII announcement'],
   ['playground:task', 'Task — status, messages and a window onto its output'],
 ]
 
@@ -413,6 +414,20 @@ const BUILD_OUTPUT = [
   '✓ built in 3.12s',
 ]
 
+export class PlaygroundSlideIn extends PlaygroundCommand {
+  static override description = 'Slide in — the ASCII announcement'
+
+  async run(): Promise<void> {
+    const ui = await this.start()
+
+    await ui.slideIn('TO THE *CLOUD*')
+
+    ui.intro('Deploying')
+    ui.success('Done.')
+    ui.outro()
+  }
+}
+
 export class PlaygroundTask extends PlaygroundCommand {
   static override description = 'Task — status, messages and a window onto its output'
 
@@ -460,5 +475,6 @@ export const PLAYGROUND_COMMANDS = {
   'playground:notes': PlaygroundNotes,
   'playground:codeblock': PlaygroundCodeBlock,
   'playground:spinner': PlaygroundSpinner,
+  'playground:slidein': PlaygroundSlideIn,
   'playground:task': PlaygroundTask,
 }

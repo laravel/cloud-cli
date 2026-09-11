@@ -20,6 +20,7 @@ import type { TableRow } from './components/Table.js'
 import { Table } from './components/Table.js'
 import type { SelectOption } from './components/Select.js'
 import { Select } from './components/Select.js'
+import { SlideIn, SlideInFrame } from './components/SlideIn.js'
 import { Spinner } from './components/Spinner.js'
 import { Task, TaskMessages } from './components/Task.js'
 import { Textarea } from './components/Textarea.js'
@@ -607,6 +608,29 @@ export async function task<T>(
       writeBlock(<TaskSummary label={options.label} messages={messages} />)
     }
   }
+}
+
+/**
+ * Announces a command in ASCII, outside the timeline — it runs before the first block. `*` marks
+ * the loud part of the message.
+ */
+export async function slideIn(message: string): Promise<void> {
+  if (!process.stdout.isTTY) {
+    return
+  }
+
+  let signal = (): void => {}
+
+  const finished = new Promise<void>((resolve) => {
+    signal = resolve
+  })
+
+  const instance = render(<SlideIn message={message} onDone={signal} />, { exitOnCtrlC: false })
+
+  await finished
+  await close(instance)
+
+  process.stdout.write(`${toText(<SlideInFrame message={message} />)}\n\n`)
 }
 
 export async function withSpinner<T>(label: string, work: () => Promise<T>): Promise<T> {
