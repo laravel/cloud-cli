@@ -2,6 +2,7 @@ import { Text, useInput } from 'ink'
 import { useState } from 'react'
 import stringWidth from 'string-width'
 import { glyph } from '../glyphs.js'
+import { codePoint, ctrl, graphemes, isCancel, keystrokes, type ModifierKey } from '../keys.js'
 import { Gutter } from './Gutter.js'
 import { TitledBox } from './TitledBox.js'
 
@@ -25,11 +26,6 @@ export type TextInputProps = {
   /** Ctrl-C. Ends the run rather than handing a value back. */
   onCancel: (value: string) => void
 }
-
-const SEGMENTER = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
-
-const graphemes = (value: string): string[] =>
-  [...SEGMENTER.segment(value)].map((segment) => segment.segment)
 
 /** Letters and numbers make a word; punctuation breaks one, so `a.b` deletes in two steps. */
 const WORD = /[\p{L}\p{M}\p{N}]+/gu
@@ -106,15 +102,13 @@ export function ValueWithCursor({
 
 type State = { value: string; cursor: number; error: string; validated: boolean }
 
-type InputKey = {
+type InputKey = ModifierKey & {
   leftArrow: boolean
   rightArrow: boolean
   backspace: boolean
   delete: boolean
   return: boolean
   escape: boolean
-  ctrl: boolean
-  meta: boolean
 }
 
 export function TextInput({
@@ -157,31 +151,27 @@ export function TextInput({
         : current.error,
     })
 
-    // Ink only parses a control character into `key.ctrl` when it arrives alone; coalesced with
-    // anything else it comes through raw. Match the code point so both forms behave the same.
-    const control = input.length === 1 ? input.codePointAt(0) : undefined
-    const ctrl = (letter: string): boolean =>
-      (key.ctrl && input === letter) || control === letter.codePointAt(0)! - 96
+    const control = codePoint(input)
 
-    if (key.leftArrow || ctrl('b')) {
+    if (key.leftArrow || ctrl(input, key, 'b')) {
       return { ...current, cursor: Math.max(0, current.cursor - 1) }
     }
 
-    if (key.rightArrow || ctrl('f')) {
+    if (key.rightArrow || ctrl(input, key, 'f')) {
       return { ...current, cursor: Math.min(characters.length, current.cursor + 1) }
     }
 
-    if (ctrl('a')) {
+    if (ctrl(input, key, 'a')) {
       return { ...current, cursor: 0 }
     }
 
-    if (ctrl('e')) {
+    if (ctrl(input, key, 'e')) {
       return { ...current, cursor: characters.length }
     }
 
     // Ctrl-W deletes the word before the cursor. Option-Backspace would too, but Ink reports it
     // as a plain delete with no meta flag, so it cannot be told apart from forward-delete.
-    if (ctrl('w')) {
+    if (ctrl(input, key, 'w')) {
       const start = wordStartBefore(current.value, current.cursor)
 
       return {
@@ -222,22 +212,22 @@ export function TextInput({
   }
 
   useInput((input, key) => {
-    if ((key.ctrl && input === 'c') || input.includes('\u0003')) {
+    if (isCancel(input, key)) {
       onCancel(state.value)
 
       return
     }
 
     setState((current) => {
-      const keystrokes = input.length > 1 && !key.ctrl && !key.meta ? graphemes(input) : [input]
+      const chunk = keystrokes(input, key)
       let next = current
 
-      for (const keystroke of keystrokes) {
+      for (const keystroke of chunk) {
         // Enter is checked per keystroke, not per chunk: typing a character and pressing return
         // quickly delivers them together, and testing the whole chunk submits without the
         // character ever reaching the value.
         const isEnter =
-          keystroke === '\r' || keystroke === '\n' || (keystrokes.length === 1 && key.return)
+          keystroke === '\r' || keystroke === '\n' || (chunk.length === 1 && key.return)
 
         if (!isEnter) {
           next = reduce(next, keystroke, key)

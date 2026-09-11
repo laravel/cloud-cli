@@ -7,6 +7,8 @@ import { DataTable } from './components/DataTable.js'
 import { Gutter } from './components/Gutter.js'
 import type { NoteType } from './components/Note.js'
 import { Note } from './components/Note.js'
+import type { SelectOption } from './components/Select.js'
+import { Select } from './components/Select.js'
 import { Spinner } from './components/Spinner.js'
 import { TextInput } from './components/TextInput.js'
 import { TitledBox } from './components/TitledBox.js'
@@ -235,6 +237,49 @@ export async function text(options: TextOptions): Promise<string> {
   return value
 }
 
+export type SelectOptions = {
+  label: string
+  options: readonly SelectOption[]
+  defaultValue?: string
+  hint?: string
+  info?: string
+  scroll?: number
+  validate?: ((value: string) => string | undefined) | undefined
+}
+
+/** Resolves with the chosen option's value. Collapses into `answered()` on submit. */
+export async function select(options: SelectOptions): Promise<string> {
+  const chosen = await new Promise<SelectOption>((resolve) => {
+    const instance = render(
+      <Select
+        label={options.label}
+        options={options.options}
+        defaultValue={options.defaultValue ?? ''}
+        hint={options.hint ?? ''}
+        info={options.info}
+        scroll={options.scroll ?? 5}
+        validate={options.validate}
+        width={Math.min(BOX_WIDTH, columns() - GUTTER_WIDTH)}
+        onSubmit={(value) => {
+          instance.clear()
+          instance.cleanup()
+          resolve(options.options.find((option) => option.value === value) as SelectOption)
+        }}
+        onCancel={(label) => {
+          instance.clear()
+          instance.cleanup()
+          cancel(options.label, label)
+        }}
+      />,
+      { exitOnCtrlC: false },
+    )
+  })
+
+  answered(options.label, chosen.label, options.info)
+
+  return chosen.value
+}
+
 export async function withSpinner<T>(label: string, work: () => Promise<T>): Promise<T> {
   if (!process.stdout.isTTY) {
     return work()
@@ -252,4 +297,4 @@ export async function withSpinner<T>(label: string, work: () => Promise<T>): Pro
   }
 }
 
-export type { DataListEntry, DataTableRow }
+export type { DataListEntry, DataTableRow, SelectOption }

@@ -4,8 +4,10 @@
  */
 import ApplicationGet from './commands/application/get.js'
 import ApplicationList from './commands/application/list.js'
+import { PLAYGROUND_COMMANDS } from './commands/playground.js'
 
 export const COMMANDS = {
   'application:get': ApplicationGet,
   'application:list': ApplicationList,
+  ...PLAYGROUND_COMMANDS,
 }

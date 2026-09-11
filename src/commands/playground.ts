@@ -1,0 +1,192 @@
+import { Command } from '@oclif/core'
+
+/**
+ * Scaffolding for eyeballing the UI components in each of their states — `pnpm dev
+ * playground:select` and friends.
+ *
+ * Hidden rather than dev-only: the command ids come from `oclif.manifest.json`, so anything
+ * registered conditionally is simply unreachable once a build has been run.
+ */
+
+/** Dynamic, so the lazy-UI guard stays green — nothing static may pull Ink into the entry. */
+const output = () => import('../ui/output.js')
+
+const sleep = (ms: number): Promise<void> =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms)
+  })
+
+abstract class PlaygroundCommand extends Command {
+  static override hidden = true
+
+  /** oclif warns about a command that never parses, and each of these takes no input. */
+  protected async start(): Promise<typeof import('../ui/output.js')> {
+    await this.parse()
+
+    return output()
+  }
+}
+
+const COMPONENTS: readonly (readonly [string, string])[] = [
+  ['playground:select', 'Select prompt — scrolling, wrapping, validation'],
+  ['playground:text', 'Text input — placeholder, default, validation'],
+  ['playground:table', 'Data table — scrolling viewport, search, selection'],
+  ['playground:notes', 'Notes, the answered box and data lists'],
+  ['playground:spinner', 'Spinner'],
+]
+
+export class Playground extends PlaygroundCommand {
+  static override description = 'List the component playgrounds'
+
+  async run(): Promise<void> {
+    const ui = await this.start()
+
+    ui.intro('Playground')
+    ui.dataList(COMPONENTS.map(([id, description]) => [id, description] as const))
+    ui.outro()
+  }
+}
+
+const REGIONS = [
+  { value: 'us-east-1', label: 'N. Virginia (us-east-1)' },
+  { value: 'us-east-2', label: 'Ohio (us-east-2)' },
+  { value: 'us-west-1', label: 'N. California (us-west-1)' },
+  { value: 'us-west-2', label: 'Oregon (us-west-2)' },
+  { value: 'eu-west-1', label: 'Ireland (eu-west-1)' },
+  { value: 'eu-central-1', label: 'Frankfurt (eu-central-1)' },
+  { value: 'ap-southeast-1', label: 'Singapore (ap-southeast-1)' },
+  { value: 'ap-southeast-2', label: 'Sydney (ap-southeast-2)' },
+  { value: 'ap-northeast-1', label: 'Tokyo (ap-northeast-1)' },
+  { value: 'sa-east-1', label: 'São Paulo (sa-east-1)' },
+]
+
+export class PlaygroundSelect extends PlaygroundCommand {
+  static override description = 'Select prompt — scrolling, wrapping, validation'
+
+  async run(): Promise<void> {
+    const ui = await this.start()
+
+    ui.intro('Select')
+
+    await ui.select({
+      label: 'Which region?',
+      info: `${REGIONS.length} regions`,
+      hint: 'Arrows, j/k, tab. Wraps at both ends.',
+      options: REGIONS,
+    })
+
+    await ui.select({
+      label: 'Deployment type',
+      defaultValue: 'worker',
+      hint: 'Short enough not to scroll. Pick the scheduler to see the warning state.',
+      options: [
+        { value: 'web', label: 'Web' },
+        { value: 'worker', label: 'Worker' },
+        { value: 'scheduler', label: 'Scheduler' },
+      ],
+      validate: (value) =>
+        value === 'scheduler' ? 'Schedulers are not available on this plan.' : undefined,
+    })
+
+    ui.outro()
+  }
+}
+
+export class PlaygroundText extends PlaygroundCommand {
+  static override description = 'Text input — placeholder, default, validation'
+
+  async run(): Promise<void> {
+    const ui = await this.start()
+
+    ui.intro('Text input')
+
+    await ui.text({
+      label: 'Application name',
+      placeholder: 'my-application',
+      hint: 'Letters, numbers and dashes.',
+    })
+
+    await ui.text({
+      label: 'Root directory',
+      defaultValue: '/',
+      required: 'A root directory is required.',
+      validate: (value) => (value.startsWith('/') ? undefined : 'Must start with a slash.'),
+    })
+
+    ui.outro()
+  }
+}
+
+const APPLICATIONS = Array.from({ length: 24 }, (_, index) => [
+  `app-${(index + 1).toString().padStart(4, '0')}-4e0b-a720-9c2f1b7d8e3a`,
+  `application-${index + 1}`,
+  index % 3 === 0 ? 'us-east-2' : 'eu-west-1',
+  `joetannenbaum/application-${index + 1}`,
+])
+
+export class PlaygroundTable extends PlaygroundCommand {
+  static override description = 'Data table — scrolling viewport, search, selection'
+
+  async run(): Promise<void> {
+    const ui = await this.start()
+
+    ui.intro('Data table')
+
+    await ui.runDataTable({
+      headers: ['ID', 'Name', 'Region', 'Repository'],
+      rows: APPLICATIONS,
+      describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'Application' }),
+    })
+
+    ui.outro()
+  }
+}
+
+export class PlaygroundNotes extends PlaygroundCommand {
+  static override description = 'Notes, the answered box and data lists'
+
+  async run(): Promise<void> {
+    const ui = await this.start()
+
+    ui.intro('Notes')
+    ui.info('An informational note.')
+    ui.success('A successful one.')
+    ui.warning('A warning.')
+    ui.error('And a failure.')
+
+    ui.answered('Application', 'laracon-us-2026-admin', 'app-a2249faa')
+
+    ui.dataList([
+      ['Name', 'laracon-us-2026-admin'],
+      ['Region', 'us-east-2'],
+      ['Environments', [['production', 'env-a224'] as const, ['staging', 'env-b118'] as const]],
+      ['Repository', null],
+    ])
+
+    ui.outro()
+  }
+}
+
+export class PlaygroundSpinner extends PlaygroundCommand {
+  static override description = 'Spinner'
+
+  async run(): Promise<void> {
+    const ui = await this.start()
+
+    ui.intro('Spinner')
+
+    await ui.withSpinner('Fetching applications...', () => sleep(3000))
+
+    ui.success('Done.')
+    ui.outro()
+  }
+}
+
+export const PLAYGROUND_COMMANDS = {
+  playground: Playground,
+  'playground:select': PlaygroundSelect,
+  'playground:text': PlaygroundText,
+  'playground:table': PlaygroundTable,
+  'playground:notes': PlaygroundNotes,
+  'playground:spinner': PlaygroundSpinner,
+}

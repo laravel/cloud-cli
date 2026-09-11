@@ -3,6 +3,9 @@ import { Fragment, useMemo, useState } from 'react'
 import stringWidth from 'string-width'
 import { computeColumnWidths } from '../column-widths.js'
 import { glyph, RAIL_COLOR } from '../glyphs.js'
+import { ctrl, graphemes, isCancel, isEnter, keystrokes, type ModifierKey } from '../keys.js'
+import { clampIndex, thumbRow, windowFor } from '../scroll.js'
+import { truncate } from '../truncate.js'
 import { Gutter } from './Gutter.js'
 import { TitledBox } from './TitledBox.js'
 
@@ -24,11 +27,14 @@ export type DataTableProps = {
 /** The rail plus the connector column the gutter draws to the box's left. */
 const GUTTER = 3
 
+/** The scrollbar column and the padding that keeps it clear of the right border. */
+const SCROLLBAR = 2
+
 type Mode = 'browse' | 'search'
 
 type TableState = { mode: Mode; query: string; highlighted: number; firstVisible: number }
 
-type InputKey = {
+type InputKey = ModifierKey & {
   upArrow: boolean
   downArrow: boolean
   pageUp: boolean
@@ -37,55 +43,31 @@ type InputKey = {
   escape: boolean
   backspace: boolean
   delete: boolean
-  ctrl: boolean
-  meta: boolean
 }
-
-/**
- * A pty translates CR to CR+LF, and when both land in one read Ink reports `\n` with no `return`
- * flag — so `key.return` alone silently drops the keypress.
- */
-const isEnter = (input: string, key: { return: boolean }): boolean =>
-  key.return || input.includes('\r') || input.includes('\n')
 
 const matches = (row: DataTableRow, query: string): boolean =>
   row.join(' ').toLowerCase().includes(query.toLowerCase())
 
-/**
- * Graphemes, not code points: a pasted emoji must fold through the reducer as one keystroke, and
- * backspace must delete the whole cluster rather than half a surrogate pair.
- */
-const SEGMENTER = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
-
-const graphemes = (value: string): string[] =>
-  [...SEGMENTER.segment(value)].map((segment) => segment.segment)
-
 const filterRows = (rows: readonly DataTableRow[], query: string): readonly DataTableRow[] =>
   query === '' ? rows : rows.filter((row) => matches(row, query))
 
-/** Display width, not code units, or a CJK cell overflows and shunts every column after it. */
 const cell = (value: string, width: number): string => {
-  const flat = value.split('\n')[0] ?? ''
+  const clipped = truncate(value.split('\n')[0] ?? '', width)
 
-  if (stringWidth(flat) <= width) {
-    return flat + ' '.repeat(width - stringWidth(flat))
-  }
+  return clipped + ' '.repeat(Math.max(0, width - stringWidth(clipped)))
+}
 
-  if (width <= 1) {
-    return '…'.slice(0, width)
-  }
-
-  let clipped = ''
-
-  for (const character of flat) {
-    if (stringWidth(clipped + character) > width - 1) {
-      break
-    }
-
-    clipped += character
-  }
-
-  return `${clipped}…${' '.repeat(Math.max(0, width - stringWidth(clipped) - 1))}`
+/**
+ * Takes up whatever the columns left over, so a rule still reaches the right border when the
+ * natural column widths come in under budget. `flexBasis={0}` for the reason it is in
+ * `TitledBox` — otherwise the 400 characters count towards the row's natural width.
+ */
+function RuleFill() {
+  return (
+    <Box flexGrow={1} flexBasis={0} overflow="hidden" height={1}>
+      <Text color={RAIL_COLOR}>{'─'.repeat(400)}</Text>
+    </Box>
+  )
 }
 
 function Cells({
@@ -144,7 +126,7 @@ export function DataTable({
   const columnCount = headers.length > 0 ? headers.length : Math.max(...rows.map((r) => r.length))
 
   /** Everything the frame costs, so columns fill the box instead of leaving a gap. */
-  const cellSpace = columns - GUTTER - 1 - columnCount * 2 - (columnCount - 1) - 1
+  const cellSpace = columns - GUTTER - 1 - columnCount * 2 - (columnCount - 1) - 1 - SCROLLBAR
 
   // From all rows, never the filtered ones, so the table doesn't reflow while searching.
   const widths = useMemo(
@@ -160,19 +142,10 @@ export function DataTable({
       const visibleRows = filterRows(rows, current.query)
       const count = visibleRows.length
 
-      const moveTo = (target: number) => {
-        const next = Math.max(0, Math.min(target, count - 1))
-
-        if (next < current.firstVisible) {
-          return { ...current, highlighted: next, firstVisible: next }
-        }
-
-        if (next >= current.firstVisible + scroll) {
-          return { ...current, highlighted: next, firstVisible: next - scroll + 1 }
-        }
-
-        return { ...current, highlighted: next }
-      }
+      const moveTo = (target: number): TableState => ({
+        ...current,
+        ...windowFor(clampIndex(target, count), current.firstVisible, scroll),
+      })
 
       const atTop = { ...current, highlighted: 0, firstVisible: 0 }
 
@@ -196,11 +169,11 @@ export function DataTable({
         return current
       }
 
-      if (key.upArrow || (key.ctrl && input === 'p')) {
+      if (key.upArrow || ctrl(input, key, 'p')) {
         return moveTo(current.highlighted - 1)
       }
 
-      if (key.downArrow || (key.ctrl && input === 'n')) {
+      if (key.downArrow || ctrl(input, key, 'n')) {
         return moveTo(current.highlighted + 1)
       }
 
@@ -212,11 +185,11 @@ export function DataTable({
         return moveTo(current.highlighted + scroll)
       }
 
-      if (key.ctrl && input === 'a') {
+      if (ctrl(input, key, 'a')) {
         return moveTo(0)
       }
 
-      if (key.ctrl && input === 'e') {
+      if (ctrl(input, key, 'e')) {
         return moveTo(count - 1)
       }
 
@@ -246,40 +219,21 @@ export function DataTable({
   }
 
   useInput((input, key) => {
-    if ((key.ctrl && input === 'c') || input.includes('\u0003')) {
+    if (isCancel(input, key)) {
       onCancel?.()
 
       return
     }
 
-    setState((current) => {
-      // One callback can carry several keystrokes; treating the chunk as one key drops the rest.
-      const keystrokes = input.length > 1 && !key.ctrl && !key.meta ? graphemes(input) : [input]
-
-      return keystrokes.reduce((state, keystroke) => reduce(state, keystroke, key), current)
-    })
+    setState((current) =>
+      keystrokes(input, key).reduce((next, keystroke) => reduce(next, keystroke, key), current),
+    )
   })
 
   const visible = filtered.slice(firstVisible, firstVisible + scroll)
   const searching = mode === 'search'
 
-  const thumb = useMemo(() => {
-    if (total <= scroll) {
-      return -1
-    }
-
-    const maxFirst = total - scroll
-
-    if (firstVisible === 0) {
-      return 0
-    }
-
-    if (firstVisible >= maxFirst) {
-      return scroll - 1
-    }
-
-    return Math.round((firstVisible / maxFirst) * (scroll - 3)) + 1
-  }, [total, scroll, firstVisible])
+  const thumb = thumbRow(total, scroll, firstVisible)
 
   // The rail line lives inside the tree so clearing the table takes it away too.
   return (
@@ -321,12 +275,14 @@ export function DataTable({
                 {i === widths.length - 1 ? '─' : '┬'}
               </Text>
             ))}
+            <RuleFill />
             <Text color={RAIL_COLOR}>┤</Text>
           </Box>
 
           <Box flexDirection="row">
             <Cells values={headers} widths={widths} dim />
-            <Text color={RAIL_COLOR}> │</Text>
+            <Box flexGrow={1} />
+            <Text color={RAIL_COLOR}>│</Text>
           </Box>
 
           <Box height={1}>
@@ -336,6 +292,7 @@ export function DataTable({
                 {i === widths.length - 1 ? '─' : '┼'}
               </Text>
             ))}
+            <RuleFill />
             <Text color={RAIL_COLOR}>┤</Text>
           </Box>
           {total === 0 ? (
@@ -361,19 +318,13 @@ export function DataTable({
                       {row === thumb ? '┃' : '│'}
                     </Text>
                   ) : null}
+                  {/* The scrollbar is its own line, inset from the border rather than part of it. */}
+                  <Text> </Text>
+                  <Text color={RAIL_COLOR}>│</Text>
                 </Box>
               )
             })
           )}
-          <Box height={1}>
-            {widths.map((width, i) => (
-              <Text key={i} color={RAIL_COLOR}>
-                {'─'.repeat(width + 2)}
-                {i === widths.length - 1 ? '─' : '┴'}
-              </Text>
-            ))}
-            <Text color={RAIL_COLOR}>┤</Text>
-          </Box>
         </TitledBox>
       </Gutter>
     </Box>
