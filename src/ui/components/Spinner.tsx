@@ -1,4 +1,5 @@
-import { Text, useAnimation } from 'ink'
+import { Box, Text, useAnimation } from 'ink'
+import { glyph } from '../glyphs.js'
 import { Gutter } from './Gutter.js'
 
 const FRAMES = ['\u2802', '\u2812', '\u2810', '\u2830', '\u2820', '\u2824', '\u2804', '\u2806']
@@ -13,13 +14,18 @@ const INTERVAL = 80
  */
 export function Spinner({ label }: { label: string }) {
   const { frame } = useAnimation({ interval: INTERVAL })
-  const glyph = FRAMES[frame % FRAMES.length]
+  const frameGlyph = FRAMES[frame % FRAMES.length]
 
   // The frame goes in the gutter, where the status glyph belongs, so the spinner reads as part
   // of the timeline rather than as indented content.
+  // The separating rail line lives inside the tree rather than being written before mounting,
+  // so clearing the spinner takes it away too and the next block supplies its own.
   return (
-    <Gutter symbol={<Text color="cyan">{glyph}</Text>}>
-      <Text wrap="wrap">{label}</Text>
-    </Gutter>
+    <Box flexDirection="column">
+      {glyph.bar}
+      <Gutter symbol={<Text color="cyan">{frameGlyph}</Text>}>
+        <Text wrap="wrap">{label}</Text>
+      </Gutter>
+    </Box>
   )
 }

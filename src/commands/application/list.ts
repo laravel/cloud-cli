@@ -45,6 +45,8 @@ export default class ApplicationList extends CloudCommand {
 
     const chosen = await ui.runDataTable({
       headers: ['ID', 'Name', 'Region', 'Repository'],
+      // Collapses to the same box `application:get` opens with: name, id trailing.
+      describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'Application' }),
       rows: applications.map((application) => [
         application.id,
         application.name,

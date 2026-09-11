@@ -307,97 +307,102 @@ export function DataTable({
     return Math.round((firstVisible / maxFirst) * (scroll - 3)) + 1
   }, [total, scroll, firstVisible])
 
+  // The separating rail line lives inside the tree rather than being written before mounting, so
+  // clearing the table takes it away too and whatever follows supplies its own.
   return (
-    <Gutter isBox={true} symbol={glyph.dot} hasTitle={typeof title !== 'undefined'}>
-      <TitledBox
-        fullBleedX={true}
-        title={title}
-        footer={
-          total > scroll
-            ? `Viewing ${firstVisible + 1}-${Math.min(firstVisible + scroll, total)} of ${total}${query === '' ? '' : ' results'}`
-            : undefined
-        }
-        width={columns - GUTTER}
-      >
-        {/* Always rendered, so entering search costs no vertical shift. */}
-        <Box flexDirection="row">
-          <Box flexGrow={1}>
-            <Text>
-              {searching ? <Text color="cyan">/</Text> : <Text dimColor>/</Text>}{' '}
-              {query === '' ? (
-                <Text dimColor>{searching ? '█' : 'Search'}</Text>
-              ) : (
-                <Text>
-                  {query}
-                  {searching ? '█' : ''}
-                </Text>
-              )}
-            </Text>
-          </Box>
-          <Text color={RAIL_COLOR}>│</Text>
-        </Box>
-
-        <Box>
-          {widths.map((width, i) => (
-            <Text key={i} color={RAIL_COLOR}>
-              {'─'.repeat(width + 2)}
-              {i === widths.length - 1 ? '─' : '┬'}
-            </Text>
-          ))}
-          <Text color={RAIL_COLOR}>┤</Text>
-        </Box>
-
-        <Box flexDirection="row">
-          <Cells values={headers} widths={widths} dim />
-          <Text color={RAIL_COLOR}> │</Text>
-        </Box>
-
-        <Box height={1}>
-          {widths.map((width, i) => (
-            <Text key={i} color={RAIL_COLOR}>
-              {'─'.repeat(width + 2)}
-              {i === widths.length - 1 ? '─' : '┼'}
-            </Text>
-          ))}
-          <Text color={RAIL_COLOR}>┤</Text>
-        </Box>
-        {total === 0 ? (
-          <Text dimColor>{query === '' ? 'No rows.' : 'No results found.'}</Text>
-        ) : (
-          Array.from({ length: scroll }, (_, row) => {
-            const item = visible[row]
-            const isHighlighted = !searching && firstVisible + row === highlighted
-
-            return (
-              <Box key={`row-${firstVisible + row}`}>
-                <Cells
-                  values={item ?? []}
-                  widths={widths}
-                  inverse={isHighlighted}
-                  dim={searching}
-                />
-                {/* Any slack between the columns and the box edge collects here, so the
-                    scrollbar stays flush right whatever the column budget works out to. */}
-                <Box flexGrow={1} />
-                {thumb >= 0 ? (
-                  <Text color={row === thumb ? 'cyan' : RAIL_COLOR}>
-                    {row === thumb ? '┃' : '│'}
+    <Box flexDirection="column">
+      {glyph.bar}
+      <Gutter isBox={true} symbol={glyph.dot} hasTitle={typeof title !== 'undefined'}>
+        <TitledBox
+          fullBleedX={true}
+          title={title}
+          footer={
+            total > scroll
+              ? `Viewing ${firstVisible + 1}-${Math.min(firstVisible + scroll, total)} of ${total}${query === '' ? '' : ' results'}`
+              : undefined
+          }
+          width={columns - GUTTER}
+        >
+          {/* Always rendered, so entering search costs no vertical shift. */}
+          <Box flexDirection="row">
+            <Box flexGrow={1}>
+              <Text>
+                {searching ? <Text color="cyan">/</Text> : <Text dimColor>/</Text>}{' '}
+                {query === '' ? (
+                  <Text dimColor>{searching ? '█' : 'Search'}</Text>
+                ) : (
+                  <Text>
+                    {query}
+                    {searching ? '█' : ''}
                   </Text>
-                ) : null}
-              </Box>
-            )
-          })
-        )}
-        <Box height={1}>
-          {widths.map((width, i) => (
-            <Text key={i} color={RAIL_COLOR}>
-              {'─'.repeat(width + 2)}
-              {i === widths.length - 1 ? '─' : '┴'}
-            </Text>
-          ))}
-          <Text color={RAIL_COLOR}>┤</Text>
-        </Box>
-      </TitledBox>
-    </Gutter>
+                )}
+              </Text>
+            </Box>
+            <Text color={RAIL_COLOR}>│</Text>
+          </Box>
+
+          <Box>
+            {widths.map((width, i) => (
+              <Text key={i} color={RAIL_COLOR}>
+                {'─'.repeat(width + 2)}
+                {i === widths.length - 1 ? '─' : '┬'}
+              </Text>
+            ))}
+            <Text color={RAIL_COLOR}>┤</Text>
+          </Box>
+
+          <Box flexDirection="row">
+            <Cells values={headers} widths={widths} dim />
+            <Text color={RAIL_COLOR}> │</Text>
+          </Box>
+
+          <Box height={1}>
+            {widths.map((width, i) => (
+              <Text key={i} color={RAIL_COLOR}>
+                {'─'.repeat(width + 2)}
+                {i === widths.length - 1 ? '─' : '┼'}
+              </Text>
+            ))}
+            <Text color={RAIL_COLOR}>┤</Text>
+          </Box>
+          {total === 0 ? (
+            <Text dimColor>{query === '' ? 'No rows.' : 'No results found.'}</Text>
+          ) : (
+            Array.from({ length: scroll }, (_, row) => {
+              const item = visible[row]
+              const isHighlighted = !searching && firstVisible + row === highlighted
+
+              return (
+                <Box key={`row-${firstVisible + row}`}>
+                  <Cells
+                    values={item ?? []}
+                    widths={widths}
+                    inverse={isHighlighted}
+                    dim={searching}
+                  />
+                  {/* Any slack between the columns and the box edge collects here, so the
+                    scrollbar stays flush right whatever the column budget works out to. */}
+                  <Box flexGrow={1} />
+                  {thumb >= 0 ? (
+                    <Text color={row === thumb ? 'cyan' : RAIL_COLOR}>
+                      {row === thumb ? '┃' : '│'}
+                    </Text>
+                  ) : null}
+                </Box>
+              )
+            })
+          )}
+          <Box height={1}>
+            {widths.map((width, i) => (
+              <Text key={i} color={RAIL_COLOR}>
+                {'─'.repeat(width + 2)}
+                {i === widths.length - 1 ? '─' : '┴'}
+              </Text>
+            ))}
+            <Text color={RAIL_COLOR}>┤</Text>
+          </Box>
+        </TitledBox>
+      </Gutter>
+    </Box>
   )
 }

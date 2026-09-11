@@ -18,6 +18,13 @@ export type Ui = {
     headers: readonly string[]
     rows: readonly DataTableRow[]
     scroll?: number
+    describe?:
+      | ((row: DataTableRow) => {
+          value: string
+          info?: string | undefined
+          title?: string | undefined
+        })
+      | undefined
   }) => Promise<number | null>
   withSpinner: <T>(label: string, work: () => Promise<T>) => Promise<T>
 }

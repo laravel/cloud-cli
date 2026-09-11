@@ -2,8 +2,8 @@ import { render, renderToString, Text } from 'ink'
 import type { ReactNode } from 'react'
 import type { DataListEntry } from './components/DataList.js'
 import { DataList } from './components/DataList.js'
-import { DataTable } from './components/DataTable.js'
 import type { DataTableRow } from './components/DataTable.js'
+import { DataTable } from './components/DataTable.js'
 import { Gutter } from './components/Gutter.js'
 import type { NoteType } from './components/Note.js'
 import { Note } from './components/Note.js'
@@ -34,6 +34,29 @@ const BOTTOM_CAP = '\u2570'
 const GUTTER_WIDTH = 3
 
 let wroteFirstBlock = false
+let closeScheduled = false
+
+/**
+ * Closes the timeline once, when the process ends.
+ *
+ * A command that runs another command — picking a row in `application:list` and opening it with
+ * `application:get` — would otherwise stamp a `╰` in the middle of the run and start a second
+ * timeline. Deferring the cap to exit keeps the whole session reading as one continuous piece of
+ * work, whatever nesting happened inside it.
+ */
+function scheduleClose(): void {
+  if (closeScheduled) {
+    return
+  }
+
+  closeScheduled = true
+
+  process.once('exit', () => {
+    process.stdout.write(
+      `${toText(glyph.bar)}\n${toText(<Text color={RAIL_COLOR}>{BOTTOM_CAP}</Text>)}\n`,
+    )
+  })
+}
 
 /**
  * `||` rather than `??`: a pty can report 0 columns, and a zero width collapses every box.
@@ -50,6 +73,7 @@ export function toText(node: ReactNode): string {
 function writeBlock(node: ReactNode): void {
   const opener = wroteFirstBlock ? glyph.bar : <Text color={RAIL_COLOR}>{TOP_CAP}</Text>
 
+  scheduleClose()
   wroteFirstBlock = true
 
   process.stdout.write(`${toText(opener)}\n${toText(node)}\n`)
@@ -66,12 +90,14 @@ export const warning = (message: string): void => note(message, 'warning')
 export const error = (message: string): void => note(message, 'error')
 
 /** Closes the timeline. Every command ends with one. */
+/**
+ * Ends a command's own output. The timeline's closing cap is not written here — it is deferred to
+ * process exit so nested commands read as one continuous run.
+ */
 export function outro(message = ''): void {
   if (message !== '') {
     note(message, 'intro')
   }
-
-  process.stdout.write(`${toText(<Text color={RAIL_COLOR}>{BOTTOM_CAP}</Text>)}\n`)
 }
 
 /** A resolved value: the label sits in the box's top border, the id in its bottom border. */
@@ -97,17 +123,38 @@ export function dataList(entries: readonly DataListEntry[]): void {
  * Mounts the interactive table and resolves with the chosen row's index, or null if the viewer
  * quit. The instance is cleared before resolving so the next block writes over it.
  */
-export async function runDataTable(options: {
+export type DataTableOptions = {
   title?: string | undefined
   headers: readonly string[]
   rows: readonly DataTableRow[]
   scroll?: number
-}): Promise<number | null> {
+  /**
+   * How the chosen row reads once the table collapses. Defaults to joining the cells, matching
+   * Laravel Prompts' submit state; commands usually want a name with its id trailing instead.
+   */
+  describe?:
+    | ((row: DataTableRow) => {
+        value: string
+        info?: string | undefined
+        title?: string | undefined
+      })
+    | undefined
+}
+
+/**
+ * Mounts the interactive table and resolves with the chosen row's index, or null if the viewer
+ * quit.
+ *
+ * On selection the table is replaced in place by the same box `answered()` draws, so a resolved
+ * value reads identically however it was chosen — picked from a list here, passed as an argument,
+ * or resolved from local config.
+ */
+export async function runDataTable(options: DataTableOptions): Promise<number | null> {
   if (!process.stdout.isTTY) {
     return null
   }
 
-  return new Promise((resolve) => {
+  const chosen = await new Promise<number | null>((resolve) => {
     const instance = render(
       <DataTable
         title={options.title}
@@ -124,6 +171,20 @@ export async function runDataTable(options: {
       { exitOnCtrlC: false },
     )
   })
+
+  if (chosen === null) {
+    return null
+  }
+
+  const row = options.rows[chosen]
+
+  if (row !== undefined) {
+    const { value, info } = options.describe?.(row) ?? { value: row.join(', ') }
+
+    answered(options.describe?.(row)?.title ?? options.title ?? '', value, info)
+  }
+
+  return chosen
 }
 
 /** Mounts a live spinner for the duration of the work, then clears it. */
@@ -145,5 +206,4 @@ export async function withSpinner<T>(label: string, work: () => Promise<T>): Pro
   }
 }
 
-export type { DataListEntry }
-export type { DataTableRow }
+export type { DataListEntry, DataTableRow }
