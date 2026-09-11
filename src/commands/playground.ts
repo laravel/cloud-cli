@@ -39,6 +39,7 @@ const COMPONENTS: readonly (readonly [string, string])[] = [
   ['playground:table', 'Data table — scrolling viewport, search, selection'],
   ['playground:statictable', 'Static table — multi-line cells, no interaction'],
   ['playground:notes', 'Notes, the answered box and data lists'],
+  ['playground:codeblock', 'Code block — highlighted source and its result'],
   ['playground:spinner', 'Spinner'],
   ['playground:task', 'Task — status, messages and a window onto its output'],
 ]
@@ -356,6 +357,24 @@ export class PlaygroundNotes extends PlaygroundCommand {
   }
 }
 
+export class PlaygroundCodeBlock extends PlaygroundCommand {
+  static override description = 'Code block — highlighted source and its result'
+
+  async run(): Promise<void> {
+    const ui = await this.start()
+
+    ui.intro('Code block')
+
+    ui.codeBlock(
+      "$user = User::query()->where('email', 'joe@laravel.com')->firstOrFail();\n$user->subscriptions()->active()->count();",
+    )
+
+    ui.codeBlock('= 3', 'result')
+
+    ui.outro()
+  }
+}
+
 export class PlaygroundSpinner extends PlaygroundCommand {
   static override description = 'Spinner'
 
@@ -439,6 +458,7 @@ export const PLAYGROUND_COMMANDS = {
   'playground:table': PlaygroundTable,
   'playground:statictable': PlaygroundStaticTable,
   'playground:notes': PlaygroundNotes,
+  'playground:codeblock': PlaygroundCodeBlock,
   'playground:spinner': PlaygroundSpinner,
   'playground:task': PlaygroundTask,
 }

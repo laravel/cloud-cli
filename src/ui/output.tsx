@@ -3,6 +3,7 @@ import { render, renderToString, Text } from 'ink'
 import type { ReactNode } from 'react'
 import { EXIT_CODES } from '../core/exit-codes.js'
 import { AutoComplete } from './components/AutoComplete.js'
+import { CodeBlock } from './components/CodeBlock.js'
 import { Confirm } from './components/Confirm.js'
 import type { DataListEntry } from './components/DataList.js'
 import { DataList } from './components/DataList.js'
@@ -131,6 +132,17 @@ export function answered(label: string, value: string, info?: string): void {
 /** A cell may hold several lines; everything after the first renders dim. */
 export function table(options: { headers?: readonly string[]; rows: readonly TableRow[] }): void {
   writeBlock(<Table headers={options.headers} rows={options.rows} columns={columns()} />)
+}
+
+/** `php` is highlighted and titled Code; anything else is output, shown as it came. */
+export function codeBlock(code: string, language = 'php'): void {
+  writeBlock(
+    <CodeBlock
+      code={code}
+      language={language}
+      width={Math.min(BOX_WIDTH, columns() - GUTTER_WIDTH)}
+    />,
+  )
 }
 
 export function dataList(entries: readonly DataListEntry[]): void {

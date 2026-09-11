@@ -17,6 +17,7 @@ export type Ui = {
   answered: (label: string, value: string, info?: string) => void
   dataList: (entries: readonly DataListEntry[]) => void
   table: (options: { headers?: readonly string[]; rows: readonly TableRow[] }) => void
+  codeBlock: (code: string, language?: string) => void
   text: (options: {
     label: string
     placeholder?: string
@@ -130,6 +131,7 @@ export const silentUi: Ui = {
   answered: () => {},
   dataList: () => {},
   table: () => {},
+  codeBlock: () => {},
   text: () => Promise.resolve(''),
   password: () => Promise.resolve(''),
   number: () => Promise.resolve(null),

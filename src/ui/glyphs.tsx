@@ -11,4 +11,5 @@ export const glyph = {
   failure: <Text color="red">✘</Text>,
   warning: <Text color="yellow">▲</Text>,
   bar: <Text color={RAIL_COLOR}>│</Text>,
+  prompt: <Text color="cyan">&gt;</Text>,
 }
