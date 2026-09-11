@@ -140,8 +140,9 @@ divergence on anything a script cannot observe.
 
 ## Invariants
 
-- **JSON runs never load Ink.** `CloudCommand.ui()` returns no-ops, so commands call
-  `ui.intro(...)` unconditionally. `pnpm run check:lazy-ui` fails the build on a static import of
+- **JSON runs never load Ink.** `CloudCommand.ui()` returns `headlessUi`, a no-op surface, so
+  commands call `ui.intro(...)` unconditionally. `Ui` is `Omit<typeof import('./output.js'), …>`
+  — derived, never restated, so a new prompt cannot be half-wired. `pnpm run check:lazy-ui` fails the build on a static import of
   ink/react/yoga. It inspects import _statements_ — deps are external and never inlined.
 - **Generated types stay behind `src/api/`.** `schema.d.ts` is the wire format (`attributes`
   optional, `included` an `anyOf`). `src/models/` maps it to what we print.

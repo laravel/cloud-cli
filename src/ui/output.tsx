@@ -30,7 +30,7 @@ import { glyph, RAIL_COLOR } from './glyphs.js'
 import { graphemes } from './keys.js'
 import { type Info, infoText } from './options.js'
 import type { TaskLogger, TaskMessage } from './task-log.js'
-import { createTaskStore, silentLogger } from './task-log.js'
+import { createTaskStore, headlessLogger } from './task-log.js'
 
 /**
  * The only place human output reaches the terminal — one door is what lets a mounted Ink view
@@ -593,7 +593,7 @@ export async function task<T>(
   work: (log: TaskLogger) => Promise<T>,
 ): Promise<T> {
   if (!process.stdout.isTTY) {
-    return work(silentLogger)
+    return work(headlessLogger)
   }
 
   const limit = options.limit ?? 10

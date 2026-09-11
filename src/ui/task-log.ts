@@ -93,7 +93,7 @@ export function createTaskStore(limit: number, status = ''): TaskStore {
 }
 
 /** Handed to the callback on a headless run, so a task never has to check whether it is live. */
-export const silentLogger: TaskLogger = {
+export const headlessLogger: TaskLogger = {
   line: () => {},
   write: () => {},
   status: () => {},

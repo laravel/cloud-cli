@@ -2,7 +2,7 @@ import { Command, Flags } from '@oclif/core'
 import type { CloudClient } from '../api/client.js'
 import { createCloudClient } from '../api/client.js'
 import type { AnyModel } from '../models/define-model.js'
-import type { Ui } from '../ui/silent.js'
+import type { Ui } from '../ui/headless.js'
 import { apiTokenFromEnvironment } from '../services/cloud.js'
 import { ConfigStore } from '../services/config-store.js'
 import { CloudError, CommandExit } from './errors.js'
@@ -110,9 +110,9 @@ export abstract class CloudCommand extends Command {
    */
   protected async ui(): Promise<Ui> {
     if (this.jsonEnabled()) {
-      const { silentUi } = await import('../ui/silent.js')
+      const { headlessUi } = await import('../ui/headless.js')
 
-      return silentUi
+      return headlessUi
     }
 
     return import('../ui/output.js')
