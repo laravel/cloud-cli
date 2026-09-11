@@ -10,6 +10,7 @@ import { Note } from './components/Note.js'
 import { Spinner } from './components/Spinner.js'
 import { TextInput } from './components/TextInput.js'
 import { TitledBox } from './components/TitledBox.js'
+import { EXIT_CODES } from '../core/exit-codes.js'
 import { glyph, RAIL_COLOR } from './glyphs.js'
 
 /**
@@ -137,6 +138,11 @@ export async function runDataTable(options: DataTableOptions): Promise<number | 
           instance.cleanup()
           resolve(index)
         }}
+        onCancel={() => {
+          instance.clear()
+          instance.cleanup()
+          cancel(options.title ?? '', '')
+        }}
       />,
       { exitOnCtrlC: false },
     )
@@ -157,6 +163,35 @@ export async function runDataTable(options: DataTableOptions): Promise<number | 
   return chosen
 }
 
+/**
+ * Renders the cancelled block and stops the program.
+ *
+ * Prompts does the same: Ctrl-C is not a value a command has to handle, it ends the run. The
+ * frame stays gray — the glyph, title and message carry the state, as everywhere else.
+ */
+export function cancel(label: string, value: string): never {
+  writeBlock(
+    <>
+      <Gutter isBox={true} symbol={glyph.failure}>
+        <TitledBox
+          title={label}
+          titleColor="red"
+          width={Math.min(BOX_WIDTH, columns() - GUTTER_WIDTH)}
+        >
+          <Text dimColor strikethrough>
+            {value === '' ? ' ' : value}
+          </Text>
+        </TitledBox>
+      </Gutter>
+      <Gutter>
+        <Text color="red">Cancelled.</Text>
+      </Gutter>
+    </>,
+  )
+
+  process.exit(EXIT_CODES.interrupted)
+}
+
 export type TextOptions = {
   label: string
   placeholder?: string
@@ -168,8 +203,8 @@ export type TextOptions = {
 }
 
 /** Resolves with the entered value, or null if cancelled. Collapses into `answered()` on submit. */
-export async function text(options: TextOptions): Promise<string | null> {
-  const value = await new Promise<string | null>((resolve) => {
+export async function text(options: TextOptions): Promise<string> {
+  const value = await new Promise<string>((resolve) => {
     const instance = render(
       <TextInput
         label={options.label}
@@ -185,14 +220,17 @@ export async function text(options: TextOptions): Promise<string | null> {
           instance.cleanup()
           resolve(entered)
         }}
+        onCancel={(entered) => {
+          instance.clear()
+          instance.cleanup()
+          cancel(options.label, entered)
+        }}
       />,
       { exitOnCtrlC: false },
     )
   })
 
-  if (value !== null) {
-    answered(options.label, value)
-  }
+  answered(options.label, value)
 
   return value
 }

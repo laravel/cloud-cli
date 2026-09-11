@@ -17,6 +17,8 @@ export type DataTableProps = {
   scroll?: number
   columns: number
   onSubmit?: ((index: number | null) => void) | undefined
+  /** Ctrl-C. Ends the run rather than handing a value back. */
+  onCancel?: (() => void) | undefined
 }
 
 /** The rail plus the connector column the gutter draws to the box's left. */
@@ -120,6 +122,7 @@ export function DataTable({
   scroll = 10,
   columns,
   onSubmit,
+  onCancel,
 }: DataTableProps) {
   /**
    * One object, updated only through functional updates.
@@ -243,6 +246,12 @@ export function DataTable({
   }
 
   useInput((input, key) => {
+    if ((key.ctrl && input === 'c') || input.includes('\u0003')) {
+      onCancel?.()
+
+      return
+    }
+
     setState((current) => {
       // One callback can carry several keystrokes; treating the chunk as one key drops the rest.
       const keystrokes = input.length > 1 && !key.ctrl && !key.meta ? graphemes(input) : [input]

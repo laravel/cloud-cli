@@ -25,6 +25,11 @@ export type TitledBoxProps = {
   borderStyle?: 'round' | 'square' | undefined
   /** The title is excluded on purpose: it renders dim, so it reads as a label not more border. */
   color?: string | undefined
+  /**
+   * Colours the title only. State belongs here rather than on `color`, because the frame's left
+   * edge is the shared timeline rail — recolouring part of a continuous line reads as a glitch.
+   */
+  titleColor?: string | undefined
   children: ReactNode
   fullBleedX?: boolean
 }
@@ -58,6 +63,7 @@ export function TitledBox({
   width,
   borderStyle = 'round',
   color = 'gray',
+  titleColor,
   children,
   fullBleedX = false,
 }: TitledBoxProps) {
@@ -70,7 +76,12 @@ export function TitledBox({
       <Box>
         {hasTitle ? (
           <Box flexShrink={0}>
-            <Text dimColor>{title}</Text>
+            <Text
+              dimColor={titleColor === undefined}
+              {...(titleColor === undefined ? {} : { color: titleColor })}
+            >
+              {title}
+            </Text>
           </Box>
         ) : null}
         {hasTitle ? <Edge color={color}> </Edge> : null}

@@ -21,7 +21,9 @@ export type TextInputProps = {
   validate?: ((value: string) => string | undefined) | undefined
   transform?: ((value: string) => string) | undefined
   width: number
-  onSubmit: (value: string | null) => void
+  onSubmit: (value: string) => void
+  /** Ctrl-C. Ends the run rather than handing a value back. */
+  onCancel: (value: string) => void
 }
 
 const SEGMENTER = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
@@ -125,6 +127,7 @@ export function TextInput({
   transform,
   width,
   onSubmit,
+  onCancel,
 }: TextInputProps) {
   const [state, setState] = useState<State>({
     value: defaultValue,
@@ -219,8 +222,8 @@ export function TextInput({
   }
 
   useInput((input, key) => {
-    if (key.escape || (key.ctrl && input === 'c') || input === '\u0003') {
-      onSubmit(null)
+    if ((key.ctrl && input === 'c') || input.includes('\u0003')) {
+      onCancel(state.value)
 
       return
     }
@@ -267,7 +270,7 @@ export function TextInput({
     <>
       {glyph.bar}
       <Gutter isBox={true} symbol={failed ? glyph.warning : glyph.dot}>
-        <TitledBox title={label} width={width} {...(failed ? { color: 'yellow' } : {})}>
+        <TitledBox title={label} width={width} {...(failed ? { titleColor: 'yellow' } : {})}>
           <ValueWithCursor
             value={state.value}
             cursor={state.cursor}

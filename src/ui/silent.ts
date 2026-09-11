@@ -10,6 +10,15 @@ export type Ui = {
   error: (message: string) => void
   answered: (label: string, value: string, info?: string) => void
   dataList: (entries: readonly DataListEntry[]) => void
+  text: (options: {
+    label: string
+    placeholder?: string
+    defaultValue?: string
+    hint?: string
+    required?: boolean | string
+    validate?: ((value: string) => string | undefined) | undefined
+    transform?: ((value: string) => string) | undefined
+  }) => Promise<string>
   runDataTable: (options: {
     title?: string | undefined
     headers: readonly string[]
@@ -39,6 +48,7 @@ export const silentUi: Ui = {
   error: () => {},
   answered: () => {},
   dataList: () => {},
+  text: () => Promise.resolve(''),
   runDataTable: () => Promise.resolve(null),
   withSpinner: (_label, work) => work(),
 }
