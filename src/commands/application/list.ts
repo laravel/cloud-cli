@@ -1,3 +1,4 @@
+import type { CloudClient } from '../../api/client.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { ApplicationModel } from '../../models/application.js'
 import type { Application } from '../../models/types.js'
@@ -27,12 +28,17 @@ export default class ApplicationList extends CloudCommand {
 
     this.parsedFlags = flags
 
-    const request = this.fetchApplications()
     const ui = await this.ui()
 
     ui.intro('Applications')
 
-    const applications = await ui.spin('Fetching applications...', () => request)
+    // The client comes first now: picking a token is picking an organisation, and with several
+    // stored that is a prompt, so the request cannot be started before the UI exists.
+    const client = await this.client(ui)
+
+    const applications = await ui.spin('Fetching applications...', () =>
+      this.fetchApplications(client),
+    )
 
     this.emitJsonAndExit(applications)
 
@@ -67,9 +73,7 @@ export default class ApplicationList extends CloudCommand {
     }
   }
 
-  protected async fetchApplications(): Promise<Application[]> {
-    const client = this.client()
-
+  protected async fetchApplications(client: CloudClient): Promise<Application[]> {
     const { data } = await client.GET('/applications', {
       params: { query: { include: [...ApplicationList.includes] } },
     })

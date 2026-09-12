@@ -1,4 +1,5 @@
 import { Args, Flags } from '@oclif/core'
+import type { CloudClient } from '../../api/client.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { resolveApplication } from '../../core/resolvers.js'
 
@@ -26,17 +27,18 @@ export default class ApplicationDelete extends CloudCommand {
     this.parsedFlags = flags
 
     const ui = await this.ui()
+    const client = await this.client(ui)
 
     ui.intro('Deleting Application')
 
     const application = await resolveApplication(
-      { client: this.client(), ui, interactive: this.isInteractive },
+      { client, ui, interactive: this.isInteractive },
       args.application,
     )
 
     await this.confirmDestructive(ui, `Delete application '${application.name}'?`)
 
-    await ui.spin('Deleting application...', () => this.deleteApplication(application.id))
+    await ui.spin('Deleting application...', () => this.deleteApplication(client, application.id))
 
     this.emitJsonAndExit('Application deleted.')
 
@@ -44,8 +46,8 @@ export default class ApplicationDelete extends CloudCommand {
     ui.outro()
   }
 
-  protected async deleteApplication(id: string): Promise<void> {
-    await this.client().DELETE('/applications/{application}', {
+  protected async deleteApplication(client: CloudClient, id: string): Promise<void> {
+    await client.DELETE('/applications/{application}', {
       params: { path: { application: id } },
     })
   }

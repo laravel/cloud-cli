@@ -1,4 +1,5 @@
 import { Args, Flags } from '@oclif/core'
+import type { CloudClient } from '../../api/client.js'
 import type { components } from '../../api/schema.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { resolveApplication } from '../../core/resolvers.js'
@@ -123,12 +124,13 @@ export default class ApplicationUpdate extends CloudCommand {
     this.parsedFlags = flags
 
     const ui = await this.ui()
+    const client = await this.client(ui)
     const form = this.form(ui, { flags, args })
 
     ui.intro('Updating Application')
 
     const application = await resolveApplication(
-      { client: this.client(), ui, interactive: this.isInteractive },
+      { client, ui, interactive: this.isInteractive },
       args.application,
     )
     const changing = await this.fieldsToChange(ui, flags as Record<string, unknown>)
@@ -153,7 +155,7 @@ export default class ApplicationUpdate extends CloudCommand {
         })
       }
 
-      return ui.spin('Updating application...', () => this.update(ui, application.id, body))
+      return ui.spin('Updating application...', () => this.update(ui, client, application.id, body))
     })
 
     this.emitJsonAndExit(updated)
@@ -195,13 +197,18 @@ export default class ApplicationUpdate extends CloudCommand {
     return FIELDS.filter((field) => chosen.includes(field.key))
   }
 
-  protected async update(ui: Ui, id: string, body: Record<string, string>): Promise<Application> {
-    await this.client().PATCH('/applications/{application}', {
+  protected async update(
+    ui: Ui,
+    client: CloudClient,
+    id: string,
+    body: Record<string, string>,
+  ): Promise<Application> {
+    await client.PATCH('/applications/{application}', {
       params: { path: { application: id } },
       body: body as UpdateBody,
     })
 
     // Re-fetched so the URL below has the organisation and default environment on it.
-    return resolveApplication({ client: this.client(), ui, interactive: false }, id)
+    return resolveApplication({ client, ui, interactive: false }, id)
   }
 }

@@ -1,4 +1,5 @@
 import { Flags } from '@oclif/core'
+import type { CloudClient } from '../../api/client.js'
 import type { components } from '../../api/schema.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { CloudError } from '../../core/errors.js'
@@ -41,6 +42,7 @@ export default class ApplicationCreate extends CloudCommand {
     this.parsedFlags = flags
 
     const ui = await this.ui()
+    const client = await this.client(ui)
     const form = this.form(ui, { flags })
 
     ui.intro('Creating Application')
@@ -70,23 +72,23 @@ export default class ApplicationCreate extends CloudCommand {
         repository,
         detected,
       )
-      const regions = await ui.spin('Fetching regions...', () => this.fetchRegions())
+      const regions = await ui.spin('Fetching regions...', () => this.fetchRegions(client))
 
       const region = await form.field('region', {
         prompt: async (current) =>
           ui.select({
             label: 'Region',
             options: regions,
-            defaultValue: current ?? (await this.defaultRegion()),
+            defaultValue: current ?? (await this.defaultRegion(ui, client)),
           }),
-        fallback: () => this.defaultRegion(),
+        fallback: () => this.defaultRegion(ui, client),
       })
 
       // Never asked for, but declared so a rejection can name the value we sent.
       const rootDirectory = form.declare('root_directory')
 
       return ui.spin('Creating application...', () =>
-        this.createApplication({ name, repository, region, rootDirectory, provider }),
+        this.createApplication(client, { name, repository, region, rootDirectory, provider }),
       )
     })
 
@@ -153,14 +155,12 @@ export default class ApplicationCreate extends CloudCommand {
    * Whichever region the organisation already uses most, since a new application almost always
    * belongs beside the others. Falls back to the region the PHP CLI has always defaulted to.
    */
-  protected async defaultRegion(): Promise<string> {
+  protected async defaultRegion(ui: Ui, client: CloudClient): Promise<string> {
     if (this.chosenRegion !== undefined) {
       return this.chosenRegion
     }
 
-    const { data } = await this.ui().then((ui) =>
-      ui.spin('Fetching applications...', () => this.client().GET('/applications')),
-    )
+    const { data } = await ui.spin('Fetching applications...', () => client.GET('/applications'))
 
     const counts = new Map<string, number>()
 
@@ -181,8 +181,8 @@ export default class ApplicationCreate extends CloudCommand {
 
   private chosenRegion: string | undefined
 
-  protected async fetchRegions(): Promise<{ value: string; label: string }[]> {
-    const { data } = await this.client().GET('/meta/regions')
+  protected async fetchRegions(client: CloudClient): Promise<{ value: string; label: string }[]> {
+    const { data } = await client.GET('/meta/regions')
 
     return (data?.data ?? []).map((region) => ({
       value: region.region,
@@ -191,20 +191,23 @@ export default class ApplicationCreate extends CloudCommand {
   }
 
   /** Re-fetched so the URL has the organisation and default environment on it. */
-  protected refetch(ui: Ui, id: string): Promise<Application> {
-    return resolveApplication({ client: this.client(), ui, interactive: false }, id, {
+  protected async refetch(ui: Ui, id: string): Promise<Application> {
+    return resolveApplication({ client: await this.client(ui), ui, interactive: false }, id, {
       announce: false,
     })
   }
 
-  protected async createApplication(input: {
-    name: string
-    repository: string
-    region: string
-    rootDirectory: string | undefined
-    provider: string
-  }): Promise<Application> {
-    const { data } = await this.client().POST('/applications', {
+  protected async createApplication(
+    client: CloudClient,
+    input: {
+      name: string
+      repository: string
+      region: string
+      rootDirectory: string | undefined
+      provider: string
+    },
+  ): Promise<Application> {
+    const { data } = await client.POST('/applications', {
       body: {
         name: input.name,
         repository: input.repository,

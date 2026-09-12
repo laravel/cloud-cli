@@ -4,8 +4,8 @@ import { createCloudClient } from '../api/client.js'
 import type { AnyModel } from '../models/define-model.js'
 import type { Form } from './form.js'
 import { createForm } from './form.js'
+import { resolveApiToken } from './token.js'
 import type { Ui } from '../ui/headless.js'
-import { apiTokenFromEnvironment } from './cloud.js'
 import { ConfigStore } from './config-store.js'
 import { CloudError, CommandExit } from './errors.js'
 import { EXIT_CODES } from './exit-codes.js'
@@ -165,29 +165,30 @@ export abstract class CloudCommand extends Command {
     })
   }
 
-  protected client(): CloudClient {
-    return createCloudClient({ token: this.resolveApiToken() })
-  }
+  private connected: CloudClient | undefined
 
-  /** The full multi-token, multi-organisation ladder lands with the auth commands. */
-  protected resolveApiToken(): string {
-    const fromEnvironment = apiTokenFromEnvironment()
-
-    if (fromEnvironment !== null) {
-      return fromEnvironment
+  /**
+   * The API client for this run, built once.
+   *
+   * Choosing the token is choosing the organisation, and with several stored that means asking —
+   * so this needs the UI and has to be awaited. Pass the `ui` the command already has; later
+   * calls reuse what the first one resolved.
+   */
+  protected async client(ui: Ui, options: { organization?: string } = {}): Promise<CloudClient> {
+    if (this.connected !== undefined) {
+      return this.connected
     }
 
-    const tokens = this.configStore.apiTokens()
-    const token = tokens[0]
+    const token = await resolveApiToken({
+      config: this.configStore,
+      ui,
+      interactive: this.isInteractive,
+      ...(options.organization === undefined ? {} : { organization: options.organization }),
+    })
 
-    if (token === undefined) {
-      throw new CloudError(
-        'You are not authenticated with Laravel Cloud. Run `cloud auth` to log in, or set LARAVEL_CLOUD_TOKEN.',
-        { code: 'auth_required', exitCode: EXIT_CODES.authRequired },
-      )
-    }
+    this.connected = createCloudClient({ token })
 
-    return token
+    return this.connected
   }
 
   override async catch(error: unknown): Promise<never> {
