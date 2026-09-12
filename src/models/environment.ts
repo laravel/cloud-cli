@@ -18,6 +18,14 @@ import type { Environment, EnvironmentStatus } from './types.js'
 const withScheme = (domain: string): string =>
   domain.startsWith('https://') ? domain : `https://${domain}`
 
+/** Port of `EnvironmentStatus::label()` — only hibernating reads as something else. */
+export const statusLabel = (environment: Environment): string =>
+  environment.status === null
+    ? '—'
+    : environment.statusEnum === 'hibernating'
+      ? 'scaled to zero'
+      : environment.statusEnum
+
 export const EnvironmentModel: Model<Environment, 'environments'> = defineModel<Environment>()({
   resourceType: 'environments',
   fields: [

@@ -17,13 +17,21 @@ export type ResourceType = AnyResource['type']
 
 export type ResourceIdentifier = { id: string; type: string }
 
+/**
+ * All a side-loaded resource is used for here: matching on type and id. Every endpoint declares
+ * its own `included` union and they differ in ways nothing downstream cares about, so this is
+ * what the model layer takes — `resolveIncluded` casts to the real resource once it has matched,
+ * which it has to do regardless.
+ */
+export type IncludedResource = { id: string; type: string }
+
 export type ToOne = { data: ResourceIdentifier | null }
 export type ToMany = { data: ResourceIdentifier[] }
 
 /** `included` is only populated for the relationships named in the request's `include`. */
 export type Document<R> = {
   data: R
-  included?: readonly AnyResource[]
+  included?: readonly IncludedResource[]
   links?: { first?: string; last?: string; prev?: string; next?: string }
   meta?: Record<string, unknown>
 }
@@ -42,7 +50,7 @@ export function relationshipIds(relationship: ToMany | undefined): string[] {
 
 /** Matching on id *and* type: ids are only unique within a type, and `included` mixes types. */
 export function resolveIncluded<T extends ResourceType>(
-  included: readonly AnyResource[] | undefined,
+  included: readonly IncludedResource[] | undefined,
   relationship: ToOne | undefined,
   type: T,
 ): ResourceOfType<T> | null {
@@ -58,7 +66,7 @@ export function resolveIncluded<T extends ResourceType>(
 }
 
 export function resolveIncludedCollection<T extends ResourceType>(
-  included: readonly AnyResource[] | undefined,
+  included: readonly IncludedResource[] | undefined,
   relationship: ToMany | undefined,
   type: T,
 ): ResourceOfType<T>[] {

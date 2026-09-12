@@ -1,4 +1,4 @@
-import type { AnyResource, ResourceOfType, ResourceType } from '../api/jsonapi.js'
+import type { IncludedResource, ResourceOfType, ResourceType } from '../api/jsonapi.js'
 
 type Decrement = [never, 0, 1, 2, 3, 4]
 
@@ -34,7 +34,7 @@ export type Model<T, Type extends ResourceType> = {
    */
   mask(value: T, reveal: boolean): T
   readonly defaultIncludes: readonly string[]
-  fromResource: (resource: ResourceOfType<Type>, included?: readonly AnyResource[]) => T
+  fromResource: (resource: ResourceOfType<Type>, included?: readonly IncludedResource[]) => T
 }
 
 type ModelDefinition<T, Type extends ResourceType> = {
@@ -42,7 +42,7 @@ type ModelDefinition<T, Type extends ResourceType> = {
   fields: readonly FieldPath<T>[]
   mask?: (value: T, reveal: boolean) => T
   defaultIncludes?: readonly string[]
-  fromResource: (resource: ResourceOfType<Type>, included?: readonly AnyResource[]) => T
+  fromResource: (resource: ResourceOfType<Type>, included?: readonly IncludedResource[]) => T
 }
 
 /**
@@ -70,7 +70,7 @@ export type AnyModel = {
 export function fromResources<T, Type extends ResourceType>(
   model: Model<T, Type>,
   resources: readonly ResourceOfType<Type>[],
-  included?: readonly AnyResource[],
+  included?: readonly IncludedResource[],
 ): T[] {
   return resources.map((resource) => model.fromResource(resource, included))
 }

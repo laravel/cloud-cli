@@ -152,6 +152,13 @@ Deviations found by auditing, and what they cost — all five were things a pers
 - The "what do you want to update?" multiselect has no `required`; picking nothing is an error
   afterwards, with its own wording.
 
+Deliberate divergences, agreed with Joe — do not "fix" them back:
+
+- **`environment:list` draws the Application box once, not twice.** The PHP announces it from the
+  resolver and then again from the command, only suppressing the first when a select was shown.
+- **The table is a scrolling viewport**, built from the official `DataTablePrompt`, not the cloud
+  fork's paged one with `Page 1 of 1` and a keybinding hint line.
+
 ### Quirks kept on purpose — these look like bugs
 
 - `Arr::undot([])` json_encodes as `[]`, so a filter matching nothing emits `[]`, not `{}`.

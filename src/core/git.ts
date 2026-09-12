@@ -23,6 +23,13 @@ export async function getRoot(): Promise<string | null> {
   return result.ok ? result.stdout : null
 }
 
+/** The branch this checkout is on, which is how an environment is inferred. */
+export async function currentBranch(): Promise<string | null> {
+  const result = await run(['rev-parse', '--abbrev-ref', 'HEAD'])
+
+  return result.ok && result.stdout !== '' && result.stdout !== 'HEAD' ? result.stdout : null
+}
+
 export async function remoteUrl(): Promise<string | null> {
   const result = await run(['remote', 'get-url', 'origin'])
 
