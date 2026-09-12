@@ -152,6 +152,14 @@ Deviations found by auditing, and what they cost — all five were things a pers
 - The "what do you want to update?" multiselect has no `required`; picking nothing is an error
   afterwards, with its own wording.
 
+Fields left out because the resource they point at is not ported yet — add them with the model,
+do not invent a stand-in:
+
+- `application:update` — `--avatar` (needs the image-reading concern), `--source-provider`.
+- `environment:update` — `--database-id`, `--cache-id`, `--websocket-application-id`. Each opens a
+  picker over another resource family: database clusters and their schemas, caches, websocket
+  applications.
+
 Deliberate divergences, agreed with Joe — do not "fix" them back:
 
 - **`environment:list` draws the Application box once, not twice.** The PHP announces it from the
