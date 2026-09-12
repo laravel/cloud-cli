@@ -38,6 +38,30 @@ export abstract class CloudCommand extends Command {
     }),
   }
 
+  /**
+   * Asks before something irreversible. The answer defaults to no, and a headless run has to say
+   * `--force` outright rather than be assumed to mean yes.
+   */
+  protected async confirmDestructive(ui: Ui, message: string): Promise<void> {
+    if (this.parsedFlags?.force === true) {
+      return
+    }
+
+    if (!this.isInteractive) {
+      throw new CloudError('Destructive operation requires --force flag in non-interactive mode.', {
+        code: 'force_required',
+      })
+    }
+
+    const confirmed = await ui.confirm({ label: message, defaultValue: false })
+
+    if (!confirmed) {
+      ui.error('Cancelled.')
+
+      throw new CommandExit(EXIT_CODES.failure)
+    }
+  }
+
   static jsonModel?: AnyModel
   static jsonModelIsCollection = false
 
@@ -103,7 +127,11 @@ export abstract class CloudCommand extends Command {
   }
 
   protected parsedFlags:
-    | { fields?: string | undefined; 'show-sensitive'?: boolean | undefined }
+    | {
+        fields?: string | undefined
+        'show-sensitive'?: boolean | undefined
+        force?: boolean | undefined
+      }
     | undefined
 
   /**
