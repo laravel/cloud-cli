@@ -2,6 +2,8 @@ import { Command, Flags } from '@oclif/core'
 import type { CloudClient } from '../api/client.js'
 import { createCloudClient } from '../api/client.js'
 import type { AnyModel } from '../models/define-model.js'
+import type { Form } from './form.js'
+import { createForm } from './form.js'
 import type { Ui } from '../ui/headless.js'
 import { apiTokenFromEnvironment } from './cloud.js'
 import { ConfigStore } from './config-store.js'
@@ -116,6 +118,23 @@ export abstract class CloudCommand extends Command {
     }
 
     return import('../ui/output.js')
+  }
+
+  /**
+   * The command's inputs plus the loop that runs it again when the API rejects one. Built once
+   * per run: the fields it holds are what make a second attempt ask only for what was wrong.
+   */
+  protected form(
+    ui: Ui,
+    input: { flags: Record<string, unknown>; args?: Record<string, unknown> },
+  ): Form {
+    return createForm({
+      flags: input.flags,
+      args: input.args ?? {},
+      interactive: this.isInteractive,
+      wantsJson: this.jsonEnabled(),
+      ui,
+    })
   }
 
   protected client(): CloudClient {

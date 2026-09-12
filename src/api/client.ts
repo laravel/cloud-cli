@@ -46,10 +46,28 @@ const failOnUnreadableBody: Middleware = {
   },
 }
 
+/**
+ * A redirect from an API is never something to follow. Cloud answers some requests with a 302 to
+ * the web app — a repository the organisation cannot reach, for one — and following it turns a
+ * meaningful 302 into a 200 carrying a login page. Reported with the destination, which is the
+ * only part that says anything.
+ */
+const REDIRECTED = 'Laravel Cloud redirected the request'
+
 const throwOnError: Middleware = {
   async onResponse({ response }) {
     if (response.ok) {
       return response
+    }
+
+    if (response.status >= 300 && response.status < 400) {
+      const location = response.headers.get('location')
+
+      throw new CloudApiError(
+        response.status,
+        location === null ? `${REDIRECTED}.` : `${REDIRECTED} to ${location}.`,
+        {},
+      )
     }
 
     let body: unknown
@@ -95,6 +113,8 @@ export function createCloudClient(options: ClientOptions): CloudClient {
   const client = createClient<paths>({
     baseUrl: options.baseUrl ?? apiBaseUrl(),
     headers,
+    // Never chase a redirect: see `throwOnError`.
+    redirect: 'manual',
     // JSON:API wants `?include=a,b,c`. The default would explode the array into repeated
     // parameters, which the API rejects with "must be a comma seperated list".
     querySerializer: { array: { style: 'form', explode: false } },

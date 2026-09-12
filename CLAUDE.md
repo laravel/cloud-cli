@@ -55,6 +55,10 @@ Traps that have already cost turns here:
   the whole script runs as a single event. Always `expect` a rendered string before sending keys.
 - **The agent env vars are set in this session.** Any capture of the CLI will print JSON unless the
   expect script unsets `CLAUDECODE` and friends. Not a bug — that is `wantsJson` working.
+- **The API answers some requests with a 302 to the web app** — a repository the organisation
+  cannot reach, for one. `fetch` follows redirects by default, which turns a meaningful 302 into a
+  200 carrying a login page and an "unreadable response" error that says nothing. The client sets
+  `redirect: 'manual'` and reports the destination. Never undo that.
 - **Verify, don't infer.** `oxfmt --init` writes a near-empty file; that does not mean it has no
   options (it has Prettier's). A lint rule that produces no output may just need options, not be
   absent. Check the source or the docs before asserting.
@@ -137,6 +141,37 @@ divergence on anything a script cannot observe.
 - `application:list` includes less than `application:get`, so `defaultEnvironmentId` is null there.
 - Agent detection is presence-based: `CLAUDECODE=""` and `CURSOR_AGENT=0` both count.
 - `RequestData::filter()` strips only null, so no field can be cleared by sending null.
+
+## Commands that write
+
+`src/core/form.ts` holds a command's inputs and the loop that runs it again when the API rejects
+one. The whole body goes inside `form.submit(...)` and is re-run on a 422: fields that already
+resolved return instantly, and only the ones the API named are asked again, seeded with the value
+that was rejected.
+
+```ts
+const name = await form.field('name', {
+  prompt: (current) =>
+    ui.text({ label: 'Name', defaultValue: current ?? fallback, required: true }),
+  fallback: () => fallback, // headless only; may be async
+})
+form.declare('root_directory') // never asked for, but a 422 can still name it
+```
+
+- **`field()` returns the value.** The PHP prompts and then reads it back by string key; here the
+  value is typed from the prompt's return and a typo is a build error.
+- **Keys are the API's field names** (`root_directory`), so an error maps onto a field with no
+  translation. A scoped field matches on its unscoped name too, which is what lets a nested
+  resource inside `scope()` be corrected at all.
+- Headless with errors writes the structured stderr JSON including the offending values, exit 5.
+  Same failure twice with nothing promptable — a plan restriction — stops instead of replaying.
+- **Update commands are a list of field descriptors.** Flags pick which ones change; pass none and
+  a multiselect asks. See `application/update.ts` — the list drives the prompts, the change report
+  and the request body at once.
+
+`findApplication` in `src/core/resolvers.ts`: the API only knows ids, so a name has to be found by
+listing. Falls back **only** on a 404, unlike the PHP's blanket catch, which reports an expired
+token as "not found".
 
 ## Invariants
 

@@ -1,5 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { findApplication } from '../../core/resolvers.js'
 import { ApplicationModel } from '../../models/application.js'
 import type { Application } from '../../models/types.js'
 
@@ -49,21 +50,8 @@ export default class ApplicationGet extends CloudCommand {
     ui.outro()
   }
 
-  protected async fetchApplication(identifier: string): Promise<Application> {
-    const client = this.client()
-
-    const { data } = await client.GET('/applications/{application}', {
-      params: {
-        path: { application: identifier },
-        query: { include: [...ApplicationGet.includes] },
-      },
-    })
-
-    if (data === undefined) {
-      this.failAndExit(`Application ${identifier} was not found.`)
-    }
-
-    return ApplicationModel.fromResource(data.data, data.included)
+  protected fetchApplication(identifier: string): Promise<Application> {
+    return findApplication(this.client(), identifier, ApplicationGet.includes)
   }
 
   protected async describe(

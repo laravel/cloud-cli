@@ -24,7 +24,7 @@ and not "compete with `@inkjs/ui`". It is: **the JS sibling of `laravel/prompts`
 Laravel developer writing a Node CLI learns nothing new. That is a stronger position than a
 generic headless hooks library, and the shape is already proven once in PHP.
 
-It also settles the theming objection. Deleting the theme layer *in this app* was right — this app
+It also settles the theming objection. Deleting the theme layer _in this app_ was right — this app
 is the product, and mirroring the PHP's re-skinning machinery was pure overhead. But
 `laravel/prompts` has a theme seam and this CLI is a consumer of it: `AppServiceProvider` registers
 20 renderers under a `cloud` theme. At package level the seam is the correct structure, with
@@ -46,16 +46,16 @@ Every prompt opens with `{glyph.bar}` and wraps itself in `<Gutter isBox>` + `<T
 These import nothing from Ink and would move unchanged. This is the part no JS TUI library has
 packaged, and the part worth the most to anyone else:
 
-| module | what it knows |
-| ------ | ------------- |
-| `keys.ts` | one stdin callback carries several keystrokes; a control character only parses into `key.ctrl` when it arrives alone; a pty sends CR+LF so `key.return` goes missing |
-| `edit.ts` | line editing — arrows, ctrl-a/e/b/f/w, grapheme-correct |
-| `wrap.ts` | word wrap where every line is an exact slice, so cursor offset to row and column is subtraction rather than the arithmetic Prompts needs |
-| `scroll.ts` | viewport window and scrollbar thumb |
-| `column-widths.ts` | the P90 column algorithm |
-| `truncate.ts`, `cell.ts` | display-width clipping and padding |
-| `validate.ts` | the required/validate/transform ladder |
-| `task-log.ts` | reporting from work in flight, via `useSyncExternalStore` |
+| module                   | what it knows                                                                                                                                                        |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `keys.ts`                | one stdin callback carries several keystrokes; a control character only parses into `key.ctrl` when it arrives alone; a pty sends CR+LF so `key.return` goes missing |
+| `edit.ts`                | line editing — arrows, ctrl-a/e/b/f/w, grapheme-correct                                                                                                              |
+| `wrap.ts`                | word wrap where every line is an exact slice, so cursor offset to row and column is subtraction rather than the arithmetic Prompts needs                             |
+| `scroll.ts`              | viewport window and scrollbar thumb                                                                                                                                  |
+| `column-widths.ts`       | the P90 column algorithm                                                                                                                                             |
+| `truncate.ts`, `cell.ts` | display-width clipping and padding                                                                                                                                   |
+| `validate.ts`            | the required/validate/transform ladder                                                                                                                               |
+| `task-log.ts`            | reporting from work in flight, via `useSyncExternalStore`                                                                                                            |
 
 Two findings that are not code but belong in any such package: call `waitUntilRenderFlush()` before
 `clear()`, because Ink throttles renders and a pending one repaints what you just erased; and
