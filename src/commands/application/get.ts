@@ -1,6 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { findApplication } from '../../core/resolvers.js'
+import { resolveApplication } from '../../core/resolvers.js'
 import { ApplicationModel } from '../../models/application.js'
 import type { Application } from '../../models/types.js'
 
@@ -27,31 +27,19 @@ export default class ApplicationGet extends CloudCommand {
 
     this.parsedFlags = flags
 
-    const identifier = args.application
-
-    if (identifier === undefined) {
-      this.failAndExit('An application ID or name is required. Provide it as an argument.')
-    }
-
-    // Start the request before loading the UI so the ~120ms Ink/React/yoga import overlaps the
-    // network wait instead of delaying it. `this.ui()` returns no-ops on JSON runs, so nothing
-    // human reaches stdout and Ink is never imported.
-    const request = this.fetchApplication(identifier)
     const ui = await this.ui()
 
     ui.intro('Application Details')
 
-    const application = await ui.spin('Fetching application...', () => request)
+    const application = await resolveApplication(
+      { client: this.client(), ui, interactive: this.isInteractive },
+      args.application,
+    )
 
     this.emitJsonAndExit(application)
 
-    ui.answered('Application', application.name, application.id)
     ui.dataList(await this.describe(application))
     ui.outro()
-  }
-
-  protected fetchApplication(identifier: string): Promise<Application> {
-    return findApplication(this.client(), identifier, ApplicationGet.includes)
   }
 
   protected async describe(

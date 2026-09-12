@@ -128,11 +128,29 @@ not an error), exit codes for command outcomes, and `~/.config/cloud/config.json
 
 `pnpm run parity` is the check. Human output diverges deliberately; JSON does not.
 
-**Outside the contract, write the correct code — do not match PHP.** The PHP is a reference for
-behaviour worth keeping, not an authority. Interactive behaviour, exit codes for things only a
-human can trigger, component structure and visual design are all ours to get right. Ctrl-C exits
-`130` because that is the POSIX convention, not `1` because Prompts does. Stop raising PHP
-divergence on anything a script cannot observe.
+**The flows match the PHP. The implementation is ours.**
+
+The flow is the product and was carefully worked out: which questions get asked, in what order,
+with which component, what each one defaults to, what is announced and when, and the wording of
+labels and errors. Read the PHP command before writing ours and follow it. If a different move
+looks better, say so and wait — do not just take it.
+
+Everything underneath is ours to get right: module layout, types, how state is held, what the
+components are built from, how they are drawn. Ctrl-C exits `130` because that is the POSIX
+convention, not `1` because Prompts does — that is an exit code for something only a human can
+trigger, so it is ours. The line is: **if a person would notice it happening, match the PHP; if
+only a maintainer would, write the better code.**
+
+Deviations found by auditing, and what they cost — all five were things a person would notice:
+
+- The dashboard URL is `Application::url()` — `{baseUrl}/{org.slug}/{app.slug}/{environment.name}`,
+  not an id route. Writes re-fetch so the organisation and environment are there to build it.
+- A source provider the remote cannot answer is **asked for**, not defaulted to GitHub.
+- Anything that costs a request says so: `spin('Fetching applications...')`.
+- `application:update` reports changes for what the **flags** carried, before sending, not for
+  everything it is about to prompt for.
+- The "what do you want to update?" multiselect has no `required`; picking nothing is an error
+  afterwards, with its own wording.
 
 ### Quirks kept on purpose — these look like bugs
 

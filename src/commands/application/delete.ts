@@ -1,8 +1,6 @@
 import { Args, Flags } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { findApplication } from '../../core/resolvers.js'
-import type { Application } from '../../models/types.js'
-import type { Ui } from '../../ui/headless.js'
+import { resolveApplication } from '../../core/resolvers.js'
 
 export default class ApplicationDelete extends CloudCommand {
   static override description = 'Delete an application'
@@ -31,9 +29,10 @@ export default class ApplicationDelete extends CloudCommand {
 
     ui.intro('Deleting Application')
 
-    const application = await this.resolveApplication(ui, args.application)
-
-    ui.answered('Application', application.name, application.id)
+    const application = await resolveApplication(
+      { client: this.client(), ui, interactive: this.isInteractive },
+      args.application,
+    )
 
     await this.confirmDestructive(ui, `Delete application '${application.name}'?`)
 
@@ -43,36 +42,6 @@ export default class ApplicationDelete extends CloudCommand {
 
     ui.success('Application deleted.')
     ui.outro()
-  }
-
-  protected async resolveApplication(ui: Ui, identifier: string | undefined): Promise<Application> {
-    if (identifier !== undefined) {
-      return ui.spin('Fetching application...', () => findApplication(this.client(), identifier))
-    }
-
-    if (!this.isInteractive) {
-      this.failAndExit('An application ID or name is required. Provide it as an argument.')
-    }
-
-    const applications = await ui.spin('Fetching applications...', () => this.fetchApplications())
-
-    const chosen = await ui.select({
-      label: 'Application',
-      options: applications.map((application) => ({
-        value: application.id,
-        label: application.name,
-      })),
-      searchable: true,
-    })
-
-    return findApplication(this.client(), chosen)
-  }
-
-  protected async fetchApplications(): Promise<Application[]> {
-    const { ApplicationModel } = await import('../../models/application.js')
-    const { data } = await this.client().GET('/applications')
-
-    return (data?.data ?? []).map((resource) => ApplicationModel.fromResource(resource))
   }
 
   protected async deleteApplication(id: string): Promise<void> {

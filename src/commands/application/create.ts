@@ -2,7 +2,9 @@ import { Flags } from '@oclif/core'
 import type { components } from '../../api/schema.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { CloudError } from '../../core/errors.js'
-import { ApplicationModel } from '../../models/application.js'
+import { ApplicationModel, applicationUrl } from '../../models/application.js'
+import { resolveApplication } from '../../core/resolvers.js'
+import type { Ui } from '../../ui/headless.js'
 import type { Application } from '../../models/types.js'
 
 type CloudRegion = components['schemas']['CloudRegion']
@@ -62,7 +64,12 @@ export default class ApplicationCreate extends CloudCommand {
         fallback: () => (detected === '' ? undefined : detected),
       })
 
-      const provider = await this.resolveProvider(flags['source-provider'], repository, detected)
+      const provider = await this.resolveProvider(
+        ui,
+        flags['source-provider'],
+        repository,
+        detected,
+      )
       const regions = await ui.spin('Fetching regions...', () => this.fetchRegions())
 
       const region = await form.field('region', {
@@ -85,7 +92,7 @@ export default class ApplicationCreate extends CloudCommand {
 
     this.emitJsonAndExit(application)
 
-    ui.success(`https://cloud.laravel.com/applications/${application.id}`)
+    ui.success(applicationUrl(await this.refetch(ui, application.id)))
     ui.outro()
   }
 
@@ -101,20 +108,45 @@ export default class ApplicationCreate extends CloudCommand {
     return remoteRepo().catch(() => '')
   }
 
-  /** The flag wins; otherwise the origin remote decides, but only if it is the same repository. */
+  /**
+   * The flag wins, then the origin remote — but only when it is the same repository. Failing
+   * both, it is asked for rather than assumed, which is what the PHP's `ResolvesSourceProvider`
+   * does.
+   */
   protected async resolveProvider(
+    ui: Ui,
     flag: string | undefined,
     repository: string,
     detected: string,
   ): Promise<string> {
+    const { detectProvider, SOURCE_PROVIDERS, SOURCE_PROVIDER_LABELS } =
+      await import('../../core/source-providers.js')
+
     if (flag !== undefined && flag !== '') {
+      if (!Object.values(SOURCE_PROVIDERS).includes(flag as never)) {
+        this.failAndExit(
+          `Unknown source provider [${flag}]. Use one of: ${Object.values(SOURCE_PROVIDERS).join(', ')}`,
+        )
+      }
+
       return flag
     }
 
-    const { detectProvider, SOURCE_PROVIDERS } = await import('../../core/source-providers.js')
     const provider = repository === detected ? await detectProvider() : null
 
-    return provider ?? SOURCE_PROVIDERS.github
+    if (provider !== null) {
+      return provider
+    }
+
+    if (!this.isInteractive) {
+      return SOURCE_PROVIDERS.github
+    }
+
+    return ui.select({
+      label: 'Source provider',
+      options: Object.entries(SOURCE_PROVIDER_LABELS).map(([value, label]) => ({ value, label })),
+      defaultValue: SOURCE_PROVIDERS.github,
+    })
   }
 
   /**
@@ -126,7 +158,10 @@ export default class ApplicationCreate extends CloudCommand {
       return this.chosenRegion
     }
 
-    const { data } = await this.client().GET('/applications')
+    const { data } = await this.ui().then((ui) =>
+      ui.spin('Fetching applications...', () => this.client().GET('/applications')),
+    )
+
     const counts = new Map<string, number>()
 
     for (const resource of data?.data ?? []) {
@@ -153,6 +188,13 @@ export default class ApplicationCreate extends CloudCommand {
       value: region.region,
       label: `${region.flag} ${region.label}`,
     }))
+  }
+
+  /** Re-fetched so the URL has the organisation and default environment on it. */
+  protected refetch(ui: Ui, id: string): Promise<Application> {
+    return resolveApplication({ client: this.client(), ui, interactive: false }, id, {
+      announce: false,
+    })
   }
 
   protected async createApplication(input: {

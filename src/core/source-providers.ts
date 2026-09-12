@@ -15,6 +15,14 @@ export const SOURCE_PROVIDERS = {
 
 export type SourceProvider = (typeof SOURCE_PROVIDERS)[keyof typeof SOURCE_PROVIDERS]
 
+/** How the provider reads when it has to be asked for. Port of `SourceProvider::options()`. */
+export const SOURCE_PROVIDER_LABELS: Record<SourceProvider, string> = {
+  [SOURCE_PROVIDERS.github]: 'GitHub',
+  [SOURCE_PROVIDERS.gitlab]: 'GitLab',
+  [SOURCE_PROVIDERS.gitlabSelfHosted]: 'GitLab (self-hosted)',
+  [SOURCE_PROVIDERS.bitbucket]: 'Bitbucket',
+}
+
 const HOSTS: Record<string, SourceProvider> = {
   'github.com': SOURCE_PROVIDERS.github,
   'gitlab.com': SOURCE_PROVIDERS.gitlab,

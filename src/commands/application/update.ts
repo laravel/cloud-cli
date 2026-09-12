@@ -1,8 +1,8 @@
 import { Args, Flags } from '@oclif/core'
 import type { components } from '../../api/schema.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { findApplication } from '../../core/resolvers.js'
-import { ApplicationModel } from '../../models/application.js'
+import { resolveApplication } from '../../core/resolvers.js'
+import { ApplicationModel, applicationUrl } from '../../models/application.js'
 import type { Application } from '../../models/types.js'
 import type { Ui } from '../../ui/headless.js'
 
@@ -127,8 +127,21 @@ export default class ApplicationUpdate extends CloudCommand {
 
     ui.intro('Updating Application')
 
-    const application = await this.resolveApplication(ui, args.application)
-    const changing = await this.fieldsToChange(ui, flags)
+    const application = await resolveApplication(
+      { client: this.client(), ui, interactive: this.isInteractive },
+      args.application,
+    )
+    const changing = await this.fieldsToChange(ui, flags as Record<string, unknown>)
+
+    const given = flags as Record<string, unknown>
+
+    for (const field of changing) {
+      const passed = given[this.flagFor(field)]
+
+      if (typeof passed === 'string') {
+        this.reportChange(ui, field.label, field.was(application), passed)
+      }
+    }
 
     const updated = await form.submit(async () => {
       const body: Record<string, string> = {}
@@ -140,22 +153,27 @@ export default class ApplicationUpdate extends CloudCommand {
         })
       }
 
-      for (const field of changing) {
-        ui.dataList([[field.label, `${field.was(application) ?? '—'} → ${body[field.key] ?? ''}`]])
-      }
-
-      return ui.spin('Updating application...', () => this.update(application.id, body))
+      return ui.spin('Updating application...', () => this.update(ui, application.id, body))
     })
 
     this.emitJsonAndExit(updated)
 
-    ui.success(`https://cloud.laravel.com/applications/${updated.id}`)
+    ui.success(applicationUrl(updated))
     ui.outro()
+  }
+
+  protected flagFor(field: Field): string {
+    return field.flag ?? field.key.replaceAll('_', '-')
+  }
+
+  /** Old value in yellow, new in green. Port of `BaseCommand::reportChange`. */
+  protected reportChange(ui: Ui, label: string, was: string | null, now: string): void {
+    ui.dataList([[label, [[`${was ?? '—'} →`, now]]]])
   }
 
   /** The flags decide, and when none were passed there is a list to pick from. */
   protected async fieldsToChange(ui: Ui, flags: Record<string, unknown>): Promise<Field[]> {
-    const passed = FIELDS.filter((field) => flags[field.flag ?? field.key.replaceAll('_', '-')])
+    const passed = FIELDS.filter((field) => flags[this.flagFor(field)])
 
     if (passed.length > 0) {
       return passed
@@ -168,51 +186,22 @@ export default class ApplicationUpdate extends CloudCommand {
     const chosen = await ui.multiselect({
       label: 'What do you want to update?',
       options: FIELDS.map((field) => ({ value: field.key, label: field.label })),
-      required: 'Select at least one field to update.',
     })
+
+    if (chosen.length === 0) {
+      this.failAndExit('No fields to update. Select at least one option.')
+    }
 
     return FIELDS.filter((field) => chosen.includes(field.key))
   }
 
-  protected async resolveApplication(ui: Ui, identifier: string | undefined): Promise<Application> {
-    if (identifier !== undefined) {
-      return ui.spin('Fetching application...', () => this.fetchApplication(identifier))
-    }
-
-    if (!this.isInteractive) {
-      this.failAndExit('An application ID or name is required. Provide it as an argument.')
-    }
-
-    const applications = await ui.spin('Fetching applications...', () => this.fetchApplications())
-
-    const chosen = await ui.select({
-      label: 'Application',
-      options: applications.map((application) => ({
-        value: application.id,
-        label: application.name,
-      })),
-      searchable: true,
-    })
-
-    return this.fetchApplication(chosen)
-  }
-
-  protected fetchApplication(identifier: string): Promise<Application> {
-    return findApplication(this.client(), identifier, ApplicationUpdate.includes)
-  }
-
-  protected async fetchApplications(): Promise<Application[]> {
-    const { data } = await this.client().GET('/applications')
-
-    return (data?.data ?? []).map((resource) => ApplicationModel.fromResource(resource))
-  }
-
-  protected async update(id: string, body: Record<string, string>): Promise<Application> {
+  protected async update(ui: Ui, id: string, body: Record<string, string>): Promise<Application> {
     await this.client().PATCH('/applications/{application}', {
       params: { path: { application: id } },
       body: body as UpdateBody,
     })
 
-    return this.fetchApplication(id)
+    // Re-fetched so the URL below has the organisation and default environment on it.
+    return resolveApplication({ client: this.client(), ui, interactive: false }, id)
   }
 }

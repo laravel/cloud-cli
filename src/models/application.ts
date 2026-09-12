@@ -9,10 +9,26 @@ import { defineModel } from './define-model.js'
 import { DeploymentModel } from './deployment.js'
 import { EnvironmentModel } from './environment.js'
 import { OrganizationModel } from './organization.js'
+import { baseUrl } from '../core/cloud.js'
 import type { Application } from './types.js'
 
 // Annotated explicitly: these three models reference each other, and without a type here
 // TypeScript cannot infer through the cycle.
+/**
+ * Where the application lives in the dashboard. Port of `Application::url()`: the organisation
+ * and application slugs, then the environment — not an id-based route, which does not exist.
+ */
+export function applicationUrl(application: Application, environmentName?: string): string {
+  const environment =
+    environmentName ??
+    application.environments.find((candidate) => candidate.id === application.defaultEnvironmentId)
+      ?.name
+
+  return [baseUrl(), application.organization?.slug, application.slug, environment]
+    .filter((part) => part !== undefined && part !== null && part !== '')
+    .join('/')
+}
+
 export const ApplicationModel: Model<Application, 'applications'> = defineModel<Application>()({
   resourceType: 'applications',
   fields: [
