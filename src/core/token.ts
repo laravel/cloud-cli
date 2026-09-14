@@ -28,7 +28,43 @@ export type TokenContext = {
   ignoreLocalConfig?: boolean
 }
 
+/**
+ * The organisation chosen for this process.
+ *
+ * Choosing a token is choosing an organisation, and that is a decision rather than a lookup — so a
+ * command that runs another must not ask again. Opening a row in `application:list` is one piece
+ * of work, and the PHP re-runs the whole ladder for it: the picker a second time, and one
+ * `/meta/organization` per stored token to build it. The rail closes once per process for exactly
+ * this reason; so does this.
+ *
+ * Only the plain path is remembered. `--organization` and `ignoreLocalConfig` are asking a
+ * different question and always get a fresh answer.
+ */
+let chosen: string | undefined
+
 export async function resolveApiToken(context: TokenContext): Promise<string> {
+  const reusable = context.organization === undefined && context.ignoreLocalConfig !== true
+
+  if (reusable && chosen !== undefined) {
+    return chosen
+  }
+
+  const token = await selectApiToken(context)
+
+  if (reusable) {
+    chosen = token
+  }
+
+  return token
+}
+
+/** Only for tests: the process-wide choice is meant to outlive every command in a run. */
+export const forgetChosenToken = (): void => {
+  chosen = undefined
+}
+
+/** Only called when the answer is not already known; see `chosen`. */
+async function selectApiToken(context: TokenContext): Promise<string> {
   const fromEnvironment = apiTokenFromEnvironment()
 
   if (fromEnvironment !== null) {

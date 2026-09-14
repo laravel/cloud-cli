@@ -268,6 +268,11 @@ Not copied, because copying would mean keeping a bug:
 - **A token the API rejects does not take the whole command down.** The PHP lets the 401 out of
   `organization()`, so `auth:token --list` fails outright — and the dead token is exactly the one
   you were trying to find. Ours leaves the Organization cell empty.
+- **The organisation is chosen once per process, not once per command.** `$this->call('cache:get')`
+  builds a fresh command, so the PHP runs the whole token ladder again: the picker a second time,
+  plus one `/meta/organization` per stored token to build it. Opening a row in a `*:list` is one
+  piece of work and gets one answer — `chosen` in `src/core/token.ts`. `--organization` and
+  `ignoreLocalConfig` are a different question and are never served from it.
 - **Headless `managed-queue:create` does not install the AWS SDK.** Prompts falls back to a
   confirm's default when nobody is there, so the PHP takes silence for yes and runs
   `composer require`. The queue is created either way.
@@ -545,7 +550,7 @@ keypress), `ui/scroll.ts` (window and thumb maths) and `ui/truncate.ts`.
 
 **The cap is written by whatever draws first, live view or static block** — `openTimeline()`,
 called by every `render()` as well as by `writeOpener`. Leaving it to the first `writeBlock` was a
-real bug: resolving the API token is a spinner and then a picker, and it runs *before* the intro in
+real bug: resolving the API token is a spinner and then a picker, and it runs _before_ the intro in
 every command, so with several tokens stored the whole token prompt hung in space with no rail
 above it and the cap only appeared once the picker cleared. The settled output is the same either
 way, which is why it survived every capture — what differs is everything you watch on the way
