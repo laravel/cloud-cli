@@ -13,6 +13,7 @@ import { DataList } from './components/DataList.js'
 import type { DataTableAction, DataTableChoice, DataTableRow } from './components/DataTable.js'
 import { DataTable } from './components/DataTable.js'
 import { Gutter } from './components/Gutter.js'
+import { Intro } from './components/Intro.js'
 import type { MultiSelectOption } from './components/MultiSelect.js'
 import { MultiSelect } from './components/MultiSelect.js'
 import { NumberInput } from './components/NumberInput.js'
@@ -141,7 +142,10 @@ export function note(message: string, type: NoteType): void {
   writeBlock(<Note message={message} type={type} />)
 }
 
-export const intro = (message: string): void => note(message, 'intro')
+/** Opens a command. Its own component, not a `note` — see `Intro`. */
+export function intro(message: string): void {
+  writeBlock(<Intro message={message} />)
+}
 export const success = (message: string): void => note(message, 'success')
 export const info = (message: string): void => note(message, 'info')
 export const warning = (message: string): void => note(message, 'warning')
@@ -156,7 +160,7 @@ export const error = (message: string): void => note(message, 'error')
  * do and 123 call sites were saying nothing at all. Most commands end without one.
  */
 export function outro(message: string): void {
-  note(message, 'intro')
+  note(message, 'outro')
 }
 
 /**

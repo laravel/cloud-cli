@@ -147,7 +147,7 @@ expected to drift.
 Two things the PHP is still for. **Six commands are not ported yet** — `command:run`, `deploy`,
 `deploy:monitor`, `environment:logs`, `tinker` and `ship` — and for those it remains the source:
 read the PHP command before writing ours, the same as for every command that came before. And for
-everything already here it is the best reference for *why* something is the way it is. What it is
+everything already here it is the best reference for _why_ something is the way it is. What it is
 not, any more, is the specification.
 
 What that changes, concretely: `audit:php` is gone, along with its `ALLOWED` map and the PHP
@@ -456,6 +456,15 @@ where the PHP sends `3`, and nothing but this would have found it.
 Everything is one timeline: a dim-to-gray rail down the left, blocks hanging off it, one blank rail
 line between each. The rail opens with `╭` on the first block and closes with `╰` once at process
 exit — **not** per command, so a command that runs another still reads as continuous work.
+
+**`Intro` is the one note that draws itself.** It opens a command, so it reads as a header rather
+than as a glyph and a message: `▐` in place of the rail glyph, then cyan fill the width of the
+title. It is named for what it is, not for how it currently looks — the fill is an implementation
+detail and the next treatment goes in the same place. `▐` is a right half block, filling from the cell's midpoint — exactly where `│`
+draws its line — so the rail continues into the banner and the fill meets it with no seam. `▌`
+would leave a gap. Two spaces before the title puts it in the same column as every other label on
+the timeline. `Gutter` takes `flush` for this: a one-column gutter with no connector, the third
+thing in the design that paints its own left edge.
 
 `Gutter` owns the rail. The status glyph sits in the rail's first row and the rail continues
 beneath it, so the glyph substitutes into the line rather than sitting beside it.

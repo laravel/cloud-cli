@@ -12,12 +12,14 @@ export type GutterProps = {
   symbol?: ReactElement
   children: ReactNode
   isBox?: boolean
+  /** No padding after the rail — for a child that paints its own left edge, like the intro. */
+  flush?: boolean
 }
 
-export function Gutter({ symbol = glyph.bar, children, isBox }: GutterProps) {
+export function Gutter({ symbol = glyph.bar, children, isBox, flush }: GutterProps) {
   return (
     <Box flexDirection="row">
-      <Box flexDirection="column" width={isBox ? 1 : 3}>
+      <Box flexDirection="column" width={isBox === true || flush === true ? 1 : 3}>
         <Box flexShrink={0} flexDirection="row">
           {symbol}
         </Box>
