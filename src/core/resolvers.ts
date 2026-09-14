@@ -3,6 +3,7 @@ import { ApplicationModel } from '../models/application.js'
 import type { Application } from '../models/types.js'
 import type { Ui } from '../ui/headless.js'
 import { CloudError } from './errors.js'
+import { ID_PREFIX } from './id-prefixes.js'
 import { localApplicationId } from './local-config.js'
 
 /**
@@ -33,7 +34,7 @@ const DEFAULT_INCLUDES: readonly ApplicationInclude[] = [
  * Only fetch by id when it looks like an id. Asking the API for `laradex` is a guaranteed 404 —
  * and the PHP would swallow it, which is why a name lookup has to be a list either way.
  */
-const looksLikeId = (identifier: string): boolean => identifier.startsWith('app-')
+const looksLikeId = (identifier: string): boolean => identifier.startsWith(ID_PREFIX.application)
 
 export async function resolveApplication(
   context: ResolverContext,
@@ -193,5 +194,15 @@ async function fetchOne(client: CloudClient, id: string): Promise<Application | 
     }
 
     throw error
+  }
+}
+
+/** Caches, secrets and clusters belong to the organisation, so the lists name it up front. */
+export async function announceOrganization(context: ResolverContext): Promise<void> {
+  const { OrganizationModel } = await import('../models/organization.js')
+  const { data } = await context.client.GET('/meta/organization')
+
+  if (data !== undefined) {
+    context.ui.answered('Organization', OrganizationModel.fromResource(data.data).name)
   }
 }

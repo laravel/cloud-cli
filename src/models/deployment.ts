@@ -7,6 +7,17 @@ import type { Deployment, DeploymentStatus } from './types.js'
 
 // Annotated explicitly: these three models reference each other, and without a type here
 // TypeScript cannot infer through the cycle.
+/**
+ * Port of `DeploymentStatus::label()`, which titles the enum's *case name* rather than its value:
+ * `DEPLOYMENT_SUCCEEDED` reads as "Deployment succeeded". The value is dotted, so the dot is what
+ * stands in for the underscore here.
+ */
+export const deploymentStatusLabel = (status: string): string => {
+  const words = status.replaceAll('.', ' ').replaceAll('_', ' ').toLowerCase()
+
+  return words.charAt(0).toUpperCase() + words.slice(1)
+}
+
 export const DeploymentModel: Model<Deployment, 'deployments'> = defineModel<Deployment>()({
   resourceType: 'deployments',
   fields: [

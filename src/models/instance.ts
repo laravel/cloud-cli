@@ -1,0 +1,56 @@
+import { relationshipId, relationshipIds } from '../api/jsonapi.js'
+import { defineModel } from './define-model.js'
+import type { Instance } from './types.js'
+
+export const InstanceModel = defineModel<Instance>()({
+  resourceType: 'instances',
+  fields: [
+    'id',
+    'name',
+    'type',
+    'size',
+    'scalingType',
+    'minReplicas',
+    'maxReplicas',
+    'usesScheduler',
+    'scalingCpuThresholdPercentage',
+    'scalingMemoryThresholdPercentage',
+    'queueStatus',
+    'paused',
+    'isDefault',
+    'visibilityTimeout',
+    'pollingInterval',
+    'createdAt',
+    'updatedAt',
+    'environmentId',
+    'backgroundProcessIds',
+  ],
+  fromResource: (resource) => ({
+    id: resource.id,
+    name: resource.attributes?.name ?? '',
+    type: resource.attributes?.type ?? '',
+    size: resource.attributes?.size ?? '',
+    scalingType: resource.attributes?.scaling_type ?? '',
+    minReplicas: resource.attributes?.min_replicas ?? 0,
+    maxReplicas: resource.attributes?.max_replicas ?? 0,
+    usesScheduler: resource.attributes?.uses_scheduler ?? false,
+    scalingCpuThresholdPercentage: resource.attributes?.scaling_cpu_threshold_percentage ?? null,
+    scalingMemoryThresholdPercentage:
+      resource.attributes?.scaling_memory_threshold_percentage ?? null,
+    queueStatus: resource.attributes?.queue_status ?? null,
+    paused: resource.attributes?.paused ?? null,
+    isDefault: resource.attributes?.is_default ?? null,
+    visibilityTimeout: resource.attributes?.visibility_timeout ?? null,
+    pollingInterval: resource.attributes?.polling_interval ?? null,
+    createdAt: resource.attributes?.created_at ?? null,
+    updatedAt: null,
+    environmentId: relationshipId(resource.relationships?.environment),
+    backgroundProcessIds: relationshipIds(resource.relationships?.backgroundProcesses),
+  }),
+})
+
+/** `2` when they match, `2-5` when they do not — as both the table and the detail view show it. */
+export const replicaRange = (instance: Instance): string =>
+  instance.minReplicas === instance.maxReplicas
+    ? String(instance.minReplicas)
+    : `${instance.minReplicas}-${instance.maxReplicas}`

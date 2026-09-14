@@ -1,0 +1,39 @@
+import { maskSensitiveKeys } from '../core/sensitive.js'
+import { relationshipIds } from '../api/jsonapi.js'
+import { defineModel } from './define-model.js'
+import { undeclaredRecord } from './read.js'
+import type { Cache } from './types.js'
+
+export const CacheModel = defineModel<Cache>()({
+  resourceType: 'caches',
+  fields: [
+    'id',
+    'type',
+    'name',
+    'status',
+    'region',
+    'size',
+    'autoUpgradeEnabled',
+    'isPublic',
+    'createdAt',
+    'connection',
+    'environmentIds',
+  ],
+  mask: (cache, reveal) => ({
+    ...cache,
+    connection: maskSensitiveKeys(cache.connection, reveal),
+  }),
+  fromResource: (resource) => ({
+    id: resource.id,
+    type: resource.attributes?.type ?? '',
+    name: resource.attributes?.name ?? '',
+    status: resource.attributes?.status ?? 'unknown',
+    region: resource.attributes?.region ?? '',
+    size: resource.attributes?.size ?? '',
+    autoUpgradeEnabled: resource.attributes?.auto_upgrade_enabled ?? false,
+    isPublic: resource.attributes?.is_public ?? false,
+    createdAt: resource.attributes?.created_at ?? null,
+    connection: undeclaredRecord(resource.attributes, 'connection'),
+    environmentIds: relationshipIds(resource.relationships?.environments),
+  }),
+})

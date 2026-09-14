@@ -44,10 +44,35 @@ export async function detectProvider(): Promise<SourceProvider | null> {
   return host === null ? null : (HOSTS[host] ?? null)
 }
 
-export async function repositoryUrl(repositoryFullName: string): Promise<string> {
+/** A commit's page. The path differs per provider, which is the only reason these exist. */
+const COMMIT_PATH: Record<SourceProvider, string> = {
+  [SOURCE_PROVIDERS.github]: 'commit',
+  [SOURCE_PROVIDERS.gitlab]: '-/commit',
+  [SOURCE_PROVIDERS.gitlabSelfHosted]: '-/commit',
+  [SOURCE_PROVIDERS.bitbucket]: 'commits',
+}
+
+const BRANCH_PATH: Record<SourceProvider, string> = {
+  [SOURCE_PROVIDERS.github]: 'tree',
+  [SOURCE_PROVIDERS.gitlab]: '-/tree',
+  [SOURCE_PROVIDERS.gitlabSelfHosted]: '-/tree',
+  [SOURCE_PROVIDERS.bitbucket]: 'branch',
+}
+
+export async function commitUrl(repositoryFullName: string, commitHash: string): Promise<string> {
+  return `${await repositoryUrl(repositoryFullName)}/${COMMIT_PATH[await providerFor(repositoryFullName)]}/${commitHash}`
+}
+
+export async function branchUrl(repositoryFullName: string, branchName: string): Promise<string> {
+  return `${await repositoryUrl(repositoryFullName)}/${BRANCH_PATH[await providerFor(repositoryFullName)]}/${branchName}`
+}
+
+const providerFor = async (repositoryFullName: string): Promise<SourceProvider> => {
   const provider = repositoryFullName === (await remoteRepo()) ? await detectProvider() : null
 
-  const baseUrl = BASE_URLS[provider ?? SOURCE_PROVIDERS.github]
+  return provider ?? SOURCE_PROVIDERS.github
+}
 
-  return `${baseUrl}/${repositoryFullName}`
+export async function repositoryUrl(repositoryFullName: string): Promise<string> {
+  return `${BASE_URLS[await providerFor(repositoryFullName)]}/${repositoryFullName}`
 }

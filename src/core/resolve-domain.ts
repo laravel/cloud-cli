@@ -1,0 +1,59 @@
+import { DomainModel } from '../models/domain.js'
+import type { Domain, Environment } from '../models/types.js'
+import { ID_PREFIX } from './id-prefixes.js'
+import { resolveEnvironment } from './resolve-environment.js'
+import type { ResolverContext } from './resolvers.js'
+import { resolver } from './resolve.js'
+
+export const fetchDomains = async (
+  context: ResolverContext,
+  environmentId: string,
+): Promise<Domain[]> => {
+  const { data } = await context.client.GET('/environments/{environment}/domains', {
+    params: { path: { environment: environmentId } },
+  })
+
+  return (data?.data ?? []).map((resource) => DomainModel.fromResource(resource))
+}
+
+const fetchOne = async (context: ResolverContext, id: string): Promise<Domain | null> => {
+  const { CloudApiError } = await import('../api/errors.js')
+
+  try {
+    const { data } = await context.client.GET('/domains/{domain}', {
+      params: { path: { domain: id } },
+    })
+
+    return data === undefined ? null : DomainModel.fromResource(data.data)
+  } catch (error) {
+    if (error instanceof CloudApiError && error.isNotFound) {
+      return null
+    }
+
+    throw error
+  }
+}
+
+/** Scoped to an environment, so the list it offers is that environment's. */
+export function resolveDomain(
+  context: ResolverContext,
+  identifier?: string,
+  options: { environment?: Environment | string | undefined } = {},
+): Promise<Domain> {
+  return resolver<Domain>({
+    label: 'Domain',
+    listCommand: 'domain:list',
+    isId: (candidate) => candidate.startsWith(ID_PREFIX.domain),
+    id: (domain) => domain.id,
+    name: (domain) => domain.name,
+    fetchOne,
+    fetchAll: async (inner) => {
+      const environment =
+        typeof options.environment === 'object' && options.environment !== null
+          ? options.environment
+          : await resolveEnvironment(inner, options.environment)
+
+      return fetchDomains(inner, environment.id)
+    },
+  })(context, identifier)
+}

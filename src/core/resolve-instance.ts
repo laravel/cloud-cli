@@ -1,0 +1,66 @@
+import { InstanceModel } from '../models/instance.js'
+import type { Environment, Instance } from '../models/types.js'
+import { ID_PREFIX } from './id-prefixes.js'
+import { resolveEnvironment } from './resolve-environment.js'
+import type { ResolverContext } from './resolvers.js'
+import { resolver } from './resolve.js'
+
+export const fetchInstances = async (
+  context: ResolverContext,
+  environmentId: string,
+): Promise<Instance[]> => {
+  const { data } = await context.client.GET('/environments/{environment}/instances', {
+    params: { path: { environment: environmentId } },
+  })
+
+  return (data?.data ?? []).map((resource) => InstanceModel.fromResource(resource))
+}
+
+const fetchOne = async (context: ResolverContext, id: string): Promise<Instance | null> => {
+  const { CloudApiError } = await import('../api/errors.js')
+
+  try {
+    const { data } = await context.client.GET('/instances/{instance}', {
+      params: { path: { instance: id } },
+    })
+
+    return data === undefined ? null : InstanceModel.fromResource(data.data)
+  } catch (error) {
+    if (error instanceof CloudApiError && error.isNotFound) {
+      return null
+    }
+
+    throw error
+  }
+}
+
+export function resolveInstance(
+  context: ResolverContext,
+  identifier?: string,
+  options: {
+    environment?: Environment | string | undefined
+    /** Narrows what can be picked, as the PHP's `ofType()` does for managed queues. */
+    type?: string | undefined
+  } = {},
+): Promise<Instance> {
+  return resolver<Instance>({
+    label: 'Instance',
+    listCommand: 'instance:list',
+    isId: (candidate) => candidate.startsWith(ID_PREFIX.instance),
+    id: (instance) => instance.id,
+    name: (instance) => instance.name,
+    fetchOne,
+    fetchAll: async (inner) => {
+      const environment =
+        typeof options.environment === 'object' && options.environment !== null
+          ? options.environment
+          : await resolveEnvironment(inner, options.environment)
+
+      const instances = await fetchInstances(inner, environment.id)
+
+      return options.type === undefined
+        ? instances
+        : instances.filter((instance) => instance.type === options.type)
+    },
+  })(context, identifier)
+}

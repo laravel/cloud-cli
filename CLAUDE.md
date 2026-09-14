@@ -59,6 +59,12 @@ Traps that have already cost turns here:
   cannot reach, for one. `fetch` follows redirects by default, which turns a meaningful 302 into a
   200 carrying a login page and an "unreadable response" error that says nothing. The client sets
   `redirect: 'manual'` and reports the destination. Never undo that.
+- **Do not infer what the PHP does — read it. It is all in there.** Every id prefix is in
+  `idPrefix()` on its resolver, every label in the enum's `label()`, every URL in the DTO's
+  `url()`. Guessing has been wrong every time it has been tried this session: `dep-` for
+  `depl-`, an id route for `Application::url()`, the status _value_ for the enum _case_ name.
+  Verify against the spec at most; never in place of reading. `src/core/id-prefixes.ts` holds
+  the prefixes so nobody re-guesses them.
 - **Verify, don't infer.** `oxfmt --init` writes a near-empty file; that does not mean it has no
   options (it has Prettier's). A lint rule that produces no output may just need options, not be
   absent. Check the source or the docs before asserting.

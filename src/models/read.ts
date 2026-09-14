@@ -22,3 +22,21 @@ export function undeclaredRecord(attributes: unknown, key: string): Record<strin
     ? (value as Record<string, unknown>)
     : {}
 }
+
+export function undeclaredArray(attributes: unknown, key: string): unknown[] {
+  const value = asRecord(attributes)[key]
+
+  return Array.isArray(value) ? value : []
+}
+
+/** Null-or-record, for a field the spec declares on only one variant of the resource. */
+export function undeclaredOptionalRecord(
+  attributes: unknown,
+  key: string,
+): Record<string, unknown> | null {
+  const value = asRecord(attributes)[key]
+
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null
+}

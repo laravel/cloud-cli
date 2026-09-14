@@ -1,0 +1,58 @@
+import { BackgroundProcessModel } from '../models/background-process.js'
+import type { BackgroundProcess, Environment, Instance } from '../models/types.js'
+import { ID_PREFIX } from './id-prefixes.js'
+import { resolveInstance } from './resolve-instance.js'
+import { resolver } from './resolve.js'
+import type { ResolverContext } from './resolvers.js'
+
+export const fetchBackgroundProcesses = async (
+  context: ResolverContext,
+  instanceId: string,
+): Promise<BackgroundProcess[]> => {
+  const { data } = await context.client.GET('/instances/{instance}/background-processes', {
+    params: { path: { instance: instanceId } },
+  })
+
+  return (data?.data ?? []).map((resource) => BackgroundProcessModel.fromResource(resource))
+}
+
+/** A background process belongs to an instance, which belongs to an environment. */
+export function resolveBackgroundProcess(
+  context: ResolverContext,
+  identifier?: string,
+  options: { instance?: Instance | string | undefined; environment?: Environment | undefined } = {},
+): Promise<BackgroundProcess> {
+  return resolver<BackgroundProcess>({
+    label: 'Background process',
+    listCommand: 'background-process:list',
+    isId: (candidate) => candidate.startsWith(ID_PREFIX.backgroundProcess),
+    id: (process) => process.id,
+    // They have no name of their own, so the command they run stands in for one.
+    name: (process) => process.command,
+    fetchOne: async (inner, id) => {
+      const { CloudApiError } = await import('../api/errors.js')
+
+      try {
+        const { data } = await inner.client.GET('/background-processes/{backgroundProcess}', {
+          params: { path: { backgroundProcess: id } },
+        })
+
+        return data === undefined ? null : BackgroundProcessModel.fromResource(data.data)
+      } catch (error) {
+        if (error instanceof CloudApiError && error.isNotFound) {
+          return null
+        }
+
+        throw error
+      }
+    },
+    fetchAll: async (inner) => {
+      const instance =
+        typeof options.instance === 'object' && options.instance !== null
+          ? options.instance
+          : await resolveInstance(inner, options.instance, { environment: options.environment })
+
+      return fetchBackgroundProcesses(inner, instance.id)
+    },
+  })(context, identifier)
+}

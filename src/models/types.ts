@@ -120,3 +120,189 @@ export type Deployment = {
   environment: Environment | null
   initiatorId: string | null
 }
+
+export type Cache = {
+  id: string
+  type: string
+  name: string
+  status: string
+  region: string
+  size: string
+  autoUpgradeEnabled: boolean
+  isPublic: boolean
+  createdAt: string | null
+  /** Passed through untouched; masked on output unless `--show-sensitive`. */
+  connection: Record<string, unknown>
+  environmentIds: string[]
+}
+
+export type Database = {
+  id: string
+  name: string
+  createdAt: string | null
+}
+
+export type DatabaseCluster = {
+  id: string
+  name: string
+  type: string
+  status: string
+  region: string
+  config: Record<string, unknown>
+  connection: Record<string, unknown>
+  createdAt: string | null
+  updatedAt: string | null
+  schemas: Database[]
+}
+
+export type Domain = {
+  id: string
+  name: string
+  type: string
+  hostnameStatus: string
+  sslStatus: string
+  originStatus: string
+  redirect: string | null
+  dnsRecords: unknown[]
+  wildcard: Record<string, unknown> | null
+  www: Record<string, unknown> | null
+  lastVerifiedAt: string | null
+  createdAt: string | null
+  environmentId: string | null
+}
+
+export type Instance = {
+  id: string
+  name: string
+  type: string
+  size: string
+  scalingType: string
+  minReplicas: number
+  maxReplicas: number
+  usesScheduler: boolean
+  scalingCpuThresholdPercentage: number | null
+  scalingMemoryThresholdPercentage: number | null
+  queueStatus: string | null
+  paused: boolean | null
+  isDefault: boolean | null
+  visibilityTimeout: number | null
+  pollingInterval: number | null
+  createdAt: string | null
+  updatedAt: string | null
+  environmentId: string | null
+  backgroundProcessIds: string[]
+}
+
+export type Bucket = {
+  id: string
+  name: string
+  type: string
+  status: string
+  visibility: string
+  jurisdiction: string
+  endpoint: string | null
+  url: string | null
+  allowedOrigins: unknown[] | null
+  createdAt: string | null
+  keyIds: string[]
+}
+
+export type BucketKey = {
+  id: string
+  name: string
+  permission: string
+  createdAt: string | null
+  accessKeyId: string | null
+  /** Masked on output unless `--show-sensitive`. */
+  secretAccessKey: string | null
+}
+
+export type BackgroundProcess = {
+  id: string
+  type: string
+  processes: number
+  command: string
+  config: Record<string, unknown> | null
+  strategyType: string | null
+  strategyThreshold: number | null
+  createdAt: string | null
+  instanceId: string | null
+  queue: string | null
+  connection: string | null
+  timeout: number | null
+  sleep: number | null
+  tries: number | null
+  backoff: number | null
+  rest: number | null
+  force: boolean | null
+}
+
+export type Command = {
+  id: string
+  command: string
+  status: string
+  output: string | null
+  exitCode: number | null
+  startedAt: string | null
+  finishedAt: string | null
+  createdAt: string | null
+  updatedAt: string | null
+  environmentId: string | null
+}
+
+export type WebsocketCluster = {
+  id: string
+  name: string
+  type: string
+  region: string
+  status: string
+  maxConnections: string
+  connectionDistributionStrategy: string
+  hostname: string
+  createdAt: string | null
+  applicationIds: string[]
+}
+
+export type WebsocketApplication = {
+  id: string
+  name: string
+  appId: string
+  allowedOrigins: unknown[]
+  pingInterval: number
+  activityTimeout: number
+  maxMessageSize: number
+  maxConnections: number
+  /** Masked on output unless `--show-sensitive`. */
+  key: string
+  /** Masked on output unless `--show-sensitive`. */
+  secret: string
+  createdAt: string | null
+  serverId: string | null
+}
+
+export type DatabaseSnapshot = {
+  id: string
+  name: string
+  createdAt: string | null
+  status: string | null
+}
+
+export type DedicatedCluster = {
+  id: string
+  name: string
+  region: string
+  status: string
+}
+
+export type ManagedQueueFailedJob = {
+  id: string
+  name: string
+  queue: string
+  failedAt: string | null
+  startedAt: string | null
+  /** A string on the wire, kept as one — the PHP passes it through untouched. */
+  attempts: string | null
+  exception: string | null
+  retriedAt: string | null
+  retryReservedUntil: string | null
+}

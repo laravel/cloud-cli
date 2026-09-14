@@ -1,6 +1,7 @@
 import { EnvironmentModel } from '../models/environment.js'
 import type { Application, Environment } from '../models/types.js'
 import { CloudError } from './errors.js'
+import { ID_PREFIX } from './id-prefixes.js'
 import { localEnvironmentId } from './local-config.js'
 import type { ResolverContext } from './resolvers.js'
 import { resolveApplication } from './resolvers.js'
@@ -80,7 +81,7 @@ async function fromIdentifier(
   application: Lazy<Application>,
   identifier: string,
 ): Promise<Found | null> {
-  if (identifier.startsWith('env-')) {
+  if (identifier.startsWith(ID_PREFIX.environment)) {
     const environment = await context.ui.spin('Fetching environment...', () =>
       fetchOne(context, identifier),
     )

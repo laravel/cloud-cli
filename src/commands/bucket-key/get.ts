@@ -1,0 +1,52 @@
+import { Args } from '@oclif/core'
+import { CloudCommand } from '../../core/cloud-command.js'
+import { resolveBucket, resolveBucketKey } from '../../core/resolve-bucket.js'
+import { BucketKeyModel } from '../../models/bucket-key.js'
+import { mask } from '../../core/sensitive.js'
+
+export default class BucketKeyGet extends CloudCommand {
+  static override description = 'Get bucket key details'
+
+  static override args = {
+    bucket: Args.string({ description: 'The bucket ID or name' }),
+    key: Args.string({ description: 'The key ID or name' }),
+  }
+
+  static override examples = [
+    '<%= config.bin %> bucket-key:get',
+    '<%= config.bin %> bucket-key:get my-bucket my-key --json',
+  ]
+
+  static override jsonModel = BucketKeyModel
+
+  async run(): Promise<void> {
+    const { args, flags } = await this.parse(BucketKeyGet)
+
+    this.parsedFlags = flags
+
+    const ui = await this.ui()
+
+    ui.intro('Bucket Key Details')
+
+    const client = await this.client(ui)
+    const context = { client, ui, interactive: this.isInteractive }
+
+    const bucket = await resolveBucket(context, args.bucket)
+    const key = await resolveBucketKey(context, bucket, args.key)
+
+    this.emitJsonAndExit(key)
+
+    ui.dataList([
+      ['ID', key.id],
+      ['Name', key.name],
+      ['Permission', key.permission],
+      ['Access Key ID', key.accessKeyId ?? '—'],
+      [
+        'Secret Access Key',
+        mask(key.secretAccessKey, this.parsedFlags?.['show-sensitive'] === true) ?? '—',
+      ],
+      ['Created At', key.createdAt ?? '—'],
+    ])
+    ui.outro()
+  }
+}

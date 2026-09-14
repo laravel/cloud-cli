@@ -1,0 +1,51 @@
+import { Args } from '@oclif/core'
+import { CloudCommand } from '../../core/cloud-command.js'
+import { resolveWebsocketApplication } from '../../core/resolve-websocket.js'
+import { WebsocketApplicationModel } from '../../models/websocket-application.js'
+
+export default class WebsocketApplicationGet extends CloudCommand {
+  static override description = 'Get WebSocket application details'
+
+  static override args = {
+    application: Args.string({ description: 'The application ID or name' }),
+  }
+
+  static override examples = [
+    '<%= config.bin %> websocket-application:get',
+    '<%= config.bin %> websocket-application:get my-app --json',
+  ]
+
+  static override jsonModel = WebsocketApplicationModel
+
+  async run(): Promise<void> {
+    const { args, flags } = await this.parse(WebsocketApplicationGet)
+
+    this.parsedFlags = flags
+
+    const ui = await this.ui()
+
+    ui.intro('WebSocket Application Details')
+
+    const client = await this.client(ui)
+
+    const application = await resolveWebsocketApplication(
+      { client, ui, interactive: this.isInteractive },
+      args.application,
+    )
+
+    this.emitJsonAndExit(application)
+
+    ui.dataList([
+      ['ID', application.id],
+      ['Name', application.name],
+      ['App ID', application.appId],
+      ['Key', application.key],
+      ['Max connections', String(application.maxConnections)],
+      ['Ping interval', String(application.pingInterval)],
+      ['Activity timeout', String(application.activityTimeout)],
+      ['Max message size', String(application.maxMessageSize)],
+      ['Created At', application.createdAt ?? '—'],
+    ])
+    ui.outro()
+  }
+}

@@ -1,0 +1,38 @@
+import { relationshipId } from '../api/jsonapi.js'
+import { defineModel } from './define-model.js'
+import type { Command } from './types.js'
+
+export const CommandModel = defineModel<Command>()({
+  resourceType: 'commands',
+  fields: [
+    'id',
+    'command',
+    'status',
+    'output',
+    'exitCode',
+    'startedAt',
+    'finishedAt',
+    'createdAt',
+    'updatedAt',
+    'environmentId',
+  ],
+  fromResource: (resource) => ({
+    id: resource.id,
+    command: resource.attributes?.command ?? '',
+    status: resource.attributes?.status ?? '',
+    output: resource.attributes?.output ?? null,
+    exitCode: resource.attributes?.exit_code ?? null,
+    startedAt: resource.attributes?.started_at ?? null,
+    finishedAt: resource.attributes?.finished_at ?? null,
+    createdAt: resource.attributes?.created_at ?? null,
+    updatedAt: null,
+    environmentId: relationshipId(resource.relationships?.environment),
+  }),
+})
+
+/** Port of `CommandStatus::label()` — the case name, underscores out, first letter up. */
+export const commandStatusLabel = (status: string): string => {
+  const words = status.replaceAll('_', ' ').replaceAll('.', ' ').toLowerCase()
+
+  return words.charAt(0).toUpperCase() + words.slice(1)
+}

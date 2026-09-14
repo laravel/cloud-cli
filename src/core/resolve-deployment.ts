@@ -1,0 +1,122 @@
+import { DeploymentModel } from '../models/deployment.js'
+import type { Deployment, Environment } from '../models/types.js'
+import { CloudError } from './errors.js'
+import { ID_PREFIX } from './id-prefixes.js'
+import { resolveEnvironment } from './resolve-environment.js'
+import type { ResolverContext } from './resolvers.js'
+
+/**
+ * A deployment belongs to an environment. There is no name to fall back on and no local config
+ * that names one, so it is either given by id or picked from the environment's list.
+ */
+
+type Found = { deployment: Deployment; announced: boolean }
+
+export async function resolveDeployment(
+  context: ResolverContext,
+  identifier?: string,
+  options: { environment?: Environment | string | undefined; announce?: boolean } = {},
+): Promise<Deployment> {
+  const found =
+    (identifier === undefined ? null : await fromIdentifier(context, identifier)) ??
+    (await fromList(context, options.environment))
+
+  if (found === null) {
+    throw new CloudError(
+      `Unable to resolve deployment: ${identifier ?? 'Provide a valid deployment ID.'}. Run \`cloud deployment:list --json\` to see available deployments.`,
+      { code: 'resource_not_found' },
+    )
+  }
+
+  if (!found.announced && options.announce !== false) {
+    context.ui.answered('Deployment', found.deployment.id, found.deployment.startedAt ?? undefined)
+  }
+
+  return found.deployment
+}
+
+async function fromIdentifier(context: ResolverContext, identifier: string): Promise<Found | null> {
+  if (!identifier.startsWith(ID_PREFIX.deployment)) {
+    return null
+  }
+
+  const deployment = await context.ui.spin('Fetching deployment...', () =>
+    fetchOne(context, identifier),
+  )
+
+  return deployment === null ? null : { deployment, announced: false }
+}
+
+async function fromList(
+  context: ResolverContext,
+  environment: Environment | string | undefined,
+): Promise<Found | null> {
+  const owner =
+    typeof environment === 'object' && environment !== null
+      ? environment
+      : await resolveEnvironment(context, environment)
+
+  const deployments = await context.ui.spin('Fetching deployments...', () =>
+    fetchAll(context, owner.id),
+  )
+
+  const [sole] = deployments
+
+  if (deployments.length === 0) {
+    return null
+  }
+
+  if (deployments.length === 1 && sole !== undefined) {
+    return { deployment: sole, announced: false }
+  }
+
+  if (!context.interactive) {
+    throw new CloudError('Multiple deployments found. Provide a deployment ID.', {
+      code: 'resource_not_found',
+    })
+  }
+
+  const chosen = await context.ui.select({
+    label: 'Deployment',
+    options: deployments.map((deployment) => ({
+      value: deployment.id,
+      label: `${deployment.startedAt ?? '—'} (${(deployment.commitMessage ?? '').slice(0, 10)})`,
+    })),
+    info: (option) => option?.value,
+  })
+
+  const deployment = deployments.find((candidate) => candidate.id === chosen)
+
+  return deployment === undefined ? null : { deployment, announced: true }
+}
+
+export async function fetchAll(
+  context: ResolverContext,
+  environmentId: string,
+): Promise<Deployment[]> {
+  const { data } = await context.client.GET('/environments/{environment}/deployments', {
+    params: { path: { environment: environmentId }, query: { include: ['environment'] } },
+  })
+
+  return (data?.data ?? []).map((resource) =>
+    DeploymentModel.fromResource(resource, data?.included),
+  )
+}
+
+async function fetchOne(context: ResolverContext, id: string): Promise<Deployment | null> {
+  const { CloudApiError } = await import('../api/errors.js')
+
+  try {
+    const { data } = await context.client.GET('/deployments/{deployment}', {
+      params: { path: { deployment: id }, query: { include: ['environment'] } },
+    })
+
+    return data === undefined ? null : DeploymentModel.fromResource(data.data, data.included)
+  } catch (error) {
+    if (error instanceof CloudApiError && error.isNotFound) {
+      return null
+    }
+
+    throw error
+  }
+}

@@ -3,13 +3,18 @@ import type { components } from './schema.js'
 type Schemas = components['schemas']
 
 /**
- * The `id`/`type` constraint is load-bearing: NormalizedLogResource matches the name pattern but
- * is a log line, not an addressable resource — no id, and its `type` is a log category.
+ * A resource has an id and a `type` the spec pins to a literal. Both halves are load-bearing:
+ * `NormalizedLogResource` matches the name pattern but is a log line with no id, and
+ * `ManagedQueueFailedJobResource` declares `type` as a bare `string`, which would widen every
+ * other member's `type` to `string` and collapse `ResourceOfType` to `never` for all of them.
  */
-export type AnyResource = Extract<
-  Schemas[Extract<keyof Schemas, `${string}Resource`>],
-  { id: string; type: string }
->
+type Addressable<T> = T extends { id: string; type: infer Type }
+  ? string extends Type
+    ? never
+    : T
+  : never
+
+export type AnyResource = Addressable<Schemas[Extract<keyof Schemas, `${string}Resource`>]>
 
 export type ResourceOfType<T extends string> = Extract<AnyResource, { type: T }>
 
@@ -24,6 +29,18 @@ export type ResourceIdentifier = { id: string; type: string }
  * which it has to do regardless.
  */
 export type IncludedResource = { id: string; type: string }
+
+/**
+ * Endpoints carry their own copy of a resource's shape, and under `exactOptionalPropertyTypes`
+ * two copies are not assignable to one another even when both resolve from the same `$ref` —
+ * `FilesystemResource` is one. A model reads `attributes` and `relationships` and nothing else,
+ * so the difference is real to the compiler and to nobody else. Narrow on purpose: it keeps the
+ * `type` literal, so passing a resource to the wrong model is still a build error.
+ */
+export const sameResource = <T extends ResourceType>(resource: {
+  id: string
+  type: T
+}): ResourceOfType<T> => resource as ResourceOfType<T>
 
 export type ToOne = { data: ResourceIdentifier | null }
 export type ToMany = { data: ResourceIdentifier[] }
