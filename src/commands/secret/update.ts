@@ -91,6 +91,7 @@ export default class SecretUpdate extends CloudCommand {
 
       for (const field of changing) {
         answers[field.key] = await form.field<string>(field.key, {
+          sensitive: field.key === 'value',
           prompt: (current) => this.ask(ui, secret, field.key, current),
         })
       }

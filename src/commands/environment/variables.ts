@@ -181,6 +181,7 @@ export default class EnvironmentVariables extends CloudCommand {
       const value = keep
         ? existing
         : await form.field<string>(`variables.${index}.value`, {
+            sensitive: true,
             prompt: (current) =>
               reveal
                 ? ui.text({ label: 'Value', required: true, defaultValue: current ?? '' })

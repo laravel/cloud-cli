@@ -1,4 +1,5 @@
 import { CloudApiError } from '../api/errors.js'
+import { MASK } from './sensitive.js'
 import type { Ui } from '../ui/headless.js'
 import { CloudError, CommandExit } from './errors.js'
 import { EXIT_CODES } from './exit-codes.js'
@@ -42,6 +43,12 @@ export type FieldSpec<T> = {
    * `ValueResolver::shouldPromptOnce`. Only the first pass; a retry behaves like any other field.
    */
   flagIsDefault?: boolean
+  /**
+   * The value never leaves this process. A rejected field's value is echoed into the headless
+   * error payload so a caller can see what it sent — which is the right call for a name and the
+   * wrong one for a secret, since that payload lands in CI logs. The PHP echoes both.
+   */
+  sensitive?: boolean
 }
 
 /** What the API rejected, as the command body and the retry test see it. */
@@ -111,7 +118,10 @@ export function createForm({ flags, args = {}, interactive, wantsJson, ui }: For
    * lets a scoped resource be corrected at all.
    */
   const errors = new Map<string, string[]>()
-  const fields = new Map<string, { flag: string; name: string; promptable: boolean }>()
+  const fields = new Map<
+    string,
+    { flag: string; name: string; promptable: boolean; sensitive: boolean }
+  >()
   /** Which fields have been put to someone already, which is all `flagIsDefault` needs to know. */
   const asked = new Set<string>()
 
@@ -138,7 +148,12 @@ export function createForm({ flags, args = {}, interactive, wantsJson, ui }: For
     const scoped = scopedKey(key)
     const flag = spec.flag ?? flagFor(key)
 
-    fields.set(scoped, { flag, name: key, promptable: true })
+    fields.set(scoped, {
+      flag,
+      name: key,
+      promptable: true,
+      sensitive: spec.sensitive === true,
+    })
 
     return resolve(scoped, key, flag, spec)
   }
@@ -205,7 +220,7 @@ export function createForm({ flags, args = {}, interactive, wantsJson, ui }: For
     const scoped = scopedKey(key)
     const flag = options.flag ?? flagFor(key)
 
-    fields.set(scoped, { flag, name: key, promptable: false })
+    fields.set(scoped, { flag, name: key, promptable: false, sensitive: false })
 
     const passed = prefix === '' ? given(flag) : undefined
 
@@ -228,13 +243,16 @@ export function createForm({ flags, args = {}, interactive, wantsJson, ui }: For
     }
   }
 
-  /** The values behind the fields the API rejected, so a headless caller can see what it sent. */
+  /**
+   * The values behind the fields the API rejected, so a headless caller can see what it sent —
+   * except the ones marked sensitive, which are named without being quoted.
+   */
   const rejectedValues = (): Record<string, unknown> => {
     const values: Record<string, unknown> = {}
 
     for (const [scoped, field] of fields) {
       if (errors.has(field.name) && resolved.has(scoped)) {
-        values[field.name] = resolved.get(scoped)
+        values[field.name] = field.sensitive ? MASK : resolved.get(scoped)
       }
     }
 

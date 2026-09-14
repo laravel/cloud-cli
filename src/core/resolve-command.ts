@@ -32,7 +32,7 @@ export function resolveCommand(
     isId: (candidate) => candidate.startsWith(ID_PREFIX.command),
     id: (item) => item.id,
     // They have no name of their own, so what was run stands in for one.
-    name: (item) => item.command,
+    name: (item) => item.code,
     fetchOne: async (inner, id) => {
       const { CloudApiError } = await import('../api/errors.js')
 

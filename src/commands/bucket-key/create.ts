@@ -2,6 +2,7 @@ import { Args, Flags } from '@oclif/core'
 import { sameResource } from '../../api/jsonapi.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { CloudError } from '../../core/errors.js'
+import { mask } from '../../core/sensitive.js'
 import { resolveBucket } from '../../core/resolve-bucket.js'
 import { BucketKeyModel } from '../../models/bucket-key.js'
 
@@ -35,6 +36,7 @@ export default class BucketKeyCreate extends CloudCommand {
     this.parsedFlags = flags
 
     const ui = await this.ui()
+    const reveal = flags['show-sensitive'] === true
 
     const client = await this.client(ui)
 
@@ -76,6 +78,14 @@ export default class BucketKeyCreate extends CloudCommand {
     this.emitJsonAndExit(key)
 
     ui.success(`Bucket key created: ${key.name}`)
+
+    // The only time the secret access key is ever shown; the API does not return it again.
+    ui.dataList([
+      ['ID', key.id],
+      ['Access Key ID', key.accessKeyId ?? '—'],
+      ['Secret Access Key', mask(key.secretAccessKey, reveal) ?? '—'],
+    ])
+
     ui.outro()
   }
 }

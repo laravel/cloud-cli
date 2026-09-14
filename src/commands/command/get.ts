@@ -43,14 +43,13 @@ export default class CommandGet extends CloudCommand {
 
     ui.dataList([
       ['ID', command.id],
-      ['Command', command.command],
+      ['Command', command.code],
       ['Status', commandStatusLabel(command.status)],
       ['Exit Code', command.exitCode === null ? '—' : String(command.exitCode)],
       ['Output', command.output ?? '—'],
       ['Started At', command.startedAt ?? '—'],
       ['Finished At', command.finishedAt ?? '—'],
       ['Created At', command.createdAt ?? '—'],
-      ['Updated At', command.updatedAt ?? '—'],
     ])
 
     if (flags['copy-output'] === true) {

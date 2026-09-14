@@ -153,7 +153,15 @@ convention, not `1` because Prompts does — that is an exit code for something 
 trigger, so it is ours. The line is: **if a person would notice it happening, match the PHP; if
 only a maintainer would, write the better code.**
 
-`pnpm run audit:php` is the check. It needs the PHP repo beside this one, so it is not in
+`pnpm run audit` is the check — two scripts, and both need the PHP repo beside this one, so
+neither is in `verify`.
+
+`audit:models` compares what each model emits against the DTO it was ported from, using the
+`dtos` half of `parity/php-contract.json`. This is the `--json` shape: the thing agents and skills
+actually read, and completely invisible to the command audit. It found `command:get` emitting the
+command under the wrong key and dropping `failure_reason` altogether.
+
+`audit:php` is the check for everything a person sees. It needs the PHP repo beside this one, so it is not in
 `verify`; run it after porting a command. It compares flags, arguments, the intro, what is
 announced, the empty-state warning, table headers, aliases, success lines, spinner labels and
 prompt labels, folding in the `app/Concerns` traits a command actually calls into. It caught a
@@ -162,7 +170,9 @@ flags, **eighteen missing aliases** and four wrong spinner labels that reading t
 had missed. Its `ALLOWED` map is the record of what it is knowingly not going to match, each entry
 with a reason — add to it consciously.
 
-It reads both sides' shared code as well as the command: the PHP's `app/Concerns` traits, and our
+It compares flags, arguments, aliases, the intro, announcements, warnings, `info` lines, table
+headers, `dataList` keys, success lines, spinner labels and prompt labels. It reads both sides'
+shared code as well as the command: the PHP's `app/Concerns` traits, and our
 `src/core/` modules — each only when the command actually calls into them, and ours only when the
 module touches the UI at all. Excluded on purpose, because the PHP side has no counterpart for
 them: `cloud-command.ts` (that is `BaseCommand`) and the resolvers (those are `app/Resolvers`).
@@ -186,6 +196,42 @@ Deviations found by auditing, and what they cost — all five were things a pers
   everything it is about to prompt for.
 - The "what do you want to update?" multiselect has no `required`; picking nothing is an error
   afterwards, with its own wording.
+
+## Masking
+
+Six things are masked, and the list is the PHP's: `ApiToken.token` (with a four-character suffix,
+so two tokens stay tellable apart), `BucketKey.secretAccessKey`, `Cache.connection` and
+`DatabaseCluster.connection` (by key, recursively), `Environment.environmentVariables`, and
+`WebsocketApplication.secret`. `--show-sensitive` lifts all of it.
+
+**`WebsocketApplication.key` is not masked, and must not be.** It is the public client key — the
+Pusher-style one that belongs in front-end config — and masking it breaks
+`websocket-application:get --json | jq .key`. Ours masked it for a while; the PHP never did.
+
+**A field marked `sensitive` in a form is not quoted back on a headless failure.** The error
+payload names the fields the API rejected _and the values that were sent_, which is right for a
+name and wrong for a secret, since that payload lands in CI logs. The PHP echoes both. Mark the
+field — `secret:create`'s value, `secret:update`'s, `environment:variables`' — and it reports
+`*****` instead.
+
+`test/unit/masking.test.ts` covers the key pattern, the suffix rule, nested-map recursion, and
+both sides of the headless payload. Most of that only fires on a path nobody reaches by hand.
+
+Found by the third audit pass, once `audit:models` existed:
+
+- **`command:get`/`:list` emitted the wrong key.** The PHP's `CodeExecution` DTO reads
+  `attributes.code`; the API sends `command`, so the PHP's `code` is always empty. Ours keeps the
+  key the contract advertises and puts the real value in it, and adds the `failureReason` the port
+  had dropped. The PHP also prints an `Updated At` row from a property the DTO does not have —
+  always blank, so it is gone.
+- **`websocket-application:get` was missing the nested `server`.**
+- **`bucket-key:create` printed nothing after creating a key.** That block is the only time the
+  secret access key is ever shown; the API does not return it again.
+- **`managed-queue:failed-jobs` had no row actions.** It is the only command in either CLI with
+  keys other than Enter — `r` retry, `d` delete, Enter for the detail list — so `DataTable` grew
+  an `actions` prop and `dataTable()` an overload that returns which key was pressed. The other
+  twenty-one callers want only the row and are untouched.
+- **`background-process:get` was missing its `info` line.**
 
 Found by the second audit pass, after the write surface landed:
 

@@ -1,6 +1,7 @@
-import { relationshipId } from '../api/jsonapi.js'
+import { relationshipId, resolveIncluded } from '../api/jsonapi.js'
 import { mask } from '../core/sensitive.js'
 import { defineModel } from './define-model.js'
+import { WebsocketClusterModel } from './websocket-cluster.js'
 import { undeclaredArray, undeclaredString } from './read.js'
 import type { WebsocketApplication } from './types.js'
 
@@ -19,13 +20,15 @@ export const WebsocketApplicationModel = defineModel<WebsocketApplication>()({
     'secret',
     'createdAt',
     'serverId',
+    'server',
   ],
+  // Only the secret. The key is the public client key and belongs in front-end config, which is
+  // why the PHP leaves it alone too.
   mask: (application, reveal) => ({
     ...application,
-    key: mask(application.key, reveal) ?? '',
     secret: mask(application.secret, reveal) ?? '',
   }),
-  fromResource: (resource) => ({
+  fromResource: (resource, included) => ({
     id: resource.id,
     name: resource.attributes?.name ?? '',
     appId: resource.attributes?.app_id ?? '',
@@ -39,5 +42,16 @@ export const WebsocketApplicationModel = defineModel<WebsocketApplication>()({
     secret: undeclaredString(resource.attributes, 'secret') ?? '',
     createdAt: resource.attributes?.created_at ?? null,
     serverId: relationshipId(resource.relationships?.server),
+    server: serverFrom(included, resource.relationships?.server),
   }),
 })
+
+/** Present only when the cluster was side-loaded, which is what the PHP's DTO carries too. */
+function serverFrom(
+  included: Parameters<typeof resolveIncluded>[0],
+  relationship: Parameters<typeof resolveIncluded>[1],
+): WebsocketApplication['server'] {
+  const resource = resolveIncluded(included, relationship, 'websocketServers')
+
+  return resource === null ? null : WebsocketClusterModel.fromResource(resource, included)
+}

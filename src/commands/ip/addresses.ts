@@ -1,6 +1,5 @@
 import { Flags } from '@oclif/core'
 import type { IpAddressesByRegion } from '../../api/undocumented.js'
-import { copyToClipboard } from '../../core/clipboard.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import type { Ui } from '../../ui/headless.js'
 
@@ -91,6 +90,8 @@ const asObject = (addresses: readonly Addresses[]): IpAddressesByRegion =>
 
 /** Which region, then which family. A single region is not worth asking about. */
 async function copyAddresses(ui: Ui, addresses: readonly Addresses[]): Promise<void> {
+  // Lazily imported: it shells out through execa, which a JSON run should not pay to load.
+  const { copyToClipboard } = await import('../../core/clipboard.js')
   const [sole] = addresses
 
   const region =

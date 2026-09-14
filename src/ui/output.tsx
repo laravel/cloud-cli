@@ -8,7 +8,7 @@ import { CodeBlock } from './components/CodeBlock.js'
 import { Confirm } from './components/Confirm.js'
 import type { DataListEntry } from './components/DataList.js'
 import { DataList } from './components/DataList.js'
-import type { DataTableRow } from './components/DataTable.js'
+import type { DataTableAction, DataTableChoice, DataTableRow } from './components/DataTable.js'
 import { DataTable } from './components/DataTable.js'
 import { Gutter } from './components/Gutter.js'
 import type { MultiSelectOption } from './components/MultiSelect.js'
@@ -169,6 +169,8 @@ export type DataTableOptions = {
   headers: readonly string[]
   rows: readonly DataTableRow[]
   scroll?: number
+  /** Extra keys that act on the highlighted row. Enter always selects. */
+  actions?: readonly DataTableAction[]
   /** How the chosen row reads once the table collapses. Defaults to joining the cells. */
   describe?:
     | ((row: DataTableRow) => {
@@ -237,12 +239,23 @@ async function runPrompt<Submitted, Cancelled>(
   return submitted
 }
 
-export async function dataTable(options: DataTableOptions): Promise<number | null> {
+/**
+ * With `actions`, the answer says which key was pressed as well as which row — the caller has to
+ * know whether Enter or `r` was hit. Without them there is only ever one answer, so it stays the
+ * row index and the twenty-one callers that want nothing else are left alone.
+ */
+export async function dataTable(
+  options: DataTableOptions & { actions: readonly DataTableAction[] },
+): Promise<DataTableChoice | null>
+export async function dataTable(options: DataTableOptions): Promise<number | null>
+export async function dataTable(
+  options: DataTableOptions,
+): Promise<DataTableChoice | number | null> {
   if (!process.stdout.isTTY) {
     return null
   }
 
-  return runPrompt<number | null, void>({
+  const chosen = await runPrompt<DataTableChoice | null, void>({
     label: options.title ?? '',
     // The width it is handed goes unused: a table fills the terminal rather than sharing the
     // fixed box rhythm, which is why it draws its own right edge.
@@ -252,13 +265,14 @@ export async function dataTable(options: DataTableOptions): Promise<number | nul
         headers={options.headers}
         rows={options.rows}
         scroll={options.scroll ?? 10}
+        actions={options.actions}
         columns={columns()}
         onSubmit={onSubmit}
         onCancel={() => onCancel()}
       />
     ),
-    describe: (chosen) => {
-      const row = chosen === null ? undefined : options.rows[chosen]
+    describe: (choice) => {
+      const row = choice === null ? undefined : options.rows[choice.index]
 
       if (row === undefined) {
         return null
@@ -270,6 +284,12 @@ export async function dataTable(options: DataTableOptions): Promise<number | nul
     },
     cancelled: () => '',
   })
+
+  if (options.actions !== undefined) {
+    return chosen
+  }
+
+  return chosen === null ? null : chosen.index
 }
 
 /**

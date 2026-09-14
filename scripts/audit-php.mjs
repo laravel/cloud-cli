@@ -39,19 +39,33 @@ const ALLOWED = {
     spinners: 'Nothing to attach, so none of the lists are fetched.',
     labels: 'Same.',
   },
-  auth: {
-    success:
-      'The PHP wraps the organisation name in Symfony <comment> tags; colour here carries meaning and a name is not one of them.',
-  },
-  'skills:install': { success: 'Same <comment> tags, same answer.' },
   'environment:list': {
     answered: 'One Application box, not one per environment — and ours comes from the resolver.',
   },
   'domain:update': { labels: 'The PHP defines getNewIsPrimary and never calls it.' },
+  'command:get': {
+    dataList:
+      'No Updated At row. The PHP prints one from a property `CodeExecution` does not have, so it is always empty.',
+  },
+  'skills:install': {
+    success: 'The PHP joins with PHP_EOL, which does not survive being read out of source.',
+  },
+  browser: { info: 'Both sides build these by concatenation, from opposite ends.' },
+  dashboard: { info: 'Same.' },
+  usage: {
+    info: 'The section headings go through one helper.',
+    dataList: 'The summary is assembled by `summaryOf`, not written out.',
+  },
+  'background-process:create': {
+    labels: 'The worker settings are a table of specs.',
+    dataList: 'Same table of specs.',
+  },
   'database-cluster:delete': {
     spinners: 'The PHP concatenates the schema name in, so its label reads as bare "...".',
+    dataList: 'One line, which the block matcher does not see.',
   },
-  'background-process:create': { labels: 'The worker settings are a table of specs.' },
+  'deployment:get': { dataList: 'Built by `describe`, and two of its rows span lines.' },
+  'environment:get': { dataList: 'Built by `describe`.' },
   'background-process:update': { labels: 'The worker settings are a table of specs.' },
   'instance:create': { labels: 'Both threshold prompts go through one helper.' },
   'instance:update': { labels: 'The field specs carry the labels.' },
@@ -171,10 +185,29 @@ const unique = (values) => [...new Set(values)].sort((a, b) => a.localeCompare(b
  * Interpolation is spelled differently in each language and says the same thing, so both sides
  * collapse to `%` and only the words around it are compared.
  */
-const shape = (text) => text.replace(/\{\$[^}]*\}|\$\{[^}]*\}|\$[A-Za-z_][\w>-]*/g, '%')
+const shape = (text) =>
+  text
+    .replace(/\{\$[^}]*\}|\$\{(?:[^{}]|\{[^}]*\})*\}|\$[A-Za-z_][\w>-]*/g, '%')
+    // Symfony's `<comment>`/`<info>` markup is presentation, and nothing here uses it.
+    .replace(/<\/?[a-z]+>/g, '')
 
 /** Every spinner label in both codebases ends in an ellipsis, which is all it takes to find them. */
 const SPINNER = /['"`]([^'"`\n]*\.\.\.)['"`]/g
+
+/**
+ * A prompt label. Prompts' helpers take the label first, so a PHP call may never spell `label:`
+ * out; one pass over both spellings catches either.
+ *
+ * Compared as a set, not a sequence. Comparing the **order** was tried and does not work here:
+ * our house style puts a helper below its caller, so source order is not call order, and every
+ * command that asks a question from a function reads as reordered when it is not. The order of
+ * the questions still matters — it just has to be checked by reading the two commands.
+ */
+const PHP_LABEL =
+  /(?:label:\s*|\b(?:confirm|text|select|password|number|multiselect|search|textarea)\(\s*)(?:'([^']*)'|"([^"]*)")/g
+
+/** Ours always names the label, and always first in the options object. */
+const JS_LABEL = /ui\s*\.\s*\w+\(\{\s*label:\s*(?:'([^']*)'|`([^`]*)`)/g
 
 /** Help text is not output, and `fieldsToChange` asks this once for everybody. */
 const NOT_OUTPUT = (value) =>
@@ -182,7 +215,9 @@ const NOT_OUTPUT = (value) =>
 
 /** Quoted or backticked, since a JS success line usually interpolates and a PHP one sometimes does. */
 const quoted = (text, pattern) =>
-  [...text.matchAll(pattern)].map((match) => shape(match[1] ?? match[2] ?? ''))
+  [...text.matchAll(pattern)].map((match) =>
+    shape((match[1] ?? match[2] ?? '').replace(/\\"/g, '"')),
+  )
 
 function phpBits(text) {
   const signature = /\$signature\s*=\s*'(.*?)';/s.exec(text)?.[1] ?? ''
@@ -198,20 +233,29 @@ function phpBits(text) {
     ),
     aliases: unique(all(/\$aliases\s*=\s*\[(.*?)\]/s.exec(text)?.[1] ?? '', /'([^']*)'/g)),
     // `success('Attached: '.$names)` — the fragment plus a `%` for whatever follows it.
-    success: [...text.matchAll(/(?<!\w)success\(\s*(?:'([^']*)'|"([^"]*)")(\s*\.)?/g)].map(
-      (match) => shape((match[1] ?? match[2] ?? '') + (match[3] === undefined ? '' : '%')),
-    ),
+    success: concatenated(text, /(?<!\w)success\(\s*(?:'([^']*)'|"((?:[^"\\]|\\.)*)")(\s*\.)?/g),
     spinners: unique(quoted(text, SPINNER)).filter(NOT_OUTPUT),
-    labels: unique([
-      ...quoted(text, /label:\s*(?:'([^']*)'|"([^"]*)")/g),
-      // Prompts' helpers take the label first, so some calls never spell `label:` out.
-      ...quoted(
-        text,
-        /\b(?:confirm|text|select|password|number|multiselect|search|textarea)\(\s*(?:'([^']*)'|"([^"]*)")/g,
-      ),
-    ]).filter(NOT_OUTPUT),
+    labels: unique(quoted(text, PHP_LABEL)).filter(NOT_OUTPUT),
+    info: unique(concatenated(text, /(?<!\w)info\(\s*(?:'([^']*)'|"((?:[^"\\]|\\.)*)")(\s*\.)?/g)),
+    dataList: dataListKeys(
+      text,
+      /dataList\(\s*(?:array_filter\(\s*)?\[([\s\S]*?)\n\s*\]\)/g,
+      /^\s*'([^']*)'\s*=>/gm,
+    ),
   }
 }
+
+/** A PHP line built by concatenation still starts with a quoted fragment; the rest becomes `%`. */
+const concatenated = (text, pattern) =>
+  [...text.matchAll(pattern)].map((match) =>
+    shape(
+      ((match[1] ?? match[2] ?? '') + (match[3] === undefined ? '' : '%')).replace(/\\"/g, '"'),
+    ),
+  )
+
+/** The keys of every `dataList` in the file, flattened — a get command's whole human output. */
+const dataListKeys = (text, block, key) =>
+  [...text.matchAll(block)].flatMap((match) => [...match[1].matchAll(key)].map((m) => m[1]))
 
 function jsBits(text) {
   const announced = all(text, /\bui\.answered\(\s*'([^']*)'/g)
@@ -236,9 +280,9 @@ function jsBits(text) {
     ),
     spinners: unique(quoted(text, SPINNER)).filter(NOT_OUTPUT),
     // Anchored to the prompt call: a bare `label:` is as likely to be one option among many.
-    labels: unique(quoted(text, /ui\s*\.\s*\w+\(\{\s*label:\s*(?:'([^']*)'|`([^`]*)`)/g)).filter(
-      NOT_OUTPUT,
-    ),
+    labels: unique(quoted(text, JS_LABEL)).filter(NOT_OUTPUT),
+    info: unique(quoted(text, /ui\.info\(\s*(?:'([^']*)'|`([^`]*)`)/g)),
+    dataList: dataListKeys(text, /ui\.dataList\(\s*\[([\s\S]*?)\n\s*\]\)/g, /^\s*\[\s*'([^']*)'/gm),
   }
 }
 
@@ -269,6 +313,8 @@ for (const id of commands) {
     'success',
     'spinners',
     'labels',
+    'info',
+    'dataList',
   ]) {
     if (allowed[key] === undefined && !same(a[key], b[key])) {
       findings.push([id, key, `php=${JSON.stringify(a[key])} js=${JSON.stringify(b[key])}`])

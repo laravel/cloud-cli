@@ -39,6 +39,8 @@ export default class BackgroundProcessGet extends CloudCommand {
 
     this.emitJsonAndExit(process)
 
+    ui.info(`Background Process: ${process.id}`)
+
     ui.dataList([
       ['ID', process.id],
       ['Type', process.type],

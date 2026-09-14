@@ -59,9 +59,14 @@ export default class ManagedQueueFailedJobList extends CloudCommand {
       return
     }
 
-    await ui.dataTable({
+    const chosen = await ui.dataTable({
       headers: ['ID', 'Name', 'Queue', 'Exception', 'Failed At'],
       describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'Failed job' }),
+      actions: [
+        { key: 'r', label: 'Retry' },
+        { key: 'd', label: 'Delete' },
+        { key: '↵', label: 'Details' },
+      ],
       rows: jobs.map((job) => [
         job.id,
         job.name,
@@ -72,5 +77,36 @@ export default class ManagedQueueFailedJobList extends CloudCommand {
     })
 
     ui.outro()
+
+    const job = chosen === null ? undefined : jobs[chosen.index]
+
+    if (chosen === null || job === undefined) {
+      return
+    }
+
+    // The table has to come down before anything else draws, which `dataTable` has already done.
+    if (chosen.action === 'r') {
+      await this.config.runCommand('managed-queue:retry-failed-job', [instance.id, job.id])
+
+      return
+    }
+
+    if (chosen.action === 'd') {
+      await this.config.runCommand('managed-queue:delete-failed-job', [instance.id, job.id])
+
+      return
+    }
+
+    ui.dataList([
+      ['ID', job.id],
+      ['Name', job.name],
+      ['Queue', job.queue],
+      ['Attempts', job.attempts === null ? '-' : String(job.attempts)],
+      ['Exception', job.exception ?? '-'],
+      ['Failed At', job.failedAt ?? '-'],
+      ['Started At', job.startedAt ?? '-'],
+      ['Retried At', job.retriedAt ?? '-'],
+      ['Retry Reserved Until', job.retryReservedUntil ?? '-'],
+    ])
   }
 }

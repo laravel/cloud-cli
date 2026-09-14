@@ -12,16 +12,29 @@ import { Rule, TitledBox } from './TitledBox.js'
 
 export type DataTableRow = readonly string[]
 
+/** A key that does something to the highlighted row. Enter is always there and always selects. */
+export type DataTableAction = { key: string; label: string }
+
+/** Which row, and what was asked of it. `select` is Enter. */
+export type DataTableChoice = { index: number; action: string }
+
 export type DataTableProps = {
   title?: string | undefined
   headers: readonly string[]
   rows: readonly DataTableRow[]
   scroll?: number
   columns: number
-  onSubmit?: ((index: number | null) => void) | undefined
+  /**
+   * Extra keys, shown in a hint line under the table. Nothing else in the design carries one —
+   * a shortcut nobody can see is not a feature, and these are the only ones that exist.
+   */
+  actions?: readonly DataTableAction[] | undefined
+  onSubmit?: ((choice: DataTableChoice | null) => void) | undefined
   /** Ctrl-C. Ends the run rather than handing a value back. */
   onCancel?: (() => void) | undefined
 }
+
+export const SELECT = 'select'
 
 /** The rail plus the connector column the gutter draws to the box's left. */
 const GUTTER = 3
@@ -83,6 +96,7 @@ export function DataTable({
   rows,
   scroll = 10,
   columns,
+  actions = [],
   onSubmit,
   onCancel,
 }: DataTableProps) {
@@ -177,12 +191,16 @@ export function DataTable({
         return { ...atTop, mode: 'search', query: '' }
       }
 
-      if (isEnter(input, key) && count > 0) {
+      const chosen = isEnter(input, key)
+        ? SELECT
+        : actions.find((action) => input.includes(action.key))?.key
+
+      if (chosen !== undefined && count > 0) {
         const row = visibleRows[current.highlighted]
 
         if (row !== undefined) {
           // Deferred: an updater must stay free of side effects.
-          queueMicrotask(() => onSubmit?.(rows.indexOf(row)))
+          queueMicrotask(() => onSubmit?.({ index: rows.indexOf(row), action: chosen }))
         }
 
         return current
@@ -304,6 +322,16 @@ export function DataTable({
                 </Box>
               )
             })
+          )}
+          {actions.length === 0 ? null : (
+            <Box flexDirection="row">
+              <Box flexGrow={1}>
+                <Text dimColor>
+                  {actions.map((action) => `${action.key} ${action.label}`).join('  ·  ')}
+                </Text>
+              </Box>
+              <Text color={RAIL_COLOR}>│</Text>
+            </Box>
           )}
         </TitledBox>
       </Gutter>

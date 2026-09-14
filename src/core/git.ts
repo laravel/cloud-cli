@@ -1,9 +1,11 @@
 import { basename } from 'node:path'
-import { execa } from 'execa'
 
 export type RunResult = { ok: boolean; stdout: string; stderr: string; exitCode: number }
 
 async function run(args: readonly string[]): Promise<RunResult> {
+  // Imported here rather than at the top: `remote-repo.ts` pulls this module in statically, and
+  // that is enough to put execa on every command's startup path.
+  const { execa } = await import('execa')
   const result = await execa('git', args, { reject: false, timeout: 10_000 })
 
   return {

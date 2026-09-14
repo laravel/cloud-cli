@@ -59,6 +59,7 @@ export default class SecretCreate extends CloudCommand {
       })
 
       const value = await form.field<string>('value', {
+        sensitive: true,
         prompt: () => this.askForValue(ui),
       })
 

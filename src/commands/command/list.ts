@@ -46,7 +46,7 @@ export default class CommandList extends CloudCommand {
       describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'Command' }),
       rows: commands.map((command) => [
         command.id,
-        command.command.slice(0, 50),
+        command.code.slice(0, 50),
         commandStatusLabel(command.status),
         command.exitCode === null ? '—' : String(command.exitCode),
         command.startedAt ?? '—',

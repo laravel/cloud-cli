@@ -9,8 +9,6 @@ import { readPipedInput } from '../../core/stdin.js'
 import { OrganizationModel } from '../../models/organization.js'
 import type { Ui } from '../../ui/headless.js'
 
-const DOCS = 'https://cloud.laravel.com/docs/api/authentication#create-an-api-token'
-
 /** Where a token came from: the config file, or the environment variable that outranks it. */
 type Source = { token: string; source: string }
 
@@ -96,7 +94,9 @@ export default class AuthToken extends CloudCommand {
         this.failAndExit('No API token given. Pass --token=<token> or pipe the token to STDIN.')
       }
 
-      ui.info(`Learn how to create an API token: ${DOCS}`)
+      ui.info(
+        'Learn how to create an API token: https://cloud.laravel.com/docs/api/authentication#create-an-api-token',
+      )
 
       token = await ui.password({ label: 'Laravel Cloud API token', required: true })
     }
