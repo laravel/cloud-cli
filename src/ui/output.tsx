@@ -4,6 +4,8 @@ import { render, renderToString, Text } from 'ink'
 import type { ReactNode } from 'react'
 import { EXIT_CODES } from '../core/exit-codes.js'
 import { AutoComplete } from './components/AutoComplete.js'
+import type { CalloutType } from './components/Callout.js'
+import { Callout } from './components/Callout.js'
 import { CodeBlock } from './components/CodeBlock.js'
 import { Confirm } from './components/Confirm.js'
 import type { DataListEntry } from './components/DataList.js'
@@ -27,6 +29,7 @@ import { Task, TaskMessages } from './components/Task.js'
 import { Textarea } from './components/Textarea.js'
 import { TextInput } from './components/TextInput.js'
 import { TitledBox } from './components/TitledBox.js'
+import type { CalloutContent } from './elements.js'
 import { glyph, RAIL_COLOR } from './glyphs.js'
 import { graphemes } from './keys.js'
 import { type Info, infoText } from './options.js'
@@ -126,6 +129,29 @@ export function outro(message = ''): void {
   if (message !== '') {
     note(message, 'intro')
   }
+}
+
+/**
+ * A titled block for something that needs more than a line: prose, a list, a link. `note` is the
+ * one-liner; this is what to reach for when the message has steps in it.
+ *
+ * Content is a string or a list of parts built with the factories in `ui/elements.ts`, which hold
+ * no Ink and so cost a JSON run nothing to import.
+ */
+export function callout(
+  label: string,
+  content: string | readonly CalloutContent[],
+  options: { type?: CalloutType; info?: string } = {},
+): void {
+  writeBlock(
+    <Callout
+      label={label}
+      content={typeof content === 'string' ? [content] : content}
+      type={options.type}
+      info={options.info}
+      width={boxWidth()}
+    />,
+  )
 }
 
 export function answered(label: string, value: string, info?: string): void {

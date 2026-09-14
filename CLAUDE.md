@@ -465,6 +465,45 @@ exit — **not** per command, so a command that runs another still reads as cont
 `Gutter` owns the rail. The status glyph sits in the rail's first row and the rail continues
 beneath it, so the glyph substitutes into the line rather than sitting beside it.
 
+`callout` is the long-form sibling of `note`: a titled box for a message with steps in it, where
+`note` is one line. Port of Prompts' `Callout`, which **the PHP CLI has never called** — so there
+is no flow to match here and nothing to diff against. Content is a string, or a list of parts
+built with the factories in `src/ui/elements.ts`:
+
+```ts
+ui.callout(
+  'Your application is ready',
+  [
+    'Nothing is deployed yet. Push a commit to `main`.',
+    heading('Deploy it'),
+    numbered(['Run `cloud deploy`.', 'Watch it with `cloud deploy:monitor`.']),
+    keyValue({ Region: 'us-east-2', Environment: 'production' }),
+    link('https://cloud.laravel.com/docs/deploying', 'Deployment docs'),
+  ],
+  { type: 'warning', info: 'app-a2249faa' },
+)
+```
+
+`elements.ts` is plain tagged data and holds no Ink, so a command imports it statically and a JSON
+run pays nothing. Backticks in any text render cyan. Four things this got wrong first:
+
+- **`⚠` in the title is dropped.** Status is the rail glyph in this design, the way `Note` does it,
+  and the border stays `RAIL_COLOR` — it is the timeline's, not the block's. The title takes the
+  colour, which is what `TitledBox.titleColor` is for.
+- **A list item is a marker column beside a growing text column**, so Yoga gives the hanging indent
+  and it survives a resize. The PHP wraps every line by hand and pads the continuations.
+- **No `flexBasis={0}` on that text column.** It is load-bearing in `TitledBox`'s rule and wrong
+  here: a zero basis makes Yoga size the column from nothing and every line comes out one
+  character wide.
+- **A link's OSC 8 goes on through `<Transform>`, never into the text.** Ink's wrapper counts
+  escape bytes as visible characters, so a hyperlink written into the string overruns its box —
+  which is what the first attempt did. `<Transform>` runs after Yoga has measured and wrapped, so
+  the escape costs nothing; it runs once per line, so a label that wraps becomes one link per line
+  rather than a broken one. `ink-link` is the cue for this, but **do not copy its fallback**: it
+  appends the URL inside the transform, which overflows for the original reason. Ours asks
+  `supports-hyperlinks` first and prints `label url` as ordinary text when the terminal cannot
+  take a link, so the extra text is still measured.
+
 `table` is the static sibling of `dataTable`. A cell may hold several lines; `subtext: true` dims
 every line after the first, which is how `usage` hangs a description under a value. Off by
 default — `cache:types` stacks a list of regions in one cell and they all carry the same weight.
@@ -480,7 +519,7 @@ one end. Two things this depends on, both of which were wrong until it had no sl
   the last column emits no rule of its own. One column over and Yoga pays for it by shrinking the
   cells, which silently eats a `┼`.
 - **`computeColumnWidths` never returns more than its budget.** Prompts applies the header floor
-  *after* the proportional shrink, so headers alone can push the total back over — which overflows
+  _after_ the proportional shrink, so headers alone can push the total back over — which overflows
   the box, wraps every row and drops the cell padding. Ours shaves the widest column until it
   fits, header floors included: a truncated header beats a wrapped row.
 
@@ -524,11 +563,11 @@ resolvers should land here too.
 
 The surface has one shape per kind of call, so a new one has nowhere to be inconsistent:
 
-| kind            | shape                        | examples                                                                        |
-| --------------- | ---------------------------- | ------------------------------------------------------------------------------- |
-| writes a block  | positional                   | `intro(message)`, `answered(label, value, info?)`, `codeBlock(code, language?)` |
-| asks a question | one options object           | `text({…})`, `select({…})`, `dataTable({…})`                                    |
-| wraps work      | subject first, callback last | `spin(label, work)`, `task(options, work)`                                      |
+| kind            | shape                        | examples                                                                               |
+| --------------- | ---------------------------- | -------------------------------------------------------------------------------------- |
+| writes a block  | positional                   | `intro(message)`, `answered(label, value, info?)`, `callout(label, content, options?)` |
+| asks a question | one options object           | `text({…})`, `select({…})`, `dataTable({…})`                                           |
+| wraps work      | subject first, callback last | `spin(label, work)`, `task(options, work)`                                             |
 
 No `with*` or `run*` prefixes — the noun is the call. `dataTable` is interactive and `dataList` is
 static, which is the vocabulary the PHP's 22 call sites already use.
@@ -564,6 +603,9 @@ timeline; content wraps rather than widening the box.
   reuses a dead one: it draws, but stdin is gone.
 - `<Transform>` is Text-level, cannot wrap a `<Box>`. `minWidth` is border-box. A live view must
   carry its own leading blank line inside its tree so clearing removes it.
+- **`<Transform>` is the only safe place to put a non-SGR escape.** It runs after layout, once per
+  rendered line. Anything written into the text itself is measured as visible width — OSC 8
+  hyperlinks are the case that bites (see `Callout`'s `Link`).
 
 `renderToString` needs no terminal — static blocks never mount a reconciler, and tests are string
 assertions.

@@ -1,12 +1,13 @@
 import { Flags } from '@oclif/core'
 import { createCloudClient } from '../../api/client.js'
-import { API_TOKEN_ENV_VAR, apiTokenFromEnvironment } from '../../core/cloud.js'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { API_TOKEN_ENV_VAR, apiTokenFromEnvironment } from '../../core/cloud.js'
 import { writeWarningJson } from '../../core/json-output.js'
 import { revealFile } from '../../core/open.js'
 import { maskWithSuffix } from '../../core/sensitive.js'
 import { readPipedInput } from '../../core/stdin.js'
 import { OrganizationModel } from '../../models/organization.js'
+import { link } from '../../ui/elements.js'
 import type { Ui } from '../../ui/headless.js'
 
 /** Where a token came from: the config file, or the environment variable that outranks it. */
@@ -94,9 +95,13 @@ export default class AuthToken extends CloudCommand {
         this.failAndExit('No API token given. Pass --token=<token> or pipe the token to STDIN.')
       }
 
-      ui.info(
-        'Learn how to create an API token: https://cloud.laravel.com/docs/api/authentication#create-an-api-token',
-      )
+      ui.callout('Documentation', [
+        'Learn how to create an API token here:',
+        link(
+          'https://cloud.laravel.com/docs/api/authentication#create-an-api-token',
+          'https://cloud.laravel.com/docs/api/authentication',
+        ),
+      ])
 
       token = await ui.password({ label: 'Laravel Cloud API token', required: true })
     }

@@ -61,6 +61,7 @@
     "p-retry": "8.0.1",
     "react": "19.3.0",
     "string-width": "8.2.2",
+    "supports-hyperlinks": "^4.5.0",
     "zod": "4.6.1"
   },
   "devDependencies": {

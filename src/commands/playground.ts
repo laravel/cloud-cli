@@ -1,4 +1,5 @@
 import { Command } from '@oclif/core'
+import { bulleted, heading, keyValue, link, numbered } from '../ui/elements.js'
 
 /**
  * Scaffolding for eyeballing the UI components in each of their states — `pnpm dev
@@ -39,6 +40,7 @@ const COMPONENTS: readonly (readonly [string, string])[] = [
   ['playground:table', 'Data table — scrolling viewport, search, selection'],
   ['playground:statictable', 'Static table — multi-line cells, no interaction'],
   ['playground:notes', 'Notes, the answered box and data lists'],
+  ['playground:callout', 'Callout — headings, lists, key/value pairs and links'],
   ['playground:codeblock', 'Code block — highlighted source and its result'],
   ['playground:spinner', 'Spinner'],
   ['playground:slidein', 'Slide in — the ASCII announcement'],
@@ -358,6 +360,54 @@ export class PlaygroundNotes extends PlaygroundCommand {
   }
 }
 
+export class PlaygroundCallout extends PlaygroundCommand {
+  static override description = 'Callout — headings, lists, key/value pairs and links'
+
+  async run(): Promise<void> {
+    const ui = await this.start()
+
+    ui.intro('Callout')
+
+    ui.callout('Your application is ready', [
+      'Nothing is deployed yet. Push a commit to `main`, or deploy what is already there.',
+      heading('Deploy it'),
+      numbered([
+        'Run `cloud deploy` from the repository root.',
+        'Watch it with `cloud deploy:monitor`, which streams until the deployment settles.',
+      ]),
+      heading('What you got'),
+      keyValue({
+        Region: 'us-east-2',
+        Environment: 'production',
+        Repository: 'laravel/laracon-us-2026-admin',
+      }),
+      link('https://cloud.laravel.com/docs/deploying', 'Deployment docs'),
+    ])
+
+    ui.callout(
+      'Your plan does not cover this',
+      [
+        'A dedicated cluster needs the Business plan or above. Everything else here still works.',
+        bulleted([
+          'Upgrade from the dashboard, then run this again.',
+          'Or create a shared cluster instead, which is available on every plan.',
+        ]),
+      ],
+      { type: 'warning', info: 'org-a2249faa' },
+    )
+
+    ui.callout(
+      'That did not work',
+      'The repository could not be reached. Check the app has access.',
+      {
+        type: 'error',
+      },
+    )
+
+    ui.outro()
+  }
+}
+
 export class PlaygroundCodeBlock extends PlaygroundCommand {
   static override description = 'Code block — highlighted source and its result'
 
@@ -473,6 +523,7 @@ export const PLAYGROUND_COMMANDS = {
   'playground:table': PlaygroundTable,
   'playground:statictable': PlaygroundStaticTable,
   'playground:notes': PlaygroundNotes,
+  'playground:callout': PlaygroundCallout,
   'playground:codeblock': PlaygroundCodeBlock,
   'playground:spinner': PlaygroundSpinner,
   'playground:slidein': PlaygroundSlideIn,

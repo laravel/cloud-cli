@@ -17,6 +17,7 @@ export type Ui = Omit<typeof import('./output.js'), 'cancel' | 'columns' | 'toTe
 /** Handed back on JSON runs, so human chrome can never leak into machine output. */
 export const headlessUi: Ui = {
   note: () => {},
+  callout: () => {},
   intro: () => {},
   outro: () => {},
   success: () => {},
