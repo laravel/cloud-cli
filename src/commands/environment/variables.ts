@@ -1,0 +1,204 @@
+import { Args, Flags } from '@oclif/core'
+import type { CloudClient } from '../../api/client.js'
+import { CloudCommand } from '../../core/cloud-command.js'
+import type { Form } from '../../core/form.js'
+import { resolveEnvironment } from '../../core/resolve-environment.js'
+import type { Environment } from '../../models/types.js'
+import type { Ui } from '../../ui/headless.js'
+
+type Action = 'append' | 'set' | 'delete'
+
+const ACTIONS: Action[] = ['append', 'set', 'delete']
+
+const DESCRIPTIONS: Record<Action, string> = {
+  append: 'Add without checking for duplicates',
+  set: 'Check for duplicates and update existing variables',
+  delete: 'Remove existing variables by key',
+}
+
+export default class EnvironmentVariables extends CloudCommand {
+  static override description = 'Add, update or delete environment variables'
+
+  static override aliases = ['env:variables', 'env:vars', 'environment:vars']
+
+  static override args = {
+    environment: Args.string({ description: 'The environment ID or name' }),
+  }
+
+  static override examples = [
+    '<%= config.bin %> environment:variables',
+    '<%= config.bin %> environment:variables --action=set --key=APP_ENV --value=production',
+    '<%= config.bin %> environment:variables --action=delete --key=OLD_KEY,OTHER_KEY',
+  ]
+
+  static override flags = {
+    action: Flags.string({ description: 'append, set, or delete' }),
+    key: Flags.string({ description: 'Variable key, or a comma-separated list when deleting' }),
+    value: Flags.string({ description: 'Variable value' }),
+    force: Flags.boolean({ description: 'Force update without confirmation' }),
+  }
+
+  async run(): Promise<void> {
+    const { args, flags } = await this.parse(EnvironmentVariables)
+
+    this.parsedFlags = flags
+
+    const ui = await this.ui()
+    const client = await this.client(ui)
+
+    ui.intro('Update Environment Variables')
+
+    const context = { client, ui, interactive: this.isInteractive }
+    const form = this.form(ui, { flags, args })
+
+    const environment = await resolveEnvironment(context, args.environment)
+
+    // Read back after the loop, since a rejected attempt can be corrected into a different one.
+    let action: Action | undefined
+
+    await form.submit(async () => {
+      action = await this.action(ui, form)
+
+      if (action === 'delete') {
+        await this.remove(ui, client, form, environment)
+
+        return
+      }
+
+      const variables = this.isInteractive
+        ? await this.collect(ui, form, environment)
+        : [{ key: flags.key ?? '', value: flags.value ?? '' }]
+
+      await ui.spin(
+        action === 'append' ? 'Appending variables...' : 'Setting variables...',
+        async () => {
+          await client.POST('/environments/{environment}/variables', {
+            params: { path: { environment: environment.id } },
+            body: { method: action, variables } as never,
+          })
+        },
+      )
+    })
+
+    const message =
+      action === 'delete' ? 'Environment variables deleted' : 'Environment variables updated'
+
+    this.emitJsonAndExit(message)
+
+    ui.success(message)
+    ui.outro()
+  }
+
+  private async action(ui: Ui, form: Form): Promise<Action> {
+    const chosen = await form.field<string>('action', {
+      prompt: (current) =>
+        ui.select({
+          label: 'Action',
+          options: ACTIONS.map((value) => ({
+            value,
+            label: value.charAt(0).toUpperCase() + value.slice(1),
+          })),
+          // The PHP defaults to `add`, which is not one of the options, so nothing is preselected.
+          defaultValue: current ?? 'add',
+          info: (option) => DESCRIPTIONS[option?.value as Action] ?? '',
+        }),
+    })
+
+    if (!ACTIONS.includes(chosen as Action)) {
+      this.failAndExit('Invalid action, must be either `append`, `set` or `delete`')
+    }
+
+    return chosen as Action
+  }
+
+  private async remove(
+    ui: Ui,
+    client: CloudClient,
+    form: Form,
+    environment: Environment,
+  ): Promise<void> {
+    const keys = this.isInteractive
+      ? await this.keysToDelete(ui, environment)
+      : (form.declare('key') ?? '')
+          .split(',')
+          .map((key) => key.trim())
+          .filter((key) => key !== '')
+
+    if (keys.length === 0) {
+      this.failAndExit('No variable keys given. Pass --key=NAME, or a comma-separated list.')
+    }
+
+    await this.confirmDestructive(ui, `Delete ${keys.join(', ')} from ${environment.name}?`)
+
+    await ui.spin('Deleting variables...', async () => {
+      await client.POST('/environments/{environment}/variables/delete', {
+        params: { path: { environment: environment.id } },
+        body: { keys } as never,
+      })
+    })
+  }
+
+  private async keysToDelete(ui: Ui, environment: Environment): Promise<string[]> {
+    const existing = environment.environmentVariables
+      .map((variable) => variable.key)
+      .filter((key) => key !== '')
+
+    if (existing.length === 0) {
+      this.failAndExit('No variables found for this environment.')
+    }
+
+    return [
+      ...(await ui.multiselect({
+        label: 'Variables to delete',
+        options: existing.map((key) => ({ value: key, label: key })),
+        required: true,
+      })),
+    ]
+  }
+
+  /** One at a time until someone says stop, so a whole `.env` can go in without leaving the CLI. */
+  private async collect(
+    ui: Ui,
+    form: Form,
+    environment: Environment,
+  ): Promise<{ key: string; value: string }[]> {
+    const reveal = this.parsedFlags?.['show-sensitive'] === true
+    const variables: { key: string; value: string }[] = []
+
+    for (let index = 0; ; index += 1) {
+      const key = await form.field<string>(`variables.${index}.key`, {
+        prompt: (current) => ui.text({ label: 'Key', required: true, defaultValue: current ?? '' }),
+      })
+
+      const existing =
+        environment.environmentVariables.find((variable) => variable.key === key)?.value ?? ''
+
+      // Changing one variable should not mean retyping the one next to it.
+      const keep =
+        existing !== '' &&
+        (await ui.confirm({ label: `Keep existing value for ${key}?`, defaultValue: true }))
+
+      const value = keep
+        ? existing
+        : await form.field<string>(`variables.${index}.value`, {
+            prompt: (current) =>
+              reveal
+                ? ui.text({ label: 'Value', required: true, defaultValue: current ?? '' })
+                : ui.password({ label: 'Value', required: true }),
+          })
+
+      variables.push({ key, value })
+
+      const another = await ui.confirm({
+        label: 'Add another variable?',
+        yes: 'Yes, add another',
+        no: 'No, done',
+        defaultValue: false,
+      })
+
+      if (!another) {
+        return variables
+      }
+    }
+  }
+}
