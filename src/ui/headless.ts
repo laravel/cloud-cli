@@ -19,7 +19,6 @@ export const headlessUi: Ui = {
   note: () => {},
   callout: () => {},
   intro: () => {},
-  outro: () => {},
   success: () => {},
   info: () => {},
   warning: () => {},

@@ -43,6 +43,6 @@ export default class Browser extends CloudCommand {
 
     await openUrl(environment.url)
 
-    ui.outro(environment.url)
+    ui.success(environment.url)
   }
 }

@@ -152,18 +152,6 @@ export const warning = (message: string): void => note(message, 'warning')
 export const error = (message: string): void => note(message, 'error')
 
 /**
- * The last word a command has — a URL, a path, what was saved where.
- *
- * The message is required on purpose. In the PHP an empty `outro('')` draws the rail line and the
- * closing cap, and a `CommandFinished` listener fires one for any command that did not; here the
- * cap is written once at process exit (see `scheduleClose`), so an empty one had nothing left to
- * do and 123 call sites were saying nothing at all. Most commands end without one.
- */
-export function outro(message: string): void {
-  note(message, 'outro')
-}
-
-/**
  * A titled block for something that needs more than a line: prose, a list, a link. `note` is the
  * one-liner; this is what to reach for when the message has steps in it.
  *

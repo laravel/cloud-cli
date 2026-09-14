@@ -96,7 +96,7 @@ export default class Auth extends CloudCommand {
       )
     }
 
-    ui.outro(`Authentication successful! Tokens saved to ${this.configStore.path}`)
+    ui.success(`Tokens saved to ${this.configStore.path}`)
   }
 
   /**

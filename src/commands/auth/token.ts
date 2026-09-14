@@ -46,7 +46,7 @@ export default class AuthToken extends CloudCommand {
     if (flags.reveal === true) {
       await revealFile(this.configStore.path)
 
-      ui.outro(`Revealed ${this.configStore.path}`)
+      ui.success(`Revealed ${this.configStore.path}`)
 
       return
     }
@@ -118,7 +118,7 @@ export default class AuthToken extends CloudCommand {
 
     this.emitJson(message)
 
-    ui.outro(message)
+    ui.success(message)
   }
 
   private async remove(ui: Ui, existing: readonly string[], given?: string): Promise<void> {
@@ -148,7 +148,7 @@ export default class AuthToken extends CloudCommand {
 
     this.emitJson('API token removed')
 
-    ui.outro('API token removed')
+    ui.success('API token removed')
   }
 
   private async list(ui: Ui, stored: readonly string[]): Promise<void> {

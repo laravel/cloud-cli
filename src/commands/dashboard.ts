@@ -49,7 +49,7 @@ export default class Dashboard extends CloudCommand {
 
     await openUrl(url)
 
-    ui.outro(url)
+    ui.success(url)
   }
 }
 
