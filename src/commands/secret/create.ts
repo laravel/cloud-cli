@@ -33,9 +33,10 @@ export default class SecretCreate extends CloudCommand {
     this.parsedFlags = flags
 
     const ui = await this.ui()
-    const client = await this.client(ui)
 
     ui.intro('Creating Secret')
+
+    const client = await this.client(ui)
 
     // Piped in rather than typed, so the value never lands in shell history or the process list.
     const given = { ...flags }

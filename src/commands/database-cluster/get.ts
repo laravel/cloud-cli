@@ -26,9 +26,9 @@ export default class DatabaseClusterGet extends CloudCommand {
 
     const ui = await this.ui()
 
-    const client = await this.client(ui)
-
     ui.intro('Database Cluster Details')
+
+    const client = await this.client(ui)
 
     const cluster = await resolveDatabaseCluster(
       { client, ui, interactive: this.isInteractive },

@@ -24,9 +24,9 @@ export default class CacheGet extends CloudCommand {
 
     const ui = await this.ui()
 
-    const client = await this.client(ui)
-
     ui.intro('Cache Details')
+
+    const client = await this.client(ui)
 
     const cache = await resolveCache({ client, ui, interactive: this.isInteractive }, args.cache)
 

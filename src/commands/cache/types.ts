@@ -19,9 +19,10 @@ export default class CacheTypes extends CloudCommand {
     this.parsedFlags = flags
 
     const ui = await this.ui()
-    const client = await this.client(ui)
 
     ui.intro('Cache Types')
+
+    const client = await this.client(ui)
 
     const context = { client, ui, interactive: this.isInteractive }
     const types = await ui.spin('Fetching cache types...', () => fetchCacheTypes(context))

@@ -26,9 +26,10 @@ export default class DomainVerify extends CloudCommand {
     this.parsedFlags = flags
 
     const ui = await this.ui()
-    const client = await this.client(ui)
 
     ui.intro('Verifying Domain')
+
+    const client = await this.client(ui)
 
     const context = { client, ui, interactive: this.isInteractive }
     const domain = await resolveDomain(context, args.domain)

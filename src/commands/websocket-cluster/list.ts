@@ -23,9 +23,9 @@ export default class WebsocketClusterList extends CloudCommand {
 
     const ui = await this.ui()
 
-    const client = await this.client(ui)
-
     ui.intro('WebSocket Clusters')
+
+    const client = await this.client(ui)
 
     const context = { client, ui, interactive: this.isInteractive }
 

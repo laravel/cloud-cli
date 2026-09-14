@@ -30,9 +30,10 @@ export default class DatabaseOpen extends CloudCommand {
     this.parsedFlags = flags
 
     const ui = await this.ui()
-    const client = await this.client(ui)
 
     ui.intro('Open Database Locally')
+
+    const client = await this.client(ui)
 
     const context = { client, ui, interactive: this.isInteractive }
     const cluster = await resolveDatabaseCluster(context, args.cluster)

@@ -30,9 +30,9 @@ export default class CommandGet extends CloudCommand {
 
     const ui = await this.ui()
 
-    const client = await this.client(ui)
-
     ui.intro('Command Details')
+
+    const client = await this.client(ui)
 
     const command = await resolveCommand(
       { client, ui, interactive: this.isInteractive },

@@ -28,9 +28,9 @@ export default class DatabaseList extends CloudCommand {
 
     const ui = await this.ui()
 
-    const client = await this.client(ui)
-
     ui.intro('Databases')
+
+    const client = await this.client(ui)
 
     const context = { client, ui, interactive: this.isInteractive }
     const cluster = await resolveDatabaseCluster(context, args.cluster)

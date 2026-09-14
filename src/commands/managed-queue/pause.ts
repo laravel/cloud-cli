@@ -30,9 +30,10 @@ export default class ManagedQueuePause extends CloudCommand {
     this.parsedFlags = flags
 
     const ui = await this.ui()
-    const client = await this.client(ui)
 
     ui.intro('Pausing Managed Queue')
+
+    const client = await this.client(ui)
 
     const context = { client, ui, interactive: this.isInteractive }
     const instance = await resolveInstance(context, args.instance, { type: 'managed_queue' })

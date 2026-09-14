@@ -183,11 +183,12 @@ export default class ApplicationUpdate extends CloudCommand {
     this.parsedFlags = flags
 
     const ui = await this.ui()
+
+    ui.intro('Updating Application')
+
     const client = await this.client(ui)
     const form = this.form(ui, { flags, args })
     const given = flags as Record<string, unknown>
-
-    ui.intro('Updating Application')
 
     const application = await resolveApplication(
       { client, ui, interactive: this.isInteractive },

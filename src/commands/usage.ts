@@ -56,9 +56,10 @@ export default class UsageCommand extends CloudCommand {
     this.parsedFlags = flags
 
     const ui = await this.ui()
-    const client = await this.client(ui)
 
     ui.intro('Usage')
+
+    const client = await this.client(ui)
 
     const period = this.resolvePeriod(flags.period)
     const context = { client, ui, interactive: this.isInteractive }

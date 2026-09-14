@@ -28,9 +28,9 @@ export default class BackgroundProcessGet extends CloudCommand {
 
     const ui = await this.ui()
 
-    const client = await this.client(ui)
-
     ui.intro('Background Process Details')
+
+    const client = await this.client(ui)
 
     const process = await resolveBackgroundProcess(
       { client, ui, interactive: this.isInteractive },

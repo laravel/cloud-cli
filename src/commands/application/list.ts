@@ -31,11 +31,9 @@ export default class ApplicationList extends CloudCommand {
 
     const ui = await this.ui()
 
-    // Before the intro, as in the PHP: picking a token is picking an organisation, and with
-    // several stored that is a prompt, which belongs above the line that opens the command.
-    const client = await this.client(ui)
-
     ui.intro('Applications')
+
+    const client = await this.client(ui)
 
     await announceOrganization({ client, ui, interactive: this.isInteractive })
 

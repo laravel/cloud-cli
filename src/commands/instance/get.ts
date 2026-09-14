@@ -24,9 +24,9 @@ export default class InstanceGet extends CloudCommand {
 
     const ui = await this.ui()
 
-    const client = await this.client(ui)
-
     ui.intro('Instance Details')
+
+    const client = await this.client(ui)
 
     const instance = await resolveInstance(
       { client, ui, interactive: this.isInteractive },

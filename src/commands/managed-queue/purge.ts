@@ -30,9 +30,10 @@ export default class ManagedQueuePurge extends CloudCommand {
     this.parsedFlags = flags
 
     const ui = await this.ui()
-    const client = await this.client(ui)
 
     ui.intro('Purging Managed Queue')
+
+    const client = await this.client(ui)
 
     const context = { client, ui, interactive: this.isInteractive }
     const instance = await resolveInstance(context, args.instance, { type: 'managed_queue' })

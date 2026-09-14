@@ -28,9 +28,10 @@ export default class ApplicationGet extends CloudCommand {
     this.parsedFlags = flags
 
     const ui = await this.ui()
-    const client = await this.client(ui)
 
     ui.intro('Application Details')
+
+    const client = await this.client(ui)
 
     const application = await resolveApplication(
       { client, ui, interactive: this.isInteractive },

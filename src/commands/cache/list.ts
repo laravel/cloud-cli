@@ -21,9 +21,9 @@ export default class CacheList extends CloudCommand {
 
     const ui = await this.ui()
 
-    const client = await this.client(ui)
-
     ui.intro('Caches')
+
+    const client = await this.client(ui)
 
     const context = { client, ui, interactive: this.isInteractive }
 

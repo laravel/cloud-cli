@@ -236,10 +236,6 @@ Found by the third audit pass, once `audit:models` existed:
 
 Found by the second audit pass, after the write surface landed:
 
-- **The client is resolved before the intro**, in every command except `ip:addresses`, where the
-  PHP puts `intro()` first and so do we. Choosing a token is choosing an
-  organisation, so with several stored the picker comes up — and the PHP's `ensureClient()` runs
-  above `intro()`, which puts that picker above the line that opens the command.
 - **A flag-driven update confirms first.** `runUpdate` asks "Update the cache?" when flags decided
   what changes and `--force` was not passed; working through the multiselect is already deliberate
   enough, so that path skips it. `CloudCommand.confirmUpdate` takes the resource name spelled out,
@@ -294,6 +290,12 @@ their machinery lives:
 
 Deliberate divergences, agreed with Joe — do not "fix" them back:
 
+- **The intro comes first, above the client.** The PHP runs `ensureClient()` above `intro()`, so
+  with several tokens stored you are asked which organisation before being told what the command
+  is — and the token lookup is a spinner and a picker, which is a long time to stare at a question
+  with no title over it. Ours opens with the title in all 91 commands that resolve a client.
+  `ip:addresses` and `repo:config` already did. A consequence worth knowing: a run that cannot
+  authenticate now prints the title and then the error, where the PHP prints only the error.
 - **`environment:list` draws the Application box once, not twice.** The PHP announces it from the
   resolver and then again from the command, only suppressing the first when a select was shown.
 - **The table is a scrolling viewport**, built from the official `DataTablePrompt`, not the cloud

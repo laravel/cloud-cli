@@ -33,9 +33,9 @@ export default class DatabaseCreate extends CloudCommand {
 
     const ui = await this.ui()
 
-    const client = await this.client(ui)
-
     ui.intro('Create Database')
+
+    const client = await this.client(ui)
 
     const form = this.form(ui, { flags, args })
 

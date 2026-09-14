@@ -24,9 +24,10 @@ export default class Browser extends CloudCommand {
     this.parsedFlags = flags
 
     const ui = await this.ui()
-    const client = await this.client(ui)
 
     ui.intro('Opening Site in Browser')
+
+    const client = await this.client(ui)
 
     await ensureRemoteGitRepo(ui, this.isInteractive)
 

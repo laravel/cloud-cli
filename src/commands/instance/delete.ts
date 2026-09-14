@@ -25,9 +25,9 @@ export default class InstanceDelete extends CloudCommand {
 
     const ui = await this.ui()
 
-    const client = await this.client(ui)
-
     ui.intro('Deleting Instance')
+
+    const client = await this.client(ui)
 
     const context = { client, ui, interactive: this.isInteractive }
 

@@ -45,9 +45,10 @@ export default class EnvironmentVariables extends CloudCommand {
     this.parsedFlags = flags
 
     const ui = await this.ui()
-    const client = await this.client(ui)
 
     ui.intro('Update Environment Variables')
+
+    const client = await this.client(ui)
 
     const context = { client, ui, interactive: this.isInteractive }
     const form = this.form(ui, { flags, args })

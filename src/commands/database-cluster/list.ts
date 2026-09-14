@@ -22,9 +22,9 @@ export default class DatabaseClusterList extends CloudCommand {
 
     const ui = await this.ui()
 
-    const client = await this.client(ui)
-
     ui.intro('Database Clusters')
+
+    const client = await this.client(ui)
 
     const clusters = await ui.spin('Fetching databases...', () =>
       fetchDatabaseClusters({ client, ui, interactive: this.isInteractive }),

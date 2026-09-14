@@ -43,10 +43,11 @@ export default class ApplicationCreate extends CloudCommand {
     this.parsedFlags = flags
 
     const ui = await this.ui()
-    const client = await this.client(ui)
-    const form = this.form(ui, { flags })
 
     ui.intro('Creating Application')
+
+    const client = await this.client(ui)
+    const form = this.form(ui, { flags })
 
     const application = await form.submit(async () => {
       const name = await form.field('name', {

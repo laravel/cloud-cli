@@ -54,9 +54,10 @@ export default class WebsocketApplicationUpdate extends CloudCommand {
     this.parsedFlags = flags
 
     const ui = await this.ui()
-    const client = await this.client(ui)
 
     ui.intro('Updating WebSocket Application')
+
+    const client = await this.client(ui)
 
     const context = { client, ui, interactive: this.isInteractive }
     const form = this.form(ui, { flags, args })

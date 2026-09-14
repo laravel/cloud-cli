@@ -82,9 +82,10 @@ export default class InstanceUpdate extends CloudCommand {
     this.parsedFlags = flags
 
     const ui = await this.ui()
-    const client = await this.client(ui)
 
     ui.intro('Updating Instance')
+
+    const client = await this.client(ui)
 
     const context = { client, ui, interactive: this.isInteractive }
     const given = withDeprecatedFlags(flags as Record<string, unknown>)

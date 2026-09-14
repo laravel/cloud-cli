@@ -24,9 +24,9 @@ export default class BucketGet extends CloudCommand {
 
     const ui = await this.ui()
 
-    const client = await this.client(ui)
-
     ui.intro('Bucket Details')
+
+    const client = await this.client(ui)
 
     const bucket = await resolveBucket({ client, ui, interactive: this.isInteractive }, args.bucket)
 

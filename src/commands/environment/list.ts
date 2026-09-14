@@ -30,9 +30,9 @@ export default class EnvironmentList extends CloudCommand {
 
     const ui = await this.ui()
 
-    const client = await this.client(ui)
-
     ui.intro('Environments')
+
+    const client = await this.client(ui)
 
     // The resolver announces the application; the PHP announces it a second time straight after.
     const application = await resolveApplication(

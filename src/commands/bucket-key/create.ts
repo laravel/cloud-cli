@@ -40,9 +40,9 @@ export default class BucketKeyCreate extends CloudCommand {
     const ui = await this.ui()
     const reveal = flags['show-sensitive'] === true
 
-    const client = await this.client(ui)
-
     ui.intro('Creating Bucket Key')
+
+    const client = await this.client(ui)
 
     const form = this.form(ui, { flags, args })
 

@@ -34,9 +34,9 @@ export default class EnvironmentCreate extends CloudCommand {
 
     const ui = await this.ui()
 
-    const client = await this.client(ui)
-
     ui.intro('Creating Environment')
+
+    const client = await this.client(ui)
 
     const form = this.form(ui, { flags, args })
 

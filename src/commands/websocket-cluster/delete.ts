@@ -27,9 +27,9 @@ export default class WebsocketClusterDelete extends CloudCommand {
 
     const ui = await this.ui()
 
-    const client = await this.client(ui)
-
     ui.intro('Deleting WebSocket Cluster')
+
+    const client = await this.client(ui)
 
     const context = { client, ui, interactive: this.isInteractive }
 

@@ -29,9 +29,9 @@ export default class DatabaseSnapshotDelete extends CloudCommand {
 
     const ui = await this.ui()
 
-    const client = await this.client(ui)
-
     ui.intro('Deleting Database Snapshot')
+
+    const client = await this.client(ui)
 
     const context = { client, ui, interactive: this.isInteractive }
 

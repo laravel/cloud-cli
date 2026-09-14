@@ -53,9 +53,10 @@ export default class InstanceCreate extends CloudCommand {
     this.parsedFlags = flags
 
     const ui = await this.ui()
-    const client = await this.client(ui)
 
     ui.intro('Create Instance')
+
+    const client = await this.client(ui)
 
     const context = { client, ui, interactive: this.isInteractive }
     const form = this.form(ui, { flags, args })

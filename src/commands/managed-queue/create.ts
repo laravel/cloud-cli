@@ -53,9 +53,10 @@ export default class ManagedQueueCreate extends CloudCommand {
     this.parsedFlags = flags
 
     const ui = await this.ui()
-    const client = await this.client(ui)
 
     ui.intro('Creating Managed Queue')
+
+    const client = await this.client(ui)
 
     await offerToInstallSdk(ui)
 

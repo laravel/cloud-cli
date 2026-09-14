@@ -48,9 +48,10 @@ export default class SecretUpdate extends CloudCommand {
     this.parsedFlags = flags
 
     const ui = await this.ui()
-    const client = await this.client(ui)
 
     ui.intro('Updating Secret')
+
+    const client = await this.client(ui)
 
     const given = { ...flags }
 

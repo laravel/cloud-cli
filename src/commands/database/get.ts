@@ -27,9 +27,9 @@ export default class DatabaseGet extends CloudCommand {
 
     const ui = await this.ui()
 
-    const client = await this.client(ui)
-
     ui.intro('Database Details')
+
+    const client = await this.client(ui)
 
     const database = await resolveDatabase(
       { client, ui, interactive: this.isInteractive },

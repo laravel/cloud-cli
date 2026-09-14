@@ -30,9 +30,9 @@ export default class WebsocketApplicationList extends CloudCommand {
 
     const ui = await this.ui()
 
-    const client = await this.client(ui)
-
     ui.intro('WebSocket Applications')
+
+    const client = await this.client(ui)
 
     const context = { client, ui, interactive: this.isInteractive }
     const cluster = await resolveWebsocketCluster(context, args.cluster)
