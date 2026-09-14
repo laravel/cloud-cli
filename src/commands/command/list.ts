@@ -32,18 +32,11 @@ export default class CommandList extends CloudCommand {
     const context = { client, ui, interactive: this.isInteractive }
     const environment = await resolveEnvironment(context, args.environment)
 
-    const commands = await ui.spin('Fetching commands...', () =>
-      fetchCommands(context, environment.id),
-    )
+    // No spinner, and the table is drawn even when empty: both match the PHP, which is the only
+    // list command written this way. Flagged as probably unintentional, kept until Joe says.
+    const commands = await fetchCommands(context, environment.id)
 
     this.emitJsonAndExit(commands)
-
-    if (commands.length === 0) {
-      ui.warning('No commands found.')
-      ui.outro()
-
-      return
-    }
 
     const chosen = await ui.dataTable({
       headers: ['ID', 'Command', 'Status', 'Exit Code', 'Started'],

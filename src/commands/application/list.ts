@@ -1,5 +1,6 @@
 import type { CloudClient } from '../../api/client.js'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { announceOrganization } from '../../core/resolvers.js'
 import { ApplicationModel } from '../../models/application.js'
 import type { Application } from '../../models/types.js'
 
@@ -35,6 +36,8 @@ export default class ApplicationList extends CloudCommand {
     // The client comes first now: picking a token is picking an organisation, and with several
     // stored that is a prompt, so the request cannot be started before the UI exists.
     const client = await this.client(ui)
+
+    await announceOrganization({ client, ui, interactive: this.isInteractive })
 
     const applications = await ui.spin('Fetching applications...', () =>
       this.fetchApplications(client),

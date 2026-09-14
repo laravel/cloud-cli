@@ -80,6 +80,7 @@ pnpm dev playground     # the UI components, each state, no API
 pnpm run verify         # build + lazy-UI guard + vp check + tests
 pnpm run fix            # vp lint --fix && vp fmt — order matters
 pnpm run parity         # our --json vs the PHP CLI's
+pnpm run audit:php      # flags, args, intro, announcements and headers vs the PHP command
 pnpm run api:generate   # normalise spec, regenerate src/api/schema.d.ts
 ```
 
@@ -146,6 +147,11 @@ components are built from, how they are drawn. Ctrl-C exits `130` because that i
 convention, not `1` because Prompts does — that is an exit code for something only a human can
 trigger, so it is ours. The line is: **if a person would notice it happening, match the PHP; if
 only a maintainer would, write the better code.**
+
+`pnpm run audit:php` is the check. It needs the PHP repo beside this one, so it is not in
+`verify`; run it after porting a command. It caught a dropped `--copy-output`, three missing
+`answered('Organization', …)` lines and two absent filter flags that reading the signature alone
+had missed. Its `ALLOWED` map is the record of deliberate divergences — add to it consciously.
 
 Deviations found by auditing, and what they cost — all five were things a person would notice:
 

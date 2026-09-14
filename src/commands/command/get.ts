@@ -1,4 +1,4 @@
-import { Args } from '@oclif/core'
+import { Args, Flags } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { resolveCommand } from '../../core/resolve-command.js'
 import { CommandModel, commandStatusLabel } from '../../models/command.js'
@@ -14,6 +14,10 @@ export default class CommandGet extends CloudCommand {
     '<%= config.bin %> command:get',
     '<%= config.bin %> command:get comm-… --json',
   ]
+
+  static override flags = {
+    'copy-output': Flags.boolean({ description: 'Copy the output to the clipboard' }),
+  }
 
   static override jsonModel = CommandModel
 
@@ -46,6 +50,16 @@ export default class CommandGet extends CloudCommand {
       ['Created At', command.createdAt ?? '—'],
       ['Updated At', command.updatedAt ?? '—'],
     ])
+
+    if (flags['copy-output'] === true) {
+      // Lazily imported: it shells out through execa, which a JSON run should not pay to load.
+      const { copyToClipboard } = await import('../../core/clipboard.js')
+
+      if (await copyToClipboard(command.output ?? '')) {
+        ui.success('Output copied to clipboard')
+      }
+    }
+
     ui.outro()
   }
 }

@@ -35,7 +35,8 @@
     "parity": "tsx parity/run.ts",
     "check:lazy-ui": "node scripts/check-lazy-ui.mjs",
     "verify": "pnpm run build && pnpm run check:lazy-ui && vp check && pnpm run test",
-    "fix": "vp lint --fix && vp fmt"
+    "fix": "vp lint --fix && vp fmt",
+    "audit:php": "node scripts/audit-php.mjs"
   },
   "dependencies": {
     "@inkjs/ui": "2.0.0",

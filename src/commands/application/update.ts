@@ -112,6 +112,7 @@ export default class ApplicationUpdate extends CloudCommand {
     repository: Flags.string({ description: 'Repository (owner/repo format)' }),
     'slack-channel': Flags.string({ description: 'Slack channel for notifications' }),
     'default-environment': Flags.string({ description: 'Default environment ID or name' }),
+    force: Flags.boolean({ description: 'Force update without confirmation' }),
   }
 
   static override jsonModel = ApplicationModel
