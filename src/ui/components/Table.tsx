@@ -11,6 +11,11 @@ import { Rule, TitledBox } from './TitledBox.js'
  * through Symfony's table helper and then re-splits the string it produces; here Yoga does the
  * layout, so what is left is the column budget.
  *
+ * The box is sized to its content and only clamped by the terminal. `DataTable` fills the width
+ * on purpose — it has a scrollbar and a footer to hang off the right edge — but a static table
+ * has nothing there, and stretching four short columns across 200 columns reads as a rule with
+ * words at one end.
+ *
  * A cell may hold several lines. With `subtext`, everything after the first renders dim — that is
  * how `usage` hangs a description under a value. Off by default: `cache:types` stacks a list of
  * regions in one cell, and every region there carries the same weight.
@@ -56,8 +61,19 @@ function Row({
 export function Table({ headers = [], rows, columns, subtext = false }: TableProps) {
   const columnCount =
     headers.length > 0 ? headers.length : Math.max(...rows.map((row) => row.length))
-  const width = columns - GUTTER
-  const widths = computeColumnWidths(headers, rows, columnCount, width - perColumn * columnCount)
+  const available = columns - GUTTER
+  const widths = computeColumnWidths(
+    headers,
+    rows,
+    columnCount,
+    available - perColumn * columnCount,
+  )
+
+  // Content narrower than the terminal keeps its own width rather than being stretched to fit —
+  // a three-column table of short values reads as a table, not as a rule with words at one end.
+  // `min` still caps it: a header floor can push a shrunken column past its proportional share.
+  const natural = widths.reduce((total, columnWidth) => total + columnWidth, 0)
+  const width = Math.min(available, natural + perColumn * columnCount)
 
   return (
     <Gutter isBox={true} symbol={glyph.dot}>
@@ -74,7 +90,10 @@ export function Table({ headers = [], rows, columns, subtext = false }: TablePro
             {widths.map((columnWidth, index) => (
               <Text key={index} color={RAIL_COLOR}>
                 {'─'.repeat(columnWidth + 2)}
-                {index === widths.length - 1 ? '─' : '┼'}
+                {/* The last column is closed by the `┤` below, so a rule here would make this
+                    row one column wider than the content rows — which Yoga pays for by
+                    shrinking the cells and eating a `┼`. */}
+                {index === widths.length - 1 ? '' : '┼'}
               </Text>
             ))}
             <Rule color={RAIL_COLOR} />

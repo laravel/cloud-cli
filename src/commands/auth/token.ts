@@ -132,10 +132,11 @@ export default class AuthToken extends CloudCommand {
         this.failAndExit('No API token given. Pass --token=<token> or pipe the token to STDIN.')
       }
 
-      token = await ui.select({
-        label: 'Select a token to remove',
-        options: existing.map((value) => ({ value, label: value })),
-      })
+      const options = await ui.spin('Fetching token details', () =>
+        Promise.all(existing.map(async (value) => ({ value, label: await tokenLabel(value) }))),
+      )
+
+      token = await ui.select({ label: 'Select a token to remove', options })
     }
 
     this.configStore.removeApiToken(token)
@@ -207,8 +208,29 @@ async function tokenFromInput(given?: string): Promise<string | null> {
   return piped === null || piped === undefined || piped.trim() === '' ? null : piped.trim()
 }
 
+/**
+ * Empty when the token cannot be used. A dead token is the one most likely to be listed or
+ * removed, and the PHP lets the 401 escape — so `auth:token --list` fails outright rather than
+ * showing you which of your tokens has expired.
+ */
 async function organizationName(token: string): Promise<string> {
-  const { data } = await createCloudClient({ token }).GET('/meta/organization')
+  try {
+    const { data } = await createCloudClient({ token }).GET('/meta/organization')
 
-  return data === undefined ? '' : OrganizationModel.fromResource(data.data).name
+    return data === undefined ? '' : OrganizationModel.fromResource(data.data).name
+  } catch {
+    return ''
+  }
+}
+
+/**
+ * The organisation a token belongs to, so a list of them can be told apart. The PHP labels each
+ * option with the raw token, which is unpickable once there is more than one — they share a
+ * prefix and run past the width of the box.
+ */
+async function tokenLabel(token: string): Promise<string> {
+  const organization = await organizationName(token)
+  const masked = maskWithSuffix(token, false)
+
+  return organization === '' ? masked : `${organization} (${masked})`
 }

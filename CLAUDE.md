@@ -261,6 +261,13 @@ Not copied, because copying would mean keeping a bug:
   `?string`, so the PHP prints `1` or nothing at all.
 - **`database:open` percent-encodes the credentials.** The PHP uses `urlencode`, which writes a
   space as `+` — a literal plus in a URL's userinfo. Generated credentials never contain one.
+- **`auth:token --remove` labels each token with its organisation.** The PHP's picker labels every
+  option with the raw token: they share a prefix, run past the width of the box, and are not
+  tellable apart. Costs one `GET /meta/organization` per stored token on that path, which is what
+  `--list` already pays.
+- **A token the API rejects does not take the whole command down.** The PHP lets the 401 out of
+  `organization()`, so `auth:token --list` fails outright — and the dead token is exactly the one
+  you were trying to find. Ours leaves the Organization cell empty.
 - **Headless `managed-queue:create` does not install the AWS SDK.** Prompts falls back to a
   confirm's default when nobody is there, so the PHP takes silence for yes and runs
   `composer require`. The queue is created either way.
@@ -463,6 +470,19 @@ every line after the first, which is how `usage` hangs a description under a val
 default — `cache:types` stacks a list of regions in one cell and they all carry the same weight.
 A stacked cell in the last row ends without the trailing blank line the others need, since the
 table draws no row separators.
+
+**It is sized to its content and only clamped by the terminal.** `dataTable` fills the width on
+purpose — it has a scrollbar and a footer hanging off the right edge — but a static table has
+nothing there, and four short columns stretched across 200 columns read as a rule with words at
+one end. Two things this depends on, both of which were wrong until it had no slack to hide them:
+
+- **The header separator row must be exactly as wide as a content row.** It closes with `┤`, so
+  the last column emits no rule of its own. One column over and Yoga pays for it by shrinking the
+  cells, which silently eats a `┼`.
+- **`computeColumnWidths` never returns more than its budget.** Prompts applies the header floor
+  *after* the proportional shrink, so headers alone can push the total back over — which overflows
+  the box, wraps every row and drops the cell padding. Ours shaves the widest column until it
+  fits, header floors included: a truncated header beats a wrapped row.
 
 **`TitledBox` is the template for every boxed component.** Do not hand-roll borders. It gives a
 title in the top border and a right-aligned footer in the bottom border — a shape Ink's `<Box>`
