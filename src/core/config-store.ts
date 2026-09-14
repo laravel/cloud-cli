@@ -31,11 +31,15 @@ export function configFileName(): string {
   return `${new URL(url).host.replaceAll('.', '-')}-config.json`
 }
 
+/**
+ * `$HOME/.config/cloud`, and deliberately **not** `$XDG_CONFIG_HOME` — the PHP CLI does not read
+ * it, so honouring it here would put the two CLIs on different files for anyone who sets it, and
+ * the whole point of the format is that both read the same one. To isolate a test, set `HOME`.
+ */
 export function configDirectory(): string {
-  const xdg = process.env.XDG_CONFIG_HOME?.trim()
-  const base = xdg ? xdg : join(homedir(), '.config')
+  const home = process.env.HOME?.trim() || process.env.USERPROFILE?.trim() || homedir()
 
-  return join(base, 'cloud')
+  return join(home, '.config', 'cloud')
 }
 
 export function configPath(): string {

@@ -7,6 +7,8 @@ import ApplicationDelete from './commands/application/delete.js'
 import ApplicationGet from './commands/application/get.js'
 import ApplicationList from './commands/application/list.js'
 import ApplicationUpdate from './commands/application/update.js'
+import Auth from './commands/auth.js'
+import AuthToken from './commands/auth/token.js'
 import BackgroundProcessCreate from './commands/background-process/create.js'
 import BackgroundProcessDelete from './commands/background-process/delete.js'
 import BackgroundProcessGet from './commands/background-process/get.js'
@@ -75,6 +77,7 @@ import ManagedQueuePurge from './commands/managed-queue/purge.js'
 import ManagedQueueResume from './commands/managed-queue/resume.js'
 import ManagedQueueRetryFailedJob from './commands/managed-queue/retry-failed-job.js'
 import ManagedQueueSetDefault from './commands/managed-queue/set-default.js'
+import RepoConfig from './commands/repo/config.js'
 import SecretCreate from './commands/secret/create.js'
 import SecretDelete from './commands/secret/delete.js'
 import SecretList from './commands/secret/list.js'
@@ -98,6 +101,8 @@ export const COMMANDS = {
   'application:get': ApplicationGet,
   'application:list': ApplicationList,
   'application:update': ApplicationUpdate,
+  auth: Auth,
+  'auth:token': AuthToken,
   'background-process:create': BackgroundProcessCreate,
   'background-process:delete': BackgroundProcessDelete,
   'background-process:get': BackgroundProcessGet,
@@ -166,6 +171,7 @@ export const COMMANDS = {
   'managed-queue:resume': ManagedQueueResume,
   'managed-queue:retry-failed-job': ManagedQueueRetryFailedJob,
   'managed-queue:set-default': ManagedQueueSetDefault,
+  'repo:config': RepoConfig,
   'secret:create': SecretCreate,
   'secret:delete': SecretDelete,
   'secret:list': SecretList,

@@ -1,5 +1,5 @@
-import { existsSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 
 /**
  * `.cloud/config.json` at the git root, or the working directory when there is no repo. Port of
@@ -52,3 +52,16 @@ const stringAt = async (key: string): Promise<string | null> => {
 export const localApplicationId = (): Promise<string | null> => stringAt('application_id')
 
 export const localEnvironmentId = (): Promise<string | null> => stringAt('environment_id')
+
+/** What `repo:config` writes. Merged into whatever is there, so nothing else in the file is lost. */
+export async function setLocalConfig(values: Record<string, unknown>): Promise<string> {
+  const path = await localConfigPath()
+  const merged = { ...(await localConfig()), ...values }
+
+  mkdirSync(dirname(path), { recursive: true })
+  writeFileSync(path, `${JSON.stringify(merged, null, 4)}\n`)
+
+  cached = merged
+
+  return path
+}

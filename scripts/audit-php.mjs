@@ -29,6 +29,10 @@ if (!existsSync(PHP)) {
  */
 const ALLOWED = {
   'environment:list': { answered: 'One Application box, not one per environment.' },
+  auth: {
+    success:
+      'The PHP wraps the organisation name in Symfony <comment> tags; colour here carries meaning and a name is not one of them.',
+  },
   'application:update': {
     flags: '--avatar and --source-provider are not ported.',
     spinners: 'No avatar upload, so no "Updating application avatar..." either.',
@@ -148,7 +152,7 @@ function phpBits(text) {
     flags: unique(all(signature, /\{--([a-z0-9-]+)/g)),
     args: unique(all(signature, /\{([a-z][A-Za-z0-9]*)\??\*?\s*:/g)),
     intro: all(text, /intro\('([^']*)'\)/g)[0] ?? '',
-    answered: all(text, /answered\('([^']*)'/g),
+    answered: all(text, /answered\(\s*(?:label:\s*)?'([^']*)'/g),
     warning: all(text, /warning\('([^']*)'\)/g),
     headers: all(text, /(?:headers:\s*|dataTable\(\s*)\[([^\]]*)\]/g).map((row) =>
       unique(all(row, /'([^']*)'/g)),

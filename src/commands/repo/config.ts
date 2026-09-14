@@ -1,0 +1,171 @@
+import { Args, Flags } from '@oclif/core'
+import ansis from 'ansis'
+import type { CloudClient } from '../../api/client.js'
+import { CloudCommand } from '../../core/cloud-command.js'
+import { getRoot, isRepo } from '../../core/git.js'
+import { localApplicationId, setLocalConfig } from '../../core/local-config.js'
+import { ApplicationModel } from '../../models/application.js'
+import { OrganizationModel } from '../../models/organization.js'
+import type { Application, Organization } from '../../models/types.js'
+import type { Ui } from '../../ui/headless.js'
+
+/**
+ * What this repository should default to. Writes `.cloud/config.json` at the git root, which is
+ * what every other command reads when it is given no application.
+ */
+export default class RepoConfig extends CloudCommand {
+  static override description = 'Configure Laravel Cloud defaults for the current repository'
+
+  static override args = {
+    application: Args.string({ description: 'The application ID or name to use as the default' }),
+  }
+
+  static override examples = [
+    '<%= config.bin %> repo:config',
+    '<%= config.bin %> repo:config my-app --organization=acme',
+  ]
+
+  static override flags = {
+    organization: Flags.string({
+      description: 'The organization ID, name, or slug to use as the default',
+    }),
+  }
+
+  async run(): Promise<void> {
+    const { args, flags } = await this.parse(RepoConfig)
+
+    this.parsedFlags = flags
+
+    const ui = await this.ui()
+
+    ui.intro('Configure Repository Defaults')
+
+    if (!(await isRepo())) {
+      this.failAndExit('This directory is not a Git repository.')
+    }
+
+    if ((await getRoot()) === null) {
+      this.failAndExit('Could not determine Git repository root.')
+    }
+
+    // The stored default is what this command is about to rewrite, so it is not consulted.
+    const client = await this.client(ui, {
+      organization: flags.organization,
+      ignoreLocalConfig: true,
+    })
+
+    const organization = await this.resolveOrganization(ui, client, flags.organization)
+    const application = await this.selectApplication(ui, client, args.application)
+
+    const path = await setLocalConfig({
+      organization_id: organization.id,
+      application_id: application.id,
+    })
+
+    ui.outro(`Configuration saved to ${path}`)
+  }
+
+  /**
+   * With one stored token there is nothing to choose between, so `--organization` has been ignored
+   * up to here. Check it against the organisation the token actually belongs to.
+   */
+  private async resolveOrganization(
+    ui: Ui,
+    client: CloudClient,
+    requested?: string,
+  ): Promise<Organization> {
+    const organization = await ui.spin('Fetching organization...', async () => {
+      const { data } = await client.GET('/meta/organization')
+
+      return data === undefined ? null : OrganizationModel.fromResource(data.data)
+    })
+
+    if (organization === null) {
+      this.failAndExit('Unable to read the organization for this API token.')
+    }
+
+    const matches =
+      requested === undefined ||
+      [organization.id, organization.name, organization.slug].includes(requested)
+
+    if (!matches) {
+      this.failAndExit(
+        `Unable to resolve organization [${requested}]. This API token belongs to ${organization.name}. Run \`cloud auth:token --list\` to see your tokens.`,
+      )
+    }
+
+    return organization
+  }
+
+  private async selectApplication(
+    ui: Ui,
+    client: CloudClient,
+    identifier?: string,
+  ): Promise<Application> {
+    const applications = await ui.spin('Fetching applications...', async () => {
+      const { data } = await client.GET('/applications', {
+        params: { query: { include: ['organization', 'environments', 'defaultEnvironment'] } },
+      })
+
+      return (data?.data ?? []).map((resource) =>
+        ApplicationModel.fromResource(resource, data?.included),
+      )
+    })
+
+    const [sole] = applications
+
+    if (applications.length === 0) {
+      this.failAndExit('No applications found for this organization.')
+    }
+
+    if (identifier !== undefined) {
+      const match = applications.find(
+        (application) => application.id === identifier || application.name === identifier,
+      )
+
+      if (match === undefined) {
+        this.failAndExit(
+          `Unable to resolve application [${identifier}]. Run \`cloud application:list --json -n\` to see available applications.`,
+        )
+      }
+
+      ui.answered('Application', match.name)
+
+      return match
+    }
+
+    if (applications.length === 1 && sole !== undefined) {
+      ui.answered('Application', sole.name)
+
+      return sole
+    }
+
+    if (!this.isInteractive) {
+      this.failAndExit(
+        'Multiple applications found. Provide an application ID or name: `cloud repo:config {application} -n`.',
+      )
+    }
+
+    const current = await localApplicationId()
+
+    const chosen = await ui.select({
+      label: 'Application',
+      defaultValue: applications.find((application) => application.id === current)?.id ?? '',
+      options: applications.map((application) => ({
+        value: application.id,
+        label:
+          application.id === current
+            ? `${application.name}${ansis.dim(' (current default)')}`
+            : application.name,
+      })),
+    })
+
+    const selected = applications.find((application) => application.id === chosen)
+
+    if (selected === undefined) {
+      this.failAndExit('Unable to resolve the selected application.')
+    }
+
+    return selected
+  }
+}

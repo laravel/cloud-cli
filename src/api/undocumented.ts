@@ -13,7 +13,50 @@ type Empty = { query?: never; header?: never; path?: never; cookie?: never }
 /** Keyed by region: `{"us-east-2": {ipv4: [...], ipv6: [...]}}`. */
 export type IpAddressesByRegion = Record<string, { ipv4: string[]; ipv6: string[] }>
 
+/** What the exchange hands back: one token per organisation the account can reach. */
+export type CliAuthToken = { organization_name: string; token: string }
+
 export type UndocumentedPaths = {
+  '/cli/auth-sessions': {
+    parameters: Empty
+    get?: never
+    put?: never
+    post: {
+      parameters: Empty
+      requestBody: { content: { 'application/json': { port: number } } }
+      responses: {
+        201: {
+          headers: Record<string, unknown>
+          content: { 'application/json': { redirect_url: string } }
+        }
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/cli/auth-sessions/exchange': {
+    parameters: Empty
+    get?: never
+    put?: never
+    post: {
+      parameters: Empty
+      requestBody: { content: { 'application/json': { exchange_code: string } } }
+      responses: {
+        200: {
+          headers: Record<string, unknown>
+          content: { 'application/json': { tokens: CliAuthToken[] } }
+        }
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/ip': {
     parameters: Empty
     get: {

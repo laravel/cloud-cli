@@ -65,6 +65,11 @@ Traps that have already cost turns here:
   `depl-`, an id route for `Application::url()`, the status _value_ for the enum _case_ name.
   Verify against the spec at most; never in place of reading. `src/core/id-prefixes.ts` holds
   the prefixes so nobody re-guesses them.
+- **The config directory is `$HOME/.config/cloud`, never `$XDG_CONFIG_HOME`.** The PHP's
+  `ConfigRepository::getConfigDirectory()` reads `HOME`, then `USERPROFILE`, then the passwd
+  entry — it has never looked at XDG. Honouring it here would put the two CLIs on different token
+  files for anyone who sets it, which is exactly the compatibility the format exists for. The plan
+  said otherwise and was wrong. To isolate a run, set `HOME`; both CLIs follow it.
 - **Verify, don't infer.** `oxfmt --init` writes a near-empty file; that does not mean it has no
   options (it has Prettier's). A lint rule that produces no output may just need options, not be
   absent. Check the source or the docs before asserting.
@@ -268,6 +273,23 @@ A wrong nonce or shared key is a secret Cloud silently cannot decrypt, so
 check that means anything, since nothing can open its own sealed box. Imported dynamically from
 `secret-key.ts` to keep the crypto off every other command's startup.
 
+## Signing in
+
+`auth` serves one page on localhost and waits for Cloud to redirect the browser back to it with a
+one-shot code, which is exchanged for one API token per organisation.
+
+- **The port is not incidental.** `findAvailablePort` scans upward from 49513 rather than asking
+  the OS for any free port: the number is sent to the API to build the redirect URI, and Cloud may
+  only accept ones it knows. Do not "simplify" it to `port: 0`.
+- **The success page answers with `Connection: close`** and the server waits for the response to
+  finish before closing. Tearing the socket down as soon as the code arrives is a connection reset
+  where a success page should be — `test/unit/auth-server.test.ts` caught exactly that.
+- Tokens are stored keyed by organisation, so signing in again replaces that organisation's token
+  rather than stacking a second one beside it, and a stored token the API no longer accepts is
+  dropped on the way past.
+- `writeWarningJson` puts `{"warning":true,…}` on stderr — a warning is not a failure, and
+  `auth:token --add` uses it to say the environment variable outranks what was just saved.
+
 `findApplication` in `src/core/resolvers.ts`: the API only knows ids, so a name has to be found by
 listing. Falls back **only** on a 404, unlike the PHP's blanket catch, which reports an expired
 token as "not found".
@@ -418,8 +440,7 @@ each, so the output goes quiet when they are fixed upstream:
    from the generated types.
 3. `null` entries in `required`.
 
-Some routes are missing from the spec entirely — `/ip`, which `ip:addresses` reads, and
-`/cli/auth-sessions` with its exchange endpoint, which the auth commands will need.
-`src/api/undocumented.ts` declares them by hand and merges them into `paths`, so calling one still
-goes through the same client, headers and error handling as everything else. Delete an entry when
-the spec catches up.
+Three routes are missing from the spec entirely — `/ip` behind `ip:addresses`, and
+`/cli/auth-sessions` with its `/exchange` sibling behind `auth`. `src/api/undocumented.ts`
+declares them by hand and merges them into `paths`, so calling one still goes through the same
+client, headers and error handling as everything else. Delete an entry when the spec catches up.

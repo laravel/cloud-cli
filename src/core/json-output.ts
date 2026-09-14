@@ -18,6 +18,11 @@ export function toJsonPayload(data: unknown): unknown {
   return typeof data === 'string' ? { message: data } : data
 }
 
+/** A warning is not a failure, so it goes to stderr under its own key rather than `error`. */
+export function writeWarningJson(message: string): void {
+  process.stderr.write(`${JSON.stringify({ warning: true, message })}\n`)
+}
+
 /** Errors always go to stderr, as single-line JSON, so stdout stays parseable. */
 export function writeErrorJson(error: {
   message: string

@@ -255,7 +255,10 @@ export abstract class CloudCommand extends Command {
    * so this needs the UI and has to be awaited. Pass the `ui` the command already has; later
    * calls reuse what the first one resolved.
    */
-  protected async client(ui: Ui, options: { organization?: string } = {}): Promise<CloudClient> {
+  protected async client(
+    ui: Ui,
+    options: { organization?: string | undefined; ignoreLocalConfig?: boolean } = {},
+  ): Promise<CloudClient> {
     if (this.connected !== undefined) {
       return this.connected
     }
@@ -265,6 +268,7 @@ export abstract class CloudCommand extends Command {
       ui,
       interactive: this.isInteractive,
       ...(options.organization === undefined ? {} : { organization: options.organization }),
+      ...(options.ignoreLocalConfig === true ? { ignoreLocalConfig: true } : {}),
     })
 
     this.connected = createCloudClient({ token })
