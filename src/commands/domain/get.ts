@@ -42,6 +42,5 @@ export default class DomainGet extends CloudCommand {
       ['Created At', domain.createdAt ?? '—'],
       ['Last Verified At', domain.lastVerifiedAt ?? '—'],
     ])
-    ui.outro()
   }
 }

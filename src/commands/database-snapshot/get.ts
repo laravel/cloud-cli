@@ -49,6 +49,5 @@ export default class DatabaseSnapshotGet extends CloudCommand {
       ['Created At', snapshot.createdAt ?? '—'],
       ['Status', snapshot.status ?? '—'],
     ])
-    ui.outro()
   }
 }

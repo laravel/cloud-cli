@@ -156,7 +156,6 @@ export default class CacheCreate extends CloudCommand {
     this.emitJsonAndExit(cache)
 
     ui.success(`Cache created: ${cache.name}`)
-    ui.outro()
   }
 
   protected async createCache(client: CloudClient, body: StoreCache): Promise<Cache> {

@@ -117,7 +117,6 @@ export default class SecretUpdate extends CloudCommand {
     this.emitJsonAndExit(updated)
 
     ui.success(`Secret updated: ${updated.key}`)
-    ui.outro()
   }
 
   private ask(ui: Ui, secret: Secret, key: string, current: string | undefined): Promise<string> {

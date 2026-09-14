@@ -48,7 +48,6 @@ export default class EnvironmentList extends CloudCommand {
 
     if (environments.length === 0) {
       ui.warning('No environments found.')
-      ui.outro()
 
       return
     }
@@ -63,8 +62,6 @@ export default class EnvironmentList extends CloudCommand {
         statusLabel(environment),
       ]),
     })
-
-    ui.outro()
 
     if (chosen !== null) {
       const environment = environments[chosen]

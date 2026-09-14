@@ -42,7 +42,6 @@ export default class DeploymentList extends CloudCommand {
 
     if (deployments.length === 0) {
       ui.warning('No deployments found.')
-      ui.outro()
 
       return
     }
@@ -58,8 +57,6 @@ export default class DeploymentList extends CloudCommand {
         deployment.startedAt ?? 'N/A',
       ]),
     })
-
-    ui.outro()
 
     if (chosen !== null) {
       const deployment = deployments[chosen]

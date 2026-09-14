@@ -48,7 +48,6 @@ export default class EnvironmentGet extends CloudCommand {
     )
 
     ui.dataList(this.describe(environment, application))
-    ui.outro()
   }
 
   protected describe(

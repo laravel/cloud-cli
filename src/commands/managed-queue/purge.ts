@@ -47,6 +47,5 @@ export default class ManagedQueuePurge extends CloudCommand {
     this.emitJsonAndExit(updated)
 
     ui.success(`Managed queue '${instance.name}' purged`)
-    ui.outro()
   }
 }

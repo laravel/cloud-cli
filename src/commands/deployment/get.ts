@@ -46,7 +46,6 @@ export default class DeploymentGet extends CloudCommand {
     ui.dataList(
       await this.describe(deployment, environment.application?.repositoryFullName ?? null),
     )
-    ui.outro()
   }
 
   protected async describe(

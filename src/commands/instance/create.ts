@@ -158,7 +158,6 @@ export default class InstanceCreate extends CloudCommand {
     this.emitJsonAndExit(instance)
 
     ui.success(`Instance created: ${instance.name}`)
-    ui.outro()
   }
 
   /** CPU and memory are asked for identically, and only under custom scaling. */

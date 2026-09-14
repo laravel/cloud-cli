@@ -93,6 +93,5 @@ export default class DomainUpdate extends CloudCommand {
     this.emitJsonAndExit(updated)
 
     ui.success(`Domain updated: ${updated.name}`)
-    ui.outro()
   }
 }

@@ -52,6 +52,5 @@ export default class BucketKeyGet extends CloudCommand {
       ],
       ['Created At', key.createdAt ?? '—'],
     ])
-    ui.outro()
   }
 }

@@ -147,11 +147,16 @@ export const info = (message: string): void => note(message, 'info')
 export const warning = (message: string): void => note(message, 'warning')
 export const error = (message: string): void => note(message, 'error')
 
-/** Ends a command's output. The closing cap is deferred to exit; see `scheduleClose`. */
-export function outro(message = ''): void {
-  if (message !== '') {
-    note(message, 'intro')
-  }
+/**
+ * The last word a command has — a URL, a path, what was saved where.
+ *
+ * The message is required on purpose. In the PHP an empty `outro('')` draws the rail line and the
+ * closing cap, and a `CommandFinished` listener fires one for any command that did not; here the
+ * cap is written once at process exit (see `scheduleClose`), so an empty one had nothing left to
+ * do and 123 call sites were saying nothing at all. Most commands end without one.
+ */
+export function outro(message: string): void {
+  note(message, 'intro')
 }
 
 /**

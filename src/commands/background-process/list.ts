@@ -44,7 +44,6 @@ export default class BackgroundProcessList extends CloudCommand {
 
     if (processes.length === 0) {
       ui.warning('No background processes found.')
-      ui.outro()
 
       return
     }
@@ -59,8 +58,6 @@ export default class BackgroundProcessList extends CloudCommand {
         String(process.processes),
       ]),
     })
-
-    ui.outro()
 
     if (chosen !== null) {
       const process = processes[chosen]

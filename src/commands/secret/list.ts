@@ -39,7 +39,6 @@ export default class SecretList extends CloudCommand {
 
     if (secrets.length === 0) {
       ui.warning('No secrets found.')
-      ui.outro()
 
       return
     }
@@ -54,7 +53,5 @@ export default class SecretList extends CloudCommand {
         secret.createdAt ?? '—',
       ]),
     })
-
-    ui.outro()
   }
 }

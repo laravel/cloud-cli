@@ -46,6 +46,5 @@ export default class InstanceGet extends CloudCommand {
       ['Scaling Memory Threshold', `${instance.scalingMemoryThresholdPercentage ?? ''}%`],
       ['Background Processes', String(instance.backgroundProcessIds.length)],
     ])
-    ui.outro()
   }
 }

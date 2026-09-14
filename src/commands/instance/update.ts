@@ -130,7 +130,6 @@ export default class InstanceUpdate extends CloudCommand {
     this.emitJsonAndExit(updated)
 
     ui.success('Instance updated')
-    ui.outro()
   }
 }
 

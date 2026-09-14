@@ -47,7 +47,6 @@ export default class EnvironmentSecretList extends CloudCommand {
 
     if (secrets.length === 0) {
       ui.warning('No secrets attached to this environment.')
-      ui.outro()
 
       return
     }
@@ -62,7 +61,5 @@ export default class EnvironmentSecretList extends CloudCommand {
         secret.createdAt ?? '—',
       ]),
     })
-
-    ui.outro()
   }
 }

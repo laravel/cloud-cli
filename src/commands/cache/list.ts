@@ -40,7 +40,6 @@ export default class CacheList extends CloudCommand {
 
     if (caches.length === 0) {
       ui.warning('No caches found.')
-      ui.outro()
 
       return
     }
@@ -57,8 +56,6 @@ export default class CacheList extends CloudCommand {
         cache.size,
       ]),
     })
-
-    ui.outro()
 
     if (chosen !== null) {
       const cache = caches[chosen]

@@ -89,8 +89,6 @@ export default class UsageCommand extends CloudCommand {
       renderWebsockets(ui, usage.websockets)
       renderAddons(ui, usage)
     }
-
-    ui.outro()
   }
 
   private resolvePeriod(given: string): number {

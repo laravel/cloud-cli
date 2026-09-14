@@ -102,8 +102,6 @@ export default class Completions extends CloudCommand {
     ui.success(`Completion script written to ${file}`)
 
     await this.explain(ui, shell, directory)
-
-    ui.outro()
   }
 
   /** What still has to be done by hand once the file is in place. */

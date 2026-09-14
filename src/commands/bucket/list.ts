@@ -49,7 +49,6 @@ export default class BucketList extends CloudCommand {
 
     if (items.length === 0) {
       ui.warning('No buckets found.')
-      ui.outro()
 
       return
     }
@@ -59,8 +58,6 @@ export default class BucketList extends CloudCommand {
       describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'Bucket' }),
       rows: items.map((item) => [item.id, item.name, item.type, item.status, item.visibility, '—']),
     })
-
-    ui.outro()
 
     if (chosen !== null) {
       const item = items[chosen]

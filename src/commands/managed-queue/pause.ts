@@ -47,6 +47,5 @@ export default class ManagedQueuePause extends CloudCommand {
     this.emitJsonAndExit(updated)
 
     ui.success(`Managed queue '${instance.name}' paused`)
-    ui.outro()
   }
 }

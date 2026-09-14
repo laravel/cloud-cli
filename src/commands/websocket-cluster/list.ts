@@ -39,7 +39,6 @@ export default class WebsocketClusterList extends CloudCommand {
 
     if (clusters.length === 0) {
       ui.warning('No WebSocket clusters found.')
-      ui.outro()
 
       return
     }
@@ -49,8 +48,6 @@ export default class WebsocketClusterList extends CloudCommand {
       describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'WebSocket cluster' }),
       rows: clusters.map((cluster) => [cluster.id, cluster.name, cluster.region, cluster.status]),
     })
-
-    ui.outro()
 
     if (chosen !== null) {
       const cluster = clusters[chosen]

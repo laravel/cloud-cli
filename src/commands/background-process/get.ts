@@ -59,6 +59,5 @@ export default class BackgroundProcessGet extends CloudCommand {
       ['Created At', process.createdAt ?? '—'],
       ['Instance ID', process.instanceId],
     ])
-    ui.outro()
   }
 }

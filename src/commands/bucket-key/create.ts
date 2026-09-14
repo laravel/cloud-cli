@@ -98,7 +98,5 @@ export default class BucketKeyCreate extends CloudCommand {
       ['Access Key ID', key.accessKeyId ?? '—'],
       ['Secret Access Key', mask(key.secretAccessKey, reveal) ?? '—'],
     ])
-
-    ui.outro()
   }
 }

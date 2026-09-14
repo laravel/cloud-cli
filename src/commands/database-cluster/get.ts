@@ -45,6 +45,5 @@ export default class DatabaseClusterGet extends CloudCommand {
       ['Region', cluster.region],
       ['Schemas', cluster.schemas.map((schema) => schema.name)],
     ])
-    ui.outro()
   }
 }

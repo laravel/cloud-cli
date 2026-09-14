@@ -55,6 +55,5 @@ export default class WebsocketApplicationGet extends CloudCommand {
       ['Max message size', String(application.maxMessageSize)],
       ['Created At', application.createdAt ?? '—'],
     ])
-    ui.outro()
   }
 }

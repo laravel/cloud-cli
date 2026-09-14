@@ -45,7 +45,6 @@ export default class WebsocketApplicationList extends CloudCommand {
 
     if (applications.length === 0) {
       ui.warning('No WebSocket applications found.')
-      ui.outro()
 
       return
     }
@@ -61,8 +60,6 @@ export default class WebsocketApplicationList extends CloudCommand {
         application.createdAt ?? '—',
       ]),
     })
-
-    ui.outro()
 
     if (chosen !== null) {
       const application = applications[chosen]

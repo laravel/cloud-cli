@@ -180,7 +180,6 @@ export default class ManagedQueueCreate extends CloudCommand {
     this.emitJsonAndExit(queue)
 
     ui.success(`Managed queue created: ${queue.name}`)
-    ui.outro()
   }
 }
 

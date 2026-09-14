@@ -43,7 +43,6 @@ export default class DatabaseList extends CloudCommand {
 
     if (databases.length === 0) {
       ui.warning('No databases found.')
-      ui.outro()
 
       return
     }
@@ -53,8 +52,6 @@ export default class DatabaseList extends CloudCommand {
       describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'Database' }),
       rows: databases.map((database) => [database.id, database.name, database.createdAt ?? '—']),
     })
-
-    ui.outro()
 
     if (chosen !== null) {
       const database = databases[chosen]

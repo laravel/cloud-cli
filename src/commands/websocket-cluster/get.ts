@@ -47,6 +47,5 @@ export default class WebsocketClusterGet extends CloudCommand {
       ['Max connections', cluster.maxConnections],
       ['Created At', cluster.createdAt ?? '—'],
     ])
-    ui.outro()
   }
 }

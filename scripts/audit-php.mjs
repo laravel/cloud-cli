@@ -32,6 +32,10 @@ const ALLOWED = {
     labels:
       'Slack channel is prompted for here; the PHP defines it and silently resends what it already had.',
   },
+  'application:list': {
+    answered:
+      'No Organization box. The PHP announces it in all six list commands; here only the five whose resource has no other owner do.',
+  },
   'environment:list': {
     answered: 'One Application box, not one per environment — and ours comes from the resolver.',
   },

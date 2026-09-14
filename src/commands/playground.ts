@@ -55,7 +55,6 @@ export class Playground extends PlaygroundCommand {
 
     ui.intro('Playground')
     ui.dataList(COMPONENTS.map(([id, description]) => [id, description] as const))
-    ui.outro()
   }
 }
 
@@ -100,8 +99,6 @@ export class PlaygroundSelect extends PlaygroundCommand {
       validate: (value) =>
         value === 'scheduler' ? 'Schedulers are not available on this plan.' : undefined,
     })
-
-    ui.outro()
   }
 }
 
@@ -127,8 +124,6 @@ export class PlaygroundConfirm extends PlaygroundCommand {
       required: 'Say yes or cancel with ctrl-c.',
       hint: 'Answering no shows the warning state.',
     })
-
-    ui.outro()
   }
 }
 
@@ -159,8 +154,6 @@ export class PlaygroundMultiSelect extends PlaygroundCommand {
         { value: 'scheduler', label: 'Scheduler' },
       ],
     })
-
-    ui.outro()
   }
 }
 
@@ -184,8 +177,6 @@ export class PlaygroundText extends PlaygroundCommand {
       required: 'A root directory is required.',
       validate: (value) => (value.startsWith('/') ? undefined : 'Must start with a slash.'),
     })
-
-    ui.outro()
   }
 }
 
@@ -217,8 +208,6 @@ export class PlaygroundAutoComplete extends PlaygroundCommand {
       hint: 'Up and down cycle the suggestion, tab or right accepts it.',
       required: true,
     })
-
-    ui.outro()
   }
 }
 
@@ -236,8 +225,6 @@ export class PlaygroundTextarea extends PlaygroundCommand {
       hint: 'Enter starts a new line. Up and down move a row at a time.',
       required: true,
     })
-
-    ui.outro()
   }
 }
 
@@ -256,8 +243,6 @@ export class PlaygroundPassword extends PlaygroundCommand {
       required: true,
       validate: (value) => (value.length < 8 ? 'At least 8 characters.' : undefined),
     })
-
-    ui.outro()
   }
 }
 
@@ -277,8 +262,6 @@ export class PlaygroundNumber extends PlaygroundCommand {
       hint: 'Up and down step it. The arrows dim at each bound.',
       required: true,
     })
-
-    ui.outro()
   }
 }
 
@@ -302,8 +285,6 @@ export class PlaygroundTable extends PlaygroundCommand {
       rows: APPLICATIONS,
       describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'Application' }),
     })
-
-    ui.outro()
   }
 }
 
@@ -330,8 +311,6 @@ export class PlaygroundStaticTable extends PlaygroundCommand {
         ['Credit applied', '-$5.00'],
       ],
     })
-
-    ui.outro()
   }
 }
 
@@ -355,8 +334,6 @@ export class PlaygroundNotes extends PlaygroundCommand {
       ['Environments', [['production', 'env-a224'] as const, ['staging', 'env-b118'] as const]],
       ['Repository', null],
     ])
-
-    ui.outro()
   }
 }
 
@@ -403,8 +380,6 @@ export class PlaygroundCallout extends PlaygroundCommand {
         type: 'error',
       },
     )
-
-    ui.outro()
   }
 }
 
@@ -421,8 +396,6 @@ export class PlaygroundCodeBlock extends PlaygroundCommand {
     )
 
     ui.codeBlock('= 3', 'result')
-
-    ui.outro()
   }
 }
 
@@ -437,7 +410,6 @@ export class PlaygroundSpinner extends PlaygroundCommand {
     await ui.spin('Fetching applications...', () => sleep(3000))
 
     ui.success('Done.')
-    ui.outro()
   }
 }
 
@@ -474,7 +446,6 @@ export class PlaygroundSlideIn extends PlaygroundCommand {
 
     ui.intro('Deploying')
     ui.success('Done.')
-    ui.outro()
   }
 }
 
@@ -505,8 +476,6 @@ export class PlaygroundTask extends PlaygroundCommand {
       await sleep(800)
       log.success('Deployed to production')
     })
-
-    ui.outro()
   }
 }
 

@@ -44,6 +44,5 @@ export default class DatabaseGet extends CloudCommand {
       ['Name', database.name],
       ['Created At', database.createdAt ?? '—'],
     ])
-    ui.outro()
   }
 }

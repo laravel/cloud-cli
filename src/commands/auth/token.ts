@@ -182,8 +182,6 @@ export default class AuthToken extends CloudCommand {
       headers: ['Organization', 'API Token', 'Source'],
       rows: rows.map((row) => [row.organization, row.token, row.source]),
     })
-
-    ui.outro()
   }
 
   /**

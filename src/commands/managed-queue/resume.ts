@@ -41,6 +41,5 @@ export default class ManagedQueueResume extends CloudCommand {
     this.emitJsonAndExit(updated)
 
     ui.success(`Managed queue '${instance.name}' resumed`)
-    ui.outro()
   }
 }

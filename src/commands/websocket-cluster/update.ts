@@ -114,7 +114,6 @@ export default class WebsocketClusterUpdate extends CloudCommand {
     this.emitJsonAndExit(updated)
 
     ui.success(`WebSocket cluster updated: ${updated.name}`)
-    ui.outro()
   }
 }
 

@@ -43,6 +43,5 @@ export default class CacheGet extends CloudCommand {
       ['Public', cache.isPublic ? 'Yes' : 'No'],
       ['Created At', cache.createdAt ?? '—'],
     ])
-    ui.outro()
   }
 }

@@ -53,8 +53,6 @@ export default class CommandList extends CloudCommand {
       ]),
     })
 
-    ui.outro()
-
     if (chosen !== null) {
       const command = commands[chosen]
 

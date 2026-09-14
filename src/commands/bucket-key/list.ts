@@ -38,7 +38,6 @@ export default class BucketKeyList extends CloudCommand {
 
     if (keys.length === 0) {
       ui.warning('No keys found.')
-      ui.outro()
 
       return
     }
@@ -48,8 +47,6 @@ export default class BucketKeyList extends CloudCommand {
       describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'Bucket key' }),
       rows: keys.map((key) => [key.id, key.name, key.permission, key.createdAt ?? '—']),
     })
-
-    ui.outro()
 
     if (chosen !== null) {
       const key = keys[chosen]

@@ -30,7 +30,6 @@ export default class InstanceSizes extends CloudCommand {
 
     if (all.length === 0) {
       ui.warning('No instance sizes found.')
-      ui.outro()
 
       this.exit(1)
     }
@@ -47,7 +46,5 @@ export default class InstanceSizes extends CloudCommand {
       ]),
       describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'Size' }),
     })
-
-    ui.outro()
   }
 }

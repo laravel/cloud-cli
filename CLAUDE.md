@@ -571,6 +571,14 @@ theirs down to 72 columns and `deploy:monitor` loses its below 87.
 columns a letter is not enough to keep the glyphs readable, and unreadable art is a worse answer
 than none. Do not reach for a narrower face again.
 
+**`outro` takes a message and most commands do not call it.** The PHP ends every command with one:
+an empty `outro('')` draws the rail line and the closing cap, and a `CommandFinished` listener
+fires one for any command that did not. Here the cap is written once at process exit, so an empty
+outro had nothing left to do — it was 123 call sites saying nothing, in a function whose body was
+`if (message !== '')`. The argument is required now, so the only way to call it is to have
+something to say: a URL, or where something was saved. Seven commands do, and they are the same
+seven the PHP passes a message to.
+
 `answered()` is the canonical resolved-value presentation: label in the top border, identifier in
 the bottom. A selected table row collapses into exactly this box, so a value reads the same however
 it was arrived at — picked from a list, passed as an argument, or resolved from config. New

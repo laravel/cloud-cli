@@ -250,7 +250,6 @@ export default class ApplicationUpdate extends CloudCommand {
     this.emitJsonAndExit(updated)
 
     ui.success(applicationUrl(updated))
-    ui.outro()
   }
 
   protected async update(

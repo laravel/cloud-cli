@@ -52,7 +52,6 @@ export default class ManagedQueueFailedJobRetry extends CloudCommand {
     this.emitJsonAndExit(`Failed ${label} queued for retry.`)
 
     ui.success(`Failed ${label} queued for retry`)
-    ui.outro()
   }
 
   protected async selectFailedJobs(

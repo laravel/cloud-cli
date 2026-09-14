@@ -63,7 +63,6 @@ export default class DatabaseRestoreCreate extends CloudCommand {
     this.emitJsonAndExit(restored)
 
     ui.success(`Database restore created: ${restored.name}`)
-    ui.outro()
   }
 
   /**

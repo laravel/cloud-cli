@@ -203,7 +203,6 @@ export abstract class CloudCommand extends Command {
     this.emitJsonAndExit(options.json)
 
     ui.success(options.done)
-    ui.outro()
   }
 
   /**

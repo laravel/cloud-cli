@@ -102,6 +102,5 @@ export default class WebsocketClusterCreate extends CloudCommand {
     this.emitJsonAndExit(cluster)
 
     ui.success(`WebSocket cluster created: ${cluster.name}`)
-    ui.outro()
   }
 }

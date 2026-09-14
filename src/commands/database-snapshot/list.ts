@@ -43,7 +43,6 @@ export default class DatabaseSnapshotList extends CloudCommand {
 
     if (snapshots.length === 0) {
       ui.warning('No snapshots found.')
-      ui.outro()
 
       return
     }
@@ -58,8 +57,6 @@ export default class DatabaseSnapshotList extends CloudCommand {
         snapshot.status ?? '—',
       ]),
     })
-
-    ui.outro()
 
     if (chosen !== null) {
       const snapshot = snapshots[chosen]

@@ -41,7 +41,6 @@ export default class DomainList extends CloudCommand {
 
     if (domains.length === 0) {
       ui.warning('No domains found.')
-      ui.outro()
 
       return
     }
@@ -56,8 +55,6 @@ export default class DomainList extends CloudCommand {
         isPrimaryDomain(domain) ? 'Yes' : 'No',
       ]),
     })
-
-    ui.outro()
 
     if (chosen !== null) {
       const domain = domains[chosen]

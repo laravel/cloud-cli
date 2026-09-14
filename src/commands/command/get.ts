@@ -60,7 +60,5 @@ export default class CommandGet extends CloudCommand {
         ui.success('Output copied to clipboard')
       }
     }
-
-    ui.outro()
   }
 }

@@ -97,7 +97,6 @@ export default class ApplicationCreate extends CloudCommand {
     this.emitJsonAndExit(application)
 
     ui.success(applicationUrl(await this.refetch(ui, application.id)))
-    ui.outro()
   }
 
   protected directoryName(): string {

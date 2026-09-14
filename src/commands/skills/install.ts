@@ -72,12 +72,9 @@ export default class SkillsInstall extends CloudCommand {
 
     if (installed.length === 0 && skipped.length > 0) {
       ui.warning('All skills already installed. Use --force to overwrite.')
-      ui.outro()
 
       this.exit(1)
     }
-
-    ui.outro()
   }
 
   /** Every file written, which is also how the caller tells an install from a skip. */

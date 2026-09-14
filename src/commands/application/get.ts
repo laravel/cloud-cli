@@ -41,7 +41,6 @@ export default class ApplicationGet extends CloudCommand {
     this.emitJsonAndExit(application)
 
     ui.dataList(await this.describe(application))
-    ui.outro()
   }
 
   protected async describe(

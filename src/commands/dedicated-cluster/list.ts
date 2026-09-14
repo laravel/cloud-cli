@@ -42,7 +42,6 @@ export default class DedicatedClusterList extends CloudCommand {
 
     if (clusters.length === 0) {
       ui.warning('No dedicated clusters found.')
-      ui.outro()
 
       return
     }
@@ -52,7 +51,5 @@ export default class DedicatedClusterList extends CloudCommand {
       describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'Dedicated cluster' }),
       rows: clusters.map((cluster) => [cluster.id, cluster.name, cluster.region, cluster.status]),
     })
-
-    ui.outro()
   }
 }

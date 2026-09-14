@@ -48,7 +48,6 @@ export default class DatabaseOpen extends CloudCommand {
     await openUrl(buildUrl(cluster, database))
 
     ui.success(`Opened ${database.name}`)
-    ui.outro()
   }
 }
 

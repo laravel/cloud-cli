@@ -96,6 +96,5 @@ export default class DatabaseClusterDelete extends CloudCommand {
     this.emitJsonAndExit('Database cluster deleted.')
 
     ui.success('Database cluster deleted.')
-    ui.outro()
   }
 }

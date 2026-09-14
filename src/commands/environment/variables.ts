@@ -90,7 +90,6 @@ export default class EnvironmentVariables extends CloudCommand {
     this.emitJsonAndExit(message)
 
     ui.success(message)
-    ui.outro()
   }
 
   private async action(ui: Ui, form: Form): Promise<Action> {

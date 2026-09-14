@@ -41,7 +41,6 @@ export default class IpAddresses extends CloudCommand {
       this.emitJson([])
 
       ui.warning(`No IP addresses found for region: ${flags.region ?? ''}`)
-      ui.outro()
 
       this.exit(1)
     }
@@ -62,8 +61,6 @@ export default class IpAddresses extends CloudCommand {
       }),
       describe: () => ({ value: 'Copy to clipboard', title: 'IP addresses' }),
     })
-
-    ui.outro()
 
     const selected = chosen === null ? undefined : addresses[chosen]
 

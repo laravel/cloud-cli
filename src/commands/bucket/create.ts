@@ -135,7 +135,6 @@ export default class BucketCreate extends CloudCommand {
     this.emitJsonAndExit(bucket)
 
     ui.success('Bucket created')
-    ui.outro()
   }
 
   protected async createBucket(client: CloudClient, body: StoreFilesystem): Promise<Bucket> {

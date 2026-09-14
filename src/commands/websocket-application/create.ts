@@ -111,6 +111,5 @@ export default class WebsocketApplicationCreate extends CloudCommand {
     this.emitJsonAndExit(application)
 
     ui.success(`WebSocket application created: ${application.name}`)
-    ui.outro()
   }
 }

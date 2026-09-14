@@ -37,7 +37,6 @@ export default class Browser extends CloudCommand {
 
     if (environment.url === '') {
       ui.warning('No site found for this environment.')
-      ui.outro()
 
       this.exit(1)
     }

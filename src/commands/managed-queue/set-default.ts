@@ -41,6 +41,5 @@ export default class ManagedQueueSetDefault extends CloudCommand {
     this.emitJsonAndExit(updated)
 
     ui.success(`Managed queue '${instance.name}' set as default`)
-    ui.outro()
   }
 }

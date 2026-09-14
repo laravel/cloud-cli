@@ -31,7 +31,6 @@ export default class CacheTypes extends CloudCommand {
 
     if (types.length === 0) {
       ui.warning('No cache types found.')
-      ui.outro()
 
       return
     }
@@ -52,7 +51,5 @@ export default class CacheTypes extends CloudCommand {
         ]
       }),
     })
-
-    ui.outro()
   }
 }

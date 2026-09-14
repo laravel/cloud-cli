@@ -43,6 +43,5 @@ export default class BucketGet extends CloudCommand {
       ['URL', bucket.url ?? '—'],
       ['Created At', bucket.createdAt ?? '—'],
     ])
-    ui.outro()
   }
 }

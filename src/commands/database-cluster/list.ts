@@ -34,7 +34,6 @@ export default class DatabaseClusterList extends CloudCommand {
 
     if (clusters.length === 0) {
       ui.warning('No databases found.')
-      ui.outro()
 
       return
     }
@@ -51,8 +50,6 @@ export default class DatabaseClusterList extends CloudCommand {
         cluster.schemas.map((schema) => schema.name).join('\n'),
       ]),
     })
-
-    ui.outro()
 
     if (chosen !== null) {
       const cluster = clusters[chosen]

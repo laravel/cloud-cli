@@ -68,7 +68,6 @@ export default class EnvironmentCreate extends CloudCommand {
     this.emitJsonAndExit(environment)
 
     ui.success(environment.url)
-    ui.outro()
   }
 
   /** Lazily imported: it shells out through execa, which a JSON run should not pay to load. */

@@ -54,7 +54,6 @@ export default class ManagedQueueFailedJobList extends CloudCommand {
 
     if (jobs.length === 0) {
       ui.warning('No failed jobs found.')
-      ui.outro()
 
       return
     }
@@ -75,8 +74,6 @@ export default class ManagedQueueFailedJobList extends CloudCommand {
         job.failedAt ?? '-',
       ]),
     })
-
-    ui.outro()
 
     const job = chosen === null ? undefined : jobs[chosen.index]
 

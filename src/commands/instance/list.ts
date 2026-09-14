@@ -41,7 +41,6 @@ export default class InstanceList extends CloudCommand {
 
     if (instances.length === 0) {
       ui.warning('No instances found.')
-      ui.outro()
 
       return
     }
@@ -58,8 +57,6 @@ export default class InstanceList extends CloudCommand {
         instance.usesScheduler ? 'Yes' : 'No',
       ]),
     })
-
-    ui.outro()
 
     if (chosen !== null) {
       const instance = instances[chosen]

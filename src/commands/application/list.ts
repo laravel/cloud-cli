@@ -1,6 +1,5 @@
 import type { CloudClient } from '../../api/client.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { announceOrganization } from '../../core/resolvers.js'
 import { ApplicationModel } from '../../models/application.js'
 import type { Application } from '../../models/types.js'
 
@@ -35,8 +34,6 @@ export default class ApplicationList extends CloudCommand {
 
     const client = await this.client(ui)
 
-    await announceOrganization({ client, ui, interactive: this.isInteractive })
-
     const applications = await ui.spin('Fetching applications...', () =>
       this.fetchApplications(client),
     )
@@ -45,7 +42,6 @@ export default class ApplicationList extends CloudCommand {
 
     if (applications.length === 0) {
       ui.warning('No applications found.')
-      ui.outro()
 
       return
     }
@@ -61,8 +57,6 @@ export default class ApplicationList extends CloudCommand {
         application.repositoryFullName ?? '—',
       ]),
     })
-
-    ui.outro()
 
     // Selecting a row opens it, the way the PHP table's ENTER action does.
     if (chosen !== null) {

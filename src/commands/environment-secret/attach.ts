@@ -54,7 +54,6 @@ export default class EnvironmentSecretAttach extends CloudCommand {
     this.emitJsonAndExit(attached)
 
     ui.success(`Secrets attached: ${secrets.map((secret) => secret.key).join(', ')}`)
-    ui.outro()
   }
 
   private async resolveSecrets(
