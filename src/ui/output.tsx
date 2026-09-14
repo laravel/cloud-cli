@@ -139,8 +139,20 @@ export function answered(label: string, value: string, info?: string): void {
 }
 
 /** A cell may hold several lines; everything after the first renders dim. */
-export function table(options: { headers?: readonly string[]; rows: readonly TableRow[] }): void {
-  writeBlock(<Table headers={options.headers} rows={options.rows} columns={columns()} />)
+export function table(options: {
+  headers?: readonly string[]
+  rows: readonly TableRow[]
+  /** Dim every line of a cell after the first, for a value with a description under it. */
+  subtext?: boolean
+}): void {
+  writeBlock(
+    <Table
+      headers={options.headers}
+      rows={options.rows}
+      columns={columns()}
+      subtext={options.subtext}
+    />,
+  )
 }
 
 /** `php` is highlighted and titled Code; anything else is output, shown as it came. */

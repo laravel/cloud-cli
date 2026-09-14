@@ -11,8 +11,9 @@ import { Rule, TitledBox } from './TitledBox.js'
  * through Symfony's table helper and then re-splits the string it produces; here Yoga does the
  * layout, so what is left is the column budget.
  *
- * A cell may hold several lines. Everything after the first renders dim, which is how the usage
- * commands hang a description under a value.
+ * A cell may hold several lines. With `subtext`, everything after the first renders dim — that is
+ * how `usage` hangs a description under a value. Off by default: `cache:types` stacks a list of
+ * regions in one cell, and every region there carries the same weight.
  */
 
 export type TableRow = readonly string[]
@@ -21,6 +22,8 @@ export type TableProps = {
   headers?: readonly string[] | undefined
   rows: readonly TableRow[]
   columns: number
+  /** Dim every line of a cell after the first. */
+  subtext?: boolean | undefined
 }
 
 /** The rail plus the connector column the gutter draws to the box's left. */
@@ -50,7 +53,7 @@ function Row({
   )
 }
 
-export function Table({ headers = [], rows, columns }: TableProps) {
+export function Table({ headers = [], rows, columns, subtext = false }: TableProps) {
   const columnCount =
     headers.length > 0 ? headers.length : Math.max(...rows.map((row) => row.length))
   const width = columns - GUTTER
@@ -87,7 +90,7 @@ export function Table({ headers = [], rows, columns }: TableProps) {
               <Row
                 values={stacked.map((lines) => lines[line] ?? '')}
                 widths={widths}
-                dim={line > 0}
+                dim={subtext && line > 0}
               />
               <Box flexGrow={1} />
               <Text color={RAIL_COLOR}>│</Text>

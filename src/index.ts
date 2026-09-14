@@ -26,6 +26,7 @@ import CacheCreate from './commands/cache/create.js'
 import CacheDelete from './commands/cache/delete.js'
 import CacheGet from './commands/cache/get.js'
 import CacheList from './commands/cache/list.js'
+import CacheTypes from './commands/cache/types.js'
 import CacheUpdate from './commands/cache/update.js'
 import CommandGet from './commands/command/get.js'
 import CommandList from './commands/command/list.js'
@@ -51,24 +52,34 @@ import DomainDelete from './commands/domain/delete.js'
 import DomainGet from './commands/domain/get.js'
 import DomainList from './commands/domain/list.js'
 import DomainUpdate from './commands/domain/update.js'
+import DomainVerify from './commands/domain/verify.js'
 import EnvironmentCreate from './commands/environment/create.js'
 import EnvironmentDelete from './commands/environment/delete.js'
 import EnvironmentGet from './commands/environment/get.js'
 import EnvironmentList from './commands/environment/list.js'
+import EnvironmentSecretAttach from './commands/environment-secret/attach.js'
 import EnvironmentSecretList from './commands/environment-secret/list.js'
 import EnvironmentUpdate from './commands/environment/update.js'
 import InstanceCreate from './commands/instance/create.js'
 import InstanceDelete from './commands/instance/delete.js'
 import InstanceGet from './commands/instance/get.js'
 import InstanceList from './commands/instance/list.js'
+import InstanceSizes from './commands/instance/sizes.js'
 import InstanceUpdate from './commands/instance/update.js'
+import IpAddresses from './commands/ip/addresses.js'
 import ManagedQueueCreate from './commands/managed-queue/create.js'
 import ManagedQueueDeleteFailedJob from './commands/managed-queue/delete-failed-job.js'
 import ManagedQueueFailedJobs from './commands/managed-queue/failed-jobs.js'
+import ManagedQueuePause from './commands/managed-queue/pause.js'
+import ManagedQueuePurge from './commands/managed-queue/purge.js'
+import ManagedQueueResume from './commands/managed-queue/resume.js'
+import ManagedQueueRetryFailedJob from './commands/managed-queue/retry-failed-job.js'
+import ManagedQueueSetDefault from './commands/managed-queue/set-default.js'
 import SecretCreate from './commands/secret/create.js'
 import SecretDelete from './commands/secret/delete.js'
 import SecretList from './commands/secret/list.js'
 import SecretUpdate from './commands/secret/update.js'
+import Usage from './commands/usage.js'
 import WebsocketApplicationCreate from './commands/websocket-application/create.js'
 import WebsocketApplicationDelete from './commands/websocket-application/delete.js'
 import WebsocketApplicationGet from './commands/websocket-application/get.js'
@@ -106,6 +117,7 @@ export const COMMANDS = {
   'cache:delete': CacheDelete,
   'cache:get': CacheGet,
   'cache:list': CacheList,
+  'cache:types': CacheTypes,
   'cache:update': CacheUpdate,
   'command:get': CommandGet,
   'command:list': CommandList,
@@ -131,6 +143,8 @@ export const COMMANDS = {
   'domain:get': DomainGet,
   'domain:list': DomainList,
   'domain:update': DomainUpdate,
+  'domain:verify': DomainVerify,
+  'environment-secret:attach': EnvironmentSecretAttach,
   'environment-secret:list': EnvironmentSecretList,
   'environment:create': EnvironmentCreate,
   'environment:delete': EnvironmentDelete,
@@ -141,14 +155,22 @@ export const COMMANDS = {
   'instance:delete': InstanceDelete,
   'instance:get': InstanceGet,
   'instance:list': InstanceList,
+  'instance:sizes': InstanceSizes,
   'instance:update': InstanceUpdate,
+  'ip:addresses': IpAddresses,
   'managed-queue:create': ManagedQueueCreate,
   'managed-queue:delete-failed-job': ManagedQueueDeleteFailedJob,
   'managed-queue:failed-jobs': ManagedQueueFailedJobs,
+  'managed-queue:pause': ManagedQueuePause,
+  'managed-queue:purge': ManagedQueuePurge,
+  'managed-queue:resume': ManagedQueueResume,
+  'managed-queue:retry-failed-job': ManagedQueueRetryFailedJob,
+  'managed-queue:set-default': ManagedQueueSetDefault,
   'secret:create': SecretCreate,
   'secret:delete': SecretDelete,
   'secret:list': SecretList,
   'secret:update': SecretUpdate,
+  usage: Usage,
   'websocket-application:create': WebsocketApplicationCreate,
   'websocket-application:delete': WebsocketApplicationDelete,
   'websocket-application:get': WebsocketApplicationGet,

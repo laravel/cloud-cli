@@ -161,6 +161,9 @@ Two heuristics it leans on, so keep writing this way: a spinner label is any str
 ellipsis, and a prompt label is the **first** property of a `ui.x({ … })` call. A label held in a
 spec object is invisible to it — that is a blind spot, not a licence to drift.
 
+A command with no topic — `usage`, and `deploy` and `ship` when they land — is a file directly
+under `src/commands/`, not a directory. `src/index.ts` is generated from both shapes.
+
 Deviations found by auditing, and what they cost — all five were things a person would notice:
 
 - The dashboard URL is `Application::url()` — `{baseUrl}/{org.slug}/{app.slug}/{environment.name}`,
@@ -174,7 +177,8 @@ Deviations found by auditing, and what they cost — all five were things a pers
 
 Found by the second audit pass, after the write surface landed:
 
-- **The client is resolved before the intro**, in every command. Choosing a token is choosing an
+- **The client is resolved before the intro**, in every command except `ip:addresses`, where the
+  PHP puts `intro()` first and so do we. Choosing a token is choosing an
   organisation, so with several stored the picker comes up — and the PHP's `ensureClient()` runs
   above `intro()`, which puts that picker above the line that opens the command.
 - **A flag-driven update confirms first.** `runUpdate` asks "Update the cache?" when flags decided
@@ -292,6 +296,12 @@ exit — **not** per command, so a command that runs another still reads as cont
 `Gutter` owns the rail. The status glyph sits in the rail's first row and the rail continues
 beneath it, so the glyph substitutes into the line rather than sitting beside it.
 
+`table` is the static sibling of `dataTable`. A cell may hold several lines; `subtext: true` dims
+every line after the first, which is how `usage` hangs a description under a value. Off by
+default — `cache:types` stacks a list of regions in one cell and they all carry the same weight.
+A stacked cell in the last row ends without the trailing blank line the others need, since the
+table draws no row separators.
+
 **`TitledBox` is the template for every boxed component.** Do not hand-roll borders. It gives a
 title in the top border and a right-aligned footer in the bottom border — a shape Ink's `<Box>`
 cannot produce, since a border draws as a unit and nothing can be painted over it. Anything that
@@ -408,5 +418,8 @@ each, so the output goes quiet when they are fixed upstream:
    from the generated types.
 3. `null` entries in `required`.
 
-`/cli/auth-sessions` and its exchange endpoint are not in the spec at all; the auth commands will
-need them hand-written.
+Some routes are missing from the spec entirely — `/ip`, which `ip:addresses` reads, and
+`/cli/auth-sessions` with its exchange endpoint, which the auth commands will need.
+`src/api/undocumented.ts` declares them by hand and merges them into `paths`, so calling one still
+goes through the same client, headers and error handling as everything else. Delete an entry when
+the spec catches up.

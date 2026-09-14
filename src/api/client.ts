@@ -7,8 +7,12 @@ import { terminal } from '../core/context.js'
 import { CLI_VERSION } from '../version.js'
 import { apiErrorMessage, CloudApiError, validationFields } from './errors.js'
 import type { paths } from './schema.js'
+import type { UndocumentedPaths } from './undocumented.js'
 
-export type CloudClient = Client<paths>
+/** The spec plus the handful of routes it leaves out; see `undocumented.ts`. */
+export type CloudPaths = paths & UndocumentedPaths
+
+export type CloudClient = Client<CloudPaths>
 
 export type ClientOptions = {
   token: string
@@ -110,7 +114,7 @@ export function createCloudClient(options: ClientOptions): CloudClient {
     headers['X-Cloud-Cli-Agent'] = detectedAgent
   }
 
-  const client = createClient<paths>({
+  const client = createClient<CloudPaths>({
     baseUrl: options.baseUrl ?? apiBaseUrl(),
     headers,
     // Never chase a redirect: see `throwOnError`.

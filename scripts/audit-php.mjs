@@ -96,6 +96,14 @@ const findPhp = (id) => {
 
 const findJs = (id) => {
   const [resource, verb] = id.split(':')
+
+  // `usage`, `deploy` and the rest have no topic, so they are a file rather than a directory.
+  if (verb === undefined) {
+    const single = join('src/commands', `${resource}.ts`)
+
+    return existsSync(single) ? readFileSync(single, 'utf8') : null
+  }
+
   const direct = join('src/commands', resource, `${verb}.ts`)
 
   if (existsSync(direct)) {
@@ -138,13 +146,18 @@ function phpBits(text) {
 
   return {
     flags: unique(all(signature, /\{--([a-z0-9-]+)/g)),
-    args: unique(all(signature, /\{([a-z][A-Za-z0-9]*)\??\s*:/g)),
+    args: unique(all(signature, /\{([a-z][A-Za-z0-9]*)\??\*?\s*:/g)),
     intro: all(text, /intro\('([^']*)'\)/g)[0] ?? '',
     answered: all(text, /answered\('([^']*)'/g),
     warning: all(text, /warning\('([^']*)'\)/g),
-    headers: all(text, /headers:\s*\[([^\]]*)\]/g).map((row) => unique(all(row, /'([^']*)'/g))),
+    headers: all(text, /(?:headers:\s*|dataTable\(\s*)\[([^\]]*)\]/g).map((row) =>
+      unique(all(row, /'([^']*)'/g)),
+    ),
     aliases: unique(all(/\$aliases\s*=\s*\[(.*?)\]/s.exec(text)?.[1] ?? '', /'([^']*)'/g)),
-    success: quoted(text, /(?<!\w)success\((?:'([^']*)'|"([^"]*)")\)/g),
+    // `success('Attached: '.$names)` — the fragment plus a `%` for whatever follows it.
+    success: [...text.matchAll(/(?<!\w)success\(\s*(?:'([^']*)'|"([^"]*)")(\s*\.)?/g)].map(
+      (match) => shape((match[1] ?? match[2] ?? '') + (match[3] === undefined ? '' : '%')),
+    ),
     spinners: unique(quoted(text, SPINNER)).filter(NOT_OUTPUT),
     labels: unique([
       ...quoted(text, /label:\s*(?:'([^']*)'|"([^"]*)")/g),
