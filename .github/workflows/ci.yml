@@ -15,12 +15,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # The audits diff against the PHP CLI, which is public, so no token is needed.
-      - uses: actions/checkout@v4
-        with:
-          repository: laravel/cloud-cli
-          path: php-cli
-
       - uses: pnpm/action-setup@v4
 
       - uses: actions/setup-node@v4
@@ -33,9 +27,9 @@ jobs:
       # Build, the lazy-UI guard, format, lint, types and tests.
       - run: pnpm run verify
 
-      # `audit-php.mjs` looks for the PHP CLI beside this repo, which is where HOME puts it here.
-      - name: Audit against the PHP CLI
-        run: mkdir -p "$HOME/Dev" && ln -s "$GITHUB_WORKSPACE/php-cli" "$HOME/Dev/cloud-cli" && pnpm run audit
+      # The `--json` shape against the DTOs it was ported from; reads a committed file, not the
+      # PHP repo.
+      - run: pnpm run audit
 
       - name: Startup budget
         run: |

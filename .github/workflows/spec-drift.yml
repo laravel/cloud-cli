@@ -55,10 +55,6 @@ jobs:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
-        with:
-          repository: laravel/cloud-cli
-          path: php-cli
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -74,7 +70,6 @@ jobs:
       - name: What the change breaks
         continue-on-error: true
         run: |
-          mkdir -p "$HOME/Dev" && ln -s "$GITHUB_WORKSPACE/php-cli" "$HOME/Dev/cloud-cli"
           {
             echo
             echo '## What it breaks'
@@ -172,14 +167,12 @@ jobs:
 
             Propose the commands for them, and read this before you start:
 
-            - **There is no PHP command to port from.** The rule that flows match the PHP does not
-              apply here, because there is nothing to match. Follow the shapes the existing
-              commands already use — a `*:list` looks like `cache:list`, a `*:get` like `cache:get`
-              — and say in your comment what you modelled each on.
+            - Follow the shapes the existing commands already use — a `*:list` looks like
+              `cache:list`, a `*:get` like `cache:get` — and say in your comment what you
+              modelled each on.
             - An operation whose path is already referenced in `src` is reachable today and needs
               no new command. The report marks those. Leave them alone.
-            - Add each command to `src/index.ts` and to `NOT_A_PORT` in `scripts/audit-php.mjs`,
-              which is what tells the audit this command is ours rather than a port.
+            - Add each command to `src/index.ts`.
             - `pnpm run verify` and `pnpm run audit` must pass.
 
             This stays a draft. Whether the CLI wants this surface at all is not your call — say

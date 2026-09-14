@@ -85,7 +85,7 @@ pnpm dev playground     # the UI components, each state, no API
 pnpm run verify         # build + lazy-UI guard + vp check + tests
 pnpm run fix            # vp lint --fix && vp fmt — order matters
 pnpm run parity         # our --json vs the PHP CLI's
-pnpm run audit:php      # flags, args, intro, announcements and headers vs the PHP command
+pnpm run audit          # the --json shape against the DTOs it was ported from
 pnpm run api:generate   # normalise spec, regenerate src/api/schema.d.ts
 ```
 
@@ -140,54 +140,42 @@ not an error), exit codes for command outcomes, and `~/.config/cloud/config.json
 
 `pnpm run parity` is the check. Human output diverges deliberately; JSON does not.
 
-**The flows match the PHP. The implementation is ours.**
+**This is the app now, not a port.** It is the primary one; the PHP CLI sunsets once this ships.
+Matching it is no longer a goal in itself, the flow is being refined and smoothed, and it is
+expected to drift.
 
-The flow is the product and was carefully worked out: which questions get asked, in what order,
-with which component, what each one defaults to, what is announced and when, and the wording of
-labels and errors. Read the PHP command before writing ours and follow it. If a different move
-looks better, say so and wait — do not just take it.
+Two things the PHP is still for. **Six commands are not ported yet** — `command:run`, `deploy`,
+`deploy:monitor`, `environment:logs`, `tinker` and `ship` — and for those it remains the source:
+read the PHP command before writing ours, the same as for every command that came before. And for
+everything already here it is the best reference for *why* something is the way it is. What it is
+not, any more, is the specification.
 
-Everything underneath is ours to get right: module layout, types, how state is held, what the
-components are built from, how they are drawn. Ctrl-C exits `130` because that is the POSIX
-convention, not `1` because Prompts does — that is an exit code for something only a human can
-trigger, so it is ours. The line is: **if a person would notice it happening, match the PHP; if
-only a maintainer would, write the better code.**
+What that changes, concretely: `audit:php` is gone, along with its `ALLOWED` map and the PHP
+checkout in CI. It had done its job — a dropped `--copy-output`, three missing
+`answered('Organization', …)` lines, two absent filter flags, eighteen missing aliases, four wrong
+spinner labels, and the `websocket-cluster:create` body that would have 422'd on every run. Once
+every command had been through it, what was left was a list of deliberate divergences growing by
+one every time the app got better, which is a check measuring the wrong thing.
 
-`pnpm run audit` is the check — two scripts, and both need the PHP repo beside this one, so
-neither is in `verify`. There was a third, checking required request fields against the spec;
-`tsc` does that now and does it better, so it is gone.
+What has **not** changed is the contract. `pnpm run audit` is now just `audit:models`: it compares
+what each model emits against the DTO it was ported from, using the `dtos` half of
+`parity/php-contract.json` — a committed file, so it needs nothing beside this repo and it runs in
+CI. That is the `--json` shape, the thing agents and skills actually read, and it is the half that
+still has consumers. It found `command:get` emitting the command under the wrong key and dropping
+`failure_reason` altogether.
 
-`audit:models` compares what each model emits against the DTO it was ported from, using the
-`dtos` half of `parity/php-contract.json`. This is the `--json` shape: the thing agents and skills
-actually read, and completely invisible to the command audit. It found `command:get` emitting the
-command under the wrong key and dropping `failure_reason` altogether.
+So: human output is ours to make good. Machine output is a promise. Everything recorded below
+about what the PHP does and why is still worth reading before changing something — it is the
+reasoning, not a rule.
 
-`audit:php` is the check for everything a person sees. It needs the PHP repo beside this one, so it is not in
-`verify`; run it after porting a command. It compares flags, arguments, the intro, what is
-announced, the empty-state warning, table headers, aliases, success lines, spinner labels and
-prompt labels, folding in the `app/Concerns` traits a command actually calls into. It caught a
-dropped `--copy-output`, three missing `answered('Organization', …)` lines, two absent filter
-flags, **eighteen missing aliases** and four wrong spinner labels that reading the signature alone
-had missed. Its `ALLOWED` map is the record of what it is knowingly not going to match, each entry
-with a reason — add to it consciously.
-
-It compares flags, arguments, aliases, the intro, announcements, warnings, `info` lines, table
-headers, `dataList` keys, success lines, spinner labels and prompt labels. It reads both sides'
-shared code as well as the command: the PHP's `app/Concerns` traits, and our
-`src/core/` modules — each only when the command actually calls into them, and ours only when the
-module touches the UI at all. Excluded on purpose, because the PHP side has no counterpart for
-them: `cloud-command.ts` (that is `BaseCommand`) and the resolvers (those are `app/Resolvers`).
-
-Three heuristics it leans on, so keep writing this way: a spinner label is any string ending in an
-ellipsis, a prompt label is the **first** property of a `ui.x({ … })` call, and **a string a person
-sees is a literal at the call site**. Lifting one to a `const` hides it — that is what happened to
-the no-remote warning, and why it is written out twice now. A label held in a spec object is a
-blind spot too, not a licence to drift.
+The design still has a spine, and it is in the Design section rather than in the PHP: which
+questions get asked, in what order, with which component, what each defaults to, what is announced
+and when. Changing that is a product decision — say so and wait, the same as before.
 
 A command with no topic — `usage`, and `deploy` and `ship` when they land — is a file directly
 under `src/commands/`, not a directory. `src/index.ts` is generated from both shapes.
 
-Deviations found by auditing, and what they cost — all five were things a person would notice:
+Found by auditing while it existed, and still true — all five were things a person would notice:
 
 - The dashboard URL is `Application::url()` — `{baseUrl}/{org.slug}/{app.slug}/{environment.name}`,
   not an id route. Writes re-fetch so the organisation and environment are there to build it.
@@ -247,7 +235,7 @@ Found by the second audit pass, after the write surface landed:
   as `keys` and is missing as a `bucket key`; a database cluster shows as `Database`. `Resolvable`
   takes a `words` object for the departures; everything else falls out of the label.
 
-Not copied, because copying would mean keeping a bug:
+Departures from the PHP that were deliberate, with the reason. Still true, still worth knowing:
 
 - **`websocket-application:update` sends what it asked for.** The PHP prompts for allowed origins,
   ping interval and activity timeout, then builds a request carrying only the name.
@@ -288,7 +276,7 @@ their machinery lives:
   already sees this behaviour. Stock Laravel icons are skipped by digest against
   `assets/stock-avatars/`.
 
-Deliberate divergences, agreed with Joe — do not "fix" them back:
+Deliberate divergences, agreed with Joe — do not "fix" them back toward the PHP:
 
 - **The intro comes first, above the client.** The PHP runs `ensureClient()` above `intro()`, so
   with several tokens stored you are asked which organisation before being told what the command
@@ -683,9 +671,6 @@ What the drift check deliberately does **not** report is an endpoint that has be
 along with no command behind it. That is the port backlog — twenty-seven operations today,
 `deploy` and `environment:logs` and `tinker` among them — and a bot that re-proposed it every
 Monday would be muted by the second week.
-
-A command that is ours rather than a port goes in `NOT_A_PORT` in `scripts/audit-php.mjs`, which
-is what stops "no PHP counterpart" being a finding.
 
 ## The spec
 
