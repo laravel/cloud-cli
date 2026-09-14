@@ -75,7 +75,8 @@ export default class WebsocketClusterCreate extends CloudCommand {
 
       return ui.spin('Creating WebSocket cluster...', async () => {
         const { data } = await client.POST('/websocket-servers', {
-          body: { name, region, max_connections: maxConnections } as never,
+          // `type` is required and the API takes exactly one value; the PHP hard-codes it too.
+          body: { name, type: 'reverb', region, max_connections: maxConnections } as never,
         })
 
         if (data === undefined) {

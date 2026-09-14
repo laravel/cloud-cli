@@ -153,8 +153,16 @@ convention, not `1` because Prompts does — that is an exit code for something 
 trigger, so it is ours. The line is: **if a person would notice it happening, match the PHP; if
 only a maintainer would, write the better code.**
 
-`pnpm run audit` is the check — two scripts, and both need the PHP repo beside this one, so
-neither is in `verify`.
+`pnpm run audit` is the check — three scripts, and the first two need the PHP repo beside this
+one, so none of them is in `verify`.
+
+`audit:requests` checks every required field of every request we send, against the spec. It is
+the only one of the three that needs nothing but this repo, and the only one that could have
+caught `websocket-cluster:create` omitting a required `type` — the PHP hard-codes it inside its
+request class, so no diff of prompts or output would ever have seen it, and the command 422'd
+every time. A field counts as sent if the command mentions it at all: loose on purpose, since a
+body may be assembled from a table of field descriptors and the alternative is a parser for our
+own source. Loose still catches an omission, which is the failure that matters.
 
 `audit:models` compares what each model emits against the DTO it was ported from, using the
 `dtos` half of `parity/php-contract.json`. This is the `--json` shape: the thing agents and skills
@@ -278,6 +286,14 @@ Deliberate divergences, agreed with Joe — do not "fix" them back:
   resolver and then again from the command, only suppressing the first when a select was shown.
 - **The table is a scrolling viewport**, built from the official `DataTablePrompt`, not the cloud
   fork's paged one with `Page 1 of 1` and a keybinding hint line.
+
+### The spec asks for three fields nobody sends
+
+`StoreDatabaseRequest.version` is required and its enum is `[""]` — an artefact, like the
+`mergeWhen()` groups `normalize.mjs` already patches. `CreateInstanceRequest` requires
+`visibility_timeout` and `shutdown_timeout`, which only a managed queue sets; the PHP defaults
+them to null and `filter()` strips nulls, so neither CLI sends them and the API takes the request
+anyway. Recorded in `audit-requests.mjs`. Do not start sending them to make a checker happy.
 
 ### Quirks kept on purpose — these look like bugs
 
