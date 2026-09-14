@@ -1,6 +1,6 @@
 import { Flags } from '@oclif/core'
 import type { CloudClient } from '../../api/client.js'
-import { fetchRegions } from '../../core/cache-types.js'
+import { fetchRegions } from '../../core/regions.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { askConfigField, createKind } from '../../core/database-config.js'
 import { describePreset, hasPresets, presetNamed, presetsFor } from '../../core/database-presets.js'

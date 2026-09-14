@@ -14,6 +14,7 @@ import BackgroundProcessDelete from './commands/background-process/delete.js'
 import BackgroundProcessGet from './commands/background-process/get.js'
 import BackgroundProcessList from './commands/background-process/list.js'
 import BackgroundProcessUpdate from './commands/background-process/update.js'
+import Browser from './commands/browser.js'
 import BucketCreate from './commands/bucket/create.js'
 import BucketDelete from './commands/bucket/delete.js'
 import BucketGet from './commands/bucket/get.js'
@@ -32,6 +33,7 @@ import CacheTypes from './commands/cache/types.js'
 import CacheUpdate from './commands/cache/update.js'
 import CommandGet from './commands/command/get.js'
 import CommandList from './commands/command/list.js'
+import Dashboard from './commands/dashboard.js'
 import DatabaseClusterCreate from './commands/database-cluster/create.js'
 import DatabaseClusterDelete from './commands/database-cluster/delete.js'
 import DatabaseClusterGet from './commands/database-cluster/get.js'
@@ -41,6 +43,7 @@ import DatabaseCreate from './commands/database/create.js'
 import DatabaseDelete from './commands/database/delete.js'
 import DatabaseGet from './commands/database/get.js'
 import DatabaseList from './commands/database/list.js'
+import DatabaseOpen from './commands/database/open.js'
 import DatabaseRestoreCreate from './commands/database-restore/create.js'
 import DatabaseSnapshotCreate from './commands/database-snapshot/create.js'
 import DatabaseSnapshotDelete from './commands/database-snapshot/delete.js'
@@ -108,6 +111,7 @@ export const COMMANDS = {
   'background-process:get': BackgroundProcessGet,
   'background-process:list': BackgroundProcessList,
   'background-process:update': BackgroundProcessUpdate,
+  browser: Browser,
   'bucket-key:create': BucketKeyCreate,
   'bucket-key:delete': BucketKeyDelete,
   'bucket-key:get': BucketKeyGet,
@@ -126,6 +130,7 @@ export const COMMANDS = {
   'cache:update': CacheUpdate,
   'command:get': CommandGet,
   'command:list': CommandList,
+  dashboard: Dashboard,
   'database-cluster:create': DatabaseClusterCreate,
   'database-cluster:delete': DatabaseClusterDelete,
   'database-cluster:get': DatabaseClusterGet,
@@ -140,6 +145,7 @@ export const COMMANDS = {
   'database:delete': DatabaseDelete,
   'database:get': DatabaseGet,
   'database:list': DatabaseList,
+  'database:open': DatabaseOpen,
   'dedicated-cluster:list': DedicatedClusterList,
   'deployment:get': DeploymentGet,
   'deployment:list': DeploymentList,

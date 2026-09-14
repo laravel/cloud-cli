@@ -1,5 +1,6 @@
 import { Flags } from '@oclif/core'
-import { defaultRegion, fetchRegions } from '../../core/cache-types.js'
+import { defaultRegion } from '../../core/default-region.js'
+import { fetchRegions } from '../../core/regions.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { CloudError } from '../../core/errors.js'
 import { WebsocketClusterModel } from '../../models/websocket-cluster.js'

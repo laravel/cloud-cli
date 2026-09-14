@@ -28,11 +28,6 @@ if (!existsSync(PHP)) {
  * written out so the list stays a record rather than a mute allowlist.
  */
 const ALLOWED = {
-  'environment:list': { answered: 'One Application box, not one per environment.' },
-  auth: {
-    success:
-      'The PHP wraps the organisation name in Symfony <comment> tags; colour here carries meaning and a name is not one of them.',
-  },
   'application:update': {
     flags: '--avatar and --source-provider are not ported.',
     spinners: 'No avatar upload, so no "Updating application avatar..." either.',
@@ -44,15 +39,19 @@ const ALLOWED = {
     spinners: 'Nothing to attach, so none of the lists are fetched.',
     labels: 'Same.',
   },
-  'command:list': { spin: 'The PHP spins and warns here; nothing else in the list family does.' },
-  'background-process:create': { labels: 'The worker settings are a table of specs.' },
-  'background-process:update': { labels: 'The worker settings are a table of specs.' },
-  'cache:create': { spinners: '"Fetching applications..." comes from the shared region default.' },
-  'websocket-cluster:create': { spinners: 'Same.' },
+  auth: {
+    success:
+      'The PHP wraps the organisation name in Symfony <comment> tags; colour here carries meaning and a name is not one of them.',
+  },
+  'environment:list': {
+    answered: 'One Application box, not one per environment — and ours comes from the resolver.',
+  },
+  'domain:update': { labels: 'The PHP defines getNewIsPrimary and never calls it.' },
   'database-cluster:delete': {
     spinners: 'The PHP concatenates the schema name in, so its label reads as bare "...".',
   },
-  'domain:update': { labels: 'The PHP defines getNewIsPrimary and never calls it.' },
+  'background-process:create': { labels: 'The worker settings are a table of specs.' },
+  'background-process:update': { labels: 'The worker settings are a table of specs.' },
   'instance:create': { labels: 'Both threshold prompts go through one helper.' },
   'instance:update': { labels: 'The field specs carry the labels.' },
   'managed-queue:create': { labels: 'The number prompts go through one helper.' },
@@ -98,6 +97,45 @@ const findPhp = (id) => {
   return text === undefined ? undefined : withConcerns(text)
 }
 
+/**
+ * The PHP side folds in `app/Concerns` and nothing else, so this folds in the modules that answer
+ * to those and no more. A resolver's strings live in `app/Resolvers` and the base class's in
+ * `BaseCommand`, neither of which the PHP side reads, so folding ours in would compare a command
+ * against more than the command it was ported from.
+ */
+const NOT_A_CONCERN = /^(?:cloud-command|resolvers?|resolve-.*|token)$/
+
+/**
+ * The mirror of `withConcerns`: our own shared modules hold prompts and spinners too — the region
+ * default, the git-repo flow — so a command's `core/` imports are folded in when it calls them.
+ */
+function withModules(text, seen = new Set()) {
+  const imported = [...text.matchAll(/from '(\.[^']*\/core\/[^']+)\.js'/g)]
+    .map((match) => match[1].split('/core/')[1])
+    .filter((name) => !NOT_A_CONCERN.test(name))
+    .map((name) => join('src/core', `${name}.ts`))
+    .filter((path) => existsSync(path) && !seen.has(path))
+
+  let combined = text
+
+  for (const path of imported) {
+    seen.add(path)
+
+    const module = readFileSync(path, 'utf8')
+    const exported = all(module, /export (?:async )?(?:function|const) (\w+)/g)
+
+    // A module that never touches the UI has no prompt or spinner to contribute, and its string
+    // literals are as likely to be a format helper's as anything a person sees.
+    const draws = /\bui[.:]/.test(module)
+
+    if (draws && exported.some((name) => new RegExp(`\\b${name}\\(`).test(text))) {
+      combined = `${combined}\n${withModules(module, seen)}`
+    }
+  }
+
+  return combined
+}
+
 const findJs = (id) => {
   const [resource, verb] = id.split(':')
 
@@ -105,13 +143,13 @@ const findJs = (id) => {
   if (verb === undefined) {
     const single = join('src/commands', `${resource}.ts`)
 
-    return existsSync(single) ? readFileSync(single, 'utf8') : null
+    return existsSync(single) ? withModules(readFileSync(single, 'utf8')) : null
   }
 
   const direct = join('src/commands', resource, `${verb}.ts`)
 
   if (existsSync(direct)) {
-    return readFileSync(direct, 'utf8')
+    return withModules(readFileSync(direct, 'utf8'))
   }
 
   const folder = join('src/commands', resource)
@@ -122,7 +160,7 @@ const findJs = (id) => {
 
   const file = readdirSync(folder).find((name) => name.replace('.ts', '') === verb)
 
-  return file === undefined ? null : readFileSync(join(folder, file), 'utf8')
+  return file === undefined ? null : withModules(readFileSync(join(folder, file), 'utf8'))
 }
 
 const all = (text, pattern) => [...text.matchAll(pattern)].map((match) => match[1])
@@ -153,7 +191,7 @@ function phpBits(text) {
     args: unique(all(signature, /\{([a-z][A-Za-z0-9]*)\??\*?\s*:/g)),
     intro: all(text, /intro\('([^']*)'\)/g)[0] ?? '',
     answered: all(text, /answered\(\s*(?:label:\s*)?'([^']*)'/g),
-    warning: all(text, /warning\('([^']*)'\)/g),
+    warning: all(text, /warning\(\s*'([^']*)',?\s*\)/g),
     headers: all(text, /(?:headers:\s*|dataTable\(\s*)\[([^\]]*)\]/g).map((row) =>
       unique(all(row, /'([^']*)'/g)),
     ),
@@ -186,7 +224,7 @@ function jsBits(text) {
     args: unique(all(text, /^\s{4}([a-zA-Z][A-Za-z0-9]*):\s*Args\./gm)),
     intro: all(text, /ui\.intro\('([^']*)'\)/g)[0] ?? '',
     answered: announced,
-    warning: all(text, /ui\.warning\('([^']*)'\)/g),
+    warning: all(text, /ui\.warning\(\s*'([^']*)',?\s*\)/g),
     headers: all(text, /headers:\s*\[([^\]]*)\]/g).map((row) => unique(all(row, /'([^']*)'/g))),
     aliases: unique(
       all(/static override aliases = \[(.*?)\]/s.exec(text)?.[1] ?? '', /'([^']*)'/g),

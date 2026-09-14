@@ -1,6 +1,7 @@
+import { basename } from 'node:path'
 import { execa } from 'execa'
 
-type RunResult = { ok: boolean; stdout: string; stderr: string; exitCode: number }
+export type RunResult = { ok: boolean; stdout: string; stderr: string; exitCode: number }
 
 async function run(args: readonly string[]): Promise<RunResult> {
   const result = await execa('git', args, { reject: false, timeout: 10_000 })
@@ -68,3 +69,16 @@ export async function remoteHost(): Promise<string | null> {
 
   return host === '' ? null : host
 }
+
+export const hasRemote = async (): Promise<boolean> => (await remoteUrl()) !== null
+
+export const initRepo = async (): Promise<boolean> => (await run(['init'])).ok
+
+/** What a new repository is offered as a name. */
+export const currentDirectoryName = (): string => basename(process.cwd())
+
+export const addAll = async (): Promise<boolean> => (await run(['add', '-A'])).ok
+
+export const commit = (message: string): Promise<RunResult> => run(['commit', '-m', message])
+
+export const push = (): Promise<RunResult> => run(['push', '-u', 'origin', 'HEAD'])

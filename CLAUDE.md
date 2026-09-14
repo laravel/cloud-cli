@@ -162,9 +162,16 @@ flags, **eighteen missing aliases** and four wrong spinner labels that reading t
 had missed. Its `ALLOWED` map is the record of what it is knowingly not going to match, each entry
 with a reason — add to it consciously.
 
-Two heuristics it leans on, so keep writing this way: a spinner label is any string ending in an
-ellipsis, and a prompt label is the **first** property of a `ui.x({ … })` call. A label held in a
-spec object is invisible to it — that is a blind spot, not a licence to drift.
+It reads both sides' shared code as well as the command: the PHP's `app/Concerns` traits, and our
+`src/core/` modules — each only when the command actually calls into them, and ours only when the
+module touches the UI at all. Excluded on purpose, because the PHP side has no counterpart for
+them: `cloud-command.ts` (that is `BaseCommand`) and the resolvers (those are `app/Resolvers`).
+
+Three heuristics it leans on, so keep writing this way: a spinner label is any string ending in an
+ellipsis, a prompt label is the **first** property of a `ui.x({ … })` call, and **a string a person
+sees is a literal at the call site**. Lifting one to a `const` hides it — that is what happened to
+the no-remote warning, and why it is written out twice now. A label held in a spec object is a
+blind spot too, not a licence to drift.
 
 A command with no topic — `usage`, and `deploy` and `ship` when they land — is a file directly
 under `src/commands/`, not a directory. `src/index.ts` is generated from both shapes.
@@ -205,6 +212,8 @@ Not copied, because copying would mean keeping a bug:
   in the multiselect — and resolves it by resending the value it already had.
 - **A boolean previous value reads as `true`/`false`.** `setPreviousValue(bool)` lands in a
   `?string`, so the PHP prints `1` or nothing at all.
+- **`database:open` percent-encodes the credentials.** The PHP uses `urlencode`, which writes a
+  space as `+` — a literal plus in a URL's userinfo. Generated credentials never contain one.
 - **Headless `managed-queue:create` does not install the AWS SDK.** Prompts falls back to a
   confirm's default when nobody is there, so the PHP takes silence for yes and runs
   `composer require`. The queue is created either way.
@@ -272,6 +281,24 @@ A wrong nonce or shared key is a secret Cloud silently cannot decrypt, so
 `test/unit/sealed-box.test.ts` hands each box to PHP's `sodium_crypto_box_seal_open` — the only
 check that means anything, since nothing can open its own sealed box. Imported dynamically from
 `secret-key.ts` to keep the crypto off every other command's startup.
+
+## Opening a repository
+
+`dashboard` and `browser` need somewhere to deploy from, so `src/core/remote-repo.ts` offers to
+create it: `git init` if needed, then a repository through `gh` or `glab`, then commit and push.
+`src/core/repository-creators.ts` is the two drivers, and only lists one when its CLI is both
+installed and signed in. Self-hosted GitLab is absent on purpose — with no remote yet there is no
+host to point `glab` at.
+
+`application:create` imports this trait in the PHP and never calls it. Do not port it there.
+
+**`dashboard` honours its `{application}` argument.** The PHP takes it and then calls
+`environment()->resolve()` with nothing, so the argument does nothing at all.
+
+Region lookups are three modules, not one, because the PHP treats them as three things and the
+audit reads imports: `cache-types.ts` is `/caches/types`, `regions.ts` is `/meta/regions`, and
+`default-region.ts` is `DeterminesDefaultRegion` — the reason a create command that never mentions
+applications still fetches them.
 
 ## Signing in
 
