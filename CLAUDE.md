@@ -547,8 +547,6 @@ assertions.
 - Tests are paused while the UI design is in flux. Ask before investing in them.
 - `pnpm dev playground` renders every component in each of its states with no API behind it.
   That is the fastest way to get a human to look, and a human looking beats a pty capture.
-- `test/ui/components.test.tsx` still asserts the pre-redesign `Gutter`, so `pnpm run verify`
-  fails at its last step. The live gates are the build, `check:lazy-ui` and `vp check`.
 
 ## House style
 
@@ -561,6 +559,39 @@ declaration, so hoisting lets helpers sit below their caller.
 
 Comments explain **why**. A stale comment is worse than none — one here claimed `outro` closed the
 timeline long after that moved to process exit.
+
+## Keeping up with the spec
+
+`pnpm run spec:drift` compares the vendored copy with the live one.
+`.github/workflows/spec-drift.yml` wraps it, and is **manual only** — the schedule is written out
+and commented. Run it from the Actions tab against a real change before letting it loose weekly.
+The agent steps are inert until `ANTHROPIC_API_KEY` is set, so everything up to the pull request
+works without one.
+
+**Do not compare the files.** The API re-serialised the document at some point and produced a
+32,000-line diff whose entire content was one sentence of prose reworded — a bot fed that would
+open a pull request a week and be muted inside a month. Both sides are canonicalised (keys sorted,
+formatting gone) and every remaining leaf is bucketed by whether it can change behaviour;
+`description`, `summary`, `title` and `example` are reported and otherwise ignored.
+
+The useful half of that workflow is the step after the refresh: regenerate the types, then run
+`verify`. A spec change that breaks a request body surfaces as a type error naming the command and
+the field, which only works because no body is cast — see below.
+
+**A changed operation and a new one are different things and get different pull requests.** A
+change is a fix: the compiler names the command and the field, and `verify` passing proves it, so
+that is an ordinary pull request. A new operation is a proposal — nobody has decided the CLI wants
+it and there is no PHP command to port from — so those group by topic into one draft each, based
+on the refresh branch. The question a reviewer answers is "do we want `cloud edge-network:*`", not
+"here are nine unrelated commands".
+
+What the drift check deliberately does **not** report is an endpoint that has been in the spec all
+along with no command behind it. That is the port backlog — twenty-seven operations today,
+`deploy` and `environment:logs` and `tinker` among them — and a bot that re-proposed it every
+Monday would be muted by the second week.
+
+A command that is ours rather than a port goes in `NOT_A_PORT` in `scripts/audit-php.mjs`, which
+is what stops "no PHP counterpart" being a finding.
 
 ## The spec
 

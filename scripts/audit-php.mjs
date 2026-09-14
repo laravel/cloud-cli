@@ -75,6 +75,13 @@ const ALLOWED = {
   'websocket-application:update': { labels: 'Both timeout prompts go through one helper.' },
 }
 
+/**
+ * Commands that are ours rather than ports, so "no PHP counterpart" is the expected answer and
+ * not a finding. A command lands here when the endpoint behind it appeared in the spec after the
+ * PHP CLI stopped being the reference — see `.github/workflows/spec-drift.yml`.
+ */
+const NOT_A_PORT = new Set([])
+
 const commands = Object.keys(JSON.parse(readFileSync('oclif.manifest.json', 'utf8')).commands)
   .filter((id) => !id.startsWith('playground'))
   .sort()
@@ -293,6 +300,10 @@ const findings = []
 for (const id of commands) {
   const php = findPhp(id)
   const js = findJs(id)
+
+  if (php === undefined && NOT_A_PORT.has(id)) {
+    continue
+  }
 
   if (php === undefined || js === null) {
     findings.push([id, 'missing', php === undefined ? 'no PHP counterpart' : 'no JS file'])

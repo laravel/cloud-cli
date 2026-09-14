@@ -38,7 +38,8 @@
     "fix": "vp lint --fix && vp fmt",
     "audit:php": "node scripts/audit-php.mjs",
     "audit:models": "node scripts/audit-models.mjs",
-    "audit": "pnpm run audit:php && pnpm run audit:models"
+    "audit": "pnpm run audit:php && pnpm run audit:models",
+    "spec:drift": "node scripts/spec-drift.mjs"
   },
   "dependencies": {
     "@inkjs/ui": "2.0.0",

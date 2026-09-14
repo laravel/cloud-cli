@@ -1,0 +1,186 @@
+name: Spec drift
+
+# Manual only, on purpose. Uncomment the schedule to turn it on; run it from the Actions tab
+# first to see what it does on a real spec change before letting it loose weekly.
+on:
+  workflow_dispatch:
+  # schedule:
+  #   # Monday morning UTC. The spec does not move often; a daily run would mostly be noise.
+  #   - cron: '0 7 * * 1'
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  # Decides whether anything moved, and of which kind. Everything downstream reads these outputs.
+  drift:
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.drift.outputs.changed }}
+      added: ${{ steps.drift.outputs.added }}
+      removed: ${{ steps.drift.outputs.removed }}
+      topics: ${{ steps.drift.outputs.topics }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      # Exits non-zero when anything but prose moved; the outputs say what kind.
+      - id: drift
+        continue-on-error: true
+        run: node scripts/spec-drift.mjs
+
+      - run: node scripts/spec-drift.mjs >> "$GITHUB_STEP_SUMMARY"
+        continue-on-error: true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: spec-drift-report
+          path: spec-drift-report.md
+          if-no-files-found: ignore
+
+  # An operation that changed is a fix: the compiler names the command and the field, and `verify`
+  # passing proves it. That is an ordinary pull request, not a draft.
+  types:
+    needs: drift
+    if: needs.drift.outputs.changed != '0' || needs.drift.outputs.added != '0' || needs.drift.outputs.removed != '0'
+    runs-on: ubuntu-latest
+    # At job level so the agent step's `if` can see it; a step's own `env` is not visible there.
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: laravel/cloud-cli
+          path: php-cli
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Refresh the spec and regenerate the types
+        run: |
+          node scripts/spec-drift.mjs --write || true
+          pnpm run api:generate
+
+      - name: What the change breaks
+        continue-on-error: true
+        run: |
+          mkdir -p "$HOME/Dev" && ln -s "$GITHUB_WORKSPACE/php-cli" "$HOME/Dev/cloud-cli"
+          {
+            echo
+            echo '## What it breaks'
+            echo
+            echo '```'
+            pnpm run verify 2>&1 | tail -60 || true
+            pnpm run audit 2>&1 | tail -30 || true
+            echo '```'
+          } >> spec-drift-report.md
+
+      - uses: peter-evans/create-pull-request@v7
+        with:
+          branch: spec-drift
+          title: 'Refresh the vendored API spec'
+          body-path: spec-drift-report.md
+          commit-message: 'Refresh the vendored API spec and regenerate types'
+          labels: spec-drift
+          add-paths: |
+            openapi/cloud-api.json
+            src/api/schema.d.ts
+
+      # Only runs once ANTHROPIC_API_KEY is set; everything above is useful without it.
+      - name: Close the type gaps
+        if: env.ANTHROPIC_API_KEY != ''
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          branch: spec-drift
+          prompt: |
+            The vendored spec has been refreshed and `src/api/schema.d.ts` regenerated on this
+            branch. Read CLAUDE.md first; the rules there are binding.
+
+            Make `pnpm run verify` and `pnpm run audit` pass again. Only that:
+
+            - A type error in a command means a request body no longer matches the spec. Fix the
+              command. Never cast a body — see "Never cast a request body" in CLAUDE.md.
+            - A workaround in `openapi/normalize.mjs` that no longer prints has been fixed upstream;
+              delete its block.
+            - A route now in the spec that is also in `src/api/undocumented.ts` comes out of that
+              file.
+
+            Do not add a command for a new endpoint. A separate draft pull request exists for that.
+            Comment on the pull request saying what you changed and what you left alone.
+
+  # An operation that is new is a proposal: nobody has decided the CLI wants it, and there is no
+  # PHP command to port from. One draft per topic, so the question is "do we want this family?"
+  # rather than "here are nine unrelated commands". Based on the branch above, so the new types
+  # are already in place.
+  surface:
+    needs: [drift, types]
+    if: needs.drift.outputs.added != '0'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        topic: ${{ fromJSON(needs.drift.outputs.topics) }}
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: spec-drift
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: spec-drift-report
+
+      - name: Open a draft for this topic
+        uses: peter-evans/create-pull-request@v7
+        with:
+          base: spec-drift
+          branch: spec-surface/${{ matrix.topic }}
+          draft: true
+          title: 'New API surface: ${{ matrix.topic }}'
+          body-path: spec-drift-report.md
+          commit-message: 'Propose commands for the new ${{ matrix.topic }} endpoints'
+          labels: spec-surface
+
+      - name: Propose the commands
+        if: env.ANTHROPIC_API_KEY != ''
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          branch: spec-surface/${{ matrix.topic }}
+          prompt: |
+            New operations have appeared in the Cloud API spec under the `${{ matrix.topic }}`
+            topic. The pull request body lists them. Read CLAUDE.md first; the rules there are
+            binding, including the design and house-style sections.
+
+            Propose the commands for them, and read this before you start:
+
+            - **There is no PHP command to port from.** The rule that flows match the PHP does not
+              apply here, because there is nothing to match. Follow the shapes the existing
+              commands already use — a `*:list` looks like `cache:list`, a `*:get` like `cache:get`
+              — and say in your comment what you modelled each on.
+            - An operation whose path is already referenced in `src` is reachable today and needs
+              no new command. The report marks those. Leave them alone.
+            - Add each command to `src/index.ts` and to `NOT_A_PORT` in `scripts/audit-php.mjs`,
+              which is what tells the audit this command is ours rather than a port.
+            - `pnpm run verify` and `pnpm run audit` must pass.
+
+            This stays a draft. Whether the CLI wants this surface at all is not your call — say
+            what you built and what you think, and leave the decision open in your comment.
