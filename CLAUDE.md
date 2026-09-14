@@ -240,6 +240,9 @@ Deliberate divergences, agreed with Joe — do not "fix" them back:
 - `application:list` includes less than `application:get`, so `defaultEnvironmentId` is null there.
 - Agent detection is presence-based: `CLAUDECODE=""` and `CURSOR_AGENT=0` both count.
 - `RequestData::filter()` strips only null, so no field can be cleared by sending null.
+- `skills:install --json` exits 0 even when every skill was skipped, because `outputJsonIfWanted`
+  exits `SUCCESS` before the failure branch. The payload names the skipped ones either way, and an
+  exit code is contract.
 
 ## Commands that write
 
@@ -281,6 +284,34 @@ A wrong nonce or shared key is a secret Cloud silently cannot decrypt, so
 `test/unit/sealed-box.test.ts` hands each box to PHP's `sodium_crypto_box_seal_open` — the only
 check that means anything, since nothing can open its own sealed box. Imported dynamically from
 `secret-key.ts` to keep the crypto off every other command's startup.
+
+## Completions and skills
+
+`completions` generates the scripts from `this.config.commands` rather than writing one that calls
+back into the binary on every keystroke, which is what Symfony's `DumpCompletionCommand` does in
+the PHP. zsh, bash and fish, in `src/core/completions.ts`. Two things bite:
+
+- **oclif lists an alias as a command of its own _and_ on the command it points at**, so a naive
+  walk emits `app:create` three times. Key them by id.
+- **zsh's `_arguments` needs a `\\` on every line but the last.** `zsh -n` catches a missing one;
+  nothing else will.
+
+**`@oclif/plugin-autocomplete` was removed, on purpose.** oclif does ship completions, so this is
+not an accident — three things made it the wrong fit. Its command is called `autocomplete`, which
+is not the name the contract promises. It has no fish, and powershell _errors_ on a `:` topic
+separator, so it covers two of our three shells. And it installs into oclif's own cache directory
+to be sourced from your rc file, where the PHP writes into the directory the shell already reads
+(`/opt/homebrew/share/zsh/site-functions`, `~/.config/fish/completions`). Reusing just its
+generators was the other option: only `ZshCompWithSpaces` is exported cleanly and it is the wrong
+variant for `:`, while the colon and bash generators are instance getters on its hidden
+`autocomplete:create` command. Do not add it back without re-reading this.
+
+`@oclif/plugin-commands` stays — `cloud commands --json` is what the surface diff reads, and
+Symfony's `list` is its counterpart.
+
+`skills:install` downloads `laravel/agent-skills` from GitHub at run time; the skills are not
+vendored here. Verified byte-identical against the PHP's install, including the skip and `--force`
+paths.
 
 ## Opening a repository
 

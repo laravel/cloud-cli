@@ -33,6 +33,7 @@ import CacheTypes from './commands/cache/types.js'
 import CacheUpdate from './commands/cache/update.js'
 import CommandGet from './commands/command/get.js'
 import CommandList from './commands/command/list.js'
+import Completions from './commands/completions.js'
 import Dashboard from './commands/dashboard.js'
 import DatabaseClusterCreate from './commands/database-cluster/create.js'
 import DatabaseClusterDelete from './commands/database-cluster/delete.js'
@@ -85,6 +86,7 @@ import SecretCreate from './commands/secret/create.js'
 import SecretDelete from './commands/secret/delete.js'
 import SecretList from './commands/secret/list.js'
 import SecretUpdate from './commands/secret/update.js'
+import SkillsInstall from './commands/skills/install.js'
 import Usage from './commands/usage.js'
 import WebsocketApplicationCreate from './commands/websocket-application/create.js'
 import WebsocketApplicationDelete from './commands/websocket-application/delete.js'
@@ -130,6 +132,7 @@ export const COMMANDS = {
   'cache:update': CacheUpdate,
   'command:get': CommandGet,
   'command:list': CommandList,
+  completions: Completions,
   dashboard: Dashboard,
   'database-cluster:create': DatabaseClusterCreate,
   'database-cluster:delete': DatabaseClusterDelete,
@@ -182,6 +185,7 @@ export const COMMANDS = {
   'secret:delete': SecretDelete,
   'secret:list': SecretList,
   'secret:update': SecretUpdate,
+  'skills:install': SkillsInstall,
   usage: Usage,
   'websocket-application:create': WebsocketApplicationCreate,
   'websocket-application:delete': WebsocketApplicationDelete,

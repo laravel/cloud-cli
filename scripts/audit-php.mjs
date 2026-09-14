@@ -43,6 +43,7 @@ const ALLOWED = {
     success:
       'The PHP wraps the organisation name in Symfony <comment> tags; colour here carries meaning and a name is not one of them.',
   },
+  'skills:install': { success: 'Same <comment> tags, same answer.' },
   'environment:list': {
     answered: 'One Application box, not one per environment — and ours comes from the resolver.',
   },
@@ -206,7 +207,7 @@ function phpBits(text) {
       // Prompts' helpers take the label first, so some calls never spell `label:` out.
       ...quoted(
         text,
-        /\b(?:confirm|text|select|password|number|multiselect|search|textarea)\(\s*'([^']*)'/g,
+        /\b(?:confirm|text|select|password|number|multiselect|search|textarea)\(\s*(?:'([^']*)'|"([^"]*)")/g,
       ),
     ]).filter(NOT_OUTPUT),
   }
