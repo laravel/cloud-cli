@@ -56,7 +56,7 @@ export default class BucketKeyUpdate extends CloudCommand {
       return ui.spin('Updating key...', async () => {
         await client.PATCH('/bucket-keys/{filesystemKey}', {
           params: { path: { filesystemKey: key.id } },
-          body: { name } as never,
+          body: { name },
         })
 
         return resolveBucketKey({ client, ui, interactive: false }, bucket, key.id)

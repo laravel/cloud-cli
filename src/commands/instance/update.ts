@@ -1,4 +1,6 @@
 import { Args, Flags } from '@oclif/core'
+import type { InstanceScalingType, RequestBody } from '../../api/requests.js'
+import { asInstanceSize, oneOf } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { fetchInstanceSizes } from '../../core/instance-sizes.js'
 import { resolveInstance } from '../../core/resolve-instance.js'
@@ -15,9 +17,15 @@ type Field = {
   label: string
   was: string
   ask: (context: ResolverContext, instance: Instance, current: Value | undefined) => Promise<Value>
+  /**
+   * Writes the answer into the request. A descriptor knows its own field and the type the API
+   * wants for it, which is also where a string off a flag becomes the number the API expects —
+   * `body[field.key] = value` can express neither.
+   */
+  write: (body: Body, value: Value) => void
 }
 
-const SCALING_TYPES = [
+const SCALING_TYPES: { value: InstanceScalingType; label: string }[] = [
   { value: 'none', label: 'None' },
   { value: 'custom', label: 'Custom' },
   { value: 'auto', label: 'Auto' },
@@ -28,6 +36,8 @@ const DEPRECATED_FLAGS: Record<string, string> = {
   hibernation: 'scale-to-zero',
   'hibernation-timeout': 'scale-to-zero-timeout',
 }
+
+type Body = RequestBody<'/instances/{instance}', 'patch'>
 
 export default class InstanceUpdate extends CloudCommand {
   static override description = 'Update an instance'
@@ -104,11 +114,13 @@ export default class InstanceUpdate extends CloudCommand {
       const body: Record<string, Value> = {}
 
       for (const field of changing) {
-        body[field.key] = await form.field<Value>(field.key, {
+        const value = await form.field<Value>(field.key, {
           flag: field.flag,
           prompt: (current) => field.ask(context, instance, current),
           parse: parseValue,
         })
+
+        field.write(body, value)
       }
 
       return ui.spin('Updating instance...', () => update(context, instance.id, body))
@@ -162,6 +174,9 @@ function fieldsFor(instance: Instance): Field[] {
           })),
           defaultValue: current === undefined ? instance.size : String(current),
         }),
+      write: (body, value) => {
+        body.size = asInstanceSize(String(value))
+      },
     },
     replicas(
       'min_replicas',
@@ -188,6 +203,17 @@ function fieldsFor(instance: Instance): Field[] {
           options: SCALING_TYPES,
           defaultValue: current === undefined ? instance.scalingType : String(current),
         }),
+      write: (body, value) => {
+        const scaling = oneOf(
+          SCALING_TYPES.map((option) => option.value),
+          String(value),
+        )
+
+        // A bad `--scaling-type` is left out rather than sent; the API names the field either way.
+        if (scaling !== undefined) {
+          body.scaling_type = scaling
+        }
+      },
     },
     toggle('uses_scheduler', 'uses-scheduler', 'Uses scheduler', 'Use scheduler?', {
       was: instance.usesScheduler,
@@ -230,12 +256,15 @@ function fieldsFor(instance: Instance): Field[] {
           min: 1,
           max: 60,
         })) ?? '',
+      write: (body, value) => {
+        body.sleep_timeout = Number(value)
+      },
     },
   ]
 }
 
 const replicas = (
-  key: string,
+  key: 'min_replicas' | 'max_replicas',
   flag: string,
   label: string,
   prompt: string,
@@ -244,6 +273,9 @@ const replicas = (
   key,
   flag,
   label,
+  write: (body, value) => {
+    body[key] = Number(value)
+  },
   was: String(current),
   ask: async (context, _instance, value) =>
     (await context.ui.number({
@@ -254,10 +286,18 @@ const replicas = (
     })) ?? current,
 })
 
-const threshold = (key: string, flag: string, label: string, current: number | null): Field => ({
+const threshold = (
+  key: 'scaling_cpu_threshold_percentage' | 'scaling_memory_threshold_percentage',
+  flag: string,
+  label: string,
+  current: number | null,
+): Field => ({
   key,
   flag,
   label,
+  write: (body, value) => {
+    body[key] = Number(value)
+  },
   was: current === null ? '' : String(current),
   ask: async (context, _instance, value) =>
     (await context.ui.number({
@@ -275,7 +315,7 @@ const threshold = (key: string, flag: string, label: string, current: number | n
  * which is what the PHP does — only scale-to-zero is seeded from the value that came back.
  */
 const toggle = (
-  key: string,
+  key: 'uses_scheduler' | 'uses_octane' | 'uses_inertia_ssr' | 'uses_sleep_mode',
   flag: string,
   label: string,
   prompt: string,
@@ -284,6 +324,9 @@ const toggle = (
   key,
   flag,
   label,
+  write: (body, value) => {
+    body[key] = value === true || value === 'true' || value === '1'
+  },
   was: options.was === null ? '' : String(options.was),
   ask: (context, _instance, value) =>
     context.ui.confirm({
@@ -300,7 +343,7 @@ async function update(
 ): Promise<Instance> {
   await context.client.PATCH('/instances/{instance}', {
     params: { path: { instance: id } },
-    body: body as never,
+    body,
   })
 
   return resolveInstance(context, id, { announce: false })

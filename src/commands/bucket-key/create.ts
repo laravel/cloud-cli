@@ -1,12 +1,14 @@
 import { Args, Flags } from '@oclif/core'
 import { sameResource } from '../../api/jsonapi.js'
+import type { BucketKeyPermission } from '../../api/requests.js'
+import { oneOf } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { CloudError } from '../../core/errors.js'
 import { mask } from '../../core/sensitive.js'
 import { resolveBucket } from '../../core/resolve-bucket.js'
 import { BucketKeyModel } from '../../models/bucket-key.js'
 
-const PERMISSIONS = [
+const PERMISSIONS: { value: BucketKeyPermission; label: string }[] = [
   { value: 'read_only', label: 'Read only' },
   { value: 'read_write', label: 'Read and write' },
 ]
@@ -61,10 +63,21 @@ export default class BucketKeyCreate extends CloudCommand {
           }),
       })
 
+      const chosen = oneOf(
+        PERMISSIONS.map((option) => option.value),
+        permission,
+      )
+
+      if (chosen === undefined) {
+        this.failAndExit(
+          `Unknown permission [${permission}]. Use one of: ${PERMISSIONS.map((option) => option.value).join(', ')}.`,
+        )
+      }
+
       return ui.spin('Creating key...', async () => {
         const { data } = await client.POST('/buckets/{filesystem}/keys', {
           params: { path: { filesystem: bucket.id } },
-          body: { name, permission } as never,
+          body: { name, permission: chosen },
         })
 
         if (data === undefined) {

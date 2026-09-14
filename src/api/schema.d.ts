@@ -2029,13 +2029,13 @@ export interface components {
        *     organization has the advanced managed queues entitlement; ignored otherwise, and the platform manages it.
        * @example 180
        */
-      visibility_timeout: number | null
+      visibility_timeout?: number | null
       /**
        * @description The time a worker has to finish its current job before being forcefully shut down. Only available when the
        *     organization has the advanced managed queues entitlement; ignored otherwise, and the platform manages it.
        * @example 90
        */
-      shutdown_timeout: number | null
+      shutdown_timeout?: number | null
       background_processes?: {
         type: components['schemas']['DaemonType']
         processes: number
@@ -2087,6 +2087,8 @@ export interface components {
           force?: boolean
         }
       }[]
+      /** @description How often, in seconds (1–60), the queue is polled for new jobs. Null for non-queue instances. */
+      polling_interval?: number | null
     }
     /**
      * DaemonStrategyType
@@ -3109,7 +3111,7 @@ export interface components {
     StoreDatabaseRequest: {
       type: components['schemas']['DatabaseType']
       /** @enum {string} */
-      version: ''
+      version?: ''
       name: string
       region: components['schemas']['CloudRegion']
       /** @description Configuration object. Fields vary based on database type. */
@@ -3603,6 +3605,8 @@ export interface components {
        * @example 90
        */
       shutdown_timeout?: number | null
+      /** @description How often, in seconds (1–60), the queue is polled for new jobs. Null for non-queue instances. */
+      polling_interval?: number | null
     }
     /** UpdateSecretRequest */
     UpdateSecretRequest: {

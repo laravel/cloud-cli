@@ -12,7 +12,7 @@ const OUT = new URL('./cloud-api.normalized.json', import.meta.url)
 
 const spec = JSON.parse(readFileSync(SRC, 'utf8'))
 /** @type {{ discriminators: string[], inlineMerges: string[], nullRequired: string[] }} */
-const fixes = { discriminators: [], inlineMerges: [], nullRequired: [] }
+const fixes = { discriminators: [], inlineMerges: [], nullRequired: [], requests: [] }
 
 const resolveRef = (ref) => {
   if (typeof ref !== 'string' || !ref.startsWith('#/')) {
@@ -111,6 +111,52 @@ const stripNullRequired = (node, path) => {
   fixes.nullRequired.push(path)
 }
 
+/**
+ * Three request schemas disagree with the API they describe. Each was found by the compiler
+ * refusing a body the PHP CLI has been sending successfully for as long as it has shipped, so the
+ * endpoint is the authority here and the schema is the thing that is wrong.
+ */
+const fixRequestSchemas = () => {
+  const schemas = spec.components?.schemas ?? {}
+
+  const drop = (name, keys, why) => {
+    const schema = schemas[name]
+    const present = (schema?.required ?? []).filter((key) => keys.includes(key))
+
+    if (present.length === 0) {
+      return
+    }
+
+    schema.required = schema.required.filter((key) => !keys.includes(key))
+    fixes.requests.push(`${name}: ${present.join(', ')} no longer required — ${why}`)
+  }
+
+  // `version`'s only permitted value is the empty string, and neither CLI sends it.
+  drop('StoreDatabaseRequest', ['version'], 'its enum is [""]')
+
+  // Only a managed queue sets these; a plain instance omits them and the API accepts the request.
+  drop('CreateInstanceRequest', ['visibility_timeout', 'shutdown_timeout'], 'optional in practice')
+
+  // `polling_interval` is on the instance resource, so the API stores it, and the PHP has always
+  // sent it on both create and update — but no request schema declares it.
+  const polling = schemas.InstanceResource?.properties?.attributes?.properties?.polling_interval
+
+  for (const name of ['CreateInstanceRequest', 'UpdateInstanceRequest']) {
+    const schema = schemas[name]
+
+    if (
+      polling === undefined ||
+      schema?.properties === undefined ||
+      schema.properties.polling_interval
+    ) {
+      continue
+    }
+
+    schema.properties.polling_interval = polling
+    fixes.requests.push(`${name}: added polling_interval, which no request schema declares`)
+  }
+}
+
 const walk = (node, path) => {
   if (node === null || typeof node !== 'object') {
     return
@@ -128,6 +174,7 @@ const walk = (node, path) => {
 }
 
 walk(spec, '')
+fixRequestSchemas()
 
 writeFileSync(OUT, `${JSON.stringify(spec, null, 2)}\n`)
 

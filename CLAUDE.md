@@ -153,16 +153,9 @@ convention, not `1` because Prompts does — that is an exit code for something 
 trigger, so it is ours. The line is: **if a person would notice it happening, match the PHP; if
 only a maintainer would, write the better code.**
 
-`pnpm run audit` is the check — three scripts, and the first two need the PHP repo beside this
-one, so none of them is in `verify`.
-
-`audit:requests` checks every required field of every request we send, against the spec. It is
-the only one of the three that needs nothing but this repo, and the only one that could have
-caught `websocket-cluster:create` omitting a required `type` — the PHP hard-codes it inside its
-request class, so no diff of prompts or output would ever have seen it, and the command 422'd
-every time. A field counts as sent if the command mentions it at all: loose on purpose, since a
-body may be assembled from a table of field descriptors and the alternative is a parser for our
-own source. Loose still catches an omission, which is the failure that matters.
+`pnpm run audit` is the check — two scripts, and both need the PHP repo beside this one, so
+neither is in `verify`. There was a third, checking required request fields against the spec;
+`tsc` does that now and does it better, so it is gone.
 
 `audit:models` compares what each model emits against the DTO it was ported from, using the
 `dtos` half of `parity/php-contract.json`. This is the `--json` shape: the thing agents and skills
@@ -287,14 +280,6 @@ Deliberate divergences, agreed with Joe — do not "fix" them back:
 - **The table is a scrolling viewport**, built from the official `DataTablePrompt`, not the cloud
   fork's paged one with `Page 1 of 1` and a keybinding hint line.
 
-### The spec asks for three fields nobody sends
-
-`StoreDatabaseRequest.version` is required and its enum is `[""]` — an artefact, like the
-`mergeWhen()` groups `normalize.mjs` already patches. `CreateInstanceRequest` requires
-`visibility_timeout` and `shutdown_timeout`, which only a managed queue sets; the PHP defaults
-them to null and `filter()` strips nulls, so neither CLI sends them and the API takes the request
-anyway. Recorded in `audit-requests.mjs`. Do not start sending them to make a checker happy.
-
 ### Quirks kept on purpose — these look like bugs
 
 - `Arr::undot([])` json_encodes as `[]`, so a filter matching nothing emits `[]`, not `{}`.
@@ -413,6 +398,34 @@ one-shot code, which is exchanged for one API token per organisation.
 `findApplication` in `src/core/resolvers.ts`: the API only knows ids, so a name has to be found by
 listing. Falls back **only** on a 404, unlike the PHP's blanket catch, which reports an expired
 token as "not found".
+
+## Never cast a request body
+
+**`body: { … } as never` switches off the only check that reads the spec.** Seventeen commands
+did it, and that is how `websocket-cluster:create` came to omit a required `type` and 422 on every
+run. Without the cast the compiler says so directly. It also catches a misspelled key, a string
+where the API wants an integer, and a value outside a closed enum — all of which were reaching the
+API instead.
+
+`src/api/requests.ts` is what to reach for instead:
+
+- **`RequestBody<path, method>`** — the body a call actually takes. Declare it on the object a
+  command assembles. `Record<string, unknown>` is _accepted_ by any all-optional request shape, so
+  a PATCH body typed that way is not checked at all; naming the type is what makes the spec
+  load-bearing.
+- **`oneOf(allowed, value)`** — narrows a string off a flag or a prompt into a closed enum, and
+  returns `undefined` when it is not in the list, so a bad `--flag` is caught here rather than by
+  the API.
+- **`asInstanceSize`, `asClusterConfig`** — the two places a cast is still right, each confined to
+  one field and each with the reason written at the definition. `/instances/sizes` answers with a
+  bare string while the request wants an enum of seventy literals, and a database cluster's config
+  is described by the API at run time. Everything else is checked.
+
+**A body built from a table of field descriptors gives each descriptor a `write`.**
+`body[field.key] = value` cannot be typed — a union key makes the assignable value `never` — and
+the descriptor is where the field's own type belongs anyway. That is also where a string off a
+flag becomes the number the API expects: `instance:update` was sending `"3"` for `min_replicas`
+where the PHP sends `3`, and nothing but this would have found it.
 
 ## Invariants
 
@@ -551,7 +564,7 @@ timeline long after that moved to process exit.
 
 ## The spec
 
-`openapi/cloud-api.json` is vendored; `openapi/normalize.mjs` fixes three upstream bugs and prints
+`openapi/cloud-api.json` is vendored; `openapi/normalize.mjs` fixes the upstream bugs and prints
 each, so the output goes quiet when they are fixed upstream:
 
 1. Database `config` discriminators map to schemas never emitted — hard bundle error.
@@ -559,6 +572,12 @@ each, so the output goes quiet when they are fixed upstream:
    `environment_variables`, connection `username`/`password` and websocket `key`/`secret` vanish
    from the generated types.
 3. `null` entries in `required`.
+4. Three request schemas disagree with the API they describe, each found by the compiler refusing
+   a body the PHP has been sending successfully for as long as it has shipped — so the endpoint is
+   the authority and the schema is what is wrong. `StoreDatabaseRequest.version` is required with
+   an enum of `[""]`; `CreateInstanceRequest` requires `visibility_timeout` and `shutdown_timeout`,
+   which only a managed queue sets; and `polling_interval` is on the instance resource and in no
+   request schema at all, though both CLIs send it.
 
 Three routes are missing from the spec entirely — `/ip` behind `ip:addresses`, and
 `/cli/auth-sessions` with its `/exchange` sibling behind `auth`. `src/api/undocumented.ts`

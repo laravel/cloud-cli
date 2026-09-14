@@ -1,4 +1,6 @@
 import { Args, Flags } from '@oclif/core'
+import type { BucketVisibility, RequestBody } from '../../api/requests.js'
+import { oneOf } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { resolveBucket } from '../../core/resolve-bucket.js'
 import { BucketModel } from '../../models/bucket.js'
@@ -37,6 +39,10 @@ const FIELDS: readonly Field[] = [
       }),
   },
 ]
+
+type Body = RequestBody<'/buckets/{filesystem}', 'patch'>
+
+const VISIBILITIES: BucketVisibility[] = ['private', 'public']
 
 export default class BucketUpdate extends CloudCommand {
   static override description = 'Update an object storage bucket'
@@ -92,18 +98,32 @@ export default class BucketUpdate extends CloudCommand {
     await this.confirmUpdate(ui, 'bucket', fromFlags)
 
     const updated = await form.submit(async () => {
-      const body: Record<string, string> = {}
+      const body: Body = {}
 
       for (const field of changing) {
-        body[field.key] = await form.field<string>(field.key, {
+        const value = await form.field<string>(field.key, {
           prompt: (current) => field.ask(ui, bucket, current),
         })
+
+        if (field.key === 'name') {
+          body.name = value
+
+          continue
+        }
+
+        const visibility = oneOf(VISIBILITIES, value)
+
+        if (visibility === undefined) {
+          this.failAndExit(`Unknown visibility [${value}]. Use one of: ${VISIBILITIES.join(', ')}.`)
+        }
+
+        body.visibility = visibility
       }
 
       return ui.spin('Updating bucket...', async () => {
         await client.PATCH('/buckets/{filesystem}', {
           params: { path: { filesystem: bucket.id } },
-          body: body as never,
+          body,
         })
 
         return resolveBucket({ client, ui, interactive: false }, bucket.id, { announce: false })

@@ -1,9 +1,11 @@
 import { Args, Flags } from '@oclif/core'
+import type { DomainVerificationMethod } from '../../api/requests.js'
+import { oneOf } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { resolveDomain } from '../../core/resolve-domain.js'
 import { DomainModel } from '../../models/domain.js'
 
-const METHODS = [
+const METHODS: { value: DomainVerificationMethod; label: string }[] = [
   {
     value: 'pre_verification',
     label: 'Pre-verification (TXT before domain is pointed to environment)',
@@ -67,10 +69,21 @@ export default class DomainUpdate extends CloudCommand {
           }),
       })
 
+      const chosen = oneOf(
+        METHODS.map((option) => option.value),
+        method,
+      )
+
+      if (chosen === undefined) {
+        this.failAndExit(
+          `Unknown verification method [${method}]. Use one of: ${METHODS.map((option) => option.value).join(', ')}.`,
+        )
+      }
+
       return ui.spin('Updating domain...', async () => {
         await client.PATCH('/domains/{domain}', {
           params: { path: { domain: domain.id } },
-          body: { verification_method: method } as never,
+          body: { verification_method: chosen },
         })
 
         return resolveDomain({ client, ui, interactive: false }, domain.id, { announce: false })

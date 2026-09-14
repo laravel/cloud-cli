@@ -1,4 +1,5 @@
 import { Args, Flags } from '@oclif/core'
+import type { RequestBody } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import type { Form } from '../../core/form.js'
 import { resolveWebsocketApplication } from '../../core/resolve-websocket.js'
@@ -23,6 +24,8 @@ const FIELDS = [
   { key: 'ping_interval', label: 'Ping interval' },
   { key: 'activity_timeout', label: 'Activity timeout' },
 ] as const
+
+type Body = RequestBody<'/websocket-applications/{websocketApplication}', 'patch'>
 
 export default class WebsocketApplicationUpdate extends CloudCommand {
   static override description = 'Update a WebSocket application'
@@ -138,11 +141,11 @@ function ask(form: Form, ui: Ui, application: WebsocketApplication, key: string)
 async function update(
   context: ResolverContext,
   id: string,
-  body: Record<string, unknown>,
+  body: Body,
 ): Promise<WebsocketApplication> {
   await context.client.PATCH('/websocket-applications/{websocketApplication}', {
     params: { path: { websocketApplication: id } },
-    body: body as never,
+    body,
   })
 
   return resolveWebsocketApplication(context, id, { announce: false })

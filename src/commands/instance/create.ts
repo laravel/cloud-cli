@@ -1,5 +1,7 @@
 import { Args, Flags } from '@oclif/core'
 import type { CloudClient } from '../../api/client.js'
+import type { InstanceScalingType, RequestBody } from '../../api/requests.js'
+import { asInstanceSize, oneOf } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { CloudError } from '../../core/errors.js'
 import type { Form } from '../../core/form.js'
@@ -9,9 +11,11 @@ import { InstanceModel } from '../../models/instance.js'
 import type { Instance } from '../../models/types.js'
 import type { Ui } from '../../ui/headless.js'
 
-const SCALING_TYPES = ['none', 'custom', 'auto'] as const
+const SCALING_TYPES: InstanceScalingType[] = ['none', 'custom', 'auto']
 
 const CUSTOM = 'custom'
+
+type Body = RequestBody<'/environments/{environment}/instances', 'post'>
 
 export default class InstanceCreate extends CloudCommand {
   static override description = 'Create a new instance'
@@ -140,7 +144,7 @@ export default class InstanceCreate extends CloudCommand {
         createInstance(client, environment.id, {
           name,
           type: 'service',
-          size,
+          size: asInstanceSize(size),
           scaling_type: scalingType,
           min_replicas: minReplicas,
           max_replicas: maxReplicas,
@@ -167,10 +171,10 @@ export default class InstanceCreate extends CloudCommand {
   }
 }
 
-function scalingTypeFrom(value: string): string {
-  const wanted = value.trim().toLowerCase()
+function scalingTypeFrom(value: string): InstanceScalingType {
+  const wanted = oneOf(SCALING_TYPES, value.trim().toLowerCase())
 
-  if (!SCALING_TYPES.includes(wanted as (typeof SCALING_TYPES)[number])) {
+  if (wanted === undefined) {
     throw new CloudError(
       `Invalid --scaling-type value "${value}". Must be one of: ${SCALING_TYPES.join(', ')}`,
     )
@@ -182,11 +186,11 @@ function scalingTypeFrom(value: string): string {
 async function createInstance(
   client: CloudClient,
   environmentId: string,
-  body: Record<string, unknown>,
+  body: Body,
 ): Promise<Instance> {
   const { data } = await client.POST('/environments/{environment}/instances', {
     params: { path: { environment: environmentId } },
-    body: body as never,
+    body,
   })
 
   if (data === undefined) {

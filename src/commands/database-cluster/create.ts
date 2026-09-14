@@ -1,5 +1,7 @@
 import { Flags } from '@oclif/core'
 import type { CloudClient } from '../../api/client.js'
+import type { RequestBody } from '../../api/requests.js'
+import { asClusterConfig, oneOf } from '../../api/requests.js'
 import { fetchRegions } from '../../core/regions.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { askConfigField, createKind } from '../../core/database-config.js'
@@ -101,10 +103,37 @@ export default class DatabaseClusterCreate extends CloudCommand {
           }),
       })
 
+      const clusterType = oneOf(
+        types.map((candidate) => candidate.type),
+        typeName,
+      ) as CreateBody['type'] | undefined
+
+      if (clusterType === undefined) {
+        this.failAndExit(
+          `Unknown database type [${typeName}]. Use one of: ${types.map((candidate) => candidate.type).join(', ')}.`,
+        )
+      }
+
+      const clusterRegion = oneOf(
+        available.map((candidate) => candidate.value),
+        region,
+      )
+
+      if (clusterRegion === undefined) {
+        this.failAndExit(
+          `Unknown region [${region}]. Use one of: ${available.map((candidate) => candidate.value).join(', ')}.`,
+        )
+      }
+
       const config = await this.resolveConfig(ui, form, typeName, type)
 
       return ui.spin('Creating database cluster...', () =>
-        createCluster(client, { type: typeName, name, region, config }),
+        createCluster(client, {
+          type: clusterType,
+          name,
+          region: clusterRegion,
+          config: asClusterConfig(config),
+        }),
       )
     })
 
@@ -174,10 +203,10 @@ export default class DatabaseClusterCreate extends CloudCommand {
   }
 }
 
-type CreateBody = { type: string; name: string; region: string; config: Record<string, unknown> }
+type CreateBody = RequestBody<'/databases/clusters', 'post'>
 
 async function createCluster(client: CloudClient, body: CreateBody): Promise<DatabaseCluster> {
-  const { data } = await client.POST('/databases/clusters', { body: body as never })
+  const { data } = await client.POST('/databases/clusters', { body })
 
   if (data === undefined) {
     throw new CloudError('Laravel Cloud did not return the created database cluster.')

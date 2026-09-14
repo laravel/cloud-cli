@@ -1,5 +1,7 @@
 import { Args, Flags } from '@oclif/core'
 import type { CloudClient } from '../../api/client.js'
+import type { RequestBody } from '../../api/requests.js'
+import { asInstanceSize } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { hasPackage, requirePackage } from '../../core/composer.js'
 import { CloudError } from '../../core/errors.js'
@@ -15,6 +17,8 @@ const AWS_SDK = 'aws/aws-sdk-php'
 
 /** Managed queues run on their own sizes, which are the ones named like this. */
 const SIZE_PREFIX = 'mq-pro'
+
+type Body = RequestBody<'/environments/{environment}/instances', 'post'>
 
 export default class ManagedQueueCreate extends CloudCommand {
   static override description = 'Create a new managed queue'
@@ -154,7 +158,7 @@ export default class ManagedQueueCreate extends CloudCommand {
         createQueue(client, environment.id, {
           name,
           type: 'managed_queue',
-          size,
+          size: asInstanceSize(size),
           scaling_type: 'custom',
           min_replicas: 1,
           max_replicas: maxReplicas,
@@ -227,11 +231,11 @@ const count = (form: Form, ui: Ui, options: Count): Promise<number> =>
 async function createQueue(
   client: CloudClient,
   environmentId: string,
-  body: Record<string, unknown>,
+  body: Body,
 ): Promise<Instance> {
   const { data } = await client.POST('/environments/{environment}/instances', {
     params: { path: { environment: environmentId } },
-    body: body as never,
+    body,
   })
 
   if (data === undefined) {

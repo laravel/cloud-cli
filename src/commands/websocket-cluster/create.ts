@@ -1,6 +1,7 @@
 import { Flags } from '@oclif/core'
 import { defaultRegion } from '../../core/default-region.js'
 import { fetchRegions } from '../../core/regions.js'
+import { oneOf } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { CloudError } from '../../core/errors.js'
 import { WebsocketClusterModel } from '../../models/websocket-cluster.js'
@@ -47,7 +48,7 @@ export default class WebsocketClusterCreate extends CloudCommand {
 
       const regions = await ui.spin('Fetching regions...', () => fetchRegions(context))
 
-      const region = await form.field<string>('region', {
+      const chosenRegion = await form.field<string>('region', {
         prompt: async (current) =>
           ui.select({
             label: 'Region',
@@ -56,6 +57,17 @@ export default class WebsocketClusterCreate extends CloudCommand {
           }),
         fallback: () => defaultRegion(context),
       })
+
+      const region = oneOf(
+        regions.map((candidate) => candidate.value),
+        chosenRegion,
+      )
+
+      if (region === undefined) {
+        this.failAndExit(
+          `Unknown region [${chosenRegion}]. Use one of: ${regions.map((candidate) => candidate.value).join(', ')}.`,
+        )
+      }
 
       const maxConnections = await form.field<number>('max_connections', {
         prompt: (current) =>
@@ -76,7 +88,7 @@ export default class WebsocketClusterCreate extends CloudCommand {
       return ui.spin('Creating WebSocket cluster...', async () => {
         const { data } = await client.POST('/websocket-servers', {
           // `type` is required and the API takes exactly one value; the PHP hard-codes it too.
-          body: { name, type: 'reverb', region, max_connections: maxConnections } as never,
+          body: { name, type: 'reverb', region, max_connections: maxConnections },
         })
 
         if (data === undefined) {

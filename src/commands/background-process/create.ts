@@ -1,5 +1,7 @@
 import { Args, Flags } from '@oclif/core'
 import type { CloudClient } from '../../api/client.js'
+import type { RequestBody } from '../../api/requests.js'
+import { oneOf } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { CloudError } from '../../core/errors.js'
 import type { Form, FormErrors } from '../../core/form.js'
@@ -89,6 +91,10 @@ const CONFIG_ORDER = [
 /** Every worker setting has a flag, and every one of those flags has a default. */
 type Flags = Record<string, string | undefined>
 
+type Body = RequestBody<'/instances/{instance}/background-processes', 'post'>
+
+const PROCESS_TYPES: NonNullable<Body['type']>[] = ['worker', 'custom']
+
 export default class BackgroundProcessCreate extends CloudCommand {
   static override description = 'Create a new background process'
 
@@ -148,7 +154,7 @@ export default class BackgroundProcessCreate extends CloudCommand {
     const instance = await resolveInstance(context, args.instance)
 
     const process = await form.submit(async (errors) => {
-      const type = await form.field<string>('type', {
+      const chosenType = await form.field<string>('type', {
         prompt: (current) =>
           ui.select({
             label: 'Process type',
@@ -159,6 +165,14 @@ export default class BackgroundProcessCreate extends CloudCommand {
             defaultValue: current ?? 'worker',
           }),
       })
+
+      const type = oneOf(PROCESS_TYPES, chosenType)
+
+      if (type === undefined) {
+        this.failAndExit(
+          `Unknown process type [${chosenType}]. Use one of: ${PROCESS_TYPES.join(', ')}.`,
+        )
+      }
 
       const command =
         type === 'custom'
@@ -296,11 +310,11 @@ function workerConfig(form: Form, given: Flags): Record<string, string | boolean
 async function createProcess(
   client: CloudClient,
   instanceId: string,
-  body: Record<string, unknown>,
+  body: Body,
 ): Promise<BackgroundProcess> {
   const { data } = await client.POST('/instances/{instance}/background-processes', {
     params: { path: { instance: instanceId } },
-    body: body as never,
+    body,
   })
 
   if (data === undefined) {

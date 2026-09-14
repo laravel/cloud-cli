@@ -1,11 +1,17 @@
 import { Args, Flags } from '@oclif/core'
+import type { RequestBody, WebsocketServerMaxConnection } from '../../api/requests.js'
+import { oneOf } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { resolveWebsocketCluster } from '../../core/resolve-websocket.js'
 import type { ResolverContext } from '../../core/resolvers.js'
 import { WebsocketClusterModel } from '../../models/websocket-cluster.js'
 import type { WebsocketCluster } from '../../models/types.js'
 
-const MAX_CONNECTIONS = [100, 200, 500, 2000, 5000, 10000]
+const MAX_CONNECTIONS: WebsocketServerMaxConnection[] = [100, 200, 500, 2000, 5000, 10000]
+
+/** The API takes one of six numbers, so anything else is a bad flag rather than a bad request. */
+const maxConnectionsFrom = (value: string | number): WebsocketServerMaxConnection =>
+  oneOf(MAX_CONNECTIONS, Number(value)) ?? 100
 
 /**
  * `max_connections` has no flag of its own — the PHP's signature never grew one — so it can only
@@ -15,6 +21,8 @@ const FIELDS = [
   { key: 'name', label: 'Name' },
   { key: 'max_connections', label: 'Max connections' },
 ] as const
+
+type Body = RequestBody<'/websocket-servers/{websocketServer}', 'patch'>
 
 export default class WebsocketClusterUpdate extends CloudCommand {
   static override description = 'Update a WebSocket cluster'
@@ -67,33 +75,36 @@ export default class WebsocketClusterUpdate extends CloudCommand {
     await this.confirmUpdate(ui, 'websocket cluster', fromFlags)
 
     const updated = await form.submit(async () => {
-      const body: Record<string, string | number> = {}
+      const body: Body = {}
 
       for (const field of changing) {
-        body[field.key] =
-          field.key === 'name'
-            ? await form.field<string>('name', {
-                prompt: (current) =>
-                  ui.text({
-                    label: 'Cluster name',
-                    defaultValue: current ?? cluster.name,
-                    required: true,
-                  }),
+        if (field.key === 'name') {
+          body.name = await form.field<string>('name', {
+            prompt: (current) =>
+              ui.text({
+                label: 'Cluster name',
+                defaultValue: current ?? cluster.name,
+                required: true,
+              }),
+          })
+
+          continue
+        }
+
+        body.max_connections = await form.field<WebsocketServerMaxConnection>('max_connections', {
+          prompt: (current) =>
+            ui
+              .select({
+                label: 'Max connections',
+                options: MAX_CONNECTIONS.map((value) => ({
+                  value: String(value),
+                  label: String(value),
+                })),
+                defaultValue: String(current ?? cluster.maxConnections),
               })
-            : await form.field<number>('max_connections', {
-                prompt: (current) =>
-                  ui
-                    .select({
-                      label: 'Max connections',
-                      options: MAX_CONNECTIONS.map((value) => ({
-                        value: String(value),
-                        label: String(value),
-                      })),
-                      defaultValue: String(current ?? cluster.maxConnections),
-                    })
-                    .then(Number),
-                parse: Number,
-              })
+              .then((value) => maxConnectionsFrom(value)),
+          parse: maxConnectionsFrom,
+        })
       }
 
       return ui.spin('Updating WebSocket cluster...', () => update(context, cluster.id, body))
@@ -106,14 +117,10 @@ export default class WebsocketClusterUpdate extends CloudCommand {
   }
 }
 
-async function update(
-  context: ResolverContext,
-  id: string,
-  body: Record<string, string | number>,
-): Promise<WebsocketCluster> {
+async function update(context: ResolverContext, id: string, body: Body): Promise<WebsocketCluster> {
   await context.client.PATCH('/websocket-servers/{websocketServer}', {
     params: { path: { websocketServer: id } },
-    body: body as never,
+    body,
   })
 
   return resolveWebsocketCluster(context, id, { announce: false })

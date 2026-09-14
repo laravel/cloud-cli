@@ -1,5 +1,6 @@
 import { Args, Flags } from '@oclif/core'
 import type { CloudClient } from '../../api/client.js'
+import { asClusterConfig } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { askConfigField, updateKind } from '../../core/database-config.js'
 import type { DatabaseConfigField } from '../../core/database-types.js'
@@ -148,7 +149,7 @@ async function update(
 ): Promise<DatabaseCluster> {
   await client.PATCH('/databases/clusters/{database}', {
     params: { path: { database: id } },
-    body: { config } as never,
+    body: { config: asClusterConfig(config) },
   })
 
   return resolveDatabaseCluster({ client, ui, interactive }, id, { announce: false })

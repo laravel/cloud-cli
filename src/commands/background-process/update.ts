@@ -1,4 +1,5 @@
 import { Args, Flags } from '@oclif/core'
+import type { RequestBody } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { resolveBackgroundProcess } from '../../core/resolve-background-process.js'
 import type { ResolverContext } from '../../core/resolvers.js'
@@ -13,6 +14,12 @@ type Field = {
   label: string
   was: string
   ask: (context: ResolverContext, current: Value | undefined) => Promise<Value>
+  /**
+   * Writes the answer where it belongs — the request for a process's own fields, the nested
+   * `config` for a worker's. A descriptor knows its field's type, which is also where a string
+   * off a flag becomes the number the API wants.
+   */
+  write: (body: Body, config: Config, value: Value) => void
 }
 
 /** Everything under `config`, which only a worker has. */
@@ -74,6 +81,10 @@ const WORKER_FIELDS = [
   kind: 'text' | 'number' | 'boolean'
   hint?: string
 }[]
+
+type Body = RequestBody<'/background-processes/{backgroundProcess}', 'patch'>
+
+type Config = NonNullable<Body['config']>
 
 export default class BackgroundProcessUpdate extends CloudCommand {
   static override description = 'Update a background process'
@@ -140,8 +151,8 @@ export default class BackgroundProcessUpdate extends CloudCommand {
     await this.confirmUpdate(ui, 'background process', fromFlags)
 
     const updated = await form.submit(async () => {
-      const body: Record<string, unknown> = {}
-      const config: Record<string, Value> = {}
+      const body: Body = {}
+      const config: Config = {}
 
       for (const field of changing) {
         const value = await form.field<Value>(field.key, {
@@ -150,11 +161,7 @@ export default class BackgroundProcessUpdate extends CloudCommand {
           parse: (raw) => (raw === 'true' || raw === 'false' ? raw === 'true' : raw),
         })
 
-        if (field.key.startsWith('config.')) {
-          config[field.key.slice('config.'.length)] = value
-        } else {
-          body[field.key] = value
-        }
+        field.write(body, config, value)
       }
 
       // Only a worker has a config, and only the settings actually touched are sent.
@@ -179,6 +186,9 @@ function fieldsFor(process: BackgroundProcess): Field[] {
       flag: 'processes',
       label: 'Processes',
       was: String(process.processes),
+      write: (body, _config, value) => {
+        body.processes = Number(value)
+      },
       ask: async (context, current) =>
         (await context.ui.number({
           label: 'Processes',
@@ -196,6 +206,9 @@ function fieldsFor(process: BackgroundProcess): Field[] {
       flag: 'command',
       label: 'Command',
       was: process.command,
+      write: (body, _config, value) => {
+        body.command = String(value)
+      },
       ask: (context, current) =>
         context.ui.text({
           label: 'Command',
@@ -220,6 +233,21 @@ function fieldsFor(process: BackgroundProcess): Field[] {
       flag: setting.flag,
       label: setting.label,
       was: was === null ? '' : String(was),
+      write: (_body, config, value) => {
+        if (setting.kind === 'boolean') {
+          config.force = value === true || value === 'true' || value === '1'
+
+          return
+        }
+
+        if (setting.kind === 'number') {
+          config[setting.name as 'tries' | 'backoff' | 'sleep' | 'rest' | 'timeout'] = Number(value)
+
+          return
+        }
+
+        config[setting.name as 'connection' | 'queue'] = String(value)
+      },
       ask: async (context, current) => {
         const value = current ?? (was === null ? '' : was)
 
@@ -258,11 +286,11 @@ function fieldsFor(process: BackgroundProcess): Field[] {
 async function update(
   context: ResolverContext,
   id: string,
-  body: Record<string, unknown>,
+  body: Body,
 ): Promise<BackgroundProcess> {
   await context.client.PATCH('/background-processes/{backgroundProcess}', {
     params: { path: { backgroundProcess: id } },
-    body: body as never,
+    body,
   })
 
   return resolveBackgroundProcess(context, id, { announce: false })

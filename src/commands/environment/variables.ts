@@ -1,5 +1,6 @@
 import { Args, Flags } from '@oclif/core'
 import type { CloudClient } from '../../api/client.js'
+import type { VariablesInsertMethod } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import type { Form } from '../../core/form.js'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
@@ -65,16 +66,18 @@ export default class EnvironmentVariables extends CloudCommand {
         return
       }
 
+      const method: VariablesInsertMethod = action
+
       const variables = this.isInteractive
         ? await this.collect(ui, form, environment)
         : [{ key: flags.key ?? '', value: flags.value ?? '' }]
 
       await ui.spin(
-        action === 'append' ? 'Appending variables...' : 'Setting variables...',
+        method === 'append' ? 'Appending variables...' : 'Setting variables...',
         async () => {
           await client.POST('/environments/{environment}/variables', {
             params: { path: { environment: environment.id } },
-            body: { method: action, variables } as never,
+            body: { method, variables },
           })
         },
       )
@@ -133,7 +136,7 @@ export default class EnvironmentVariables extends CloudCommand {
     await ui.spin('Deleting variables...', async () => {
       await client.POST('/environments/{environment}/variables/delete', {
         params: { path: { environment: environment.id } },
-        body: { keys } as never,
+        body: { keys },
       })
     })
   }

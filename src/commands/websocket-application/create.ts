@@ -97,7 +97,7 @@ export default class WebsocketApplicationCreate extends CloudCommand {
             ping_interval: pingInterval,
             activity_timeout: activityTimeout,
             ...(allowed.length === 0 ? {} : { allowed_origins: allowed }),
-          } as never,
+          },
         })
 
         if (data === undefined) {

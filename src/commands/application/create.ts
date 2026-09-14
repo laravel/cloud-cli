@@ -1,6 +1,7 @@
 import { Flags } from '@oclif/core'
 import type { CloudClient } from '../../api/client.js'
 import type { components } from '../../api/schema.js'
+import { oneOf } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { CloudError } from '../../core/errors.js'
 import { ApplicationModel, applicationUrl } from '../../models/application.js'
@@ -125,13 +126,15 @@ export default class ApplicationCreate extends CloudCommand {
       await import('../../core/source-providers.js')
 
     if (flag !== undefined && flag !== '') {
-      if (!Object.values(SOURCE_PROVIDERS).includes(flag as never)) {
+      const named = oneOf(Object.values(SOURCE_PROVIDERS), flag)
+
+      if (named === undefined) {
         this.failAndExit(
           `Unknown source provider [${flag}]. Use one of: ${Object.values(SOURCE_PROVIDERS).join(', ')}`,
         )
       }
 
-      return flag
+      return named
     }
 
     const provider = repository === detected ? await detectProvider() : null
