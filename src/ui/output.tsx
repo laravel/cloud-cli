@@ -51,6 +51,7 @@ const BOTTOM_CAP = '\u2570'
 
 const GUTTER_WIDTH = 3
 
+let openedTimeline = false
 let wroteFirstBlock = false
 let closeScheduled = false
 
@@ -95,14 +96,36 @@ export function toText(node: ReactNode): string {
   return renderToString(node, { columns: columns() })
 }
 
-/** The rail line above a block — or the cap, when it is the first thing on the timeline. */
-function writeOpener(): void {
-  const opener = wroteFirstBlock ? glyph.bar : <Text color={RAIL_COLOR}>{TOP_CAP}</Text>
+/**
+ * The cap, written once by whatever draws first.
+ *
+ * A live view has to open the timeline too, not just a static block. Resolving the API token is
+ * a spinner and then a picker, and it runs *before* the intro in every command — so leaving this
+ * to the first `writeBlock` meant the token prompt hung in space with no rail above it, and the
+ * cap only appeared once the picker cleared. The settled output is the same either way; what
+ * differs is everything you watch on the way there.
+ */
+function openTimeline(): void {
+  if (openedTimeline) {
+    return
+  }
+
+  openedTimeline = true
 
   scheduleClose()
-  wroteFirstBlock = true
 
-  process.stdout.write(`${toText(opener)}\n`)
+  process.stdout.write(`${toText(<Text color={RAIL_COLOR}>{TOP_CAP}</Text>)}\n`)
+}
+
+/** The blank rail line between blocks. The first block needs none: the cap is already above it. */
+function writeOpener(): void {
+  openTimeline()
+
+  if (wroteFirstBlock) {
+    process.stdout.write(`${toText(glyph.bar)}\n`)
+  }
+
+  wroteFirstBlock = true
 }
 
 function writeBlock(node: ReactNode): void {
@@ -242,6 +265,8 @@ async function runPrompt<Submitted, Cancelled>(
   spec: PromptSpec<Submitted, Cancelled>,
 ): Promise<Submitted> {
   const submitted = await new Promise<Submitted>((resolve) => {
+    openTimeline()
+
     const instance: Instance = render(
       spec.element({
         width: boxWidth(),
@@ -667,6 +692,8 @@ export async function task<T>(
   const limit = options.limit ?? 10
   const store = createTaskStore(limit, options.status ?? '')
 
+  openTimeline()
+
   const instance = render(
     <Task label={options.label} store={store} limit={limit} width={columns() - GUTTER_WIDTH} />,
     { exitOnCtrlC: false },
@@ -710,7 +737,7 @@ export async function slideIn(message: string): Promise<void> {
     signal = resolve
   })
 
-  writeOpener()
+  openTimeline()
 
   const instance = render(<SlideIn message={message} font={font} onDone={signal} />, {
     exitOnCtrlC: false,
@@ -727,6 +754,8 @@ export async function spin<T>(label: string, work: () => Promise<T>): Promise<T>
   if (!process.stdout.isTTY) {
     return work()
   }
+
+  openTimeline()
 
   const instance = render(<Spinner label={label} />, { exitOnCtrlC: false })
 

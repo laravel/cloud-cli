@@ -40,6 +40,9 @@ const ALLOWED = {
     dataList:
       'No Updated At row. The PHP prints one from a property `CodeExecution` does not have, so it is always empty.',
   },
+  'auth:token': {
+    info: 'The PHP puts the docs URL in an `info` line; ours is a callout with a real link in it.',
+  },
   'skills:install': {
     success: 'The PHP joins with PHP_EOL, which does not survive being read out of source.',
   },

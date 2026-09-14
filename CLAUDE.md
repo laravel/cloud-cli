@@ -543,6 +543,14 @@ its columns and it read as a double border. The column dividers just meet the bo
 Shared across the interactive components: `ui/keys.ts` (one stdin callback is rarely one
 keypress), `ui/scroll.ts` (window and thumb maths) and `ui/truncate.ts`.
 
+**The cap is written by whatever draws first, live view or static block** — `openTimeline()`,
+called by every `render()` as well as by `writeOpener`. Leaving it to the first `writeBlock` was a
+real bug: resolving the API token is a spinner and then a picker, and it runs *before* the intro in
+every command, so with several tokens stored the whole token prompt hung in space with no rail
+above it and the cap only appeared once the picker cleared. The settled output is the same either
+way, which is why it survived every capture — what differs is everything you watch on the way
+there.
+
 `slideIn` hangs off the rail too, and opens the timeline with the cap. The PHP writes it as loose
 art above everything — nothing else in the design sits outside the rail, so neither does this.
 
