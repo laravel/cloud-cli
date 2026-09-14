@@ -46,3 +46,24 @@ export function loadFont(source = COMPUTER): Font {
 
   return { height, glyphs }
 }
+
+/** `*` marks emphasis and has no glyph, so it costs nothing here either. */
+const messageWidth = (message: string, font: Font): number =>
+  graphemes(message.toUpperCase()).reduce(
+    (total, character) => total + stringWidth(font.glyphs.get(character)?.[0] ?? ''),
+    0,
+  )
+
+/**
+ * The face, or null when `message` will not fit in `available` columns.
+ *
+ * Nothing is drawn in that case. A glyph row that wraps is not a smaller message, it is six rows
+ * of rubble, and the art is decoration — the command it announces reads the same without it. A
+ * 3x5 face was tried as a fallback and dropped: at three columns a letter the glyphs stop being
+ * readable, which is a worse answer than no art.
+ */
+export function fontFor(message: string, available: number): Font | null {
+  const font = loadFont()
+
+  return messageWidth(message, font) <= available ? font : null
+}

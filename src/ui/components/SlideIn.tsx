@@ -2,7 +2,6 @@ import { Box, Text, useAnimation } from 'ink'
 import { useEffect, useMemo } from 'react'
 import stringWidth from 'string-width'
 import type { Font } from '../font.js'
-import { loadFont } from '../font.js'
 import { Gutter } from './Gutter.js'
 
 /**
@@ -87,8 +86,7 @@ function Art({
   )
 }
 
-export function SlideInFrame({ message }: { message: string }) {
-  const font = loadFont()
+export function SlideInFrame({ message, font }: { message: string; font: Font }) {
   const { letters, emphasised } = parse(message, font)
 
   return (
@@ -101,9 +99,16 @@ export function SlideInFrame({ message }: { message: string }) {
   )
 }
 
-export function SlideIn({ message, onDone }: { message: string; onDone: () => void }) {
+export function SlideIn({
+  message,
+  font,
+  onDone,
+}: {
+  message: string
+  font: Font
+  onDone: () => void
+}) {
   const { frame } = useAnimation({ interval: INTERVAL })
-  const font = useMemo(() => loadFont(), [])
   const { letters, emphasised } = useMemo(() => parse(message, font), [message, font])
 
   // Each letter starts one frame after the one before it, so they arrive in order.

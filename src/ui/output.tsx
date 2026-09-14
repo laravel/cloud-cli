@@ -670,6 +670,14 @@ export async function slideIn(message: string): Promise<void> {
     return
   }
 
+  const { fontFor } = await import('./font.js')
+  const font = fontFor(message, columns() - GUTTER_WIDTH)
+
+  // Too narrow for even the smallest face. See `fontFor`.
+  if (font === null) {
+    return
+  }
+
   let signal = (): void => {}
 
   const finished = new Promise<void>((resolve) => {
@@ -678,12 +686,14 @@ export async function slideIn(message: string): Promise<void> {
 
   writeOpener()
 
-  const instance = render(<SlideIn message={message} onDone={signal} />, { exitOnCtrlC: false })
+  const instance = render(<SlideIn message={message} font={font} onDone={signal} />, {
+    exitOnCtrlC: false,
+  })
 
   await finished
   await close(instance)
 
-  process.stdout.write(`${toText(<SlideInFrame message={message} />)}\n`)
+  process.stdout.write(`${toText(<SlideInFrame message={message} font={font} />)}\n`)
 }
 
 /** A label and the work it stands for. `task` is the same idea when the work has more to say. */
