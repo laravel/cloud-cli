@@ -1,0 +1,197 @@
+import { Args, Flags } from '@oclif/core'
+import type { CloudClient } from '../../api/client.js'
+import { CloudCommand } from '../../core/cloud-command.js'
+import { CloudError } from '../../core/errors.js'
+import type { Form } from '../../core/form.js'
+import { fetchInstanceSizes } from '../../core/instance-sizes.js'
+import { resolveEnvironment } from '../../core/resolve-environment.js'
+import { InstanceModel } from '../../models/instance.js'
+import type { Instance } from '../../models/types.js'
+import type { Ui } from '../../ui/headless.js'
+
+const SCALING_TYPES = ['none', 'custom', 'auto'] as const
+
+const CUSTOM = 'custom'
+
+export default class InstanceCreate extends CloudCommand {
+  static override description = 'Create a new instance'
+
+  static override args = {
+    environment: Args.string({ description: 'The environment ID' }),
+  }
+
+  static override examples = [
+    '<%= config.bin %> instance:create',
+    '<%= config.bin %> instance:create --name=web --size=c-1vcpu-1gb',
+  ]
+
+  static override flags = {
+    name: Flags.string({ description: 'Instance name' }),
+    type: Flags.string({ description: 'Instance type (app|worker)', default: 'service' }),
+    size: Flags.string({ description: 'Instance size' }),
+    'scaling-type': Flags.string({ description: 'Autoscaling type (none|custom)' }),
+    'min-replicas': Flags.string({ description: 'Minimum replicas' }),
+    'max-replicas': Flags.string({ description: 'Maximum replicas' }),
+    'scaling-cpu-threshold-percentage': Flags.string({
+      description: 'CPU threshold for custom scaling',
+    }),
+    'scaling-memory-threshold-percentage': Flags.string({
+      description: 'Memory threshold for custom scaling',
+    }),
+    'uses-scheduler': Flags.string({ description: 'Enable scheduler (true|false)' }),
+  }
+
+  static override jsonModel = InstanceModel
+
+  async run(): Promise<void> {
+    const { args, flags } = await this.parse(InstanceCreate)
+
+    this.parsedFlags = flags
+
+    const ui = await this.ui()
+    const client = await this.client(ui)
+
+    ui.intro('Create Instance')
+
+    const context = { client, ui, interactive: this.isInteractive }
+    const form = this.form(ui, { flags, args })
+
+    const environment = await resolveEnvironment(context, args.environment)
+
+    const instance = await form.submit(async () => {
+      const name = await form.field<string>('name', {
+        prompt: (current) =>
+          ui.text({ label: 'Name', defaultValue: current ?? '', required: true }),
+      })
+
+      const sizes = await fetchInstanceSizes(context)
+
+      const size = await form.field<string>('size', {
+        prompt: () =>
+          ui.select({
+            label: 'Size',
+            options: sizes.map((option) => ({ value: option.name, label: option.description })),
+            searchable: true,
+          }),
+      })
+
+      const scalingType = scalingTypeFrom(
+        await form.field<string>('scaling_type', {
+          prompt: async (current) =>
+            current ?? ((await ui.confirm({ label: 'Enable autoscaling?' })) ? CUSTOM : 'none'),
+          fallback: () => 'none',
+        }),
+      )
+
+      const custom = scalingType === CUSTOM
+
+      const minReplicas = await form.field<number>('min_replicas', {
+        prompt: async (current) =>
+          custom
+            ? ((await ui.number({
+                label: 'Minimum replicas',
+                defaultValue: current ?? 1,
+                min: 1,
+                max: 10,
+              })) ?? 1)
+            : 1,
+        fallback: () => 1,
+        parse: Number,
+      })
+
+      const maxReplicas = await form.field<number>('max_replicas', {
+        prompt: async (current) =>
+          custom
+            ? ((await ui.number({
+                label: 'Maximum replicas',
+                defaultValue: current ?? minReplicas,
+                min: minReplicas,
+                max: 10,
+              })) ?? minReplicas)
+            : minReplicas,
+        fallback: () => minReplicas,
+        parse: Number,
+      })
+
+      const thresholds = custom
+        ? {
+            scaling_cpu_threshold_percentage: await this.threshold(
+              form,
+              ui,
+              'scaling_cpu_threshold_percentage',
+              'Scaling CPU threshold percentage',
+            ),
+            scaling_memory_threshold_percentage: await this.threshold(
+              form,
+              ui,
+              'scaling_memory_threshold_percentage',
+              'Scaling memory threshold percentage',
+            ),
+          }
+        : {}
+
+      const usesScheduler = await form.field<boolean>('uses_scheduler', {
+        prompt: () => ui.confirm({ label: 'Use scheduler?', defaultValue: false }),
+        fallback: () => false,
+        parse: (raw) => raw === 'true' || raw === '1',
+      })
+
+      return ui.spin('Creating instance...', () =>
+        createInstance(client, environment.id, {
+          name,
+          type: 'service',
+          size,
+          scaling_type: scalingType,
+          min_replicas: minReplicas,
+          max_replicas: maxReplicas,
+          uses_scheduler: usesScheduler,
+          ...thresholds,
+        }),
+      )
+    })
+
+    this.emitJsonAndExit(instance)
+
+    ui.success(`Instance created: ${instance.name}`)
+    ui.outro()
+  }
+
+  /** CPU and memory are asked for identically, and only under custom scaling. */
+  private threshold(form: Form, ui: Ui, key: string, label: string): Promise<number> {
+    return form.field<number>(key, {
+      prompt: async (current) =>
+        (await ui.number({ label, defaultValue: current ?? 50, min: 50, max: 95 })) ?? 50,
+      fallback: () => 50,
+      parse: Number,
+    })
+  }
+}
+
+function scalingTypeFrom(value: string): string {
+  const wanted = value.trim().toLowerCase()
+
+  if (!SCALING_TYPES.includes(wanted as (typeof SCALING_TYPES)[number])) {
+    throw new CloudError(
+      `Invalid --scaling-type value "${value}". Must be one of: ${SCALING_TYPES.join(', ')}`,
+    )
+  }
+
+  return wanted
+}
+
+async function createInstance(
+  client: CloudClient,
+  environmentId: string,
+  body: Record<string, unknown>,
+): Promise<Instance> {
+  const { data } = await client.POST('/environments/{environment}/instances', {
+    params: { path: { environment: environmentId } },
+    body: body as never,
+  })
+
+  if (data === undefined) {
+    throw new CloudError('Laravel Cloud did not return the created instance.')
+  }
+
+  return InstanceModel.fromResource(data.data)
+}

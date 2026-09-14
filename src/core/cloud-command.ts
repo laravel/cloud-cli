@@ -56,7 +56,25 @@ export abstract class CloudCommand extends Command {
     const confirmed = await ui.confirm({ label: message, defaultValue: false })
 
     if (!confirmed) {
-      ui.error('Cancelled.')
+      ui.error('Cancelled')
+
+      throw new CommandExit(EXIT_CODES.failure)
+    }
+  }
+
+  /**
+   * "Update the cache?", before a flag-driven update is sent.
+   *
+   * Only asked when flags decided what changes: working through the multiselect and answering
+   * each prompt is already a deliberate enough act, which is why the PHP skips it there too.
+   */
+  protected async confirmUpdate(ui: Ui, resource: string, fromFlags: boolean): Promise<void> {
+    if (!fromFlags || !this.isInteractive || this.parsedFlags?.force === true) {
+      return
+    }
+
+    if (!(await ui.confirm({ label: `Update the ${resource}?` }))) {
+      ui.error('Cancelled')
 
       throw new CommandExit(EXIT_CODES.failure)
     }
@@ -130,7 +148,12 @@ export abstract class CloudCommand extends Command {
     | {
         fields?: string | undefined
         'show-sensitive'?: boolean | undefined
-        force?: boolean | undefined
+        /**
+         * A boolean everywhere it means "skip the confirmation". `background-process:create`
+         * spends the same name on a string — whether the worker runs in maintenance mode — and
+         * every check here is `=== true`, so that one simply never skips anything.
+         */
+        force?: boolean | string | undefined
       }
     | undefined
 
@@ -163,6 +186,64 @@ export abstract class CloudCommand extends Command {
       wantsJson: this.jsonEnabled(),
       ui,
     })
+  }
+
+  /**
+   * Confirm, do it, say so. Every delete command is this, and the two strings differ per command
+   * because the PHP's do — some end the success line with a full stop and some do not.
+   */
+  protected async destroy(
+    ui: Ui,
+    options: { confirm: string; spinner: string; json: string; done: string },
+    work: () => Promise<void>,
+  ): Promise<void> {
+    await this.confirmDestructive(ui, options.confirm)
+    await ui.spin(options.spinner, work)
+
+    this.emitJsonAndExit(options.json)
+
+    ui.success(options.done)
+    ui.outro()
+  }
+
+  /**
+   * Which fields an update touches: the flags decide, and when none were passed a multiselect
+   * asks. Picking nothing is an error, as it is in the PHP — the prompt itself has no `required`.
+   *
+   * `fromFlags` is what `confirmUpdate` needs: it says nobody has been asked anything yet.
+   */
+  protected async fieldsToChange<T extends { key: string; flag?: string | undefined }>(
+    ui: Ui,
+    flags: Record<string, unknown>,
+    fields: readonly T[],
+    label: (field: T) => string,
+  ): Promise<{ fields: T[]; fromFlags: boolean }> {
+    const flagFor = (field: T): string => field.flag ?? field.key.replaceAll('_', '-')
+    const passed = fields.filter((field) => flags[flagFor(field)])
+
+    if (passed.length > 0) {
+      return { fields: [...passed], fromFlags: true }
+    }
+
+    if (!this.isInteractive) {
+      this.failAndExit('No fields to update. Provide at least one option.')
+    }
+
+    const chosen = await ui.multiselect({
+      label: 'What do you want to update?',
+      options: fields.map((field) => ({ value: field.key, label: label(field) })),
+    })
+
+    if (chosen.length === 0) {
+      this.failAndExit('No fields to update. Select at least one option.')
+    }
+
+    return { fields: fields.filter((field) => chosen.includes(field.key)), fromFlags: false }
+  }
+
+  /** Old value then new, before anything is sent. Port of `BaseCommand::reportChange`. */
+  protected reportChange(ui: Ui, label: string, was: string | null, now: string): void {
+    ui.dataList([[label, [[`${was ?? '—'} →`, now]]]])
   }
 
   private connected: CloudClient | undefined

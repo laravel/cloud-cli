@@ -11,6 +11,8 @@ import { truncate } from '../../ui/truncate.js'
 export default class ManagedQueueFailedJobList extends CloudCommand {
   static override description = 'List failed jobs for a managed queue'
 
+  static override aliases = ['queue:failed-jobs']
+
   static override args = {
     instance: Args.string({ description: 'The instance ID' }),
   }
@@ -30,9 +32,10 @@ export default class ManagedQueueFailedJobList extends CloudCommand {
 
     const ui = await this.ui()
 
+    const client = await this.client(ui)
+
     ui.intro('Failed Jobs')
 
-    const client = await this.client(ui)
     const context = { client, ui, interactive: this.isInteractive }
     const instance = await resolveInstance(context, args.instance, { type: 'managed_queue' })
 

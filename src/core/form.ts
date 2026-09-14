@@ -17,7 +17,13 @@ import { writeErrorJson } from './json-output.js'
 export type FieldSpec<T> = {
   /** The flag or argument this binds to. Defaults to the key with underscores as dashes. */
   flag?: string
-  /** Asked when we are interactive and the value is missing or the API rejected it. */
+  /**
+   * Asked when we are interactive and the value is missing or the API rejected it.
+   *
+   * Name the field's type at the call site — `field<string>('name', …)`. Inference cannot reach
+   * it: the prompt body is contextually typed by this very parameter, so `current ?? ''` leaves
+   * TypeScript inferring from both ends at once and settling on `{}`.
+   */
   prompt: (current: T | undefined) => Promise<T>
   /**
    * Used headlessly when nothing was passed. May go and find one — the default region is whatever
@@ -27,11 +33,34 @@ export type FieldSpec<T> = {
   fallback?: () => T | undefined | Promise<T | undefined>
   /** Turns what a flag carried into the field's own type. */
   parse?: (raw: string) => T
+  /**
+   * What the flag carries is the prompt's default rather than its answer, so the question is
+   * still asked the first time through.
+   *
+   * `background-process:create` gives every worker setting a flag default — `--tries=1`,
+   * `--sleep=10` — and still wants those offered for editing. Port of
+   * `ValueResolver::shouldPromptOnce`. Only the first pass; a retry behaves like any other field.
+   */
+  flagIsDefault?: boolean
+}
+
+/** What the API rejected, as the command body and the retry test see it. */
+export type FormErrors = {
+  isEmpty: () => boolean
+  has: (field: string) => boolean
+  /** Port of `ValidationErrors::messageContains` — "please wait" on the `global` field. */
+  messageContains: (field: string, needle: string) => boolean
 }
 
 export type Form = {
   /** Resolves one input, asking for it if that is what it takes. */
   field: <T>(key: string, spec: FieldSpec<T>) => Promise<T>
+  /**
+   * What a field resolved to, or `undefined` when it was never reached. Port of `Form::get`, and
+   * only for a command that has to assemble a payload from fields it may or may not have asked
+   * about — `background-process:create`'s worker settings.
+   */
+  value: (key: string) => unknown
   /**
    * Registers a field that is never asked for, so a validation error can name it, and hands back
    * whatever its flag carried.
@@ -44,8 +73,14 @@ export type Form = {
    * would otherwise share one `name` field between them, and the first would win.
    */
   scope: <T>(name: string, work: () => Promise<T>) => Promise<T>
-  /** Runs the command body, and runs it again for as long as the API keeps rejecting it. */
-  submit: <T>(work: () => Promise<T>) => Promise<T>
+  /**
+   * Runs the command body, and runs it again for as long as the API keeps rejecting it. The body
+   * is handed what was rejected, so it can react — waiting out a "please wait", say.
+   */
+  submit: <T>(
+    work: (errors: FormErrors) => Promise<T>,
+    options?: { shouldRetry?: (errors: FormErrors) => boolean },
+  ) => Promise<T>
 }
 
 export type FormOptions = {
@@ -77,6 +112,8 @@ export function createForm({ flags, args = {}, interactive, wantsJson, ui }: For
    */
   const errors = new Map<string, string[]>()
   const fields = new Map<string, { flag: string; name: string; promptable: boolean }>()
+  /** Which fields have been put to someone already, which is all `flagIsDefault` needs to know. */
+  const asked = new Set<string>()
 
   let prefix = ''
 
@@ -128,9 +165,13 @@ export function createForm({ flags, args = {}, interactive, wantsJson, ui }: For
       resolved.set(scoped, current)
     }
 
-    if (current !== undefined && !rejected) {
+    const seedOnly = spec.flagIsDefault === true && interactive && !asked.has(scoped)
+
+    if (current !== undefined && !rejected && !seedOnly) {
       return current
     }
+
+    asked.add(scoped)
 
     if (interactive) {
       // Seeded with what was rejected, so a near-miss is corrected rather than retyped.
@@ -231,7 +272,25 @@ export function createForm({ flags, args = {}, interactive, wantsJson, ui }: For
    * An error the API does not tie to a field — a plan restriction, say — has no prompt to send
    * anyone back to, so retrying just replays the same request until the attempt limit runs out.
    */
-  const stopIfStuck = (failure: string, previous: string | undefined): void => {
+  const view: FormErrors = {
+    isEmpty: () => errors.size === 0,
+    has: (field) => errors.has(field),
+    messageContains: (field, needle) =>
+      (errors.get(field) ?? []).some((message) =>
+        message.toLowerCase().includes(needle.toLowerCase()),
+      ),
+  }
+
+  const stopIfStuck = (
+    failure: string,
+    previous: string | undefined,
+    shouldRetry: ((errors: FormErrors) => boolean) | undefined,
+  ): void => {
+    // An explicit retry test wins: the caller knows this failure is worth waiting out.
+    if (shouldRetry?.(view) === true) {
+      return
+    }
+
     if (!interactive || failure !== previous) {
       return
     }
@@ -265,14 +324,19 @@ export function createForm({ flags, args = {}, interactive, wantsJson, ui }: For
     return JSON.stringify(failure.fields)
   }
 
-  async function submit<T>(work: () => Promise<T>): Promise<T> {
+  async function submit<T>(
+    work: (errors: FormErrors) => Promise<T>,
+    options: { shouldRetry?: (errors: FormErrors) => boolean } = {},
+  ): Promise<T> {
     let previous: string | undefined
 
     for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
-      failIfHeadless()
+      if (options.shouldRetry?.(view) !== true) {
+        failIfHeadless()
+      }
 
       try {
-        const result = await work()
+        const result = await work(view)
 
         errors.clear()
 
@@ -285,7 +349,7 @@ export function createForm({ flags, args = {}, interactive, wantsJson, ui }: For
 
         const failure = record(error)
 
-        stopIfStuck(failure, previous)
+        stopIfStuck(failure, previous, options.shouldRetry)
         previous = failure
       }
     }
@@ -293,5 +357,7 @@ export function createForm({ flags, args = {}, interactive, wantsJson, ui }: For
     throw new CloudError(`Gave up after ${MAX_ATTEMPTS} attempts.`)
   }
 
-  return { field, declare, scope, submit }
+  const value = (key: string): unknown => resolved.get(scopedKey(key))
+
+  return { field, value, declare, scope, submit }
 }

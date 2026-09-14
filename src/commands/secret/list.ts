@@ -21,9 +21,10 @@ export default class SecretList extends CloudCommand {
 
     const ui = await this.ui()
 
+    const client = await this.client(ui)
+
     ui.intro('Secrets')
 
-    const client = await this.client(ui)
     const context = { client, ui, interactive: this.isInteractive }
 
     await announceOrganization(context)

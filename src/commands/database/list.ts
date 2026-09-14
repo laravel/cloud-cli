@@ -7,6 +7,8 @@ import { DatabaseModel } from '../../models/database.js'
 export default class DatabaseList extends CloudCommand {
   static override description = 'List all databases (schemas) in a database cluster'
 
+  static override aliases = ['db:list']
+
   static override args = {
     cluster: Args.string({ description: 'The database cluster ID or name' }),
   }
@@ -26,9 +28,10 @@ export default class DatabaseList extends CloudCommand {
 
     const ui = await this.ui()
 
+    const client = await this.client(ui)
+
     ui.intro('Databases')
 
-    const client = await this.client(ui)
     const context = { client, ui, interactive: this.isInteractive }
     const cluster = await resolveDatabaseCluster(context, args.cluster)
 

@@ -25,9 +25,10 @@ export default class BucketKeyList extends CloudCommand {
 
     const ui = await this.ui()
 
+    const client = await this.client(ui)
+
     ui.intro('Bucket Keys')
 
-    const client = await this.client(ui)
     const context = { client, ui, interactive: this.isInteractive }
     const bucket = await resolveBucket(context, args.bucket)
 

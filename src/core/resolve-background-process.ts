@@ -20,11 +20,17 @@ export const fetchBackgroundProcesses = async (
 export function resolveBackgroundProcess(
   context: ResolverContext,
   identifier?: string,
-  options: { instance?: Instance | string | undefined; environment?: Environment | undefined } = {},
+  options: {
+    instance?: Instance | string | undefined
+    environment?: Environment | undefined
+    /** A re-fetch after a write; do not announce it twice. */
+    announce?: boolean | undefined
+  } = {},
 ): Promise<BackgroundProcess> {
   return resolver<BackgroundProcess>({
-    label: 'Background process',
+    label: 'Background Process',
     listCommand: 'background-process:list',
+    words: { identifier: 'background process ID', available: 'processes' },
     isId: (candidate) => candidate.startsWith(ID_PREFIX.backgroundProcess),
     id: (process) => process.id,
     // They have no name of their own, so the command they run stands in for one.
@@ -54,5 +60,5 @@ export function resolveBackgroundProcess(
 
       return fetchBackgroundProcesses(inner, instance.id)
     },
-  })(context, identifier)
+  })(context, identifier, { announce: options.announce })
 }

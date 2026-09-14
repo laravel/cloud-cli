@@ -35,8 +35,13 @@ const fetchOne = async (context: ResolverContext, id: string): Promise<DatabaseC
 }
 
 export const resolveDatabaseCluster = resolver<DatabaseCluster>({
-  label: 'Database cluster',
+  label: 'Database',
   listCommand: 'database-cluster:list',
+  words: {
+    subject: 'database cluster',
+    identifier: 'database cluster ID or name',
+    available: 'clusters',
+  },
   isId: (identifier) => identifier.startsWith(ID_PREFIX.databaseCluster),
   id: (cluster) => cluster.id,
   name: (cluster) => cluster.name,

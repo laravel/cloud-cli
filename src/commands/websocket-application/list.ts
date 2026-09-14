@@ -9,6 +9,8 @@ import { WebsocketApplicationModel } from '../../models/websocket-application.js
 export default class WebsocketApplicationList extends CloudCommand {
   static override description = 'List WebSocket applications for a cluster'
 
+  static override aliases = ['ws-app:list']
+
   static override args = {
     cluster: Args.string({ description: 'The WebSocket cluster ID or name' }),
   }
@@ -28,13 +30,14 @@ export default class WebsocketApplicationList extends CloudCommand {
 
     const ui = await this.ui()
 
+    const client = await this.client(ui)
+
     ui.intro('WebSocket Applications')
 
-    const client = await this.client(ui)
     const context = { client, ui, interactive: this.isInteractive }
     const cluster = await resolveWebsocketCluster(context, args.cluster)
 
-    const applications = await ui.spin('Fetching applications...', () =>
+    const applications = await ui.spin('Fetching WebSocket applications...', () =>
       fetchWebsocketApplications(context, cluster.id),
     )
 

@@ -6,6 +6,8 @@ import { DatabaseClusterModel } from '../../models/database-cluster.js'
 export default class DatabaseClusterGet extends CloudCommand {
   static override description = 'Get database cluster details'
 
+  static override aliases = ['db-cluster:get']
+
   static override args = {
     cluster: Args.string({ description: 'The database cluster ID or name' }),
   }
@@ -24,9 +26,9 @@ export default class DatabaseClusterGet extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('Database Cluster Details')
-
     const client = await this.client(ui)
+
+    ui.intro('Database Cluster Details')
 
     const cluster = await resolveDatabaseCluster(
       { client, ui, interactive: this.isInteractive },

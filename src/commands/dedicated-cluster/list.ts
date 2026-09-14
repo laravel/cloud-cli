@@ -21,15 +21,16 @@ export default class DedicatedClusterList extends CloudCommand {
 
     const ui = await this.ui()
 
+    const client = await this.client(ui)
+
     ui.intro('Dedicated Clusters')
 
-    const client = await this.client(ui)
     const context = { client, ui, interactive: this.isInteractive }
 
     await announceOrganization(context)
 
     const clusters = await ui.spin(
-      'Fetching clusters...',
+      'Fetching dedicated clusters...',
       async (): Promise<DedicatedCluster[]> => {
         const { data } = await client.GET('/dedicated-clusters')
 

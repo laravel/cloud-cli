@@ -191,6 +191,8 @@ export type Instance = {
   updatedAt: string | null
   environmentId: string | null
   backgroundProcessIds: string[]
+  /** Side-loaded when an instance is fetched by id, as the PHP's resolver does. */
+  environment: Environment | null
 }
 
 export type Bucket = {
@@ -305,4 +307,14 @@ export type ManagedQueueFailedJob = {
   exception: string | null
   retriedAt: string | null
   retryReservedUntil: string | null
+}
+
+export type CacheTypeSize = { value: string; label: string }
+
+export type CacheType = {
+  type: string
+  label: string
+  regions: string[]
+  sizes: CacheTypeSize[]
+  supportsAutoUpgrade: boolean
 }

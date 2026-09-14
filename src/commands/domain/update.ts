@@ -1,0 +1,85 @@
+import { Args, Flags } from '@oclif/core'
+import { CloudCommand } from '../../core/cloud-command.js'
+import { resolveDomain } from '../../core/resolve-domain.js'
+import { DomainModel } from '../../models/domain.js'
+
+const METHODS = [
+  {
+    value: 'pre_verification',
+    label: 'Pre-verification (TXT before domain is pointed to environment)',
+  },
+  { value: 'real_time', label: 'Real-time (domain must already point to environment)' },
+]
+
+export default class DomainUpdate extends CloudCommand {
+  static override description = 'Update a domain'
+
+  static override args = {
+    domain: Args.string({ description: 'The domain ID or name' }),
+  }
+
+  static override examples = [
+    '<%= config.bin %> domain:update',
+    '<%= config.bin %> domain:update example.com --verification-method=real_time',
+  ]
+
+  static override flags = {
+    'verification-method': Flags.string({
+      description: 'Verification method (pre_verification or real_time)',
+    }),
+    force: Flags.boolean({ description: 'Force update without confirmation' }),
+  }
+
+  static override jsonModel = DomainModel
+
+  async run(): Promise<void> {
+    const { args, flags } = await this.parse(DomainUpdate)
+
+    this.parsedFlags = flags
+
+    const ui = await this.ui()
+
+    const client = await this.client(ui)
+
+    ui.intro('Updating Domain')
+
+    const form = this.form(ui, { flags, args })
+    const given = flags as Record<string, unknown>
+
+    const domain = await resolveDomain({ client, ui, interactive: this.isInteractive }, args.domain)
+
+    const passed = given['verification-method']
+
+    if (typeof passed === 'string') {
+      this.reportChange(ui, 'Verification method', null, passed)
+    }
+
+    // One field, so there is nothing to choose between and no multiselect to choose it in.
+    await this.confirmUpdate(ui, 'domain', typeof passed === 'string')
+
+    const updated = await form.submit(async () => {
+      const method = await form.field<string>('verification_method', {
+        prompt: (current) =>
+          ui.select({
+            label: 'Verification method',
+            options: METHODS,
+            defaultValue: current ?? 'pre_verification',
+          }),
+      })
+
+      return ui.spin('Updating domain...', async () => {
+        await client.PATCH('/domains/{domain}', {
+          params: { path: { domain: domain.id } },
+          body: { verification_method: method } as never,
+        })
+
+        return resolveDomain({ client, ui, interactive: false }, domain.id, { announce: false })
+      })
+    })
+
+    this.emitJsonAndExit(updated)
+
+    ui.success(`Domain updated: ${updated.name}`)
+    ui.outro()
+  }
+}

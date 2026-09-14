@@ -1,6 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { resolveDatabaseSnapshot } from '../../core/resolve-database.js'
+import { fetchSnapshot, resolveDatabaseSnapshot } from '../../core/resolve-database.js'
 import { DatabaseSnapshotModel } from '../../models/database-snapshot.js'
 
 export default class DatabaseSnapshotGet extends CloudCommand {
@@ -27,15 +27,19 @@ export default class DatabaseSnapshotGet extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('Database Snapshot Details')
-
     const client = await this.client(ui)
 
-    const snapshot = await resolveDatabaseSnapshot(
-      { client, ui, interactive: this.isInteractive },
-      args.snapshot,
-      { cluster: args.cluster },
-    )
+    ui.intro('Database Snapshot Details')
+
+    const context = { client, ui, interactive: this.isInteractive }
+
+    const resolved = await resolveDatabaseSnapshot(context, args.snapshot, {
+      cluster: args.cluster,
+    })
+
+    // Resolving may only have listed it, and a listed snapshot carries no status.
+    const snapshot =
+      (await ui.spin('Fetching snapshot...', () => fetchSnapshot(context, resolved.id))) ?? resolved
 
     this.emitJsonAndExit(snapshot)
 

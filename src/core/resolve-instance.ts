@@ -20,11 +20,12 @@ const fetchOne = async (context: ResolverContext, id: string): Promise<Instance 
   const { CloudApiError } = await import('../api/errors.js')
 
   try {
+    // `instance:update` reads Octane and scale-to-zero off the environment, so it is side-loaded.
     const { data } = await context.client.GET('/instances/{instance}', {
-      params: { path: { instance: id } },
+      params: { path: { instance: id }, query: { include: ['environment'] } },
     })
 
-    return data === undefined ? null : InstanceModel.fromResource(data.data)
+    return data === undefined ? null : InstanceModel.fromResource(data.data, data.included)
   } catch (error) {
     if (error instanceof CloudApiError && error.isNotFound) {
       return null
@@ -41,6 +42,8 @@ export function resolveInstance(
     environment?: Environment | string | undefined
     /** Narrows what can be picked, as the PHP's `ofType()` does for managed queues. */
     type?: string | undefined
+    /** A re-fetch after a write; do not announce it twice. */
+    announce?: boolean | undefined
   } = {},
 ): Promise<Instance> {
   return resolver<Instance>({
@@ -62,5 +65,5 @@ export function resolveInstance(
         ? instances
         : instances.filter((instance) => instance.type === options.type)
     },
-  })(context, identifier)
+  })(context, identifier, { announce: options.announce })
 }

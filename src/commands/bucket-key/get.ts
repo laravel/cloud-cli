@@ -1,6 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { resolveBucket, resolveBucketKey } from '../../core/resolve-bucket.js'
+import { fetchBucketKey, resolveBucket, resolveBucketKey } from '../../core/resolve-bucket.js'
 import { BucketKeyModel } from '../../models/bucket-key.js'
 import { mask } from '../../core/sensitive.js'
 
@@ -26,13 +26,18 @@ export default class BucketKeyGet extends CloudCommand {
 
     const ui = await this.ui()
 
+    const client = await this.client(ui)
+
     ui.intro('Bucket Key Details')
 
-    const client = await this.client(ui)
     const context = { client, ui, interactive: this.isInteractive }
 
     const bucket = await resolveBucket(context, args.bucket)
-    const key = await resolveBucketKey(context, bucket, args.key)
+    const resolved = await resolveBucketKey(context, bucket, args.key)
+
+    // Resolving may only have listed it, and a listed key carries no secret access key.
+    const key =
+      (await ui.spin('Fetching key...', () => fetchBucketKey(context, resolved.id))) ?? resolved
 
     this.emitJsonAndExit(key)
 

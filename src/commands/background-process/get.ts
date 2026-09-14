@@ -8,6 +8,8 @@ const number = (value: number | null): string => (value === null ? '—' : Strin
 export default class BackgroundProcessGet extends CloudCommand {
   static override description = 'Get background process details'
 
+  static override aliases = ['process:get']
+
   static override args = {
     process: Args.string({ description: 'The background process ID' }),
   }
@@ -26,9 +28,9 @@ export default class BackgroundProcessGet extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('Background Process Details')
-
     const client = await this.client(ui)
+
+    ui.intro('Background Process Details')
 
     const process = await resolveBackgroundProcess(
       { client, ui, interactive: this.isInteractive },

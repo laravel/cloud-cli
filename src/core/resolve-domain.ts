@@ -38,7 +38,11 @@ const fetchOne = async (context: ResolverContext, id: string): Promise<Domain | 
 export function resolveDomain(
   context: ResolverContext,
   identifier?: string,
-  options: { environment?: Environment | string | undefined } = {},
+  options: {
+    environment?: Environment | string | undefined
+    /** A re-fetch after a write; do not announce it twice. */
+    announce?: boolean | undefined
+  } = {},
 ): Promise<Domain> {
   return resolver<Domain>({
     label: 'Domain',
@@ -55,5 +59,5 @@ export function resolveDomain(
 
       return fetchDomains(inner, environment.id)
     },
-  })(context, identifier)
+  })(context, identifier, { announce: options.announce })
 }

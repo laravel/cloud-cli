@@ -26,9 +26,10 @@ export default class DeploymentList extends CloudCommand {
 
     const ui = await this.ui()
 
+    const client = await this.client(ui)
+
     ui.intro('Deployments')
 
-    const client = await this.client(ui)
     const context = { client, ui, interactive: this.isInteractive }
 
     const environment = await resolveEnvironment(context, args.environment)

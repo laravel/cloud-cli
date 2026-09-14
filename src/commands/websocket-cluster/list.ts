@@ -6,6 +6,8 @@ import { WebsocketClusterModel } from '../../models/websocket-cluster.js'
 export default class WebsocketClusterList extends CloudCommand {
   static override description = 'List WebSocket clusters'
 
+  static override aliases = ['ws-cluster:list']
+
   static override examples = [
     '<%= config.bin %> websocket-cluster:list',
     '<%= config.bin %> websocket-cluster:list --json',
@@ -21,14 +23,17 @@ export default class WebsocketClusterList extends CloudCommand {
 
     const ui = await this.ui()
 
+    const client = await this.client(ui)
+
     ui.intro('WebSocket Clusters')
 
-    const client = await this.client(ui)
     const context = { client, ui, interactive: this.isInteractive }
 
     await announceOrganization(context)
 
-    const clusters = await ui.spin('Fetching clusters...', () => fetchWebsocketClusters(context))
+    const clusters = await ui.spin('Fetching WebSocket clusters...', () =>
+      fetchWebsocketClusters(context),
+    )
 
     this.emitJsonAndExit(clusters)
 

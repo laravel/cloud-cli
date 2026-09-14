@@ -8,6 +8,8 @@ import { truncate } from '../../ui/truncate.js'
 export default class BackgroundProcessList extends CloudCommand {
   static override description = 'List all background processes for an instance'
 
+  static override aliases = ['process:list']
+
   static override args = {
     instance: Args.string({ description: 'The instance ID' }),
   }
@@ -27,9 +29,10 @@ export default class BackgroundProcessList extends CloudCommand {
 
     const ui = await this.ui()
 
+    const client = await this.client(ui)
+
     ui.intro('Background Processes')
 
-    const client = await this.client(ui)
     const context = { client, ui, interactive: this.isInteractive }
     const instance = await resolveInstance(context, args.instance)
 

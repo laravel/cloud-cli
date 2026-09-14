@@ -30,6 +30,7 @@ export const fetchWebsocketClusters = async (
 export const resolveWebsocketCluster = resolver<WebsocketCluster>({
   label: 'WebSocket cluster',
   listCommand: 'websocket-cluster:list',
+  words: { singular: 'WebSocket cluster', available: 'clusters' },
   isId: (identifier) => identifier.startsWith(ID_PREFIX.websocketCluster),
   id: (cluster) => cluster.id,
   name: (cluster) => cluster.name,
@@ -58,22 +59,20 @@ export const fetchWebsocketApplications = async (
 export function resolveWebsocketApplication(
   context: ResolverContext,
   identifier?: string,
-  options: { cluster?: WebsocketCluster | string | undefined } = {},
+  options: {
+    cluster?: WebsocketCluster | string | undefined
+    /** A re-fetch after a write; do not announce it twice. */
+    announce?: boolean | undefined
+  } = {},
 ): Promise<WebsocketApplication> {
   return resolver<WebsocketApplication>({
     label: 'WebSocket application',
     listCommand: 'websocket-application:list',
+    words: { singular: 'WebSocket application', available: 'applications' },
     isId: (candidate) => candidate.startsWith(ID_PREFIX.websocketApplication),
     id: (application) => application.id,
     name: (application) => application.name,
-    fetchOne: (inner, id) =>
-      notFound(async () => {
-        const { data } = await inner.client.GET('/websocket-applications/{websocketApplication}', {
-          params: { path: { websocketApplication: id } },
-        })
-
-        return data === undefined ? null : WebsocketApplicationModel.fromResource(data.data)
-      }),
+    fetchOne: fetchWebsocketApplication,
     fetchAll: async (inner) => {
       const cluster =
         typeof options.cluster === 'object' && options.cluster !== null
@@ -82,5 +81,18 @@ export function resolveWebsocketApplication(
 
       return fetchWebsocketApplications(inner, cluster.id)
     },
-  })(context, identifier)
+  })(context, identifier, { announce: options.announce })
 }
+
+/** A listed application carries no key or secret; only the single-resource endpoint does. */
+export const fetchWebsocketApplication = (
+  context: ResolverContext,
+  id: string,
+): Promise<WebsocketApplication | null> =>
+  notFound(async () => {
+    const { data } = await context.client.GET('/websocket-applications/{websocketApplication}', {
+      params: { path: { websocketApplication: id } },
+    })
+
+    return data === undefined ? null : WebsocketApplicationModel.fromResource(data.data)
+  })

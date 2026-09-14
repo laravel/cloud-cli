@@ -1,5 +1,7 @@
-import { relationshipId, relationshipIds } from '../api/jsonapi.js'
+import { relationshipId, relationshipIds, resolveIncluded } from '../api/jsonapi.js'
 import { defineModel } from './define-model.js'
+import { EnvironmentModel } from './environment.js'
+import { undeclaredString } from './read.js'
 import type { Instance } from './types.js'
 
 export const InstanceModel = defineModel<Instance>()({
@@ -24,8 +26,9 @@ export const InstanceModel = defineModel<Instance>()({
     'updatedAt',
     'environmentId',
     'backgroundProcessIds',
+    'environment',
   ],
-  fromResource: (resource) => ({
+  fromResource: (resource, included) => ({
     id: resource.id,
     name: resource.attributes?.name ?? '',
     type: resource.attributes?.type ?? '',
@@ -43,11 +46,22 @@ export const InstanceModel = defineModel<Instance>()({
     visibilityTimeout: resource.attributes?.visibility_timeout ?? null,
     pollingInterval: resource.attributes?.polling_interval ?? null,
     createdAt: resource.attributes?.created_at ?? null,
-    updatedAt: null,
+    updatedAt: undeclaredString(resource.attributes, 'updated_at'),
     environmentId: relationshipId(resource.relationships?.environment),
     backgroundProcessIds: relationshipIds(resource.relationships?.backgroundProcesses),
+    environment: environmentFrom(included, resource.relationships?.environment),
   }),
 })
+
+/** Present only when `environment` was side-loaded, which is how `instance:update` reads it. */
+function environmentFrom(
+  included: Parameters<typeof resolveIncluded>[0],
+  relationship: Parameters<typeof resolveIncluded>[1],
+): Instance['environment'] {
+  const resource = resolveIncluded(included, relationship, 'environments')
+
+  return resource === null ? null : EnvironmentModel.fromResource(resource, included)
+}
 
 /** `2` when they match, `2-5` when they do not — as both the table and the detail view show it. */
 export const replicaRange = (instance: Instance): string =>

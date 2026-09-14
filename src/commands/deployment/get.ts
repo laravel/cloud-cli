@@ -27,9 +27,10 @@ export default class DeploymentGet extends CloudCommand {
 
     const ui = await this.ui()
 
+    const client = await this.client(ui)
+
     ui.intro('Deployment Details')
 
-    const client = await this.client(ui)
     const context = { client, ui, interactive: this.isInteractive }
 
     const deployment = await resolveDeployment(context, args.deployment)

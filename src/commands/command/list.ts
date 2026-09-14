@@ -7,6 +7,8 @@ import { CommandModel, commandStatusLabel } from '../../models/command.js'
 export default class CommandList extends CloudCommand {
   static override description = 'List all commands for an environment'
 
+  static override aliases = ['cmd:list']
+
   static override args = {
     environment: Args.string({ description: 'The environment ID' }),
   }
@@ -26,9 +28,10 @@ export default class CommandList extends CloudCommand {
 
     const ui = await this.ui()
 
+    const client = await this.client(ui)
+
     ui.intro('Commands')
 
-    const client = await this.client(ui)
     const context = { client, ui, interactive: this.isInteractive }
     const environment = await resolveEnvironment(context, args.environment)
 

@@ -79,9 +79,10 @@ export default class EnvironmentUpdate extends CloudCommand {
 
     const ui = await this.ui()
 
+    const client = await this.client(ui)
+
     ui.intro('Updating Environment')
 
-    const client = await this.client(ui)
     const form = this.form(ui, { flags, args })
     const given = flags as Record<string, unknown>
 
@@ -90,15 +91,22 @@ export default class EnvironmentUpdate extends CloudCommand {
       args.environment,
     )
 
-    const changing = await this.fieldsToChange(ui, given)
+    const { fields: changing, fromFlags } = await this.fieldsToChange(
+      ui,
+      given,
+      FIELDS,
+      (field) => field.label,
+    )
 
     for (const field of changing) {
-      const passed = given[this.flagFor(field)]
+      const passed = given[field.flag ?? field.key.replaceAll('_', '-')]
 
       if (typeof passed === 'string') {
-        ui.dataList([[field.label, [[`${field.was(environment) ?? '—'} →`, passed]]]])
+        this.reportChange(ui, field.label, field.was(environment), passed)
       }
     }
+
+    await this.confirmUpdate(ui, 'environment', fromFlags)
 
     const updated = await form.submit(async () => {
       const body: Record<string, string> = {}
@@ -117,33 +125,6 @@ export default class EnvironmentUpdate extends CloudCommand {
 
     ui.success(`Environment updated: ${updated.name}`)
     ui.outro()
-  }
-
-  protected flagFor(field: Field): string {
-    return field.flag ?? field.key.replaceAll('_', '-')
-  }
-
-  protected async fieldsToChange(ui: Ui, flags: Record<string, unknown>): Promise<Field[]> {
-    const passed = FIELDS.filter((field) => flags[this.flagFor(field)])
-
-    if (passed.length > 0) {
-      return passed
-    }
-
-    if (!this.isInteractive) {
-      this.failAndExit('No fields to update. Provide at least one option.')
-    }
-
-    const chosen = await ui.multiselect({
-      label: 'What do you want to update?',
-      options: FIELDS.map((field) => ({ value: field.key, label: field.label })),
-    })
-
-    if (chosen.length === 0) {
-      this.failAndExit('No fields to update. Select at least one option.')
-    }
-
-    return FIELDS.filter((field) => chosen.includes(field.key))
   }
 
   protected async update(

@@ -1,0 +1,242 @@
+import { Args, Flags } from '@oclif/core'
+import type { CloudClient } from '../../api/client.js'
+import { CloudCommand } from '../../core/cloud-command.js'
+import { hasPackage, requirePackage } from '../../core/composer.js'
+import { CloudError } from '../../core/errors.js'
+import type { Form } from '../../core/form.js'
+import { fetchInstanceSizes } from '../../core/instance-sizes.js'
+import { resolveEnvironment } from '../../core/resolve-environment.js'
+import { InstanceModel } from '../../models/instance.js'
+import type { Instance } from '../../models/types.js'
+import type { Ui } from '../../ui/headless.js'
+
+/** A managed queue dispatches through the AWS SDK, so the application has to have it. */
+const AWS_SDK = 'aws/aws-sdk-php'
+
+/** Managed queues run on their own sizes, which are the ones named like this. */
+const SIZE_PREFIX = 'mq-pro'
+
+export default class ManagedQueueCreate extends CloudCommand {
+  static override description = 'Create a new managed queue'
+
+  static override aliases = ['queue:create']
+
+  static override args = {
+    environment: Args.string({ description: 'The environment ID or name' }),
+  }
+
+  static override examples = [
+    '<%= config.bin %> managed-queue:create',
+    '<%= config.bin %> managed-queue:create --name=emails --max-workers=5',
+  ]
+
+  static override flags = {
+    name: Flags.string({ description: 'Queue name' }),
+    size: Flags.string({ description: 'Instance size' }),
+    'max-workers': Flags.string({ description: 'Maximum number of workers' }),
+    'visibility-timeout': Flags.string({
+      description: 'Visibility timeout in seconds (0-43200)',
+    }),
+    'polling-interval': Flags.string({ description: 'Polling interval in seconds (0-60)' }),
+    'shutdown-timeout': Flags.string({ description: 'Shutdown timeout in seconds' }),
+  }
+
+  static override jsonModel = InstanceModel
+
+  async run(): Promise<void> {
+    const { args, flags } = await this.parse(ManagedQueueCreate)
+
+    this.parsedFlags = flags
+
+    const ui = await this.ui()
+    const client = await this.client(ui)
+
+    ui.intro('Creating Managed Queue')
+
+    await offerToInstallSdk(ui)
+
+    const context = { client, ui, interactive: this.isInteractive }
+    const form = this.form(ui, { flags, args })
+
+    const environment = await resolveEnvironment(context, args.environment)
+
+    const queue = await form.submit(async () => {
+      const name = await form.field<string>('name', {
+        prompt: (current) =>
+          ui.text({
+            label: 'Queue name',
+            hint: 'Must match the queue name your application dispatches to',
+            defaultValue: current ?? 'default',
+            required: true,
+          }),
+      })
+
+      const sizes = (await fetchInstanceSizes(context)).filter((size) =>
+        size.name.startsWith(SIZE_PREFIX),
+      )
+
+      const size = await form.field<string>('size', {
+        prompt: () =>
+          ui.select({
+            label: 'Size',
+            options: sizes.map((option) => ({ value: option.name, label: option.description })),
+          }),
+      })
+
+      const maxReplicas = await count(form, ui, {
+        key: 'max_replicas',
+        flag: 'max-workers',
+        label: 'Maximum workers',
+        fallback: 3,
+        min: 1,
+      })
+
+      const visibilityTimeout = await count(form, ui, {
+        key: 'visibility_timeout',
+        flag: 'visibility-timeout',
+        label: 'Visibility timeout (seconds)',
+        hint: 'How long an in-flight job is hidden from other workers (0-43200)',
+        fallback: 60,
+        min: 0,
+        max: 43200,
+      })
+
+      const pollingInterval = await count(form, ui, {
+        key: 'polling_interval',
+        flag: 'polling-interval',
+        label: 'Polling interval (seconds)',
+        hint: 'How often to check queue pressure for scaling decisions (0-60)',
+        fallback: 5,
+        min: 0,
+        max: 60,
+      })
+
+      const shutdownTimeout = await count(form, ui, {
+        key: 'shutdown_timeout',
+        flag: 'shutdown-timeout',
+        label: 'Shutdown timeout (seconds)',
+        hint: 'Grace period for workers to finish their current job before terminating',
+        fallback: 90,
+        min: 1,
+      })
+
+      const backoff = await count(form, ui, {
+        key: 'config.backoff',
+        flag: 'backoff',
+        label: 'Backoff',
+        hint: 'Number of seconds to wait before retrying a failed job.',
+        fallback: 0,
+        min: 0,
+        required: true,
+      })
+
+      const tries = await count(form, ui, {
+        key: 'config.tries',
+        flag: 'tries',
+        label: 'Tries',
+        hint: 'Number of times a job should be attempted',
+        fallback: 1,
+        min: 1,
+        required: true,
+      })
+
+      const timeout = await count(form, ui, {
+        key: 'config.timeout',
+        flag: 'timeout',
+        label: 'Timeout',
+        hint: 'Number of seconds a job can run before timing out',
+        fallback: 60,
+        min: 0,
+        required: true,
+      })
+
+      return ui.spin('Creating managed queue...', () =>
+        createQueue(client, environment.id, {
+          name,
+          type: 'managed_queue',
+          size,
+          scaling_type: 'custom',
+          min_replicas: 1,
+          max_replicas: maxReplicas,
+          visibility_timeout: visibilityTimeout,
+          polling_interval: pollingInterval,
+          shutdown_timeout: shutdownTimeout,
+          background_processes: [
+            {
+              type: 'worker',
+              processes: 1,
+              config: { connection: 'cloud', queue: name, backoff, tries, timeout },
+            },
+          ],
+        }),
+      )
+    })
+
+    this.emitJsonAndExit(queue)
+
+    ui.success(`Managed queue created: ${queue.name}`)
+    ui.outro()
+  }
+}
+
+/**
+ * The PHP asks and, headlessly, takes silence for yes — Prompts falls back to a confirm's default.
+ * Running `composer require` in someone's repository is not something to do unasked, so a run
+ * with nobody there skips it and creates the queue anyway, which is what the PHP does next either
+ * way.
+ */
+async function offerToInstallSdk(ui: Ui): Promise<void> {
+  if (await hasPackage(AWS_SDK)) {
+    return
+  }
+
+  ui.warning('The aws/aws-sdk-php package is required to create a managed queue.')
+
+  if (await ui.confirm({ label: 'Would you like to install it now?' })) {
+    await ui.spin('Installing aws/aws-sdk-php...', () => requirePackage(AWS_SDK))
+  }
+}
+
+type Count = {
+  key: string
+  flag: string
+  label: string
+  hint?: string
+  fallback: number
+  min: number
+  max?: number
+  required?: boolean
+}
+
+const count = (form: Form, ui: Ui, options: Count): Promise<number> =>
+  form.field<number>(options.key, {
+    flag: options.flag,
+    prompt: async (current) =>
+      (await ui.number({
+        label: options.label,
+        defaultValue: current ?? options.fallback,
+        min: options.min,
+        required: options.required ?? false,
+        ...(options.hint === undefined ? {} : { hint: options.hint }),
+        ...(options.max === undefined ? {} : { max: options.max }),
+      })) ?? options.fallback,
+    fallback: () => options.fallback,
+    parse: Number,
+  })
+
+async function createQueue(
+  client: CloudClient,
+  environmentId: string,
+  body: Record<string, unknown>,
+): Promise<Instance> {
+  const { data } = await client.POST('/environments/{environment}/instances', {
+    params: { path: { environment: environmentId } },
+    body: body as never,
+  })
+
+  if (data === undefined) {
+    throw new CloudError('Laravel Cloud did not return the created managed queue.')
+  }
+
+  return InstanceModel.fromResource(data.data)
+}

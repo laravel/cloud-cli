@@ -6,6 +6,8 @@ import { DatabaseModel } from '../../models/database.js'
 export default class DatabaseGet extends CloudCommand {
   static override description = 'Get database (schema) details'
 
+  static override aliases = ['db:get']
+
   static override args = {
     cluster: Args.string({ description: 'The database cluster ID or name' }),
     database: Args.string({ description: 'The database schema ID or name' }),
@@ -25,9 +27,9 @@ export default class DatabaseGet extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('Database Details')
-
     const client = await this.client(ui)
+
+    ui.intro('Database Details')
 
     const database = await resolveDatabase(
       { client, ui, interactive: this.isInteractive },

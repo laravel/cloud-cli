@@ -19,12 +19,42 @@ if (!existsSync(PHP)) {
   process.exit(0)
 }
 
-/** Divergences agreed with Joe, and fields waiting on a resource that is not ported yet. */
+/**
+ * Everything this check is knowingly not going to match, and why.
+ *
+ * Two kinds live here. Some are real divergences — a gap still to port, or a PHP quirk not worth
+ * copying. The rest are the check's own blind spots: it reads source, so a label held in a spec
+ * object or a spinner in a shared module is invisible to it however right the output is. Both are
+ * written out so the list stays a record rather than a mute allowlist.
+ */
 const ALLOWED = {
-  'environment:list': ['answered'],
-  'application:update': ['flags'],
-  'environment:update': ['flags'],
-  'command:list': ['spin', 'warning'],
+  'environment:list': { answered: 'One Application box, not one per environment.' },
+  'application:update': {
+    flags: '--avatar and --source-provider are not ported.',
+    spinners: 'No avatar upload, so no "Updating application avatar..." either.',
+    labels:
+      'No Avatar or Source provider yet. Slack channel is prompted for here; the PHP defines it and silently resends what it already had.',
+  },
+  'environment:update': {
+    flags: 'Attaching a database, cache or WebSocket application is not ported.',
+    spinners: 'Nothing to attach, so none of the lists are fetched.',
+    labels: 'Same.',
+  },
+  'command:list': { spin: 'The PHP spins and warns here; nothing else in the list family does.' },
+  'background-process:create': { labels: 'The worker settings are a table of specs.' },
+  'background-process:update': { labels: 'The worker settings are a table of specs.' },
+  'cache:create': { spinners: '"Fetching applications..." comes from the shared region default.' },
+  'websocket-cluster:create': { spinners: 'Same.' },
+  'database-cluster:delete': {
+    spinners: 'The PHP concatenates the schema name in, so its label reads as bare "...".',
+  },
+  'domain:update': { labels: 'The PHP defines getNewIsPrimary and never calls it.' },
+  'instance:create': { labels: 'Both threshold prompts go through one helper.' },
+  'instance:update': { labels: 'The field specs carry the labels.' },
+  'managed-queue:create': { labels: 'The number prompts go through one helper.' },
+  'secret:create': { labels: 'The value prompt is built once, then shown masked or not.' },
+  'secret:update': { labels: 'The value prompt is built once, then shown masked or not.' },
+  'websocket-application:update': { labels: 'Both timeout prompts go through one helper.' },
 }
 
 const commands = Object.keys(JSON.parse(readFileSync('oclif.manifest.json', 'utf8')).commands)
@@ -35,8 +65,34 @@ const phpFiles = readdirSync(PHP)
   .filter((name) => name.endsWith('.php'))
   .map((name) => [name, readFileSync(join(PHP, name), 'utf8')])
 
-const findPhp = (id) =>
-  phpFiles.find(([, text]) => new RegExp(`\\$signature\\s*=\\s*'${id}[\\s'\\n]`).test(text))?.[1]
+const CONCERNS = join(PHP, '../Concerns')
+
+/**
+ * A command's prompts are as likely to live in a trait it uses as in the command itself, so the
+ * traits are folded in — but only the ones it calls into. `ApplicationCreate` imports
+ * `RequiresRemoteGitRepo` and never touches it, and folding that in would invent a whole flow.
+ */
+function withConcerns(text) {
+  const used = [...text.matchAll(/^\s{4}use ([A-Z]\w+);/gm)]
+    .map((match) => join(CONCERNS, `${match[1]}.php`))
+    .filter((path) => existsSync(path))
+    .map((path) => readFileSync(path, 'utf8'))
+    .filter((trait) =>
+      all(trait, /protected function (\w+)\(/g).some((method) =>
+        new RegExp(`\\$this->${method}\\(`).test(text),
+      ),
+    )
+
+  return [text, ...used].join('\n')
+}
+
+const findPhp = (id) => {
+  const text = phpFiles.find(([, body]) =>
+    new RegExp(`\\$signature\\s*=\\s*'${id}[\\s'\\n]`).test(body),
+  )?.[1]
+
+  return text === undefined ? undefined : withConcerns(text)
+}
 
 const findJs = (id) => {
   const [resource, verb] = id.split(':')
@@ -58,7 +114,24 @@ const findJs = (id) => {
 }
 
 const all = (text, pattern) => [...text.matchAll(pattern)].map((match) => match[1])
-const unique = (values) => [...new Set(values)].sort()
+const unique = (values) => [...new Set(values)].sort((a, b) => a.localeCompare(b))
+
+/**
+ * Interpolation is spelled differently in each language and says the same thing, so both sides
+ * collapse to `%` and only the words around it are compared.
+ */
+const shape = (text) => text.replace(/\{\$[^}]*\}|\$\{[^}]*\}|\$[A-Za-z_][\w>-]*/g, '%')
+
+/** Every spinner label in both codebases ends in an ellipsis, which is all it takes to find them. */
+const SPINNER = /['"`]([^'"`\n]*\.\.\.)['"`]/g
+
+/** Help text is not output, and `fieldsToChange` asks this once for everybody. */
+const NOT_OUTPUT = (value) =>
+  !value.includes('config.bin') && value !== 'What do you want to update?'
+
+/** Quoted or backticked, since a JS success line usually interpolates and a PHP one sometimes does. */
+const quoted = (text, pattern) =>
+  [...text.matchAll(pattern)].map((match) => shape(match[1] ?? match[2] ?? ''))
 
 function phpBits(text) {
   const signature = /\$signature\s*=\s*'(.*?)';/s.exec(text)?.[1] ?? ''
@@ -70,6 +143,17 @@ function phpBits(text) {
     answered: all(text, /answered\('([^']*)'/g),
     warning: all(text, /warning\('([^']*)'\)/g),
     headers: all(text, /headers:\s*\[([^\]]*)\]/g).map((row) => unique(all(row, /'([^']*)'/g))),
+    aliases: unique(all(/\$aliases\s*=\s*\[(.*?)\]/s.exec(text)?.[1] ?? '', /'([^']*)'/g)),
+    success: quoted(text, /(?<!\w)success\((?:'([^']*)'|"([^"]*)")\)/g),
+    spinners: unique(quoted(text, SPINNER)).filter(NOT_OUTPUT),
+    labels: unique([
+      ...quoted(text, /label:\s*(?:'([^']*)'|"([^"]*)")/g),
+      // Prompts' helpers take the label first, so some calls never spell `label:` out.
+      ...quoted(
+        text,
+        /\b(?:confirm|text|select|password|number|multiselect|search|textarea)\(\s*'([^']*)'/g,
+      ),
+    ]).filter(NOT_OUTPUT),
   }
 }
 
@@ -87,6 +171,18 @@ function jsBits(text) {
     answered: announced,
     warning: all(text, /ui\.warning\('([^']*)'\)/g),
     headers: all(text, /headers:\s*\[([^\]]*)\]/g).map((row) => unique(all(row, /'([^']*)'/g))),
+    aliases: unique(
+      all(/static override aliases = \[(.*?)\]/s.exec(text)?.[1] ?? '', /'([^']*)'/g),
+    ),
+    // `destroy()`'s `done:` is the success line for every delete command.
+    success: quoted(text, /ui\.success\((?:'([^']*)'|`([^`]*)`)\)/g).concat(
+      quoted(text, /done:\s*(?:'([^']*)'|`([^`]*)`)/g),
+    ),
+    spinners: unique(quoted(text, SPINNER)).filter(NOT_OUTPUT),
+    // Anchored to the prompt call: a bare `label:` is as likely to be one option among many.
+    labels: unique(quoted(text, /ui\s*\.\s*\w+\(\{\s*label:\s*(?:'([^']*)'|`([^`]*)`)/g)).filter(
+      NOT_OUTPUT,
+    ),
   }
 }
 
@@ -105,15 +201,25 @@ for (const id of commands) {
 
   const a = phpBits(php)
   const b = jsBits(js)
-  const allowed = ALLOWED[id] ?? []
+  const allowed = ALLOWED[id] ?? {}
 
-  for (const key of ['flags', 'args', 'answered', 'warning', 'headers']) {
-    if (!allowed.includes(key) && !same(a[key], b[key])) {
+  for (const key of [
+    'flags',
+    'args',
+    'answered',
+    'warning',
+    'headers',
+    'aliases',
+    'success',
+    'spinners',
+    'labels',
+  ]) {
+    if (allowed[key] === undefined && !same(a[key], b[key])) {
       findings.push([id, key, `php=${JSON.stringify(a[key])} js=${JSON.stringify(b[key])}`])
     }
   }
 
-  if (a.intro !== '' && b.intro !== '' && a.intro !== b.intro) {
+  if (allowed.intro === undefined && a.intro !== '' && b.intro !== '' && a.intro !== b.intro) {
     findings.push([id, 'intro', `php=${a.intro} js=${b.intro}`])
   }
 }

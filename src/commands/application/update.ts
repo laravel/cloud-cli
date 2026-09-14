@@ -127,6 +127,7 @@ export default class ApplicationUpdate extends CloudCommand {
     const ui = await this.ui()
     const client = await this.client(ui)
     const form = this.form(ui, { flags, args })
+    const given = flags as Record<string, unknown>
 
     ui.intro('Updating Application')
 
@@ -134,17 +135,22 @@ export default class ApplicationUpdate extends CloudCommand {
       { client, ui, interactive: this.isInteractive },
       args.application,
     )
-    const changing = await this.fieldsToChange(ui, flags as Record<string, unknown>)
-
-    const given = flags as Record<string, unknown>
+    const { fields: changing, fromFlags } = await this.fieldsToChange(
+      ui,
+      given,
+      FIELDS,
+      (field) => field.label,
+    )
 
     for (const field of changing) {
-      const passed = given[this.flagFor(field)]
+      const passed = given[field.flag ?? field.key.replaceAll('_', '-')]
 
       if (typeof passed === 'string') {
         this.reportChange(ui, field.label, field.was(application), passed)
       }
     }
+
+    await this.confirmUpdate(ui, 'application', fromFlags)
 
     const updated = await form.submit(async () => {
       const body: Record<string, string> = {}
@@ -163,39 +169,6 @@ export default class ApplicationUpdate extends CloudCommand {
 
     ui.success(applicationUrl(updated))
     ui.outro()
-  }
-
-  protected flagFor(field: Field): string {
-    return field.flag ?? field.key.replaceAll('_', '-')
-  }
-
-  /** Old value in yellow, new in green. Port of `BaseCommand::reportChange`. */
-  protected reportChange(ui: Ui, label: string, was: string | null, now: string): void {
-    ui.dataList([[label, [[`${was ?? '—'} →`, now]]]])
-  }
-
-  /** The flags decide, and when none were passed there is a list to pick from. */
-  protected async fieldsToChange(ui: Ui, flags: Record<string, unknown>): Promise<Field[]> {
-    const passed = FIELDS.filter((field) => flags[this.flagFor(field)])
-
-    if (passed.length > 0) {
-      return passed
-    }
-
-    if (!this.isInteractive) {
-      this.failAndExit('No fields to update. Provide at least one option.')
-    }
-
-    const chosen = await ui.multiselect({
-      label: 'What do you want to update?',
-      options: FIELDS.map((field) => ({ value: field.key, label: field.label })),
-    })
-
-    if (chosen.length === 0) {
-      this.failAndExit('No fields to update. Select at least one option.')
-    }
-
-    return FIELDS.filter((field) => chosen.includes(field.key))
   }
 
   protected async update(

@@ -1,10 +1,15 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { resolveWebsocketApplication } from '../../core/resolve-websocket.js'
+import {
+  fetchWebsocketApplication,
+  resolveWebsocketApplication,
+} from '../../core/resolve-websocket.js'
 import { WebsocketApplicationModel } from '../../models/websocket-application.js'
 
 export default class WebsocketApplicationGet extends CloudCommand {
   static override description = 'Get WebSocket application details'
+
+  static override aliases = ['ws-app:get']
 
   static override args = {
     application: Args.string({ description: 'The application ID or name' }),
@@ -24,14 +29,18 @@ export default class WebsocketApplicationGet extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('WebSocket Application Details')
-
     const client = await this.client(ui)
 
-    const application = await resolveWebsocketApplication(
-      { client, ui, interactive: this.isInteractive },
-      args.application,
-    )
+    ui.intro('WebSocket Application Details')
+
+    const context = { client, ui, interactive: this.isInteractive }
+    const resolved = await resolveWebsocketApplication(context, args.application)
+
+    // Resolving may only have listed it, and a listed application carries no key or secret.
+    const application =
+      (await ui.spin('Fetching WebSocket application...', () =>
+        fetchWebsocketApplication(context, resolved.id),
+      )) ?? resolved
 
     this.emitJsonAndExit(application)
 

@@ -149,9 +149,17 @@ trigger, so it is ours. The line is: **if a person would notice it happening, ma
 only a maintainer would, write the better code.**
 
 `pnpm run audit:php` is the check. It needs the PHP repo beside this one, so it is not in
-`verify`; run it after porting a command. It caught a dropped `--copy-output`, three missing
-`answered('Organization', …)` lines and two absent filter flags that reading the signature alone
-had missed. Its `ALLOWED` map is the record of deliberate divergences — add to it consciously.
+`verify`; run it after porting a command. It compares flags, arguments, the intro, what is
+announced, the empty-state warning, table headers, aliases, success lines, spinner labels and
+prompt labels, folding in the `app/Concerns` traits a command actually calls into. It caught a
+dropped `--copy-output`, three missing `answered('Organization', …)` lines, two absent filter
+flags, **eighteen missing aliases** and four wrong spinner labels that reading the signature alone
+had missed. Its `ALLOWED` map is the record of what it is knowingly not going to match, each entry
+with a reason — add to it consciously.
+
+Two heuristics it leans on, so keep writing this way: a spinner label is any string ending in an
+ellipsis, and a prompt label is the **first** property of a `ui.x({ … })` call. A label held in a
+spec object is invisible to it — that is a blind spot, not a licence to drift.
 
 Deviations found by auditing, and what they cost — all five were things a person would notice:
 
@@ -163,6 +171,34 @@ Deviations found by auditing, and what they cost — all five were things a pers
   everything it is about to prompt for.
 - The "what do you want to update?" multiselect has no `required`; picking nothing is an error
   afterwards, with its own wording.
+
+Found by the second audit pass, after the write surface landed:
+
+- **The client is resolved before the intro**, in every command. Choosing a token is choosing an
+  organisation, so with several stored the picker comes up — and the PHP's `ensureClient()` runs
+  above `intro()`, which puts that picker above the line that opens the command.
+- **A flag-driven update confirms first.** `runUpdate` asks "Update the cache?" when flags decided
+  what changes and `--force` was not passed; working through the multiselect is already deliberate
+  enough, so that path skips it. `CloudCommand.confirmUpdate` takes the resource name spelled out,
+  the way the PHP derives it from the class name — `database cluster`, `websocket application`.
+- **`bucket-key:get`, `database-snapshot:get` and `websocket-application:get` re-fetch.** What a
+  list gives back is a summary: no secret access key, no snapshot status, no websocket key or
+  secret. The PHP resolves and then fetches again, and so do we.
+- **Resolver wording is irregular and is now written out.** A bucket key shows as `Key`, is fetched
+  as `keys` and is missing as a `bucket key`; a database cluster shows as `Database`. `Resolvable`
+  takes a `words` object for the departures; everything else falls out of the label.
+
+Not copied, because copying would mean keeping a bug:
+
+- **`websocket-application:update` sends what it asked for.** The PHP prompts for allowed origins,
+  ping interval and activity timeout, then builds a request carrying only the name.
+- **`application:update` prompts for the Slack channel.** The PHP defines the field — so it appears
+  in the multiselect — and resolves it by resending the value it already had.
+- **A boolean previous value reads as `true`/`false`.** `setPreviousValue(bool)` lands in a
+  `?string`, so the PHP prints `1` or nothing at all.
+- **Headless `managed-queue:create` does not install the AWS SDK.** Prompts falls back to a
+  confirm's default when nobody is there, so the PHP takes silence for yes and runs
+  `composer require`. The queue is created either way.
 
 Fields left out because the resource they point at is not ported yet — add them with the model,
 do not invent a stand-in:
@@ -212,7 +248,21 @@ form.declare('root_directory') // never asked for, but a 422 can still name it
   Same failure twice with nothing promptable — a plan restriction — stops instead of replaying.
 - **Update commands are a list of field descriptors.** Flags pick which ones change; pass none and
   a multiselect asks. See `application/update.ts` — the list drives the prompts, the change report
-  and the request body at once.
+  and the request body at once. `fieldsToChange` returns `fromFlags` as well, which is what
+  `confirmUpdate` needs. A command with a single field has nothing to choose between: prompt it
+  directly, as `bucket-key:update` and `domain:update` do.
+- **`flagIsDefault` means the flag seeds the prompt rather than answering it.**
+  `background-process:create` gives every worker setting a flag default and still offers them for
+  editing. Port of `ValueResolver::shouldPromptOnce`; first pass only.
+- **`form.value(key)`** reads back what a field resolved to, for a payload assembled from fields
+  that may or may not have been asked about. Everything else should take `field()`'s return value.
+
+`sodium_crypto_box_seal` has no Node equivalent, so `src/core/sealed-box.ts` builds one on
+`@noble/*`: an ephemeral X25519 pair, a BLAKE2b nonce over both public keys, XSalsa20-Poly1305.
+A wrong nonce or shared key is a secret Cloud silently cannot decrypt, so
+`test/unit/sealed-box.test.ts` hands each box to PHP's `sodium_crypto_box_seal_open` — the only
+check that means anything, since nothing can open its own sealed box. Imported dynamically from
+`secret-key.ts` to keep the crypto off every other command's startup.
 
 `findApplication` in `src/core/resolvers.ts`: the API only knows ids, so a name has to be found by
 listing. Falls back **only** on a 404, unlike the PHP's blanket catch, which reports an expired

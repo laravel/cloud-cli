@@ -19,11 +19,16 @@ export const fetchCommands = async (
 export function resolveCommand(
   context: ResolverContext,
   identifier?: string,
-  options: { environment?: Environment | string | undefined } = {},
+  options: {
+    environment?: Environment | string | undefined
+    /** A re-fetch after a write; do not announce it twice. */
+    announce?: boolean | undefined
+  } = {},
 ): Promise<Command> {
   return resolver<Command>({
     label: 'Command',
     listCommand: 'command:list',
+    words: { identifier: 'command ID' },
     isId: (candidate) => candidate.startsWith(ID_PREFIX.command),
     id: (item) => item.id,
     // They have no name of their own, so what was run stands in for one.
@@ -53,5 +58,5 @@ export function resolveCommand(
 
       return fetchCommands(inner, environment.id)
     },
-  })(context, identifier)
+  })(context, identifier, { announce: options.announce })
 }

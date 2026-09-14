@@ -1,0 +1,77 @@
+import type { ResolverContext } from './resolvers.js'
+
+/**
+ * What a database cluster can be. `configSchema` is the interesting part: the API describes each
+ * type's settings, and both `database-cluster:create` and `:update` build their prompts from it
+ * rather than hard-coding a field list per engine.
+ */
+
+export type DatabaseConfigField = {
+  name: string
+  type: string
+  required: boolean
+  description?: string | undefined
+  min?: number | undefined
+  max?: number | undefined
+  choices: readonly string[]
+  example?: string | undefined
+}
+
+export type DatabaseType = {
+  type: string
+  label: string
+  versions: readonly string[]
+  regions: readonly string[]
+  configSchema: readonly DatabaseConfigField[]
+}
+
+export async function fetchDatabaseTypes(context: ResolverContext): Promise<DatabaseType[]> {
+  const { data } = await context.client.GET('/databases/types')
+
+  return (data?.data ?? []).map((type) => ({
+    type: type.type,
+    label: type.label,
+    versions: [...type.versions],
+    regions: [...type.regions],
+    configSchema: type.config_schema.map((field) => ({
+      name: field.name,
+      type: field.type,
+      required: field.required,
+      description: field.description,
+      min: field.min,
+      max: field.max,
+      // `enum` is a reserved word, and an empty list reads better than an absent one here.
+      choices: field.enum ?? [],
+      example: field.example,
+    })),
+  }))
+}
+
+/** `cu_min` is the one name that does not survive being sentence-cased. */
+export const configFieldLabel = (name: string): string => {
+  if (name === 'cu_min' || name === 'cu_max') {
+    return name === 'cu_min' ? 'CU min' : 'CU max'
+  }
+
+  const spaced = name.replaceAll('_', ' ')
+
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1)
+}
+
+/** The API is strict about types inside `config`, and every prompt hands back a string. */
+export const coerceConfigValue = (field: DatabaseConfigField, value: unknown): unknown => {
+  switch (field.type) {
+    case 'integer': {
+      return Math.trunc(Number(value))
+    }
+    case 'number': {
+      return Number(value)
+    }
+    case 'boolean': {
+      return typeof value === 'boolean' ? value : value === 'true' || value === '1'
+    }
+    default: {
+      return value
+    }
+  }
+}

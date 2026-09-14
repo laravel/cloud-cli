@@ -6,6 +6,8 @@ import { WebsocketClusterModel } from '../../models/websocket-cluster.js'
 export default class WebsocketClusterGet extends CloudCommand {
   static override description = 'Get WebSocket cluster details'
 
+  static override aliases = ['ws-cluster:get']
+
   static override args = {
     cluster: Args.string({ description: 'The cluster ID or name' }),
   }
@@ -24,9 +26,9 @@ export default class WebsocketClusterGet extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('WebSocket Cluster Details')
-
     const client = await this.client(ui)
+
+    ui.intro('WebSocket Cluster Details')
 
     const cluster = await resolveWebsocketCluster(
       { client, ui, interactive: this.isInteractive },

@@ -6,6 +6,8 @@ import { CommandModel, commandStatusLabel } from '../../models/command.js'
 export default class CommandGet extends CloudCommand {
   static override description = 'Get command details'
 
+  static override aliases = ['cmd:get']
+
   static override args = {
     commandId: Args.string({ description: 'The command ID' }),
   }
@@ -28,9 +30,9 @@ export default class CommandGet extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('Command Details')
-
     const client = await this.client(ui)
+
+    ui.intro('Command Details')
 
     const command = await resolveCommand(
       { client, ui, interactive: this.isInteractive },

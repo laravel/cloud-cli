@@ -77,21 +77,29 @@ export function resolveBucketKey(
   context: ResolverContext,
   bucket: Bucket,
   identifier?: string,
+  options: {
+    /** A re-fetch after a write; do not announce it twice. */
+    announce?: boolean | undefined
+  } = {},
 ): Promise<BucketKey> {
   return resolver<BucketKey>({
-    label: 'Bucket key',
+    label: 'Key',
     listCommand: 'bucket-key:list',
+    words: { subject: 'bucket key' },
     isId: (candidate) => candidate.startsWith(ID_PREFIX.bucketKey),
     id: (key) => key.id,
     name: (key) => key.name,
-    fetchOne: (inner, id) =>
-      notFound(async () => {
-        const { data } = await inner.client.GET('/bucket-keys/{filesystemKey}', {
-          params: { path: { filesystemKey: id } },
-        })
-
-        return data === undefined ? null : BucketKeyModel.fromResource(sameResource(data.data))
-      }),
+    fetchOne: fetchBucketKey,
     fetchAll: (inner) => fetchBucketKeys(inner, bucket.id),
-  })(context, identifier)
+  })(context, identifier, { announce: options.announce })
 }
+
+/** What a bucket key lists as is a summary; the secret access key only comes back from here. */
+export const fetchBucketKey = (context: ResolverContext, id: string): Promise<BucketKey | null> =>
+  notFound(async () => {
+    const { data } = await context.client.GET('/bucket-keys/{filesystemKey}', {
+      params: { path: { filesystemKey: id } },
+    })
+
+    return data === undefined ? null : BucketKeyModel.fromResource(sameResource(data.data))
+  })

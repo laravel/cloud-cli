@@ -7,41 +7,78 @@ import ApplicationDelete from './commands/application/delete.js'
 import ApplicationGet from './commands/application/get.js'
 import ApplicationList from './commands/application/list.js'
 import ApplicationUpdate from './commands/application/update.js'
+import BackgroundProcessCreate from './commands/background-process/create.js'
+import BackgroundProcessDelete from './commands/background-process/delete.js'
+import BackgroundProcessGet from './commands/background-process/get.js'
+import BackgroundProcessList from './commands/background-process/list.js'
+import BackgroundProcessUpdate from './commands/background-process/update.js'
+import BucketCreate from './commands/bucket/create.js'
+import BucketDelete from './commands/bucket/delete.js'
+import BucketGet from './commands/bucket/get.js'
+import BucketKeyCreate from './commands/bucket-key/create.js'
+import BucketKeyDelete from './commands/bucket-key/delete.js'
+import BucketKeyGet from './commands/bucket-key/get.js'
+import BucketKeyList from './commands/bucket-key/list.js'
+import BucketKeyUpdate from './commands/bucket-key/update.js'
+import BucketList from './commands/bucket/list.js'
+import BucketUpdate from './commands/bucket/update.js'
+import CacheCreate from './commands/cache/create.js'
+import CacheDelete from './commands/cache/delete.js'
 import CacheGet from './commands/cache/get.js'
 import CacheList from './commands/cache/list.js'
+import CacheUpdate from './commands/cache/update.js'
+import CommandGet from './commands/command/get.js'
+import CommandList from './commands/command/list.js'
+import DatabaseClusterCreate from './commands/database-cluster/create.js'
+import DatabaseClusterDelete from './commands/database-cluster/delete.js'
 import DatabaseClusterGet from './commands/database-cluster/get.js'
 import DatabaseClusterList from './commands/database-cluster/list.js'
+import DatabaseClusterUpdate from './commands/database-cluster/update.js'
+import DatabaseCreate from './commands/database/create.js'
+import DatabaseDelete from './commands/database/delete.js'
+import DatabaseGet from './commands/database/get.js'
+import DatabaseList from './commands/database/list.js'
+import DatabaseRestoreCreate from './commands/database-restore/create.js'
+import DatabaseSnapshotCreate from './commands/database-snapshot/create.js'
+import DatabaseSnapshotDelete from './commands/database-snapshot/delete.js'
+import DatabaseSnapshotGet from './commands/database-snapshot/get.js'
+import DatabaseSnapshotList from './commands/database-snapshot/list.js'
+import DedicatedClusterList from './commands/dedicated-cluster/list.js'
 import DeploymentGet from './commands/deployment/get.js'
 import DeploymentList from './commands/deployment/list.js'
+import DomainCreate from './commands/domain/create.js'
+import DomainDelete from './commands/domain/delete.js'
+import DomainGet from './commands/domain/get.js'
+import DomainList from './commands/domain/list.js'
+import DomainUpdate from './commands/domain/update.js'
 import EnvironmentCreate from './commands/environment/create.js'
 import EnvironmentDelete from './commands/environment/delete.js'
 import EnvironmentGet from './commands/environment/get.js'
 import EnvironmentList from './commands/environment/list.js'
+import EnvironmentSecretList from './commands/environment-secret/list.js'
 import EnvironmentUpdate from './commands/environment/update.js'
-import DomainGet from './commands/domain/get.js'
-import DomainList from './commands/domain/list.js'
+import InstanceCreate from './commands/instance/create.js'
+import InstanceDelete from './commands/instance/delete.js'
 import InstanceGet from './commands/instance/get.js'
 import InstanceList from './commands/instance/list.js'
-import BackgroundProcessGet from './commands/background-process/get.js'
-import BackgroundProcessList from './commands/background-process/list.js'
-import BucketGet from './commands/bucket/get.js'
-import BucketKeyGet from './commands/bucket-key/get.js'
-import BucketKeyList from './commands/bucket-key/list.js'
-import BucketList from './commands/bucket/list.js'
-import CommandGet from './commands/command/get.js'
-import CommandList from './commands/command/list.js'
-import DatabaseGet from './commands/database/get.js'
-import DatabaseList from './commands/database/list.js'
-import DatabaseSnapshotGet from './commands/database-snapshot/get.js'
-import DatabaseSnapshotList from './commands/database-snapshot/list.js'
-import DedicatedClusterList from './commands/dedicated-cluster/list.js'
+import InstanceUpdate from './commands/instance/update.js'
+import ManagedQueueCreate from './commands/managed-queue/create.js'
+import ManagedQueueDeleteFailedJob from './commands/managed-queue/delete-failed-job.js'
+import ManagedQueueFailedJobs from './commands/managed-queue/failed-jobs.js'
+import SecretCreate from './commands/secret/create.js'
+import SecretDelete from './commands/secret/delete.js'
 import SecretList from './commands/secret/list.js'
+import SecretUpdate from './commands/secret/update.js'
+import WebsocketApplicationCreate from './commands/websocket-application/create.js'
+import WebsocketApplicationDelete from './commands/websocket-application/delete.js'
 import WebsocketApplicationGet from './commands/websocket-application/get.js'
 import WebsocketApplicationList from './commands/websocket-application/list.js'
+import WebsocketApplicationUpdate from './commands/websocket-application/update.js'
+import WebsocketClusterCreate from './commands/websocket-cluster/create.js'
+import WebsocketClusterDelete from './commands/websocket-cluster/delete.js'
 import WebsocketClusterGet from './commands/websocket-cluster/get.js'
 import WebsocketClusterList from './commands/websocket-cluster/list.js'
-import EnvironmentSecretList from './commands/environment-secret/list.js'
-import ManagedQueueFailedJobList from './commands/managed-queue/failed-jobs.js'
+import WebsocketClusterUpdate from './commands/websocket-cluster/update.js'
 import { PLAYGROUND_COMMANDS } from './commands/playground.js'
 
 export const COMMANDS = {
@@ -50,40 +87,77 @@ export const COMMANDS = {
   'application:get': ApplicationGet,
   'application:list': ApplicationList,
   'application:update': ApplicationUpdate,
+  'background-process:create': BackgroundProcessCreate,
+  'background-process:delete': BackgroundProcessDelete,
+  'background-process:get': BackgroundProcessGet,
+  'background-process:list': BackgroundProcessList,
+  'background-process:update': BackgroundProcessUpdate,
+  'bucket-key:create': BucketKeyCreate,
+  'bucket-key:delete': BucketKeyDelete,
+  'bucket-key:get': BucketKeyGet,
+  'bucket-key:list': BucketKeyList,
+  'bucket-key:update': BucketKeyUpdate,
+  'bucket:create': BucketCreate,
+  'bucket:delete': BucketDelete,
+  'bucket:get': BucketGet,
+  'bucket:list': BucketList,
+  'bucket:update': BucketUpdate,
+  'cache:create': CacheCreate,
+  'cache:delete': CacheDelete,
   'cache:get': CacheGet,
   'cache:list': CacheList,
+  'cache:update': CacheUpdate,
+  'command:get': CommandGet,
+  'command:list': CommandList,
+  'database-cluster:create': DatabaseClusterCreate,
+  'database-cluster:delete': DatabaseClusterDelete,
   'database-cluster:get': DatabaseClusterGet,
   'database-cluster:list': DatabaseClusterList,
+  'database-cluster:update': DatabaseClusterUpdate,
+  'database-restore:create': DatabaseRestoreCreate,
+  'database-snapshot:create': DatabaseSnapshotCreate,
+  'database-snapshot:delete': DatabaseSnapshotDelete,
+  'database-snapshot:get': DatabaseSnapshotGet,
+  'database-snapshot:list': DatabaseSnapshotList,
+  'database:create': DatabaseCreate,
+  'database:delete': DatabaseDelete,
+  'database:get': DatabaseGet,
+  'database:list': DatabaseList,
+  'dedicated-cluster:list': DedicatedClusterList,
   'deployment:get': DeploymentGet,
   'deployment:list': DeploymentList,
+  'domain:create': DomainCreate,
+  'domain:delete': DomainDelete,
+  'domain:get': DomainGet,
+  'domain:list': DomainList,
+  'domain:update': DomainUpdate,
+  'environment-secret:list': EnvironmentSecretList,
   'environment:create': EnvironmentCreate,
   'environment:delete': EnvironmentDelete,
   'environment:get': EnvironmentGet,
   'environment:list': EnvironmentList,
   'environment:update': EnvironmentUpdate,
-  'domain:get': DomainGet,
-  'domain:list': DomainList,
+  'instance:create': InstanceCreate,
+  'instance:delete': InstanceDelete,
   'instance:get': InstanceGet,
   'instance:list': InstanceList,
-  'background-process:get': BackgroundProcessGet,
-  'background-process:list': BackgroundProcessList,
-  'bucket:get': BucketGet,
-  'bucket-key:get': BucketKeyGet,
-  'bucket-key:list': BucketKeyList,
-  'bucket:list': BucketList,
-  'command:get': CommandGet,
-  'command:list': CommandList,
-  'database:get': DatabaseGet,
-  'database:list': DatabaseList,
-  'database-snapshot:get': DatabaseSnapshotGet,
-  'database-snapshot:list': DatabaseSnapshotList,
-  'dedicated-cluster:list': DedicatedClusterList,
+  'instance:update': InstanceUpdate,
+  'managed-queue:create': ManagedQueueCreate,
+  'managed-queue:delete-failed-job': ManagedQueueDeleteFailedJob,
+  'managed-queue:failed-jobs': ManagedQueueFailedJobs,
+  'secret:create': SecretCreate,
+  'secret:delete': SecretDelete,
   'secret:list': SecretList,
+  'secret:update': SecretUpdate,
+  'websocket-application:create': WebsocketApplicationCreate,
+  'websocket-application:delete': WebsocketApplicationDelete,
   'websocket-application:get': WebsocketApplicationGet,
   'websocket-application:list': WebsocketApplicationList,
+  'websocket-application:update': WebsocketApplicationUpdate,
+  'websocket-cluster:create': WebsocketClusterCreate,
+  'websocket-cluster:delete': WebsocketClusterDelete,
   'websocket-cluster:get': WebsocketClusterGet,
   'websocket-cluster:list': WebsocketClusterList,
-  'environment-secret:list': EnvironmentSecretList,
-  'managed-queue:failed-jobs': ManagedQueueFailedJobList,
+  'websocket-cluster:update': WebsocketClusterUpdate,
   ...PLAYGROUND_COMMANDS,
 }

@@ -5,6 +5,8 @@ import { DatabaseClusterModel } from '../../models/database-cluster.js'
 export default class DatabaseClusterList extends CloudCommand {
   static override description = 'List all database clusters'
 
+  static override aliases = ['db-cluster:list']
+
   static override examples = [
     '<%= config.bin %> database-cluster:list',
     '<%= config.bin %> database-cluster:list --json --fields=id,name,region',
@@ -20,9 +22,9 @@ export default class DatabaseClusterList extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('Database Clusters')
-
     const client = await this.client(ui)
+
+    ui.intro('Database Clusters')
 
     const clusters = await ui.spin('Fetching databases...', () =>
       fetchDatabaseClusters({ client, ui, interactive: this.isInteractive }),
