@@ -265,13 +265,20 @@ Not copied, because copying would mean keeping a bug:
   confirm's default when nobody is there, so the PHP takes silence for yes and runs
   `composer require`. The queue is created either way.
 
-Fields left out because the resource they point at is not ported yet — add them with the model,
-do not invent a stand-in:
+Every ported command now carries the PHP's whole flag surface. The last two to land, and where
+their machinery lives:
 
-- `application:update` — `--avatar` (needs the image-reading concern), `--source-provider`.
-- `environment:update` — `--database-id`, `--cache-id`, `--websocket-application-id`. Each opens a
-  picker over another resource family: database clusters and their schemas, caches, websocket
-  applications.
+- `environment:update` — `--database-id`, `--cache-id`, `--websocket-application-id`, in
+  `src/core/attachments.ts`. Each is two questions where there is a choice to make and one where
+  there is not: a database lives in a cluster and a websocket application in a websocket cluster,
+  so the parent is only asked about when more than one has anything in it. An environment with
+  something attached can also detach, which is what the empty option means.
+- `application:update` — `--avatar` and `--source-provider`, in `src/core/avatars.ts`. The avatar
+  is a **second request** after the PATCH, multipart, wrapped in its own spinner. `.ico` and `.svg`
+  icons are not offered: the PHP converts them through Imagick, and Node has no equivalent without
+  a native dependency — which is exactly what the PHP does when Imagick is absent, so the API
+  already sees this behaviour. Stock Laravel icons are skipped by digest against
+  `assets/stock-avatars/`.
 
 Deliberate divergences, agreed with Joe — do not "fix" them back:
 
@@ -609,6 +616,11 @@ each, so the output goes quiet when they are fixed upstream:
    an enum of `[""]`; `CreateInstanceRequest` requires `visibility_timeout` and `shutdown_timeout`,
    which only a managed queue sets; and `polling_interval` is on the instance resource and in no
    request schema at all, though both CLIs send it.
+
+Generation goes through `openapi/generate.mjs` rather than the `openapi-typescript` binary, for
+one reason: the binary has no way to reach the `transform` hook, and without it `format: binary`
+lands as `string` — so the avatar upload's body would type as text and the only way to send a file
+would be a cast. One hook, and the compiler still checks the body.
 
 Three routes are missing from the spec entirely — `/ip` behind `ip:addresses`, and
 `/cli/auth-sessions` with its `/exchange` sibling behind `auth`. `src/api/undocumented.ts`

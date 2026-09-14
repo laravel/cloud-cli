@@ -1,8 +1,10 @@
 import { Args, Flags } from '@oclif/core'
 import type { CloudClient } from '../../api/client.js'
 import type { components } from '../../api/schema.js'
+import { oneOf } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { resolveApplication } from '../../core/resolvers.js'
+import { SOURCE_PROVIDER_LABELS, SOURCE_PROVIDERS } from '../../core/source-providers.js'
 import { ApplicationModel, applicationUrl } from '../../models/application.js'
 import type { Application } from '../../models/types.js'
 import type { Ui } from '../../ui/headless.js'
@@ -11,12 +13,16 @@ type UpdateBody = components['schemas']['UpdateApplicationRequest']
 
 /** Everything this command can change, in the order it offers them. */
 type Field = {
-  key: keyof UpdateBody
+  key: keyof UpdateBody | 'avatar'
   label: string
   /** Defaults to the key with underscores as dashes, as the form does. */
   flag?: string
   was: (application: Application) => string | null
   ask: (ui: Ui, application: Application, current: string | undefined) => Promise<string>
+  /** Writes the answer into the request; `body[field.key]` cannot be typed through a union key. */
+  write?: (body: UpdateBody, value: string) => void
+  /** Checked after the value resolves, so a flag and a prompt are held to the same rule. */
+  check?: (value: string) => string | undefined
 }
 
 const NAME_PATTERN = /^[\p{Script=Latin}0-9 _.'-]+$/u
@@ -24,6 +30,9 @@ const NAME_PATTERN = /^[\p{Script=Latin}0-9 _.'-]+$/u
 const FIELDS: readonly Field[] = [
   {
     key: 'name',
+    write: (body, value) => {
+      body.name = value
+    },
     label: 'Name',
     was: (application) => application.name,
     ask: (ui, application, current) =>
@@ -44,6 +53,9 @@ const FIELDS: readonly Field[] = [
   },
   {
     key: 'slug',
+    write: (body, value) => {
+      body.slug = value
+    },
     label: 'Slug',
     was: (application) => application.slug,
     ask: (ui, application, current) =>
@@ -56,6 +68,9 @@ const FIELDS: readonly Field[] = [
   },
   {
     key: 'repository',
+    write: (body, value) => {
+      body.repository = value
+    },
     label: 'Repository',
     was: (application) => application.repositoryFullName,
     ask: (ui, application, current) =>
@@ -66,17 +81,43 @@ const FIELDS: readonly Field[] = [
       }),
   },
   {
-    key: 'slack_channel',
-    label: 'Slack channel',
-    was: (application) => application.slackChannel,
-    ask: (ui, application, current) =>
-      ui.text({
-        label: 'Slack channel',
-        defaultValue: current ?? application.slackChannel ?? '',
+    key: 'source_control_provider_type',
+    // The guard is unreachable — `check` below has already refused anything else — but it is what
+    // narrows the string to the enum without a cast.
+    write: (body, value) => {
+      const provider = oneOf(Object.values(SOURCE_PROVIDERS), value)
+
+      if (provider !== undefined) {
+        body.source_control_provider_type = provider
+      }
+    },
+    label: 'Source provider',
+    flag: 'source-provider',
+    check: (value) =>
+      oneOf(Object.values(SOURCE_PROVIDERS), value) === undefined
+        ? `Unknown source provider [${value}]. Use one of: ${Object.values(SOURCE_PROVIDERS).join(', ')}`
+        : undefined,
+    // Never reported as a change: the API does not tell us which provider the repository is on.
+    was: () => null,
+    ask: (ui, _application, current) =>
+      ui.select({
+        label: 'Source provider',
+        options: Object.entries(SOURCE_PROVIDER_LABELS).map(([value, label]) => ({ value, label })),
+        defaultValue: current ?? SOURCE_PROVIDERS.github,
       }),
   },
   {
+    key: 'avatar',
+    label: 'Avatar',
+    was: () => null,
+    // Lazily imported: reading the repository for icons costs a git call no other field pays for.
+    ask: async (ui) => (await import('../../core/avatars.js')).selectAvatar(ui),
+  },
+  {
     key: 'default_environment_id',
+    write: (body, value) => {
+      body.default_environment_id = value
+    },
     label: 'Default environment',
     flag: 'default-environment',
     was: (application) => application.defaultEnvironmentId,
@@ -88,6 +129,19 @@ const FIELDS: readonly Field[] = [
           label: environment.name,
         })),
         defaultValue: current ?? application.defaultEnvironmentId ?? '',
+      }),
+  },
+  {
+    key: 'slack_channel',
+    write: (body, value) => {
+      body.slack_channel = value
+    },
+    label: 'Slack channel',
+    was: (application) => application.slackChannel,
+    ask: (ui, application, current) =>
+      ui.text({
+        label: 'Slack channel',
+        defaultValue: current ?? application.slackChannel ?? '',
       }),
   },
 ]
@@ -112,6 +166,10 @@ export default class ApplicationUpdate extends CloudCommand {
     repository: Flags.string({ description: 'Repository (owner/repo format)' }),
     'slack-channel': Flags.string({ description: 'Slack channel for notifications' }),
     'default-environment': Flags.string({ description: 'Default environment ID or name' }),
+    'source-provider': Flags.string({
+      description: 'Source provider (github, gitlab, gitlab_self_hosted, bitbucket)',
+    }),
+    avatar: Flags.string({ description: 'Avatar URL or full path to a file' }),
     force: Flags.boolean({ description: 'Force update without confirmation' }),
   }
 
@@ -153,16 +211,39 @@ export default class ApplicationUpdate extends CloudCommand {
     await this.confirmUpdate(ui, 'application', fromFlags)
 
     const updated = await form.submit(async () => {
-      const body: Record<string, string> = {}
+      const body: UpdateBody = {}
+      let avatar = ''
 
       for (const field of changing) {
-        body[field.key] = await form.field(field.key, {
+        const value = await form.field<string>(field.key, {
           ...(field.flag === undefined ? {} : { flag: field.flag }),
           prompt: (current) => field.ask(ui, application, current),
         })
+        const problem = field.check?.(value)
+
+        if (problem !== undefined) {
+          this.failAndExit(problem)
+        }
+
+        if (field.key === 'avatar') {
+          avatar = value
+        }
+
+        field.write?.(body, value)
       }
 
-      return ui.spin('Updating application...', () => this.update(ui, client, application.id, body))
+      const result = await ui.spin('Updating application...', () =>
+        this.update(ui, client, application.id, body),
+      )
+
+      // A second request, and only when there is an avatar to send — as in the PHP.
+      if (avatar !== '') {
+        await ui.spin('Updating application avatar...', () =>
+          this.uploadAvatar(client, application.id, avatar),
+        )
+      }
+
+      return result
     })
 
     this.emitJsonAndExit(updated)
@@ -175,14 +256,36 @@ export default class ApplicationUpdate extends CloudCommand {
     ui: Ui,
     client: CloudClient,
     id: string,
-    body: Record<string, string>,
+    body: UpdateBody,
   ): Promise<Application> {
     await client.PATCH('/applications/{application}', {
       params: { path: { application: id } },
-      body: body as UpdateBody,
+      body,
     })
 
     // Re-fetched so the URL below has the organisation and default environment on it.
     return resolveApplication({ client, ui, interactive: false }, id)
+  }
+
+  /**
+   * Multipart, so the global JSON content type has to come back off — `null` removes a header in
+   * `openapi-fetch` — and `fetch` writes its own with the boundary on it.
+   */
+  protected async uploadAvatar(client: CloudClient, id: string, path: string): Promise<void> {
+    const { loadAvatar } = await import('../../core/avatars.js')
+    const { bytes, extension } = await loadAvatar(path)
+
+    await client.POST('/applications/{application}/avatar', {
+      params: { path: { application: id } },
+      body: { avatar: new Blob([bytes]) },
+      bodySerializer: (body) => {
+        const form = new FormData()
+
+        form.append('avatar', body.avatar, `avatar.${extension}`)
+
+        return form
+      },
+      headers: { 'Content-Type': null },
+    })
   }
 }

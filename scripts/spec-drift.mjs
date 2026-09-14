@@ -143,7 +143,7 @@ const removed = [...before].filter((operation) => !after.has(operation))
 /** `/environments/{environment}/metrics` belongs with the rest of `environment:*`. */
 const topicOf = (operation) => (operation.split(' ')[1] ?? '').split('/')[1] ?? 'root'
 
-const newTopics = [...new Set(added.map(topicOf))].sort()
+const newTopics = [...new Set(added.map(topicOf))].sort((a, b) => a.localeCompare(b))
 
 const all = differences(canonical(vendored), canonical(live))
 const prose = all.filter((change) => isProse(change.path))

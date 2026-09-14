@@ -4042,7 +4042,7 @@ export interface operations {
            * Format: binary
            * @description Maximum file size: 3072 kilobytes.
            */
-          avatar: string
+          avatar: Blob
         }
       }
     }

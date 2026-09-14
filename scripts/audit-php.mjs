@@ -29,15 +29,8 @@ if (!existsSync(PHP)) {
  */
 const ALLOWED = {
   'application:update': {
-    flags: '--avatar and --source-provider are not ported.',
-    spinners: 'No avatar upload, so no "Updating application avatar..." either.',
     labels:
-      'No Avatar or Source provider yet. Slack channel is prompted for here; the PHP defines it and silently resends what it already had.',
-  },
-  'environment:update': {
-    flags: 'Attaching a database, cache or WebSocket application is not ported.',
-    spinners: 'Nothing to attach, so none of the lists are fetched.',
-    labels: 'Same.',
+      'Slack channel is prompted for here; the PHP defines it and silently resends what it already had.',
   },
   'environment:list': {
     answered: 'One Application box, not one per environment — and ours comes from the resolver.',
@@ -132,7 +125,9 @@ const NOT_A_CONCERN = /^(?:cloud-command|resolvers?|resolve-.*|token)$/
  * default, the git-repo flow — so a command's `core/` imports are folded in when it calls them.
  */
 function withModules(text, seen = new Set()) {
-  const imported = [...text.matchAll(/from '(\.[^']*\/core\/[^']+)\.js'/g)]
+  // `import(...)` as well as `from`: a module that only draws is usually lazily imported, so
+  // reading static imports alone would go blind on exactly the ones that hold prompts.
+  const imported = [...text.matchAll(/(?:from|import\()\s*'(\.[^']*\/core\/[^']+)\.js'/g)]
     .map((match) => match[1].split('/core/')[1])
     .filter((name) => !NOT_A_CONCERN.test(name))
     .map((name) => join('src/core', `${name}.ts`))
