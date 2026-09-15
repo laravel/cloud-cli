@@ -41,11 +41,11 @@ shapes were transcribed from the PHP by hand and have never been sent.
 
 - [x] `application:create` interactively, then `--json -n` with every flag
 - [x] `application:get`, `:list`
-- [ ] `application:update --name` — reports the change, confirms, then writes
-- [ ] `application:update` with no flags — multiselect, then each field in turn
-- [ ] **`--avatar`** — never run. Local path and a URL. Check the image actually changes in the
+- [x] `application:update --name` — reports the change, confirms, then writes
+- [x] `application:update` with no flags — multiselect, then each field in turn
+- [x] **`--avatar`** — never run. Local path and a URL. Check the image actually changes in the
       dashboard, not just that the request returned 200
-- [ ] **`--source-provider`** — and a bad value, which should fail with `Unknown source provider [x]`
+- [x] **`--source-provider`** — and a bad value, which should fail with `Unknown source provider [x]`
 - [ ] from inside a repo with a `public/favicon.png`: the avatar prompt offers it by relative path
 
 ## 2. Environment
