@@ -45,6 +45,8 @@ export default class DatabaseClusterList extends CloudCommand {
       headers: DATABASE_CLUSTER_COLUMNS.headers,
       describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'Database cluster' }),
       rows: clusters.map((cluster) => [cluster.id, ...DATABASE_CLUSTER_COLUMNS.row(cluster)]),
+      // The detail view below says all this again; the collapsed box would be noise.
+      announce: false,
     })
 
     if (chosen !== null) {

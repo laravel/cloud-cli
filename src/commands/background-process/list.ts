@@ -54,6 +54,8 @@ export default class BackgroundProcessList extends CloudCommand {
       headers: BACKGROUND_PROCESS_COLUMNS.headers,
       describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'Background process' }),
       rows: processes.map((process) => [process.id, ...BACKGROUND_PROCESS_COLUMNS.row(process)]),
+      // The detail view below says all this again; the collapsed box would be noise.
+      announce: false,
     })
 
     if (chosen !== null) {

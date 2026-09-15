@@ -57,7 +57,7 @@ export default class EnvironmentGet extends CloudCommand {
     return [
       ['Name', environment.name],
       ['ID', environment.id],
-      ['Branch', environment.branch ?? 'N/A'],
+      ['Branch', environment.branch],
       ['Status', statusLabel(environment)],
       ['Web URL', environment.url],
       ['Dashboard URL', applicationUrl(application, environment.name)],

@@ -51,6 +51,8 @@ export default class CommandList extends CloudCommand {
         command.exitCode === null ? '—' : String(command.exitCode),
         command.startedAt ?? '—',
       ]),
+      // The detail view below says all this again; the collapsed box would be noise.
+      announce: false,
     })
 
     if (chosen !== null) {

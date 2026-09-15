@@ -56,6 +56,8 @@ export default class DeploymentList extends CloudCommand {
         deployment.commitHash === null ? 'N/A' : deployment.commitHash.slice(0, 7),
         deployment.startedAt ?? 'N/A',
       ]),
+      // The detail view below says all this again; the collapsed box would be noise.
+      announce: false,
     })
 
     if (chosen !== null) {

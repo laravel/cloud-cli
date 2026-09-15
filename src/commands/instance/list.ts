@@ -49,6 +49,8 @@ export default class InstanceList extends CloudCommand {
       headers: INSTANCE_COLUMNS.headers,
       describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'Instance' }),
       rows: instances.map((instance) => [instance.id, ...INSTANCE_COLUMNS.row(instance)]),
+      // The detail view below says all this again; the collapsed box would be noise.
+      announce: false,
     })
 
     if (chosen !== null) {

@@ -56,6 +56,8 @@ export default class DatabaseSnapshotList extends CloudCommand {
         snapshot.createdAt ?? '—',
         snapshot.status ?? '—',
       ]),
+      // The detail view below says all this again; the collapsed box would be noise.
+      announce: false,
     })
 
     if (chosen !== null) {

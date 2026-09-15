@@ -51,6 +51,8 @@ export default class DatabaseList extends CloudCommand {
       headers: ['ID', 'Name', 'Created At'],
       describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'Database' }),
       rows: databases.map((database) => [database.id, database.name, database.createdAt ?? '—']),
+      // The detail view below says all this again; the collapsed box would be noise.
+      announce: false,
     })
 
     if (chosen !== null) {

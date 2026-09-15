@@ -59,6 +59,8 @@ export default class WebsocketApplicationList extends CloudCommand {
         String(application.maxConnections),
         application.createdAt ?? '—',
       ]),
+      // The detail view below says all this again; the collapsed box would be noise.
+      announce: false,
     })
 
     if (chosen !== null) {

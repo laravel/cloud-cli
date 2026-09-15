@@ -57,6 +57,8 @@ export default class BucketList extends CloudCommand {
       headers: BUCKET_COLUMNS.headers,
       describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'Bucket' }),
       rows: items.map((item) => [item.id, ...BUCKET_COLUMNS.row(item)]),
+      // The detail view below says all this again; the collapsed box would be noise.
+      announce: false,
     })
 
     if (chosen !== null) {

@@ -73,6 +73,8 @@ export default class ManagedQueueFailedJobList extends CloudCommand {
         truncate(job.exception ?? '-', 30),
         job.failedAt ?? '-',
       ]),
+      // The detail view below says all this again; the collapsed box would be noise.
+      announce: false,
     })
 
     const job = chosen === null ? undefined : jobs[chosen.index]

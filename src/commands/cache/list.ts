@@ -43,6 +43,8 @@ export default class CacheList extends CloudCommand {
       headers: CACHE_COLUMNS.headers,
       describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'Cache' }),
       rows: caches.map((cache) => [cache.id, ...CACHE_COLUMNS.row(cache)]),
+      // The detail view below says all this again; the collapsed box would be noise.
+      announce: false,
     })
 
     if (chosen !== null) {

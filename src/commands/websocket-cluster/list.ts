@@ -47,6 +47,8 @@ export default class WebsocketClusterList extends CloudCommand {
       headers: ['ID', 'Name', 'Region', 'Status'],
       describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'WebSocket cluster' }),
       rows: clusters.map((cluster) => [cluster.id, cluster.name, cluster.region, cluster.status]),
+      // The detail view below says all this again; the collapsed box would be noise.
+      announce: false,
     })
 
     if (chosen !== null) {

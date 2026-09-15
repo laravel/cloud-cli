@@ -55,6 +55,8 @@ export default class ApplicationList extends CloudCommand {
         application.id,
         ...APPLICATION_COLUMNS.row(application),
       ]),
+      // The detail view below says all this again; the collapsed box would be noise.
+      announce: false,
     })
 
     // Selecting a row opens it.

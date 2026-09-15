@@ -49,6 +49,8 @@ export default class DomainList extends CloudCommand {
       headers: DOMAIN_COLUMNS.headers,
       describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'Domain' }),
       rows: domains.map((domain) => [domain.id, ...DOMAIN_COLUMNS.row(domain)]),
+      // The detail view below says all this again; the collapsed box would be noise.
+      announce: false,
     })
 
     if (chosen !== null) {
