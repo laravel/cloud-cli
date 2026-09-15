@@ -237,7 +237,7 @@ export function DataTable({
   return (
     <Box flexDirection="column">
       {glyph.bar}
-      <Gutter isBox={true} symbol={glyph.dot}>
+      <Gutter isBox={true} symbol={glyph.pending}>
         <TitledBox
           fullBleedX={true}
           title={title}

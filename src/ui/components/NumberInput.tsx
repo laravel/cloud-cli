@@ -1,5 +1,4 @@
 import { Text } from 'ink'
-import { RAIL_COLOR } from '../glyphs.js'
 import type { Edit } from '../edit.js'
 import type { TextInputProps } from './TextInput.js'
 import { TextInput } from './TextInput.js'
@@ -39,8 +38,8 @@ function Arrows({
 
   return (
     <Text>
-      <Text color={atMax ? RAIL_COLOR : 'cyan'}>▲</Text>
-      <Text color={atMin ? RAIL_COLOR : 'cyan'}>▼</Text>
+      <Text {...(atMax ? { dimColor: true } : { color: 'cyan' })}>▲</Text>
+      <Text {...(atMin ? { dimColor: true } : { color: 'cyan' })}>▼</Text>
     </Text>
   )
 }

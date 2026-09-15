@@ -210,7 +210,7 @@ export function MultiSelect({
   return (
     <Box flexDirection="column">
       {glyph.bar}
-      <Gutter isBox={true} symbol={failed ? glyph.warning : glyph.dot}>
+      <Gutter isBox={true} symbol={failed ? glyph.warning : glyph.pending}>
         <TitledBox
           title={label}
           footer={infoText(info, picked) ?? `${selected.size} selected`}

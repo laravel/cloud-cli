@@ -179,7 +179,7 @@ export function AutoComplete({
   return (
     <Box flexDirection="column">
       {glyph.bar}
-      <Gutter isBox={true} symbol={failed ? glyph.warning : glyph.dot}>
+      <Gutter isBox={true} symbol={failed ? glyph.warning : glyph.pending}>
         <TitledBox title={label} width={width} {...(failed ? { titleColor: 'yellow' } : {})}>
           {showGhostCursor ? (
             /* At the end of the line the cursor sits on the first ghost character, so the

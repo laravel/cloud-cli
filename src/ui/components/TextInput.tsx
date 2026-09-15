@@ -190,7 +190,7 @@ export function TextInput({
   return (
     <>
       {glyph.bar}
-      <Gutter isBox={true} symbol={failed ? glyph.warning : glyph.dot}>
+      <Gutter isBox={true} symbol={failed ? glyph.warning : glyph.pending}>
         <TitledBox title={label} width={width} {...(failed ? { titleColor: 'yellow' } : {})}>
           <Box>
             <ValueWithCursor

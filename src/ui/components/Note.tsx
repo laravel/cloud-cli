@@ -9,8 +9,10 @@ import { Gutter } from './Gutter.js'
 export type NoteType = 'success' | 'info' | 'warning' | 'error'
 
 const NOTES = {
-  // `info` pairs the dot with green rather than the dot's own cyan.
-  info: { symbol: glyph.dot, color: 'green' },
+  // No colour on the text: `info` carries instructions — "add this to your ~/.zshrc" — and prose
+  // belongs in the reader's own foreground. Green is for values, and it was making `info` and
+  // `success` read as the same kind of thing.
+  info: { symbol: glyph.dot, color: undefined },
   success: { symbol: glyph.success, color: 'green' },
   warning: { symbol: glyph.warning, color: 'yellow' },
   error: { symbol: glyph.failure, color: 'red' },
@@ -21,7 +23,7 @@ export function Note({ message, type }: { message: string; type: NoteType }) {
 
   return (
     <Gutter symbol={symbol}>
-      <Text color={color} wrap="wrap">
+      <Text {...(color === undefined ? {} : { color })} wrap="wrap">
         {message}
       </Text>
     </Gutter>

@@ -604,6 +604,30 @@ Colour carries meaning, so keep it:
 | intro and active/search state       | cyan                               |
 | status glyphs                       | per `glyph` in `src/ui/glyphs.tsx` |
 
+Glyph shape carries prompt state, colour carries severity — so the two stay independent:
+
+| glyph | means                              | colour |
+| ----- | ---------------------------------- | ------ |
+| `•`   | a note, nothing is being asked     | cyan   |
+| `◆`   | a prompt waiting on an answer      | cyan   |
+| `▲`   | a validation error, or `warning()` | yellow |
+| `✔`   | answered, or `success()`           | green  |
+| `✘`   | cancelled, or `error()`            | red    |
+
+The PHP draws the pending state yellow. Here yellow already means a validation error and a
+warning, and a question nobody has answered yet is neither — so only the shape changes. Dropping
+`◆` entirely was worse than either: a cyan `•` then meant both "here is a note" and "answer me".
+
+**`info` has no text colour.** It carries instructions — "add this to your `~/.zshrc`" — and prose
+belongs in the reader's own foreground. It was green, which is the colour of a _value_, and that
+made `info` and `success` read as the same kind of thing.
+
+**An absent value is dim, not green.** `DataList` draws `—` for null; in the value colour that
+reads as "here is a value: —".
+
+**Gray is structure and nothing else.** The rail, borders, connectors and caps. Anything that is
+present but secondary — a disabled stepper arrow, a hint, a label — is `dimColor`.
+
 Structure is `90`; secondary text is `2`. The box title is dim on purpose so it reads as a label
 rather than as more border.
 

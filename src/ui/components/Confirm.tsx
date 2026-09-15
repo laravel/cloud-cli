@@ -115,7 +115,7 @@ export function Confirm({
   return (
     <Box flexDirection="column">
       {glyph.bar}
-      <Gutter isBox={true} symbol={failed ? glyph.warning : glyph.dot}>
+      <Gutter isBox={true} symbol={failed ? glyph.warning : glyph.pending}>
         <TitledBox
           title={label}
           footer={infoText(info, confirmed)}
