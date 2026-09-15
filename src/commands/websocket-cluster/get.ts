@@ -33,6 +33,7 @@ export default class WebsocketClusterGet extends CloudCommand {
     const cluster = await resolveWebsocketCluster(
       { client, ui, interactive: this.isInteractive },
       args.cluster,
+      { announce: false },
     )
 
     this.emitJsonAndExit(cluster)

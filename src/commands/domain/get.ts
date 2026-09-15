@@ -28,7 +28,11 @@ export default class DomainGet extends CloudCommand {
 
     const client = await this.client(ui)
 
-    const domain = await resolveDomain({ client, ui, interactive: this.isInteractive }, args.domain)
+    const domain = await resolveDomain(
+      { client, ui, interactive: this.isInteractive },
+      args.domain,
+      { announce: false },
+    )
 
     this.emitJsonAndExit(domain)
 

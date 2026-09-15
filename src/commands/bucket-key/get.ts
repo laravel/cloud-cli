@@ -33,7 +33,7 @@ export default class BucketKeyGet extends CloudCommand {
     const context = { client, ui, interactive: this.isInteractive }
 
     const bucket = await resolveBucket(context, args.bucket)
-    const resolved = await resolveBucketKey(context, bucket, args.key)
+    const resolved = await resolveBucketKey(context, bucket, args.key, { announce: false })
 
     // Resolving may only have listed it, and a listed key carries no secret access key.
     const key =

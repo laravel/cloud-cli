@@ -33,6 +33,7 @@ export default class DatabaseClusterGet extends CloudCommand {
     const cluster = await resolveDatabaseCluster(
       { client, ui, interactive: this.isInteractive },
       args.cluster,
+      { announce: false },
     )
 
     this.emitJsonAndExit(cluster)

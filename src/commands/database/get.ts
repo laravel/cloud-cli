@@ -34,7 +34,7 @@ export default class DatabaseGet extends CloudCommand {
     const database = await resolveDatabase(
       { client, ui, interactive: this.isInteractive },
       args.database,
-      { cluster: args.cluster },
+      { cluster: args.cluster, announce: false },
     )
 
     this.emitJsonAndExit(database)

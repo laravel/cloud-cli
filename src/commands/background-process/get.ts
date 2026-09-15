@@ -35,6 +35,7 @@ export default class BackgroundProcessGet extends CloudCommand {
     const process = await resolveBackgroundProcess(
       { client, ui, interactive: this.isInteractive },
       args.process,
+      { announce: false },
     )
 
     this.emitJsonAndExit(process)

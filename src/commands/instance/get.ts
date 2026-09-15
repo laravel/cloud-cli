@@ -31,6 +31,7 @@ export default class InstanceGet extends CloudCommand {
     const instance = await resolveInstance(
       { client, ui, interactive: this.isInteractive },
       args.instance,
+      { announce: false },
     )
 
     this.emitJsonAndExit(instance)

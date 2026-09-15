@@ -658,6 +658,14 @@ be rethrown to oclif — ` › Error:` chrome, no rail, and a full Node stack un
 and anything unexpected. An unexpected one keeps its stack, but behind `DEBUG` — a stack trace is
 not an error report anyone can act on, and the line above it says how to get one.
 
+**Nothing announces what it is about to spell out.** A `*:list` table that opens a detail view
+does not collapse into a box, and a `*:get` does not announce the resource whose fields it is
+about to list — the `dataList` a line later says all of it, with the name first. Sixteen tables and
+fifteen `*:get` commands pass `announce: false`. What still announces: a table whose selection goes
+nowhere (`secret:list`, `instance:sizes`, `ip:addresses` and two others), where the box is the
+outcome, and a **parent** resolution — `bucket-key:get` names the bucket, because the key's details
+do not.
+
 **`announce: false` silences the pick as well as the announcement.** A resolver has two ways to
 show what it landed on: `answered()` when it worked the value out, and the picker collapsing into
 that same box when a person chose it. The flag used to cover only the first, so passing it to a

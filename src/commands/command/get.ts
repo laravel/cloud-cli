@@ -37,6 +37,7 @@ export default class CommandGet extends CloudCommand {
     const command = await resolveCommand(
       { client, ui, interactive: this.isInteractive },
       args.commandId,
+      { announce: false },
     )
 
     this.emitJsonAndExit(command)

@@ -35,6 +35,7 @@ export default class DatabaseSnapshotGet extends CloudCommand {
 
     const resolved = await resolveDatabaseSnapshot(context, args.snapshot, {
       cluster: args.cluster,
+      announce: false,
     })
 
     // Resolving may only have listed it, and a listed snapshot carries no status.

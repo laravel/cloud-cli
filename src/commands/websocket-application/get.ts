@@ -34,7 +34,9 @@ export default class WebsocketApplicationGet extends CloudCommand {
     const client = await this.client(ui)
 
     const context = { client, ui, interactive: this.isInteractive }
-    const resolved = await resolveWebsocketApplication(context, args.application)
+    const resolved = await resolveWebsocketApplication(context, args.application, {
+      announce: false,
+    })
 
     // Resolving may only have listed it, and a listed application carries no key or secret.
     const application =

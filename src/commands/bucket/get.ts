@@ -28,7 +28,11 @@ export default class BucketGet extends CloudCommand {
 
     const client = await this.client(ui)
 
-    const bucket = await resolveBucket({ client, ui, interactive: this.isInteractive }, args.bucket)
+    const bucket = await resolveBucket(
+      { client, ui, interactive: this.isInteractive },
+      args.bucket,
+      { announce: false },
+    )
 
     this.emitJsonAndExit(bucket)
 
