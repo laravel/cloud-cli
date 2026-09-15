@@ -1,5 +1,6 @@
 import { Box, Text, useInput } from 'ink'
 import { Fragment, useMemo, useState } from 'react'
+import stringWidth from 'string-width'
 import { computeColumnWidths } from '../column-widths.js'
 import { glyph, RAIL_COLOR } from '../glyphs.js'
 import { ctrl, graphemes, isCancel, isEnter, keystrokes, type ModifierKey } from '../keys.js'
@@ -38,6 +39,9 @@ export const SELECT = 'select'
 
 /** The rail plus the connector column the gutter draws to the box's left. */
 const GUTTER = 3
+
+/** `/ Search` plus somewhere to type, so the box never narrows behind its own search line. */
+const SEARCH_FLOOR = 24
 
 /** The scrollbar column and the padding that keeps it clear of the right border. */
 const SCROLLBAR = 2
@@ -119,14 +123,35 @@ export function DataTable({
 
   const columnCount = headers.length > 0 ? headers.length : Math.max(...rows.map((r) => r.length))
 
-  /** Everything the frame costs, so columns fill the box instead of leaving a gap. */
-  const cellSpace = columns - GUTTER - 1 - columnCount * 2 - (columnCount - 1) - 1 - SCROLLBAR
+  /** Everything but the cells: borders, padding, dividers and the scrollbar. */
+  const frame = 1 + columnCount * 2 + (columnCount - 1) + 1 + SCROLLBAR
+  const available = columns - GUTTER
 
   // From all rows, never the filtered ones, so the table doesn't reflow while searching.
   const widths = useMemo(
-    () => computeColumnWidths(headers, rows, columnCount, cellSpace),
-    [headers, rows, columnCount, cellSpace],
+    () => computeColumnWidths(headers, rows, columnCount, available - frame),
+    [headers, rows, columnCount, available, frame],
   )
+
+  /**
+   * Sized to its content, like the static table, and only clamped by the terminal.
+   *
+   * The floors are what stop it collapsing behind its own chrome: the title and the footer live in
+   * the borders, and the search line sits inside. A narrow table whose title runs past the corner
+   * looks broken in a way a slightly-too-wide one does not.
+   */
+  const width = useMemo(() => {
+    const content = widths.reduce((total, columnWidth) => total + columnWidth, 0) + frame
+
+    // The widest footer these rows could ever produce, not the one showing: the text gains
+    // " results" while you filter, and sizing to it would reflow the box as you type.
+    const footerFloor =
+      rows.length > scroll ? stringWidth(`Viewing 1-${scroll} of ${rows.length} results`) + 4 : 0
+
+    const floors = [content, stringWidth(title ?? '') + 4, footerFloor, SEARCH_FLOOR]
+
+    return Math.min(available, Math.max(...floors))
+  }, [widths, frame, available, title, rows.length, scroll])
 
   const filtered = useMemo(() => filterRows(rows, query), [rows, query])
   const total = filtered.length
@@ -246,7 +271,7 @@ export function DataTable({
               ? `Viewing ${firstVisible + 1}-${Math.min(firstVisible + scroll, total)} of ${total}${query === '' ? '' : ' results'}`
               : undefined
           }
-          width={columns - GUTTER}
+          width={width}
         >
           {/* Always rendered, so entering search costs no vertical shift. */}
           <Box flexDirection="row">

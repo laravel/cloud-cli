@@ -541,10 +541,20 @@ default — `cache:types` stacks a list of regions in one cell and they all carr
 A stacked cell in the last row ends without the trailing blank line the others need, since the
 table draws no row separators.
 
-**It is sized to its content and only clamped by the terminal.** `dataTable` fills the width on
-purpose — it has a scrollbar and a footer hanging off the right edge — but a static table has
-nothing there, and four short columns stretched across 200 columns read as a rule with words at
-one end. Two things this depends on, both of which were wrong until it had no slack to hide them:
+**Both tables are sized to their content and only clamped by the terminal.** Four short columns
+stretched across 200 columns read as a rule with words at one end, and that is as true of the
+interactive one as the static one — a viewport is about height, not width, and the scrollbar and
+footer sit at the right edge wherever it is.
+
+`DataTable` needs floors the static one does not, because its chrome lives in the frame: the title
+in the top border, the footer in the bottom, the search line inside. A box narrower than its own
+title reads as broken in a way a slightly-too-wide one does not. The footer floor is sized to the
+**widest footer those rows could produce**, never the one showing — the text gains `" results"`
+while you filter, and sizing to the current one would reflow the box as you type. Its column widths
+come from all rows for the same reason.
+
+Two things the static table depends on, both of which were wrong until it had no slack to hide
+them:
 
 - **The header separator row must be exactly as wide as a content row.** It closes with `┤`, so
   the last column emits no rule of its own. One column over and Yoga pays for it by shrinking the
