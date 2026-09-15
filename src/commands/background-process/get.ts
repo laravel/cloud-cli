@@ -42,10 +42,10 @@ export default class BackgroundProcessGet extends CloudCommand {
     ui.info(`Background Process: ${process.id}`)
 
     ui.dataList([
+      ['Command', process.command],
       ['ID', process.id],
       ['Type', process.type],
       ['Processes', String(process.processes)],
-      ['Command', process.command],
       ['Strategy Type', process.strategyType],
       ['Strategy Threshold', number(process.strategyThreshold)],
       ['Connection', process.connection],

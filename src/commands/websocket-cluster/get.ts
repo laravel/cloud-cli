@@ -38,8 +38,8 @@ export default class WebsocketClusterGet extends CloudCommand {
     this.emitJsonAndExit(cluster)
 
     ui.dataList([
-      ['ID', cluster.id],
       ['Name', cluster.name],
+      ['ID', cluster.id],
       ['Region', cluster.region],
       ['Status', cluster.status],
       ['Type', cluster.type],

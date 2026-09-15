@@ -36,8 +36,8 @@ export default class InstanceGet extends CloudCommand {
     this.emitJsonAndExit(instance)
 
     ui.dataList([
-      ['ID', instance.id],
       ['Name', instance.name],
+      ['ID', instance.id],
       ['Type', instance.type],
       ['Size', instance.size],
       ['Replicas', replicaRange(instance)],

@@ -42,8 +42,8 @@ export default class CommandGet extends CloudCommand {
     this.emitJsonAndExit(command)
 
     ui.dataList([
-      ['ID', command.id],
       ['Command', command.code],
+      ['ID', command.id],
       ['Status', commandStatusLabel(command.status)],
       ['Exit Code', command.exitCode === null ? '—' : String(command.exitCode)],
       ['Output', command.output ?? '—'],

@@ -45,8 +45,8 @@ export default class WebsocketApplicationGet extends CloudCommand {
     this.emitJsonAndExit(application)
 
     ui.dataList([
-      ['ID', application.id],
       ['Name', application.name],
+      ['ID', application.id],
       ['App ID', application.appId],
       ['Key', application.key],
       ['Max connections', String(application.maxConnections)],

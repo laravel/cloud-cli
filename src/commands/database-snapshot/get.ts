@@ -44,8 +44,8 @@ export default class DatabaseSnapshotGet extends CloudCommand {
     this.emitJsonAndExit(snapshot)
 
     ui.dataList([
-      ['ID', snapshot.id],
       ['Name', snapshot.name],
+      ['ID', snapshot.id],
       ['Created At', snapshot.createdAt ?? '—'],
       ['Status', snapshot.status ?? '—'],
     ])

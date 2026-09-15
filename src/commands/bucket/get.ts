@@ -33,8 +33,8 @@ export default class BucketGet extends CloudCommand {
     this.emitJsonAndExit(bucket)
 
     ui.dataList([
-      ['ID', bucket.id],
       ['Name', bucket.name],
+      ['ID', bucket.id],
       ['Type', bucket.type],
       ['Status', bucket.status],
       ['Visibility', bucket.visibility],

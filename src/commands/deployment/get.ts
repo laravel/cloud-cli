@@ -55,8 +55,8 @@ export default class DeploymentGet extends CloudCommand {
     const { branchUrl, commitUrl } = await import('../../core/source-providers.js')
 
     return [
-      ['ID', deployment.id],
       ['Status', deploymentStatusLabel(deployment.status)],
+      ['ID', deployment.id],
       [
         'Branch',
         repository === null

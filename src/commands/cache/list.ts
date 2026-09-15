@@ -1,7 +1,7 @@
 import { CloudCommand } from '../../core/cloud-command.js'
 import { CACHE_COLUMNS, fetchCaches } from '../../core/resolve-cache.js'
 import { CacheModel } from '../../models/cache.js'
-import { OrganizationModel } from '../../models/organization.js'
+import { announceOrganization } from '../../core/resolvers.js'
 
 export default class CacheList extends CloudCommand {
   static override description = 'List all caches'
@@ -27,12 +27,7 @@ export default class CacheList extends CloudCommand {
 
     const context = { client, ui, interactive: this.isInteractive }
 
-    // Caches belong to the organisation rather than an application, so it is named up front.
-    const { data } = await client.GET('/meta/organization')
-
-    if (data !== undefined) {
-      ui.answered('Organization', OrganizationModel.fromResource(data.data).name)
-    }
+    await announceOrganization(context)
 
     const caches = await ui.spin('Fetching caches...', () => fetchCaches(context))
 

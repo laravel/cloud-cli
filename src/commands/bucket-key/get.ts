@@ -42,8 +42,8 @@ export default class BucketKeyGet extends CloudCommand {
     this.emitJsonAndExit(key)
 
     ui.dataList([
-      ['ID', key.id],
       ['Name', key.name],
+      ['ID', key.id],
       ['Permission', key.permission],
       ['Access Key ID', key.accessKeyId ?? '—'],
       [

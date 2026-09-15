@@ -35,7 +35,7 @@ export default class EnvironmentGet extends CloudCommand {
 
     const context = { client, ui, interactive: this.isInteractive }
 
-    const environment = await resolveEnvironment(context, args.environment)
+    const environment = await resolveEnvironment(context, args.environment, { announce: false })
 
     this.emitJsonAndExit(environment)
 
@@ -55,8 +55,8 @@ export default class EnvironmentGet extends CloudCommand {
     application: Parameters<typeof applicationUrl>[0],
   ): DataListEntry[] {
     return [
-      ['ID', environment.id],
       ['Name', environment.name],
+      ['ID', environment.id],
       ['Branch', environment.branch ?? 'N/A'],
       ['Status', statusLabel(environment)],
       ['Web URL', environment.url],

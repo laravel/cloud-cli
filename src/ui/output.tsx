@@ -264,6 +264,8 @@ export type DataTableOptions = {
   scroll?: number
   /** Extra keys that act on the highlighted row. Enter always selects. */
   actions?: readonly DataTableAction[]
+  /** As `select`'s: false leaves nothing behind when the table collapses. */
+  announce?: boolean
   /** How the chosen row reads once the table collapses. Defaults to joining the cells. */
   describe?:
     | ((row: DataTableRow) => {
@@ -383,7 +385,7 @@ export async function dataTable(
     describe: (choice) => {
       const row = choice === null ? undefined : options.rows[choice.index]
 
-      if (row === undefined) {
+      if (row === undefined || options.announce === false) {
         return null
       }
 
@@ -527,6 +529,12 @@ export type SelectOptions = {
   scroll?: number
   searchable?: boolean
   validate?: ((value: string) => string | undefined) | undefined
+  /**
+   * Whether the answer stays on screen. A picker collapses into `answered()` by default, so a
+   * value reads the same however it was arrived at — but a caller that is about to print the
+   * same thing in full does not want it said twice.
+   */
+  announce?: boolean
 }
 
 /** Resolves with the chosen option's value. Collapses into `answered()` on submit. */
@@ -551,10 +559,13 @@ export async function select(options: SelectOptions): Promise<string> {
         onCancel={onCancel}
       />
     ),
-    describe: (value) => ({
-      value: chosen(value)?.label ?? value,
-      info: infoText(options.info, chosen(value)),
-    }),
+    describe: (value) =>
+      options.announce === false
+        ? null
+        : {
+            value: chosen(value)?.label ?? value,
+            info: infoText(options.info, chosen(value)),
+          },
     cancelled: (label) => label,
   })
 }

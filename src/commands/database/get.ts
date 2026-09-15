@@ -40,8 +40,8 @@ export default class DatabaseGet extends CloudCommand {
     this.emitJsonAndExit(database)
 
     ui.dataList([
-      ['ID', database.id],
       ['Name', database.name],
+      ['ID', database.id],
       ['Created At', database.createdAt ?? '—'],
     ])
   }

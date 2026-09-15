@@ -33,8 +33,8 @@ export default class DomainGet extends CloudCommand {
     this.emitJsonAndExit(domain)
 
     ui.dataList([
-      ['ID', domain.id],
       ['Name', domain.name],
+      ['ID', domain.id],
       ['Type', domain.type],
       ['Status', domainStatus(domain)],
       ['Primary', isPrimaryDomain(domain) ? 'Yes' : 'No'],

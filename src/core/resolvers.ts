@@ -47,7 +47,7 @@ export async function resolveApplication(
   const resolved =
     (given === undefined ? null : await fromIdentifier(context, given)) ??
     (await fromRepository(context)) ??
-    (await fromList(context))
+    (await fromList(context, options.announce !== false))
 
   if (resolved === null) {
     throw new CloudError(
@@ -110,13 +110,14 @@ async function fromRepository(context: ResolverContext): Promise<Resolved | null
   return pick(context, matches, 'Multiple applications found. Provide an application ID or name.')
 }
 
-async function fromList(context: ResolverContext): Promise<Resolved | null> {
+async function fromList(context: ResolverContext, announce: boolean): Promise<Resolved | null> {
   const applications = await fetchAll(context)
 
   return pick(
     context,
     applications,
     'Multiple applications found. Provide an application ID or name.',
+    announce,
   )
 }
 
@@ -124,6 +125,7 @@ function pick(
   context: ResolverContext,
   applications: readonly Application[],
   whenSeveral: string,
+  announce = true,
 ): Promise<Resolved | null> | Resolved | null {
   if (applications.length === 0) {
     return null
@@ -148,6 +150,7 @@ function pick(
         application.id,
         ...APPLICATION_COLUMNS.row(application),
       ]),
+      announce,
     })
     .then((chosen) => {
       const application = chosen === null ? undefined : applications[chosen]
@@ -214,7 +217,12 @@ export const APPLICATION_COLUMNS = {
 /** Caches, secrets and clusters belong to the organisation, so the lists name it up front. */
 export async function announceOrganization(context: ResolverContext): Promise<void> {
   const { OrganizationModel } = await import('../models/organization.js')
-  const { data } = await context.client.GET('/meta/organization')
+
+  // Under a spinner like everything that costs a request: it sits between the intro and the
+  // table, where a bare wait reads as the command having stalled.
+  const { data } = await context.ui.spin('Fetching organization...', () =>
+    context.client.GET('/meta/organization'),
+  )
 
   if (data !== undefined) {
     context.ui.answered('Organization', OrganizationModel.fromResource(data.data).name)

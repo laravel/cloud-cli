@@ -575,10 +575,17 @@ prompt blinks one at you in between. Nothing here wants the terminal's own curso
 draws its own as an inverse block — so `close()` re-hides it and the exit handler restores it.
 
 **Nothing slow may sit between two mounted views.** It renders as a dead pause with no spinner
-over it, which is the most broken-looking thing the UI can do. `resolveApiToken` had a third of a
-second there: the local `.cloud/config.json` lookup costs a dynamic `import('./git.js')` and a
-`git rev-parse`, and it ran _after_ the token spinner closed. It is inside that spinner now, in
-parallel with the token fetch. If work has to happen between blocks, put it under a `spin`.
+over it, which is the most broken-looking thing the UI can do. If work has to happen between
+blocks, put it under a `spin`. Three have turned up so far, all the same shape — a request nobody
+thought of as one:
+
+- `resolveApiToken`'s local `.cloud/config.json` lookup, which costs a dynamic `import('./git.js')`
+  and a `git rev-parse`. A third of a second, after the token spinner closed. It runs inside that
+  spinner now, in parallel with the token fetch.
+- `resolveEnvironment`'s re-fetch after a pick. What an application carries is a summary, so
+  anything chosen from that list is fetched again whole — bare, between the picker collapsing and
+  whatever the command draws next.
+- `announceOrganization`, which sits between the intro and the table in six list commands.
 
 `slideIn` hangs off the rail too, and opens the timeline with the cap. The PHP writes it as loose
 art above everything — nothing else in the design sits outside the rail, so neither does this.
@@ -627,6 +634,20 @@ be rethrown to oclif — ` › Error:` chrome, no rail, and a full Node stack un
 `bin/dev.ts` passes `development: true`. That covers every `failAndExit`, every `CloudApiError`,
 and anything unexpected. An unexpected one keeps its stack, but behind `DEBUG` — a stack trace is
 not an error report anyone can act on, and the line above it says how to get one.
+
+**`announce: false` silences the pick as well as the announcement.** A resolver has two ways to
+show what it landed on: `answered()` when it worked the value out, and the picker collapsing into
+that same box when a person chose it. The flag used to cover only the first, so passing it to a
+command that opened a picker did nothing at all — `environment:get` draws the same fields in its
+`dataList` a line later and had no way to stop saying them twice. `select` and `dataTable` take
+`announce` now, and every resolver threads it through.
+
+**A `dataList` leads with the human handle, then the id.** The name is what someone recognises;
+the id is a qualifier. That is already the grammar of the `answered` box drawn directly above it —
+value in the box, identifier trailing dim in the bottom border — and of every table's `describe`,
+which reads `{ value: row[1], info: row[0] }`. Opening with `ID` contradicted both. The three
+resources with no name lead with whatever their table already collapses to: the command for a
+background process and a `command`, the status for a deployment, which has no handle at all.
 
 `answered()` is the canonical resolved-value presentation: label in the top border, identifier in
 the bottom. A selected table row collapses into exactly this box, so a value reads the same however

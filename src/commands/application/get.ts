@@ -48,8 +48,8 @@ export default class ApplicationGet extends CloudCommand {
     application: Application,
   ): Promise<import('../../ui/output.js').DataListEntry[]> {
     const entries: import('../../ui/output.js').DataListEntry[] = [
-      ['ID', application.id],
       ['Name', application.name],
+      ['ID', application.id],
       ['Region', application.region],
     ]
 

@@ -81,7 +81,7 @@ export function resolver<T>(resource: Resolvable<T>) {
       (identifier === undefined
         ? null
         : await fromIdentifier(context, resource, words, identifier)) ??
-      (await fromList(context, resource, words))
+      (await fromList(context, resource, words, options.announce !== false))
 
     if (found === null) {
       throw new CloudError(
@@ -131,6 +131,7 @@ async function fromList<T>(
   context: ResolverContext,
   resource: Resolvable<T>,
   words: Words,
+  announce: boolean,
 ): Promise<Found<T> | null> {
   const items = await fetchAll(context, resource, words)
   const [sole] = items
@@ -150,7 +151,7 @@ async function fromList<T>(
     )
   }
 
-  const id = await choose(context, resource, items)
+  const id = await choose(context, resource, items, announce)
   const item = items.find((candidate) => resource.id(candidate) === id)
 
   return item === undefined ? null : { item, announced: true }
@@ -161,6 +162,7 @@ async function choose<T>(
   context: ResolverContext,
   resource: Resolvable<T>,
   items: readonly T[],
+  announce: boolean,
 ): Promise<string | null> {
   const { columns } = resource
 
@@ -170,6 +172,7 @@ async function choose<T>(
       options: items.map((item) => ({ value: resource.id(item), label: resource.name(item) })),
       info: (option) => option?.value,
       searchable: true,
+      announce,
     })
   }
 
@@ -179,6 +182,7 @@ async function choose<T>(
     // Collapses to the same box the select would, so the answer reads the same either way.
     describe: (row) => ({ value: row[1] ?? '', info: row[0], title: resource.label }),
     rows: items.map((item) => [resource.id(item), ...columns.row(item)]),
+    announce,
   })
 
   return chosen === null ? null : (resource.id(items[chosen] as T) ?? null)

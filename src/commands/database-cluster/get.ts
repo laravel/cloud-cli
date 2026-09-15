@@ -38,8 +38,8 @@ export default class DatabaseClusterGet extends CloudCommand {
     this.emitJsonAndExit(cluster)
 
     ui.dataList([
-      ['ID', cluster.id],
       ['Name', cluster.name],
+      ['ID', cluster.id],
       ['Type', cluster.type],
       ['Status', cluster.status],
       ['Region', cluster.region],

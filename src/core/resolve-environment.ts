@@ -34,7 +34,7 @@ export async function resolveEnvironment(
   const found =
     (given === undefined ? null : await fromIdentifier(context, application, given)) ??
     (await fromBranch(application)) ??
-    (await fromList(context, application))
+    (await fromList(context, application, options.announce !== false))
 
   if (found === null) {
     throw new CloudError(
@@ -44,11 +44,16 @@ export async function resolveEnvironment(
   }
 
   // What an application carries is a summary, and a caller may want the relationships, so
-  // anything picked from that list is fetched again in full.
+  // anything picked from that list is fetched again in full — under a spinner, because it lands
+  // between the picker collapsing and whatever the command draws next.
   const environment = found.whole
     ? found.environment
-    : ((await fetchOne(context, found.environment.id)) ?? found.environment)
+    : ((await context.ui.spin('Fetching environment...', () =>
+        fetchOne(context, found.environment.id),
+      )) ?? found.environment)
 
+  // The picker collapses into the same box on submit, so `announced` covers both paths and
+  // `announce: false` silences whichever one was taken.
   if (!found.announced && options.announce !== false) {
     context.ui.answered('Environment', environment.name, environment.id)
   }
@@ -117,7 +122,11 @@ async function fromBranch(application: Lazy<Application>): Promise<Found | null>
   return match === undefined ? null : { environment: match, announced: false, whole: false }
 }
 
-async function fromList(context: ResolverContext, lazy: Lazy<Application>): Promise<Found | null> {
+async function fromList(
+  context: ResolverContext,
+  lazy: Lazy<Application>,
+  announce: boolean,
+): Promise<Found | null> {
   const application = await lazy()
   const environments = application.environments
   const [sole] = environments
@@ -145,6 +154,7 @@ async function fromList(context: ResolverContext, lazy: Lazy<Application>): Prom
       })),
       defaultValue: application.defaultEnvironmentId ?? '',
       info: (option) => option?.value,
+      announce,
     })
     .then((chosen) => {
       const environment = environments.find((candidate) => candidate.id === chosen)
