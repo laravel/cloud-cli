@@ -40,8 +40,11 @@ export type TextInputProps = {
   onCancel: (value: string) => void
 }
 
-/** The trailing decoration's own columns, plus a gap so it never touches the value. */
-const TRAILING = 3
+/**
+ * What a trailing decoration costs the value: its own columns, a gap before it so it never touches
+ * the value, and a gap after it so it never touches the border.
+ */
+const TRAILING = 4
 
 /**
  * The value with an inverse block where the cursor is, trimmed to fit with `…` on whichever side

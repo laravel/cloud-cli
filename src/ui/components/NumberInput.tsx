@@ -40,6 +40,8 @@ function Arrows({
     <Text>
       <Text {...(atMax ? { dimColor: true } : { color: 'cyan' })}>▲</Text>
       <Text {...(atMin ? { dimColor: true } : { color: 'cyan' })}>▼</Text>
+      {/* The box pads its left edge by two; this is the right edge's share of it. */}
+      <Text> </Text>
     </Text>
   )
 }
