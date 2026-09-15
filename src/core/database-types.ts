@@ -75,3 +75,26 @@ export const coerceConfigValue = (field: DatabaseConfigField, value: unknown): u
     }
   }
 }
+
+/**
+ * Newest last, by comparing the dotted numbers rather than trusting the order they arrived in.
+ *
+ * `/databases/types` happens to send them oldest first, but nothing says so: the spec types the
+ * field `list<string>` and the API carries no ordering signal. Relying on that would make the
+ * default version silently wrong the day it changed, with nothing failing — you would just get
+ * Postgres 16 instead of 18. Values seen so far are `8.0`, `8.4`, `16`, `17`, `18`.
+ */
+export function byVersion(a: string, b: string): number {
+  const parts = (value: string) => value.split('.').map((part) => Number.parseInt(part, 10) || 0)
+  const [left, right] = [parts(a), parts(b)]
+
+  for (let i = 0; i < Math.max(left.length, right.length); i += 1) {
+    const difference = (left[i] ?? 0) - (right[i] ?? 0)
+
+    if (difference !== 0) {
+      return difference
+    }
+  }
+
+  return 0
+}

@@ -827,6 +827,19 @@ wrong. It answered in minutes what the spec could not:
 Read it before guessing at API behaviour. The spec is generated from it and is sometimes wrong;
 this is not.
 
+**But do not hard-code what the API already sends.** Almost everything above arrives at run time —
+the type names, which versions are creatable, the config schema with its bounds and enums. Two
+things did not, and both are now checked rather than trusted:
+
+- **Version order.** `/databases/types` sends them oldest first, and nothing promises that: the
+  spec types the field `list<string>` and there is no signal on the wire. Taking `.at(-1)` would
+  make the default silently wrong the day it changed — you would just get Postgres 16. `byVersion`
+  sorts the dotted numbers instead, so "newest" is true by construction.
+- **The Dev/Prod/Scale presets**, which nothing serves. They skip the prompts, so `config_schema`
+  is the only thing that would ever have checked them — `presetProblems` now does, and turns a 422
+  into a sentence naming the field. `test/unit/database-presets.test.ts` pins both against schemas
+  transcribed from the config classes.
+
 ## The spec
 
 `openapi/cloud-api.json` is vendored; `openapi/normalize.mjs` fixes the upstream bugs and prints

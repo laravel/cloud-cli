@@ -5,11 +5,18 @@ import { asClusterConfig, oneOf } from '../../api/requests.js'
 import { fetchRegions } from '../../core/regions.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { askConfigField, createKind } from '../../core/database-config.js'
-import { describePreset, hasPresets, presetNamed, presetsFor } from '../../core/database-presets.js'
+import {
+  describePreset,
+  hasPresets,
+  presetNamed,
+  presetProblems,
+  presetsFor,
+} from '../../core/database-presets.js'
 import type { DatabaseType } from '../../core/database-types.js'
 import {
   coerceConfigValue,
   configFieldLabel,
+  byVersion,
   fetchDatabaseTypes,
 } from '../../core/database-types.js'
 import { CloudError } from '../../core/errors.js'
@@ -107,9 +114,10 @@ export default class DatabaseClusterCreate extends CloudCommand {
       }
 
       // The engine version used to be baked into the type name and is now a field of its own.
-      // `/databases/types` lists only the creatable ones, oldest first — so the newest is the
-      // default, and a type offering one is taken rather than asked about.
-      const offered = type?.versions ?? []
+      // `/databases/types` lists only the creatable ones; `byVersion` decides which is newest
+      // rather than trusting the order they arrived in. One version is not a choice, so it is
+      // taken rather than asked about.
+      const offered = [...(type?.versions ?? [])].sort(byVersion)
       const newest = offered.at(-1) ?? ''
 
       if (offered.length === 0) {
@@ -204,6 +212,15 @@ export default class DatabaseClusterCreate extends CloudCommand {
     const canned = presetNamed(typeName, this.preset)
 
     if (canned !== undefined) {
+      // A preset skips the prompts, so the schema is the only thing that would have checked it.
+      const problems = presetProblems(canned, type?.configSchema ?? [])
+
+      if (problems.length > 0) {
+        this.failAndExit(
+          `The ${this.preset} preset no longer matches what ${typeName} accepts: ${problems.join('; ')}. This is a bug in the CLI — use Custom for now.`,
+        )
+      }
+
       return canned
     }
 

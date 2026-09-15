@@ -5,6 +5,8 @@
  * The values are Cloud's recommendations, not the API's: nothing serves them, so they live here.
  */
 
+import type { DatabaseConfigField } from './database-types.js'
+
 export type PresetConfig = Record<string, string | number | boolean>
 
 type Preset = { name: string; config: PresetConfig }
@@ -106,4 +108,60 @@ const computeUnits = (value: unknown): string => {
   const units = String(value)
 
   return units === '0.25' ? '¼' : units === '0.5' ? '½' : units
+}
+
+/**
+ * What a preset gets wrong against the schema the API describes for this type, if anything.
+ *
+ * The three configurations here are recommendations nothing serves, so they are the one part of
+ * this that drifts silently. `config_schema` arrives with every type and carries the required
+ * fields, their bounds and their enums — so the drift is checkable, and checking it turns a 422
+ * from the API into a sentence naming the field.
+ */
+export function presetProblems(
+  config: PresetConfig,
+  schema: readonly DatabaseConfigField[],
+): string[] {
+  if (schema.length === 0) {
+    return []
+  }
+
+  const problems: string[] = []
+  const known = new Map(schema.map((field) => [field.name, field]))
+
+  for (const field of schema) {
+    if (field.required && !(field.name in config)) {
+      problems.push(`${field.name} is required and the preset does not set it`)
+    }
+  }
+
+  for (const [name, value] of Object.entries(config)) {
+    const field = known.get(name)
+
+    if (field === undefined) {
+      problems.push(`${name} is not a field of this database type`)
+
+      continue
+    }
+
+    if (field.choices.length > 0 && !field.choices.includes(String(value))) {
+      problems.push(`${name} must be one of: ${field.choices.join(', ')}`)
+
+      continue
+    }
+
+    const numeric = Number(value)
+
+    if (Number.isFinite(numeric)) {
+      if (field.min !== undefined && numeric < field.min) {
+        problems.push(`${name} must be at least ${field.min}`)
+      }
+
+      if (field.max !== undefined && numeric > field.max) {
+        problems.push(`${name} must be at most ${field.max}`)
+      }
+    }
+  }
+
+  return problems
 }
