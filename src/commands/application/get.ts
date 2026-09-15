@@ -36,6 +36,7 @@ export default class ApplicationGet extends CloudCommand {
     const application = await resolveApplication(
       { client, ui, interactive: this.isInteractive },
       args.application,
+      { announce: false },
     )
 
     this.emitJsonAndExit(application)
