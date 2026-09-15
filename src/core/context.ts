@@ -11,8 +11,7 @@ const TERMINALS: Record<string, string> = {
 }
 
 /**
- * Port of `laravel/agent-detector`. There is no JS equivalent, so the lookup table lives here and
- * has to be kept in step with the PHP package.
+ * Which coding agent, if any, is running this.
  */
 const AGENT_ENV_VARS: Record<string, string> = {
   CLAUDECODE: 'claude-code',
@@ -75,7 +74,7 @@ export function isAgent(): boolean {
   return agent() !== null
 }
 
-/** Test seam — the PHP has `ContextDetector::flush()` for the same reason. */
+/** Test seam: detection is memoised for the process. */
 export function flushContext(): void {
   terminalResolved = false
   resolvedTerminal = null

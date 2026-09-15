@@ -237,7 +237,7 @@ export default class ApplicationUpdate extends CloudCommand {
         this.update(ui, client, application.id, body),
       )
 
-      // A second request, and only when there is an avatar to send — as in the PHP.
+      // A second request, and only when there is an avatar to send.
       if (avatar !== '') {
         await ui.spin('Updating application avatar...', () =>
           this.uploadAvatar(client, application.id, avatar),

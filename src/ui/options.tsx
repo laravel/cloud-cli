@@ -19,8 +19,8 @@ export const infoText = <T,>(info: Info<T>, current: T): string | undefined =>
   typeof info === 'function' ? info(current) : info
 
 /**
- * Filtering a list the prompt already holds. Options that come from a query are a different
- * thing — that is Prompts' `search()`, and it would make this component sometimes async.
+ * Filtering a list the prompt already holds. Options fetched per keystroke are a different thing
+ * and would make this component sometimes async.
  */
 export const filterOptions = (options: readonly Option[], query: string): readonly Option[] =>
   query === ''

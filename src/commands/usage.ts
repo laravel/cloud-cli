@@ -173,7 +173,7 @@ async function renderApplications(ui: Ui, client: CloudClient, usage: Usage): Pr
 
   const names = await ui.spin('Fetching application details...', () => applicationNames(client))
 
-  // Cheapest first, then alphabetically — which is how the PHP orders them.
+  // Cheapest first, then alphabetically.
   const sorted = [...usage.applications].sort(
     (a, b) =>
       a.totalCostCents - b.totalCostCents ||

@@ -6,16 +6,13 @@ import type { Ui } from '../ui/headless.js'
 import { getRoot } from './git.js'
 
 /**
- * Finding an icon in the project to use as the application's avatar. Port of
- * `Concerns\HandlesAvatars`.
+ * Finding an icon in the project to use as the application's avatar.
  *
- * One divergence, and it is forced: the PHP converts an `.ico` or `.svg` through Imagick, and Node
- * has no equivalent without a native dependency that would fight a compiled binary. Those two are
- * therefore not offered — which is exactly what the PHP itself does when Imagick is absent, so the
- * behaviour is one the API already sees.
+ * Only what the API takes directly is offered. Converting an `.ico` or `.svg` would mean a native
+ * image dependency, which would fight a compiled binary for the sake of two file extensions.
  */
 
-/** In the order the PHP looks for them. */
+/** In the order they are offered. */
 const CANDIDATES = [
   'favicon.png',
   'favicon.svg',

@@ -86,8 +86,7 @@ export const EnvironmentModel: Model<Environment, 'environments'> = defineModel<
       name: attributes?.name ?? '',
       branch: branch?.attributes?.name ?? null,
       status: attributes?.status ?? null,
-      // Absent rather than empty when the relationship isn't returned, matching the PHP, where
-      // the constructor leaves `?array $instances` null.
+      // Null when the relationship was not returned, so "none" and "not asked for" stay apart.
       instances: relationships?.instances ? relationshipIds(relationships.instances) : null,
       buildCommand: attributes?.build_command ?? null,
       deployCommand: attributes?.deploy_command ?? null,

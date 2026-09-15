@@ -2,16 +2,16 @@ import { CloudError } from './errors.js'
 import type { ResolverContext } from './resolvers.js'
 
 /**
- * The shape every `app/Resolvers/*Resolver.php` has: try the identifier as an id, fall back to
- * matching a name in the list, and failing that offer the list to pick from. Application,
- * environment and deployment each have something extra — a local config, a git branch, a parent —
- * and keep their own files; everything else is this.
+ * The shape every resolver has: try the identifier as an id, fall back to matching a name in the
+ * list, and failing that offer the list to pick from. Application, environment and deployment each
+ * have something extra — a local config, a git branch, a parent — and keep their own files;
+ * everything else is this.
  */
 
 /**
- * How a resource is named in each place it is named, because the PHP's wording is irregular: a
- * bucket key shows as `Key`, is fetched as `keys` and is missing as a `bucket key`. Only the
- * departures are spelled out; the rest fall out of the label.
+ * How a resource is named in each place it is named, because the wording is irregular: a bucket
+ * key shows as `Key`, is fetched as `keys` and is missing as a `bucket key`. Only the departures
+ * are spelled out; the rest fall out of the label.
  */
 export type ResourceWords = {
   /** "Fetching {singular}..." Defaults to the label, lowercased. */

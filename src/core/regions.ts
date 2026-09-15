@@ -7,6 +7,6 @@ export const fetchRegions = async (
 ): Promise<{ value: Region; label: string }[]> => {
   const { data } = await context.client.GET('/meta/regions')
 
-  // Label only. The response also carries a flag emoji, which the PHP never shows.
+  // Label only. The response also carries a flag emoji, which is not shown.
   return (data?.data ?? []).map((region) => ({ value: region.region, label: region.label }))
 }

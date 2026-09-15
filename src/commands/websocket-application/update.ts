@@ -12,11 +12,7 @@ const ORIGINS_HINT =
   'Origins that are allowed to connect to the application, separated by new lines, prefixed with the protocol (https://)'
 
 /**
- * Only `name` has a flag; the rest are reached through the multiselect, as in the PHP.
- *
- * One departure: the PHP asks for the origins, ping interval and activity timeout and then builds
- * a request that carries only the name, so those three answers are thrown away. They are sent
- * here.
+ * Only `name` has a flag; the rest are reached through the multiselect.
  */
 const FIELDS = [
   { key: 'name', label: 'Name' },

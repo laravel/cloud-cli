@@ -4,8 +4,8 @@ import { undeclaredOptionalRecord } from './read.js'
 import type { BackgroundProcess } from './types.js'
 
 /**
- * The queue settings live inside `config` on the wire and are flattened here, which is what the
- * PHP's `createFromResponse` does — the detail view lists them as fields of their own.
+ * The queue settings live inside `config` on the wire and are flattened here — the detail view
+ * lists them as fields of their own.
  */
 export const BackgroundProcessModel = defineModel<BackgroundProcess>()({
   resourceType: 'background_processes',

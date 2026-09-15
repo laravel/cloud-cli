@@ -40,7 +40,7 @@ export function resolveInstance(
   identifier?: string,
   options: {
     environment?: Environment | string | undefined
-    /** Narrows what can be picked, as the PHP's `ofType()` does for managed queues. */
+    /** Narrows what can be picked — managed queues, for one. */
     type?: string | undefined
     /** A re-fetch after a write; do not announce it twice. */
     announce?: boolean | undefined

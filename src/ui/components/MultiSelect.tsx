@@ -19,8 +19,7 @@ import { Gutter } from './Gutter.js'
 import { TitledBox } from './TitledBox.js'
 
 /**
- * Port of Laravel Prompts' `MultiSelectPrompt`. Space toggles the highlighted option, Ctrl-A
- * toggles them all, enter submits.
+ * Space toggles the highlighted option, Ctrl-A toggles them all, enter submits.
  */
 
 export type MultiSelectOption = Option

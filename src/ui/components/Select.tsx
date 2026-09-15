@@ -18,8 +18,8 @@ import { Gutter } from './Gutter.js'
 import { TitledBox } from './TitledBox.js'
 
 /**
- * Port of Laravel Prompts' `SelectPrompt`, styled as a `TitledBox`: the label sits in the top
- * border, the options inside, the hint or error below.
+ * Styled as a `TitledBox`: the label sits in the top border, the options inside, the hint or
+ * error below.
  */
 
 export type SelectOption = Option

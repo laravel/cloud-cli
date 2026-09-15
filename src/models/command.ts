@@ -18,7 +18,7 @@ export const CommandModel = defineModel<Command>()({
   ],
   fromResource: (resource) => ({
     id: resource.id,
-    // The wire calls it `command`; the PHP DTO reads `code` and so always gets nothing.
+    // `code` is the key the `--json` contract advertises; the wire calls it `command`.
     code: resource.attributes?.command ?? '',
     status: resource.attributes?.status ?? '',
     output: resource.attributes?.output ?? null,

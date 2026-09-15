@@ -66,8 +66,8 @@ export default class SkillsInstall extends CloudCommand {
       installed.push(skill.name)
     }
 
-    // Exits 0 on a JSON run even when nothing was installed, as the PHP's does — the payload
-    // says which skills were skipped, and the exit code is part of the contract.
+    // Exits 0 on a JSON run even when nothing was installed: the payload says which skills were
+    // skipped, and the exit code is part of the contract.
     this.emitJsonAndExit({ installed, skipped })
 
     if (installed.length === 0 && skipped.length > 0) {

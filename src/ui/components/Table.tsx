@@ -7,9 +7,8 @@ import { Gutter } from './Gutter.js'
 import { Rule, TitledBox } from './TitledBox.js'
 
 /**
- * The static sibling of `DataTable`: no viewport, no keys, just the rows. Prompts renders this
- * through Symfony's table helper and then re-splits the string it produces; here Yoga does the
- * layout, so what is left is the column budget.
+ * The static sibling of `DataTable`: no viewport, no keys, just the rows. Yoga does the layout,
+ * so what is left here is the column budget.
  *
  * The box is sized to its content and only clamped by the terminal. `DataTable` fills the width
  * on purpose — it has a scrollbar and a footer to hang off the right edge — but a static table

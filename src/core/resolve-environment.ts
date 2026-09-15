@@ -27,7 +27,7 @@ export async function resolveEnvironment(
   options: { application?: Application | string | undefined; announce?: boolean } = {},
 ): Promise<Environment> {
   // Resolved only when something actually needs it: given an `env-` id, the application is never
-  // looked up at all, and so never announced. The PHP reaches for it the same way, lazily.
+  // looked up at all, and so never announced.
   const application = memoise(() => applicationFor(context, options.application))
   const given = identifier ?? (await localEnvironmentId()) ?? undefined
 

@@ -35,8 +35,8 @@ export default class CommandList extends CloudCommand {
     const context = { client, ui, interactive: this.isInteractive }
     const environment = await resolveEnvironment(context, args.environment)
 
-    // No spinner, and the table is drawn even when empty: both match the PHP, which is the only
-    // list command written this way. Flagged as probably unintentional, kept until Joe says.
+    // No spinner, and the table is drawn even when empty — the only list command written this
+    // way. Probably unintentional; kept until Joe says.
     const commands = await fetchCommands(context, environment.id)
 
     this.emitJsonAndExit(commands)

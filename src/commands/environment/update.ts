@@ -94,7 +94,6 @@ const FIELDS: readonly Field[] = [
     write: (body, value) => {
       body.websocket_application_id = value
     },
-    // `ucfirst` on the whole phrase, as the PHP's default field label does it.
     label: 'Websocket application',
     flag: 'websocket-application-id',
     was: (environment) => environment.websocketApplicationId,

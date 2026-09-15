@@ -1,7 +1,6 @@
 /**
- * The spec omits `created_at`/`updated_at` on some resources, but the PHP DTOs read them.
- * Hardcoding null would be stricter than the shipped CLI and would drop the value if the API does
- * send it. Delete a call site once the spec declares the field.
+ * The spec omits `created_at`/`updated_at` on some resources that send them anyway. Hardcoding
+ * null would drop a real value; delete a call site once the spec declares the field.
  */
 
 const asRecord = (attributes: unknown): Record<string, unknown> =>

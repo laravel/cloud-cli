@@ -1,9 +1,8 @@
 /**
  * The canned cluster configurations — Dev, Prod, Scale — offered before anyone is asked to fill
- * in a config field by hand. Port of `Enums/DatabaseClusterPreset`.
+ * in a config field by hand.
  *
- * The values are Cloud's recommendations, not the API's: nothing serves them, so they live here
- * and have to be kept in step with the PHP.
+ * The values are Cloud's recommendations, not the API's: nothing serves them, so they live here.
  */
 
 export type PresetConfig = Record<string, string | number | boolean>

@@ -12,9 +12,8 @@ import type { DatabaseConfigField } from './database-types.js'
 export type ConfigFieldKind = 'select' | 'boolean' | 'number' | 'text'
 
 /**
- * Create and update disagree about `number`, and the PHP is the reason: `CreatesDatabaseCluster`
- * has no branch for it, so a Neon compute unit is typed into a plain text field there and stepped
- * with a number prompt under `database-cluster:update`.
+ * Create and update disagree about `number`: a Neon compute unit is typed into a plain text field
+ * on create and stepped with a number prompt on update.
  */
 export const createKind = (field: DatabaseConfigField): ConfigFieldKind =>
   field.choices.length > 0

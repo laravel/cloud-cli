@@ -83,7 +83,7 @@ export type Environment = {
   usesPushToDeploy: boolean
   usesDeployHook: boolean
   environmentVariables: EnvironmentVariable[]
-  /** Passed through from the API untouched, as the PHP does; `[]` when the API omits it. */
+  /** Passed through from the API untouched; `[]` when the API omits it. */
   networkSettings: Record<string, unknown> | unknown[]
   createdAt: string | null
   updatedAt: string | null
@@ -191,7 +191,7 @@ export type Instance = {
   updatedAt: string | null
   environmentId: string | null
   backgroundProcessIds: string[]
-  /** Side-loaded when an instance is fetched by id, as the PHP's resolver does. */
+  /** Side-loaded when an instance is fetched by id. */
   environment: Environment | null
 }
 
@@ -242,8 +242,8 @@ export type BackgroundProcess = {
 export type Command = {
   id: string
   /**
-   * The command that was run. Named `code` because that is the key the PHP's `--json` advertises
-   * — it reads `attributes.code`, which the API never sends, so the PHP's is always empty.
+   * The command that was run. Named `code` because that is the key the `--json` contract
+   * advertises, though the wire calls it `command`.
    */
   code: string
   status: string
@@ -253,7 +253,7 @@ export type Command = {
   startedAt: string | null
   finishedAt: string | null
   createdAt: string | null
-  /** Not in the PHP DTO: saves a second call to find the environment a command ran in. */
+  /** Saves a second call to find the environment a command ran in. */
   environmentId: string | null
 }
 
@@ -285,7 +285,7 @@ export type WebsocketApplication = {
   secret: string
   createdAt: string | null
   serverId: string | null
-  /** Side-loaded when the cluster is included, as the PHP's DTO does. */
+  /** Side-loaded when the cluster is included. */
   server: WebsocketCluster | null
 }
 
@@ -309,7 +309,7 @@ export type ManagedQueueFailedJob = {
   queue: string
   failedAt: string | null
   startedAt: string | null
-  /** A string on the wire, kept as one — the PHP passes it through untouched. */
+  /** A string on the wire, kept as one rather than guessed at. */
   attempts: string | null
   exception: string | null
   retriedAt: string | null

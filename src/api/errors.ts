@@ -3,7 +3,7 @@ import { EXIT_CODES } from '../core/exit-codes.js'
 
 type ValidationFields = Record<string, string[]>
 
-/** A non-2xx response. Mirrors Saloon's `AlwaysThrowOnErrors` behavior. */
+/** A non-2xx response. Every one throws; nothing checks a status code by hand. */
 export class CloudApiError extends CloudError {
   constructor(
     readonly status: number,

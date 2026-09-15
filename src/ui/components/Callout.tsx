@@ -10,14 +10,12 @@ import { TitledBox } from './TitledBox.js'
 /**
  * A titled block of prose, lists and links — the long-form sibling of `Note`, which is one line.
  *
- * Port of Prompts' `CalloutRenderer`, with its layout handed to Yoga. The PHP wraps every line by
- * hand and pads the continuations to line up under the first, which is what `ansiWordwrap` and
- * the `str_repeat(' ', …)` in each list renderer are doing; here a marker column beside a growing
- * text column gives the same hanging indent and stays right when the terminal resizes.
+ * Layout is Yoga's: a marker column beside a growing text column gives each list item its hanging
+ * indent, and it stays right when the terminal resizes.
  *
- * Its `⚠` in the title is dropped. Status lives in the rail glyph in this design — that is how
- * `Note` reads — and the border stays `RAIL_COLOR` because it is the timeline's, not the block's.
- * The title carries the colour instead, which is what `TitledBox.titleColor` exists for.
+ * No `⚠` in the title. Status lives in the rail glyph — that is how `Note` reads — and the border
+ * stays `RAIL_COLOR` because it is the timeline's, not the block's. The title carries the colour
+ * instead, which is what `TitledBox.titleColor` exists for.
  */
 
 export type CalloutType = 'info' | 'warning' | 'error'
@@ -28,7 +26,7 @@ const TYPES = {
   error: { symbol: glyph.failure, color: 'red' },
 } as const
 
-/** A backtick pair renders cyan, backticks included, as the PHP's `autoFormat` does. */
+/** A backtick pair renders cyan, backticks included. */
 const CODE = /(`[^`]+`)/
 
 function Formatted({ text }: { text: string }) {

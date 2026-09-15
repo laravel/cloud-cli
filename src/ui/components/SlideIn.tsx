@@ -7,20 +7,19 @@ import { Gutter } from './Gutter.js'
 /**
  * The message's letters rise into place one after another.
  *
- * Prompts drives this with an `Animatable` per letter — a little state machine with delays,
- * limits and pauses — and then rewinds the cursor by hand each frame. Here a letter's progress
- * is a pure function of the frame number, so the whole class and the cursor arithmetic go.
+ * A letter's progress is a pure function of the frame number, so there is no per-letter state
+ * machine and no cursor arithmetic — Ink redraws and the frame counter says where everything is.
  */
 
 const INTERVAL = 25
 
 /**
- * `*` toggles emphasis, the way Prompts marks the loud part of the message.
+ * `*` toggles emphasis: it marks the loud part of the message.
  *
- * Prompts colours these with Symfony's `comment` and `info` — yellow and green — which mean
- * warning and resolved value everywhere else here. The loud letters take cyan, which is what an
- * intro is; the quiet ones stay the terminal's own foreground. Gray was tried and six rows of
- * solid block at `90` has nothing like enough contrast to read.
+ * The loud letters take cyan, which is what an intro is; the quiet ones stay the terminal's own
+ * foreground. Yellow and green were the obvious pair and are wrong — they mean warning and
+ * resolved value everywhere else. Gray was tried too: six rows of solid block at `90` has nothing
+ * like enough contrast to read.
  */
 function parse(message: string, font: Font) {
   const letters: (readonly string[])[] = []

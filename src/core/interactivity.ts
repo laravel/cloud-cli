@@ -16,7 +16,7 @@ export function isNonInteractiveEnvironment(): boolean {
 
 /**
  * Reads raw argv rather than parsed flags: oclif calls `jsonEnabled()` before `parse()` on the
- * error path, and the PHP scans `$_SERVER['argv']` for the same reason.
+ * error path, so nothing here may depend on a parse having happened.
  */
 export function isInteractive(argv: readonly string[]): boolean {
   if (argv.includes('--no-interaction') || argv.includes('-n')) {

@@ -77,7 +77,7 @@ export default class DatabaseClusterCreate extends CloudCommand {
           }),
       })
 
-      // Only the types that have presets can be created from here, as in the PHP.
+      // Only the types that have presets can be created from here.
       const types = (
         await ui.spin('Fetching database types...', () => fetchDatabaseTypes(context))
       ).filter((type) => hasPresets(type.type))

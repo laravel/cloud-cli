@@ -1,7 +1,6 @@
 /**
  * The completion scripts, generated from the command list rather than from a callback into the
- * binary. Symfony's `DumpCompletionCommand`, which the PHP uses, writes a script that shells out
- * to `cloud _complete` on every keystroke; these are self-contained.
+ * binary — so nothing shells out to `cloud` on every keystroke.
  */
 
 export type CompletionFlag = { name: string; summary: string; takesValue: boolean }
@@ -10,7 +9,7 @@ export type CompletionCommand = { id: string; summary: string; flags: Completion
 
 export type Shell = 'zsh' | 'bash' | 'fish'
 
-/** `$SHELL`'s basename, falling back to zsh — which is what the PHP assumes too. */
+/** `$SHELL`'s basename, falling back to zsh. */
 export function detectShell(): Shell {
   const shell = (process.env.SHELL ?? '/bin/zsh').split('/').pop() ?? 'zsh'
 

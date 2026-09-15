@@ -1,6 +1,5 @@
 /**
- * Handing something to the desktop. `open` gets darwin, win32, linux and WSL right, which the
- * PHP's `rundll32` branch does not.
+ * Handing something to the desktop. `open` gets darwin, win32, linux and WSL right.
  */
 
 export async function openUrl(url: string): Promise<void> {

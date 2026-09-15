@@ -212,9 +212,8 @@ async function tokenFromInput(given?: string): Promise<string | null> {
 }
 
 /**
- * Empty when the token cannot be used. A dead token is the one most likely to be listed or
- * removed, and the PHP lets the 401 escape — so `auth:token --list` fails outright rather than
- * showing you which of your tokens has expired.
+ * Empty when the token cannot be used. Letting the 401 escape would fail the whole command, and
+ * a dead token is exactly the one you are trying to find.
  */
 async function organizationName(token: string): Promise<string> {
   try {
@@ -227,9 +226,8 @@ async function organizationName(token: string): Promise<string> {
 }
 
 /**
- * The organisation a token belongs to, so a list of them can be told apart. The PHP labels each
- * option with the raw token, which is unpickable once there is more than one — they share a
- * prefix and run past the width of the box.
+ * The organisation a token belongs to, so a list of them can be told apart. Raw tokens cannot be:
+ * they share a prefix and run past the width of the box.
  */
 async function tokenLabel(token: string): Promise<string> {
   const organization = await organizationName(token)

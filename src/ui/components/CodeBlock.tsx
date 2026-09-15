@@ -8,9 +8,8 @@ import { TitledBox } from './TitledBox.js'
 /**
  * Code, or what running it produced.
  *
- * Prompts wraps the source, prepends `<?php` so the tokeniser will enter PHP mode, highlights,
- * then strips the opening tag back off. highlight.js needs no such thing, so the source is
- * wrapped and handed straight over.
+ * The source is wrapped and handed straight to highlight.js, which needs no opening tag to
+ * recognise the language.
  */
 
 export type CodeBlockProps = {

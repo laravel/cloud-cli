@@ -1,6 +1,6 @@
 /**
- * The PHP drives masking off a global static because Spatie transformers get no context; here
- * `reveal` is an explicit parameter instead.
+ * Masking. `reveal` is threaded through as a parameter rather than held in global state, so a
+ * serializer can never pick up the wrong setting from somewhere else in the process.
  */
 
 export const MASK = '*****'
@@ -50,8 +50,8 @@ export function maskEnvironmentVariables<T extends { value: string }>(
 
 /**
  * Masks any value whose *key* looks sensitive, covering untyped maps like connection details.
- * Two details from the PHP: null is left alone, and a nested object is recursed into before the
- * key check, so it is traversed rather than replaced wholesale.
+ * Two details: null is left alone, and a nested object is recursed into before the key check, so
+ * it is traversed rather than replaced wholesale.
  */
 export function maskSensitiveKeys<T>(value: T, reveal: boolean): T {
   if (reveal) {

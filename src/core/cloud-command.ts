@@ -66,7 +66,7 @@ export abstract class CloudCommand extends Command {
    * "Update the cache?", before a flag-driven update is sent.
    *
    * Only asked when flags decided what changes: working through the multiselect and answering
-   * each prompt is already a deliberate enough act, which is why the PHP skips it there too.
+   * each prompt is already deliberate enough.
    */
   protected async confirmUpdate(ui: Ui, resource: string, fromFlags: boolean): Promise<void> {
     if (!fromFlags || !this.isInteractive || this.parsedFlags?.force === true) {
@@ -125,7 +125,7 @@ export abstract class CloudCommand extends Command {
     throw new CommandExit(EXIT_CODES.success)
   }
 
-  /** Replaces the PHP's global `SensitiveValues::$reveal` static with an explicit parameter. */
+  /** Masking is a parameter, never global state — see `src/core/sensitive.ts`. */
   protected maskForOutput(data: unknown): unknown {
     const model = (this.constructor as typeof CloudCommand).jsonModel
 
@@ -189,8 +189,7 @@ export abstract class CloudCommand extends Command {
   }
 
   /**
-   * Confirm, do it, say so. Every delete command is this, and the two strings differ per command
-   * because the PHP's do — some end the success line with a full stop and some do not.
+   * Confirm, do it, say so. Every delete command is this; the two strings differ per command.
    */
   protected async destroy(
     ui: Ui,
@@ -207,7 +206,8 @@ export abstract class CloudCommand extends Command {
 
   /**
    * Which fields an update touches: the flags decide, and when none were passed a multiselect
-   * asks. Picking nothing is an error, as it is in the PHP — the prompt itself has no `required`.
+   * asks. The prompt has no `required`, so picking nothing is an error afterwards with its own
+   * wording.
    *
    * `fromFlags` is what `confirmUpdate` needs: it says nobody has been asked anything yet.
    */

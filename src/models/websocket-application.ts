@@ -22,8 +22,8 @@ export const WebsocketApplicationModel = defineModel<WebsocketApplication>()({
     'serverId',
     'server',
   ],
-  // Only the secret. The key is the public client key and belongs in front-end config, which is
-  // why the PHP leaves it alone too.
+  // Only the secret. The key is the public client key and belongs in front-end config, so masking
+  // it would break `websocket-application:get --json | jq .key`.
   mask: (application, reveal) => ({
     ...application,
     secret: mask(application.secret, reveal) ?? '',
@@ -46,7 +46,7 @@ export const WebsocketApplicationModel = defineModel<WebsocketApplication>()({
   }),
 })
 
-/** Present only when the cluster was side-loaded, which is what the PHP's DTO carries too. */
+/** Present only when the cluster was side-loaded. */
 function serverFrom(
   included: Parameters<typeof resolveIncluded>[0],
   relationship: Parameters<typeof resolveIncluded>[1],

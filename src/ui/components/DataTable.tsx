@@ -8,7 +8,7 @@ import { cell } from '../cell.js'
 import { Gutter } from './Gutter.js'
 import { Rule, TitledBox } from './TitledBox.js'
 
-/** Modelled on Laravel Prompts' `DataTablePrompt`: a scrolling viewport, not pages. */
+/** A scrolling viewport, not pages: no `Page 1 of 1`, no keybinding footer. */
 
 export type DataTableRow = readonly string[]
 

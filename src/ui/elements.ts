@@ -1,11 +1,10 @@
 /**
  * The pieces a callout is built from.
  *
- * Port of Laravel Prompts' `Elements\*`, which the PHP CLI has never used — so this is the first
- * time either CLI has had it. Plain tagged data rather than components: a command assembles the
- * content and hands it over, the way it hands `dataList` its entries, and nothing outside
- * `src/ui/output.tsx` draws anything. That also keeps the module free of Ink, so a JSON run can
- * import it without paying for the renderer.
+ * Plain tagged data rather than components: a command assembles the content and hands it over,
+ * the way it hands `dataList` its entries, and nothing outside `src/ui/output.tsx` draws anything.
+ * That also keeps the module free of Ink, so a JSON run can import it without paying for the
+ * renderer.
  */
 
 export type CalloutElement =

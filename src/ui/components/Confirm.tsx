@@ -11,8 +11,7 @@ import { Gutter } from './Gutter.js'
 import { TitledBox } from './TitledBox.js'
 
 /**
- * Port of Laravel Prompts' `ConfirmPrompt`: two options on one row. `y` and `n` answer outright,
- * everything that moves a cursor toggles.
+ * Two options on one row. `y` and `n` answer outright, everything that moves a cursor toggles.
  */
 
 export type ConfirmProps = {

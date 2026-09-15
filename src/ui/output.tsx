@@ -343,8 +343,8 @@ export async function dataTable(
 /**
  * Renders the cancelled block and stops the program.
  *
- * Prompts does the same: Ctrl-C is not a value a command has to handle, it ends the run. The
- * frame stays gray — the glyph, title and message carry the state, as everywhere else.
+ * Ctrl-C is not a value a command has to handle, it ends the run. The frame stays gray — the
+ * glyph, title and message carry the state, as everywhere else.
  */
 export function cancel(label: string, value: string): never {
   writeBlock(

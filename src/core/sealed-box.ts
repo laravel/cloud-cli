@@ -3,14 +3,16 @@ import { x25519 } from '@noble/curves/ed25519.js'
 import { blake2b } from '@noble/hashes/blake2.js'
 
 /**
- * `sodium_crypto_box_seal`, which Node has no equivalent of. Port of `SecretPublicKey::encrypt`.
+ * A libsodium sealed box, which Node has no equivalent of.
  *
  * A sealed box is an anonymous `crypto_box`: throw away a fresh key pair after one message, and
  * prepend its public half so the recipient can derive the same shared secret. Nobody — including
  * whoever sealed it — can open it again.
  *
  * Cloud rejects plaintext secrets, so a mistake here is a secret Cloud cannot decrypt rather than
- * a secret sent in the clear. `test/unit/sealed-box.test.ts` round-trips against PHP's sodium.
+ * a secret sent in the clear — silent either way. `test/unit/sealed-box.test.ts` hands each box to
+ * a real libsodium to be opened, which is the only check that means anything: nothing can open its
+ * own sealed box.
  */
 
 /** "expand 32-byte k", as the four little-endian words HSalsa20 takes it in. */

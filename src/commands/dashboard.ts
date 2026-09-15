@@ -31,8 +31,7 @@ export default class Dashboard extends CloudCommand {
 
     const context = { client, ui, interactive: this.isInteractive }
 
-    // The PHP takes this argument and never passes it on, so `dashboard my-app` resolves whatever
-    // the directory points at instead. Honoured here, which is what the help text promises.
+    // `dashboard my-app` opens that application, which is what the help text promises.
     const environment = await resolveEnvironment(context, undefined, {
       application: args.application,
     })

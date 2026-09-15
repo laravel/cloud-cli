@@ -10,9 +10,8 @@ import { writeErrorJson } from './json-output.js'
  *
  * The whole point is that a command body reads top to bottom as a script and can be re-run whole.
  * Each field remembers what it resolved to, so a second attempt asks again only for what the API
- * complained about and everything else returns instantly. Port of `Support/Form.php` and
- * `Concerns/Validates.php`, but `field()` hands the value back rather than storing it under a
- * string key for a later `get()`.
+ * complained about and everything else returns instantly. `field()` hands the value back rather
+ * than storing it under a string key for a later `get()`, so a typo is a build error.
  */
 
 export type FieldSpec<T> = {
@@ -46,7 +45,7 @@ export type FieldSpec<T> = {
   /**
    * The value never leaves this process. A rejected field's value is echoed into the headless
    * error payload so a caller can see what it sent — which is the right call for a name and the
-   * wrong one for a secret, since that payload lands in CI logs. The PHP echoes both.
+   * wrong one for a secret, since that payload lands in CI logs.
    */
   sensitive?: boolean
 }

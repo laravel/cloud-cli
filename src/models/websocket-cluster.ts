@@ -2,7 +2,7 @@ import { relationshipIds } from '../api/jsonapi.js'
 import { defineModel } from './define-model.js'
 import type { WebsocketCluster } from './types.js'
 
-/** The PHP calls this a cluster; the API calls the resource `websocketServers`. */
+/** The API calls this resource `websocketServers`. */
 export const WebsocketClusterModel = defineModel<WebsocketCluster>()({
   resourceType: 'websocketServers',
   fields: [

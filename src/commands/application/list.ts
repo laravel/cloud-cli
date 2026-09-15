@@ -17,9 +17,9 @@ export default class ApplicationList extends CloudCommand {
   static override jsonModelIsCollection = true
 
   /**
-   * What the PHP command asks for, which is narrower than the resource-level default. It omits
-   * `defaultEnvironment`, so `defaultEnvironmentId` comes back null here — keeping that means
-   * `--fields=defaultEnvironmentId` behaves as it does today.
+   * Narrower than the resource-level default: no `defaultEnvironment`, so `defaultEnvironmentId`
+   * comes back null here. `--fields=defaultEnvironmentId` has always behaved that way and callers
+   * rely on it; `application:get` is where that field is populated.
    */
   static readonly includes = ['organization', 'environments'] as const
 
@@ -58,7 +58,7 @@ export default class ApplicationList extends CloudCommand {
       ]),
     })
 
-    // Selecting a row opens it, the way the PHP table's ENTER action does.
+    // Selecting a row opens it.
     if (chosen !== null) {
       const application = applications[chosen]
 

@@ -6,9 +6,9 @@ import { undeclaredRecord, undeclaredString } from './read.js'
 import type { DatabaseCluster } from './types.js'
 
 /**
- * The PHP calls this `DatabaseCluster`; the API calls the resource `databases`, and the schemas
- * inside it `databaseSchemas`. A list response shares one `included` array across every cluster,
- * so the relationship is the only thing tying a schema to its own cluster.
+ * The API calls this resource `databases`, and the schemas inside it `databaseSchemas`. A list
+ * response shares one `included` array across every cluster, so the relationship is the only thing
+ * tying a schema to its own cluster.
  */
 export const DatabaseClusterModel = defineModel<DatabaseCluster>()({
   resourceType: 'databases',

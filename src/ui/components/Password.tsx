@@ -2,8 +2,8 @@ import type { TextInputProps } from './TextInput.js'
 import { TextInput } from './TextInput.js'
 
 /**
- * `TextInput` with the value bulleted. Prompts keeps these as separate classes and so do we —
- * the caller asking for a password should not have to remember which character to mask with.
+ * `TextInput` with the value bulleted. A component of its own, so the caller asking for a
+ * password does not have to remember which character to mask with.
  */
 
 export const PASSWORD_MASK = '•'

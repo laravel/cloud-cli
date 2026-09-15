@@ -1,13 +1,13 @@
 import stringWidth from 'string-width'
 
 /**
- * Ported from Laravel Prompts' `DataTableRenderer`. Taking the widest cell would let one long
- * value blow out a column and squeeze the rest, so a column whose longest value exceeds twice its
- * 90th percentile is sized to the P90 instead and those few cells truncate.
+ * Taking the widest cell would let one long value blow out a column and squeeze the rest, so a
+ * column whose longest value exceeds twice its 90th percentile is sized to the P90 instead and
+ * those few cells truncate.
  *
- * The returned widths always sum to `available` or less. Prompts' own version does not: its
- * header floor is applied after the proportional shrink and can push the total back over, which
- * is a table that overflows its box and wraps.
+ * The returned widths always sum to `available` or less. Applying the header floor *after* the
+ * proportional shrink can push the total back over, which overflows the box and wraps every row —
+ * so anything still over budget is shaved off the widest column, header floors included.
  */
 
 const cellWidth = (cell: string): number =>

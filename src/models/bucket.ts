@@ -3,7 +3,7 @@ import { defineModel } from './define-model.js'
 import { undeclaredArray } from './read.js'
 import type { Bucket } from './types.js'
 
-/** The PHP calls this `ObjectStorageBucket`; the API calls the resource `filesystems`. */
+/** The API calls this resource `filesystems`. */
 export const BucketModel = defineModel<Bucket>()({
   resourceType: 'filesystems',
   fields: [

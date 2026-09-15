@@ -3,7 +3,7 @@ import { filterByFields } from './fields.js'
 
 /**
  * Compact, uncoloured, newline-terminated — not oclif's pretty-printed and colourised default,
- * which breaks `jq` and diverges from what the PHP CLI emits.
+ * which breaks `jq`.
  */
 export function writeJson(data: unknown, fields?: string): void {
   const payload =

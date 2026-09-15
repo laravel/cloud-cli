@@ -1,8 +1,7 @@
 /**
- * Port of `laravel/agent-detector`, which has no JS release — keep in step with
- * `AgentDetector.php`. Detection forces non-interactive mode and therefore JSON output, so two
- * details matter: it is presence-based, so a variable set to `""` or `0` still counts; and the
- * first match in declaration order wins.
+ * Which coding agent, if any, is running this. Detection forces non-interactive mode and
+ * therefore JSON output, so two details matter: it is presence-based, so a variable set to `""` or
+ * `0` still counts, and the first match in declaration order wins.
  */
 import { existsSync } from 'node:fs'
 
@@ -26,7 +25,7 @@ export const KNOWN_AGENTS = {
 
 export type KnownAgent = (typeof KNOWN_AGENTS)[keyof typeof KNOWN_AGENTS]
 
-/** Declaration order is the match order, exactly as in the PHP. */
+/** Declaration order is the match order. */
 const AGENT_ENV_VARS: ReadonlyArray<readonly [string, KnownAgent]> = [
   ['CURSOR_AGENT', KNOWN_AGENTS.cursor],
   ['GEMINI_CLI', KNOWN_AGENTS.gemini],

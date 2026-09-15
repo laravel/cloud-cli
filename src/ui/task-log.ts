@@ -1,10 +1,8 @@
 /**
  * What a running task has to say about itself.
  *
- * Prompts forks a child process and pipes a log protocol back over a socket pair, because PHP
- * cannot render a spinner and run the callback at the same time. Here the callback is just a
- * promise and Ink redraws when this store changes, so the whole mechanism is a store plus a
- * handful of push methods.
+ * The callback is a promise and Ink redraws when this store changes, so there is nothing here but
+ * a store and a handful of push methods — no child process, no log protocol.
  */
 
 export type TaskMessageType = 'success' | 'warning' | 'error'

@@ -37,7 +37,7 @@ export const DomainModel = defineModel<Domain>()({
   }),
 })
 
-/** The PHP exposes these as methods on the DTO; here they read from the value. */
+/** Derived rather than stored, so they cannot drift from the value they describe. */
 export const domainStatus = (domain: Domain): string => domain.hostnameStatus
 
 export const isPrimaryDomain = (domain: Domain): boolean => domain.type === 'root'

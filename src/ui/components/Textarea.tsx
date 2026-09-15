@@ -12,7 +12,7 @@ import { Gutter } from './Gutter.js'
 import { TitledBox } from './TitledBox.js'
 
 /**
- * Port of Laravel Prompts' `TextareaPrompt`. Enter starts a new line, so Ctrl-D is what submits.
+ * Enter starts a new line, so Ctrl-D is what submits.
  */
 
 export type TextareaProps = {

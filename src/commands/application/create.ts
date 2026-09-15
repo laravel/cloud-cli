@@ -113,8 +113,8 @@ export default class ApplicationCreate extends CloudCommand {
 
   /**
    * The flag wins, then the origin remote — but only when it is the same repository. Failing
-   * both, it is asked for rather than assumed, which is what the PHP's `ResolvesSourceProvider`
-   * does.
+   * both it is asked for rather than assumed, since guessing wrong points the application at a
+   * host the organisation cannot reach.
    */
   protected async resolveProvider(
     ui: Ui,
@@ -156,7 +156,7 @@ export default class ApplicationCreate extends CloudCommand {
 
   /**
    * Whichever region the organisation already uses most, since a new application almost always
-   * belongs beside the others. Falls back to the region the PHP CLI has always defaulted to.
+   * belongs beside the others. Falls back to `us-east-1`.
    */
   protected async defaultRegion(ui: Ui, client: CloudClient): Promise<string> {
     if (this.chosenRegion !== undefined) {

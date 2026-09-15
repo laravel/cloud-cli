@@ -1,8 +1,7 @@
 import { execa } from 'execa'
 
 /**
- * The PHP shells out to `pbcopy` unconditionally, so this silently does nothing anywhere but
- * macOS. The other platforms are one line each, so they are here.
+ * Shelling out, since every platform has its own tool: `pbcopy`, `wl-copy`/`xclip`, `clip.exe`.
  */
 
 const COMMANDS: readonly (readonly string[])[] = [

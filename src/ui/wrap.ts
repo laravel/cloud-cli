@@ -12,8 +12,8 @@ export type WrappedLine = {
  *
  * That is the whole point: a break keeps the space it broke on at the end of the line it leaves,
  * so no character is ever added or removed and a flat cursor offset maps onto a row and column
- * by subtraction. Prompts swaps the break for a newline and then spends `handleUpKey`,
- * `handleDownKey` and `cursorOffset` undoing the damage.
+ * by subtraction. Swapping the break for a newline instead costs you that, and every cursor
+ * movement has to undo it.
  */
 export function wrapLines(value: string, width: number): WrappedLine[] {
   const limit = Math.max(1, width)

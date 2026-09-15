@@ -13,9 +13,8 @@ import { ValueWithCursor } from './TextInput.js'
 import { TitledBox } from './TitledBox.js'
 
 /**
- * Port of Laravel Prompts' `AutoCompletePrompt`: a text input that shows the rest of its best
- * match as dim ghost text. There is no dropdown — up and down cycle which match is being
- * suggested, tab or right accepts it.
+ * A text input that shows the rest of its best match as dim ghost text. There is no dropdown —
+ * up and down cycle which match is being suggested, tab or right accepts it.
  */
 
 export type AutoCompleteProps = {

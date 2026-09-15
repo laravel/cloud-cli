@@ -101,7 +101,6 @@ export default class EnvironmentVariables extends CloudCommand {
             value,
             label: value.charAt(0).toUpperCase() + value.slice(1),
           })),
-          // The PHP defaults to `add`, which is not one of the options, so nothing is preselected.
           defaultValue: current ?? 'add',
           info: (option) => DESCRIPTIONS[option?.value as Action] ?? '',
         }),

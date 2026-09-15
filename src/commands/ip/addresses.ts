@@ -25,7 +25,6 @@ export default class IpAddresses extends CloudCommand {
 
     const ui = await this.ui()
 
-    // The intro comes first here, alone among the commands — as it does in the PHP.
     ui.intro('Laravel Cloud IP Addresses')
 
     const client = await this.client(ui)

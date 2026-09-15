@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { baseUrl, DEFAULT_URL } from './cloud.js'
 
 /**
- * The on-disk format is byte-compatible with the PHP CLI's, so both can be installed at once and
+ * The on-disk format is shared with the CLI this replaced, so both can be installed at once and
  * a user can switch between them without re-authenticating. Do not restructure it.
  */
 const ConfigSchema = z
@@ -32,8 +32,8 @@ export function configFileName(): string {
 }
 
 /**
- * `$HOME/.config/cloud`, and deliberately **not** `$XDG_CONFIG_HOME` — the PHP CLI does not read
- * it, so honouring it here would put the two CLIs on different files for anyone who sets it, and
+ * `$HOME/.config/cloud`, and deliberately **not** `$XDG_CONFIG_HOME`: the CLI this replaced does
+ * not read it, so honouring it would put the two on different files for anyone who sets it — and
  * the whole point of the format is that both read the same one. To isolate a test, set `HOME`.
  */
 export function configDirectory(): string {
@@ -115,7 +115,7 @@ export class ConfigStore {
 
   /**
    * Written via a temp file and renamed so an interrupted write can't truncate the token store,
-   * and with 0600/0700 modes — the PHP leaves both to umask.
+   * and with 0600/0700 modes rather than whatever umask allows.
    */
   protected save(): void {
     const directory = dirname(this.path)

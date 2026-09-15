@@ -19,7 +19,7 @@ const isPlainObject = (value: JsonValue | undefined): value is JsonObject =>
 const isRecursable = (value: JsonValue): value is JsonObject | JsonValue[] =>
   typeof value === 'object' && value !== null
 
-/** PHP's `is_numeric`. An env var named `8080` is stripped too, which is why no path reaches it. */
+/** An env var named `8080` is stripped too, which is why no `--fields` path reaches one. */
 const isNumericSegment = (segment: string): boolean =>
   segment !== '' && /^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/.test(segment)
 

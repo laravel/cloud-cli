@@ -1,13 +1,11 @@
 /**
- * How each resolver tells an id from a name. Lifted verbatim from `idPrefix()` on each
- * `app/Resolvers/*Resolver.php` — several are not what the resource is called (`depl-`, `fls-`,
- * `scrt-`, `comm-`, `process-`), and `ws-`/`wsa-` differ by one character, so this is read, never
- * guessed. A wrong prefix fails quietly: the id fetch is skipped and the slower list path still
- * mostly works.
+ * How each resolver tells an id from a name. Several are not what the resource is called
+ * (`depl-`, `fls-`, `scrt-`, `comm-`, `process-`), and `ws-`/`wsa-` differ by one character, so
+ * these are read off the API, never guessed. A wrong prefix fails quietly: the id fetch is skipped
+ * and the slower list path still mostly works.
  *
- * Not all of them match reality: a database cluster's id is Neon's, `bold-queen-47039674`, and
- * never starts with `db-`. The PHP has the same prefix and the same outcome — the id fetch is
- * skipped and the list finds it by id anyway — so this is left as it is.
+ * `db-` does not match reality — a database cluster's id is Neon's, `bold-queen-47039674`. Left as
+ * it is, because the fallback finds it by id anyway.
  */
 
 export const ID_PREFIX = {

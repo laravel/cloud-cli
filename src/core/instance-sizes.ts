@@ -2,8 +2,7 @@ import type { ResolverContext } from './resolvers.js'
 
 /**
  * What an instance can be sized as. The API groups them — `general` and `managed_queue` — and the
- * `--json` shape keeps those groups, which is what `InstanceSizes` does in the PHP. Every prompt
- * wants one flat list instead, which is its `all()`.
+ * `--json` shape keeps those groups, since callers read them. Every prompt wants one flat list.
  */
 
 export type InstanceSize = {

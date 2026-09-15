@@ -14,8 +14,7 @@ const maxConnectionsFrom = (value: string | number): WebsocketServerMaxConnectio
   oneOf(MAX_CONNECTIONS, Number(value)) ?? 100
 
 /**
- * `max_connections` has no flag of its own — the PHP's signature never grew one — so it can only
- * be reached through the multiselect.
+ * `max_connections` has no flag of its own, so it can only be reached through the multiselect.
  */
 const FIELDS = [
   { key: 'name', label: 'Name' },

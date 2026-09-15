@@ -33,7 +33,7 @@ export type TokenContext = {
  *
  * Choosing a token is choosing an organisation, and that is a decision rather than a lookup — so a
  * command that runs another must not ask again. Opening a row in `application:list` is one piece
- * of work, and the PHP re-runs the whole ladder for it: the picker a second time, and one
+ * of work, and re-running the ladder for it would mean the picker a second time plus one
  * `/meta/organization` per stored token to build it. The rail closes once per process for exactly
  * this reason; so does this.
  *

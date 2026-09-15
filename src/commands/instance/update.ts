@@ -311,8 +311,8 @@ const threshold = (
 })
 
 /**
- * The confirms. Most of them ignore what a rejected attempt carried and open on a fixed answer,
- * which is what the PHP does — only scale-to-zero is seeded from the value that came back.
+ * The confirms. Most open on a fixed answer rather than on what a rejected attempt carried; only
+ * scale-to-zero is seeded from the value that came back.
  */
 const toggle = (
   key: 'uses_scheduler' | 'uses_octane' | 'uses_inertia_ssr' | 'uses_sleep_mode',

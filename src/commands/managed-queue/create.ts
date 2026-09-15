@@ -184,10 +184,8 @@ export default class ManagedQueueCreate extends CloudCommand {
 }
 
 /**
- * The PHP asks and, headlessly, takes silence for yes — Prompts falls back to a confirm's default.
  * Running `composer require` in someone's repository is not something to do unasked, so a run
- * with nobody there skips it and creates the queue anyway, which is what the PHP does next either
- * way.
+ * with nobody there skips it. The queue is created either way.
  */
 async function offerToInstallSdk(ui: Ui): Promise<void> {
   if (await hasPackage(AWS_SDK)) {

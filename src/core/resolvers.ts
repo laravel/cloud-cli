@@ -31,8 +31,8 @@ const DEFAULT_INCLUDES: readonly ApplicationInclude[] = [
 ]
 
 /**
- * Only fetch by id when it looks like an id. Asking the API for `laradex` is a guaranteed 404 —
- * and the PHP would swallow it, which is why a name lookup has to be a list either way.
+ * Only fetch by id when it looks like an id. Asking the API for `laradex` is a guaranteed 404, so
+ * a name lookup has to go through the list either way.
  */
 const looksLikeId = (identifier: string): boolean => identifier.startsWith(ID_PREFIX.application)
 
@@ -187,8 +187,8 @@ async function fetchOne(client: CloudClient, id: string): Promise<Application | 
 
     return data === undefined ? null : ApplicationModel.fromResource(data.data, data.included)
   } catch (error) {
-    // Null only for a 404. Anything else is a real failure and belongs to the caller — the PHP
-    // catches every throwable here and so reports an expired token as "not found".
+    // Null only for a 404. Anything else is a real failure and belongs to the caller: catching
+    // everything here would report an expired token as "not found".
     if (error instanceof CloudApiError && error.isNotFound) {
       return null
     }

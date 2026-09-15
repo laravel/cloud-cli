@@ -1,7 +1,6 @@
 /**
- * The two pages the browser lands on after `cloud auth`, lifted verbatim from `Auth.php`'s
- * heredocs. The PHP repo also keeps a copy under `resources/html/` that nothing reads; this is
- * the one that ships.
+ * The two pages the browser lands on after `cloud auth`. Inlined rather than read from disk: a
+ * compiled binary has no files beside it.
  */
 
 export const SUCCESS_HTML = `<!DOCTYPE html>
