@@ -5,6 +5,7 @@ import { resolveInstance } from './resolve-instance.js'
 import { resolver } from './resolve.js'
 import type { ResolverContext } from './resolvers.js'
 import { truncate } from '../ui/truncate.js'
+import { memoise } from './memoise.js'
 
 export const fetchBackgroundProcesses = async (
   context: ResolverContext,
@@ -38,6 +39,12 @@ export function resolveBackgroundProcess(
     announce?: boolean | undefined
   } = {},
 ): Promise<BackgroundProcess> {
+  const scope = memoise(async (): Promise<typeof options.instance & object> =>
+    typeof options.instance === 'object' && options.instance !== null
+      ? options.instance
+      : resolveInstance(context, options.instance, { environment: options.environment }),
+  )
+
   return resolver<BackgroundProcess>({
     label: 'Background Process',
     listCommand: 'background-process:list',
@@ -63,11 +70,9 @@ export function resolveBackgroundProcess(
         throw error
       }
     },
+    scope,
     fetchAll: async (inner) => {
-      const instance =
-        typeof options.instance === 'object' && options.instance !== null
-          ? options.instance
-          : await resolveInstance(inner, options.instance, { environment: options.environment })
+      const instance = await scope()
 
       return fetchBackgroundProcesses(inner, instance.id)
     },

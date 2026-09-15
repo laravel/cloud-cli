@@ -666,6 +666,17 @@ nowhere (`secret:list`, `instance:sizes`, `ip:addresses` and two others), where 
 outcome, and a **parent** resolution — `bucket-key:get` names the bucket, because the key's details
 do not.
 
+**A nested resource resolves its parent through `scope`, never inside a fetcher.** `Resolvable`
+takes an optional `scope`, and `resolve.ts` runs it immediately _before_ each spinner rather than
+inside one. Seven resolvables used to resolve their parent inside `fetchOne` or `fetchAll` — which
+the resolver wraps in `spin` — so `database:get` opened the cluster picker under a live spinner.
+That is the one thing the UI genuinely cannot do, and it is what the nested-prompt guard was built
+to catch; it caught this on its first real outing.
+
+Memoise the scope (`src/core/memoise.ts`): the fetchers ask for it again and a parent must not be
+resolved twice, least of all asked about twice. It stays lazy — an identifier that needs no parent
+never triggers it — which is why the call sits at each spinner rather than once at the top.
+
 **`announce: false` silences the pick as well as the announcement.** A resolver has two ways to
 show what it landed on: `answered()` when it worked the value out, and the picker collapsing into
 that same box when a person chose it. The flag used to cover only the first, so passing it to a

@@ -5,6 +5,7 @@ import { resolveEnvironment } from './resolve-environment.js'
 import type { ResolverContext } from './resolvers.js'
 import { resolver } from './resolve.js'
 import { domainStatus, isPrimaryDomain } from '../models/domain.js'
+import { memoise } from './memoise.js'
 
 export const fetchDomains = async (
   context: ResolverContext,
@@ -55,6 +56,12 @@ export function resolveDomain(
     announce?: boolean | undefined
   } = {},
 ): Promise<Domain> {
+  const scope = memoise(async (): Promise<typeof options.environment & object> =>
+    typeof options.environment === 'object' && options.environment !== null
+      ? options.environment
+      : resolveEnvironment(context, options.environment),
+  )
+
   return resolver<Domain>({
     label: 'Domain',
     listCommand: 'domain:list',
@@ -62,11 +69,9 @@ export function resolveDomain(
     id: (domain) => domain.id,
     name: (domain) => domain.name,
     fetchOne,
+    scope,
     fetchAll: async (inner) => {
-      const environment =
-        typeof options.environment === 'object' && options.environment !== null
-          ? options.environment
-          : await resolveEnvironment(inner, options.environment)
+      const environment = await scope()
 
       return fetchDomains(inner, environment.id)
     },

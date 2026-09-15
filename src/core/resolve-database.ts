@@ -5,6 +5,7 @@ import { ID_PREFIX, isDatabaseId } from './id-prefixes.js'
 import { resolveDatabaseCluster } from './resolve-database-cluster.js'
 import { resolver } from './resolve.js'
 import type { ResolverContext } from './resolvers.js'
+import { memoise } from './memoise.js'
 
 const clusterFor = (
   context: ResolverContext,
@@ -35,18 +36,18 @@ export function resolveDatabase(
     announce?: boolean | undefined
   } = {},
 ): Promise<Database> {
+  const scope = memoise(() => clusterFor(context, options.cluster))
+
   return resolver<Database>({
     label: 'Database',
+    scope,
     listCommand: 'database:list',
     isId: isDatabaseId,
     id: (database) => database.id,
     name: (database) => database.name,
-    fetchOne: async (inner, id) => {
-      const cluster = await clusterFor(inner, options.cluster)
-
-      return (await fetchDatabases(inner, cluster.id)).find((db) => db.id === id) ?? null
-    },
-    fetchAll: async (inner) => fetchDatabases(inner, (await clusterFor(inner, options.cluster)).id),
+    fetchOne: async (inner, id) =>
+      (await fetchDatabases(inner, (await scope()).id)).find((db) => db.id === id) ?? null,
+    fetchAll: async (inner) => fetchDatabases(inner, (await scope()).id),
   })(context, identifier, { announce: options.announce })
 }
 
@@ -70,14 +71,17 @@ export function resolveDatabaseSnapshot(
     announce?: boolean | undefined
   } = {},
 ): Promise<DatabaseSnapshot> {
+  const snapshotScope = memoise(() => clusterFor(context, options.cluster))
+
   return resolver<DatabaseSnapshot>({
     label: 'Snapshot',
     listCommand: 'database-snapshot:list',
     isId: (candidate) => candidate.startsWith(ID_PREFIX.databaseSnapshot),
     id: (snapshot) => snapshot.id,
     name: (snapshot) => snapshot.name,
+    scope: snapshotScope,
     fetchOne: fetchSnapshot,
-    fetchAll: async (inner) => fetchSnapshots(inner, (await clusterFor(inner, options.cluster)).id),
+    fetchAll: async (inner) => fetchSnapshots(inner, (await snapshotScope()).id),
   })(context, identifier, { announce: options.announce })
 }
 

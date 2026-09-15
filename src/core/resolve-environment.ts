@@ -1,6 +1,7 @@
 import { EnvironmentModel } from '../models/environment.js'
 import type { Application, Environment } from '../models/types.js'
 import { CloudError } from './errors.js'
+import { memoise } from './memoise.js'
 import { ID_PREFIX } from './id-prefixes.js'
 import { localEnvironmentId } from './local-config.js'
 import type { ResolverContext } from './resolvers.js'
@@ -62,16 +63,6 @@ export async function resolveEnvironment(
 }
 
 type Lazy<T> = () => Promise<T>
-
-function memoise<T>(work: Lazy<T>): Lazy<T> {
-  let pending: Promise<T> | undefined
-
-  return () => {
-    pending ??= work()
-
-    return pending
-  }
-}
 
 const applicationFor = (
   context: ResolverContext,

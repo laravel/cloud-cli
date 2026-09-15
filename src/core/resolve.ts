@@ -39,6 +39,15 @@ export type Resolvable<T> = {
   fetchOne: (context: ResolverContext, id: string) => Promise<T | null>
   fetchAll: (context: ResolverContext) => Promise<T[]>
   /**
+   * The parent this resource lives inside — the cluster a database is in, the environment an
+   * instance belongs to — resolved before anything is fetched.
+   *
+   * It has to happen out here because resolving a parent can ask a question, and a prompt cannot
+   * open inside the spinner that `fetchOne` and `fetchAll` run under. Memoise it, so the lookup
+   * the fetches do afterwards is free.
+   */
+  scope?: (context: ResolverContext) => Promise<unknown>
+  /**
    * What to show when the list has to be offered. With columns it is the same table `*:list`
    * draws, so picking a resource looks the same wherever you are asked; without them it is a
    * searchable select.
@@ -108,6 +117,10 @@ async function fromIdentifier<T>(
   identifier: string,
 ): Promise<Found<T> | null> {
   if (resource.isId(identifier)) {
+    // Ahead of the spinner: a database is found by listing its cluster, so even the id path can
+    // need a parent — and resolving one may ask a question, which a spinner cannot host.
+    await resource.scope?.(context)
+
     const item = await context.ui.spin(`Fetching ${words.singular}...`, () =>
       resource.fetchOne(context, identifier),
     )
@@ -188,8 +201,14 @@ async function choose<T>(
   return chosen === null ? null : (resource.id(items[chosen] as T) ?? null)
 }
 
-const fetchAll = <T>(
+async function fetchAll<T>(
   context: ResolverContext,
   resource: Resolvable<T>,
   words: Words,
-): Promise<T[]> => context.ui.spin(`Fetching ${words.plural}...`, () => resource.fetchAll(context))
+): Promise<T[]> {
+  // Same reason as above: the parent is resolved out here, so the spinner only ever covers a
+  // request. `scope` is memoised, so asking twice costs nothing.
+  await resource.scope?.(context)
+
+  return context.ui.spin(`Fetching ${words.plural}...`, () => resource.fetchAll(context))
+}

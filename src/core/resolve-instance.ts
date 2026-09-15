@@ -5,6 +5,7 @@ import { resolveEnvironment } from './resolve-environment.js'
 import type { ResolverContext } from './resolvers.js'
 import { resolver } from './resolve.js'
 import { replicaRange } from '../models/instance.js'
+import { memoise } from './memoise.js'
 
 export const fetchInstances = async (
   context: ResolverContext,
@@ -59,6 +60,12 @@ export function resolveInstance(
     announce?: boolean | undefined
   } = {},
 ): Promise<Instance> {
+  const scope = memoise(async (): Promise<typeof options.environment & object> =>
+    typeof options.environment === 'object' && options.environment !== null
+      ? options.environment
+      : resolveEnvironment(context, options.environment),
+  )
+
   return resolver<Instance>({
     label: 'Instance',
     listCommand: 'instance:list',
@@ -66,11 +73,9 @@ export function resolveInstance(
     id: (instance) => instance.id,
     name: (instance) => instance.name,
     fetchOne,
+    scope,
     fetchAll: async (inner) => {
-      const environment =
-        typeof options.environment === 'object' && options.environment !== null
-          ? options.environment
-          : await resolveEnvironment(inner, options.environment)
+      const environment = await scope()
 
       const instances = await fetchInstances(inner, environment.id)
 

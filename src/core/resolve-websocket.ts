@@ -4,6 +4,7 @@ import type { WebsocketApplication, WebsocketCluster } from '../models/types.js'
 import { ID_PREFIX } from './id-prefixes.js'
 import { resolver } from './resolve.js'
 import type { ResolverContext } from './resolvers.js'
+import { memoise } from './memoise.js'
 
 const notFound = async <T>(work: () => Promise<T | null>): Promise<T | null> => {
   const { CloudApiError } = await import('../api/errors.js')
@@ -65,22 +66,22 @@ export function resolveWebsocketApplication(
     announce?: boolean | undefined
   } = {},
 ): Promise<WebsocketApplication> {
+  const scope = memoise(async (): Promise<WebsocketCluster> =>
+    typeof options.cluster === 'object' && options.cluster !== null
+      ? options.cluster
+      : resolveWebsocketCluster(context, options.cluster),
+  )
+
   return resolver<WebsocketApplication>({
     label: 'WebSocket application',
+    scope,
     listCommand: 'websocket-application:list',
     words: { singular: 'WebSocket application', available: 'applications' },
     isId: (candidate) => candidate.startsWith(ID_PREFIX.websocketApplication),
     id: (application) => application.id,
     name: (application) => application.name,
     fetchOne: fetchWebsocketApplication,
-    fetchAll: async (inner) => {
-      const cluster =
-        typeof options.cluster === 'object' && options.cluster !== null
-          ? options.cluster
-          : await resolveWebsocketCluster(inner, options.cluster)
-
-      return fetchWebsocketApplications(inner, cluster.id)
-    },
+    fetchAll: async (inner) => fetchWebsocketApplications(inner, (await scope()).id),
   })(context, identifier, { announce: options.announce })
 }
 
