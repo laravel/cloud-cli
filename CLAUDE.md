@@ -555,6 +555,17 @@ above it and the cap only appeared once the picker cleared. The settled output i
 way, which is why it survived every capture — what differs is everything you watch on the way
 there.
 
+**The cursor stays hidden from the first mount until the process ends.** Ink shows it when a view
+unmounts and hides it again on the next mount, so a command that closes a spinner and opens a
+prompt blinks one at you in between. Nothing here wants the terminal's own cursor — a text prompt
+draws its own as an inverse block — so `close()` re-hides it and the exit handler restores it.
+
+**Nothing slow may sit between two mounted views.** It renders as a dead pause with no spinner
+over it, which is the most broken-looking thing the UI can do. `resolveApiToken` had a third of a
+second there: the local `.cloud/config.json` lookup costs a dynamic `import('./git.js')` and a
+`git rev-parse`, and it ran _after_ the token spinner closed. It is inside that spinner now, in
+parallel with the token fetch. If work has to happen between blocks, put it under a `spin`.
+
 `slideIn` hangs off the rail too, and opens the timeline with the cap. The PHP writes it as loose
 art above everything — nothing else in the design sits outside the rail, so neither does this.
 

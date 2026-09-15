@@ -69,7 +69,9 @@ function scheduleClose(): void {
 
   process.once('exit', () => {
     process.stdout.write(
-      `${toText(glyph.bar)}\n${toText(<Text color={RAIL_COLOR}>{BOTTOM_CAP}</Text>)}\n`,
+      `${toText(glyph.bar)}\n${toText(<Text color={RAIL_COLOR}>{BOTTOM_CAP}</Text>)}\n${
+        process.stdout.isTTY ? SHOW_CURSOR : ''
+      }`,
     )
   })
 }
@@ -86,6 +88,25 @@ async function close(instance: Instance): Promise<void> {
   await instance.waitUntilRenderFlush()
   instance.clear()
   instance.cleanup()
+  hideCursor()
+}
+
+const SHOW_CURSOR = '\u001B[?25h'
+const HIDE_CURSOR = '\u001B[?25l'
+
+/**
+ * Ink shows the cursor when a view is unmounted and hides it again on the next mount, so a command
+ * that closes a spinner and opens a prompt blinks one at you in between. Nothing here ever wants
+ * the terminal's own cursor — a text prompt draws its own as an inverse block — so it stays hidden
+ * from the first mount until the process ends.
+ */
+function hideCursor(): void {
+  if (!process.stdout.isTTY) {
+    return
+  }
+
+  scheduleClose()
+  process.stdout.write(HIDE_CURSOR)
 }
 
 /** `||` not `??`: a pty can report 0 columns, and a zero width collapses every box. */

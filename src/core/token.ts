@@ -85,7 +85,14 @@ async function selectApiToken(context: TokenContext): Promise<string> {
     throw notAuthenticated()
   }
 
-  const owners = await context.ui.spin('Fetching token details', () => organizationsFor(tokens))
+  // Both under the one spinner. The local default costs a dynamic import and a `git rev-parse`,
+  // and doing it afterwards left a bare third of a second between the spinner and the picker.
+  const [owners, preferred] = await context.ui.spin('Fetching token details', () =>
+    Promise.all([
+      organizationsFor(tokens),
+      context.ignoreLocalConfig === true ? null : localOrganizationId(),
+    ]),
+  )
 
   // A token the API no longer accepts is dropped rather than offered again.
   if (owners.size < tokens.length) {
@@ -109,11 +116,11 @@ async function selectApiToken(context: TokenContext): Promise<string> {
     return named(owners, context.organization)
   }
 
-  if (context.ignoreLocalConfig !== true) {
-    const preferred = await localOrganizationId(owners)
+  if (preferred !== null) {
+    const token = tokenFor(owners, preferred)
 
-    if (preferred !== null) {
-      return preferred
+    if (token !== null) {
+      return token
     }
   }
 
@@ -156,16 +163,17 @@ function named(owners: Map<string, Organization>, wanted: string): string {
   )
 }
 
-/** What `repo-config` wrote for this project, when one of the stored tokens still owns it. */
-async function localOrganizationId(owners: Map<string, Organization>): Promise<string | null> {
+/** What `repo-config` wrote for this project, if anything. Read before the owners are known. */
+async function localOrganizationId(): Promise<string | null> {
   const wanted = (await localConfig()).organization_id
 
-  if (typeof wanted !== 'string' || wanted === '') {
-    return null
-  }
+  return typeof wanted === 'string' && wanted !== '' ? wanted : null
+}
 
+/** The stored token belonging to an organisation id, or null when none of them does. */
+function tokenFor(owners: Map<string, Organization>, id: string): string | null {
   for (const [token, organization] of owners) {
-    if (organization.id === wanted) {
+    if (organization.id === id) {
       return token
     }
   }
