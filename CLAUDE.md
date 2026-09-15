@@ -600,6 +600,25 @@ said `success('Completion script written to …')`, and `dashboard` ended on `ou
 the PHP happened to use in that file, so the distinction carried no meaning and is gone. A command
 that has a last word says it with `success`.
 
+**Picking a resource looks the same wherever you are asked.** `application:list` drew a table
+while `application:get` with no argument drew a searchable select — same task, two experiences, and
+the select was missing the columns that tell similar names apart. A `Resolvable` now carries
+`columns`, and `resolve.ts` draws the table when a resource defines them.
+
+**One column definition per resource, read by both.** `CACHE_COLUMNS` lives beside the cache
+resolver and is used by `cache:list` and by the picker. Before, each list command spelled its
+headers and rows out inline and the resolver knew nothing about them — two places to drift.
+Eight resources have them: application, cache, bucket, domain, secret, database cluster, instance,
+background process.
+
+**The short nested ones stay on the select, deliberately.** An environment list is usually two
+rows, and a viewport with headers and a scrollbar for two rows is worse than a select. Resolvers
+also nest — `instance:get` resolves an environment first — so tables everywhere would open two
+full-height viewports back to back. `columns` is optional for exactly this reason.
+
+Not done, and each for its own reason: `deployment` has its own picker in `resolve-deployment.ts`,
+and `managed-queue:failed-jobs` has row actions the generic resolver has no concept of.
+
 `answered()` is the canonical resolved-value presentation: label in the top border, identifier in
 the bottom. A selected table row collapses into exactly this box, so a value reads the same however
 it was arrived at — picked from a list, passed as an argument, or resolved from config. New

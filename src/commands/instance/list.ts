@@ -1,8 +1,8 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
-import { fetchInstances } from '../../core/resolve-instance.js'
-import { InstanceModel, replicaRange } from '../../models/instance.js'
+import { INSTANCE_COLUMNS, fetchInstances } from '../../core/resolve-instance.js'
+import { InstanceModel } from '../../models/instance.js'
 
 export default class InstanceList extends CloudCommand {
   static override description = 'List all instances for an environment'
@@ -46,16 +46,9 @@ export default class InstanceList extends CloudCommand {
     }
 
     const chosen = await ui.dataTable({
-      headers: ['ID', 'Name', 'Type', 'Size', 'Replicas', 'Scheduler'],
+      headers: INSTANCE_COLUMNS.headers,
       describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'Instance' }),
-      rows: instances.map((instance) => [
-        instance.id,
-        instance.name,
-        instance.type,
-        instance.size,
-        replicaRange(instance),
-        instance.usesScheduler ? 'Yes' : 'No',
-      ]),
+      rows: instances.map((instance) => [instance.id, ...INSTANCE_COLUMNS.row(instance)]),
     })
 
     if (chosen !== null) {

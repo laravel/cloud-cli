@@ -1,5 +1,8 @@
 import { CloudCommand } from '../../core/cloud-command.js'
-import { fetchDatabaseClusters } from '../../core/resolve-database-cluster.js'
+import {
+  DATABASE_CLUSTER_COLUMNS,
+  fetchDatabaseClusters,
+} from '../../core/resolve-database-cluster.js'
 import { DatabaseClusterModel } from '../../models/database-cluster.js'
 
 export default class DatabaseClusterList extends CloudCommand {
@@ -39,16 +42,9 @@ export default class DatabaseClusterList extends CloudCommand {
     }
 
     const chosen = await ui.dataTable({
-      headers: ['ID', 'Name', 'Type', 'Status', 'Region', 'Schemas'],
+      headers: DATABASE_CLUSTER_COLUMNS.headers,
       describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'Database cluster' }),
-      rows: clusters.map((cluster) => [
-        cluster.id,
-        cluster.name,
-        cluster.type,
-        cluster.status,
-        cluster.region,
-        cluster.schemas.map((schema) => schema.name).join('\n'),
-      ]),
+      rows: clusters.map((cluster) => [cluster.id, ...DATABASE_CLUSTER_COLUMNS.row(cluster)]),
     })
 
     if (chosen !== null) {

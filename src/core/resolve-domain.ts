@@ -4,6 +4,7 @@ import { ID_PREFIX } from './id-prefixes.js'
 import { resolveEnvironment } from './resolve-environment.js'
 import type { ResolverContext } from './resolvers.js'
 import { resolver } from './resolve.js'
+import { domainStatus, isPrimaryDomain } from '../models/domain.js'
 
 export const fetchDomains = async (
   context: ResolverContext,
@@ -34,6 +35,16 @@ const fetchOne = async (context: ResolverContext, id: string): Promise<Domain | 
   }
 }
 
+/** How a domain reads in a table — the list command and the picker share it. */
+export const DOMAIN_COLUMNS = {
+  headers: ['ID', 'Name', 'Status', 'Primary'],
+  row: (domain: Domain) => [
+    domain.name,
+    domainStatus(domain),
+    isPrimaryDomain(domain) ? 'Yes' : 'No',
+  ],
+}
+
 /** Scoped to an environment, so the list it offers is that environment's. */
 export function resolveDomain(
   context: ResolverContext,
@@ -59,5 +70,6 @@ export function resolveDomain(
 
       return fetchDomains(inner, environment.id)
     },
+    columns: DOMAIN_COLUMNS,
   })(context, identifier, { announce: options.announce })
 }

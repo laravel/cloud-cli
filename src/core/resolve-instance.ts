@@ -4,6 +4,7 @@ import { ID_PREFIX } from './id-prefixes.js'
 import { resolveEnvironment } from './resolve-environment.js'
 import type { ResolverContext } from './resolvers.js'
 import { resolver } from './resolve.js'
+import { replicaRange } from '../models/instance.js'
 
 export const fetchInstances = async (
   context: ResolverContext,
@@ -33,6 +34,18 @@ const fetchOne = async (context: ResolverContext, id: string): Promise<Instance 
 
     throw error
   }
+}
+
+/** How a instance reads in a table — the list command and the picker share it. */
+export const INSTANCE_COLUMNS = {
+  headers: ['ID', 'Name', 'Type', 'Size', 'Replicas', 'Scheduler'],
+  row: (instance: Instance) => [
+    instance.name,
+    instance.type,
+    instance.size,
+    replicaRange(instance),
+    instance.usesScheduler ? 'Yes' : 'No',
+  ],
 }
 
 export function resolveInstance(
@@ -65,5 +78,6 @@ export function resolveInstance(
         ? instances
         : instances.filter((instance) => instance.type === options.type)
     },
+    columns: INSTANCE_COLUMNS,
   })(context, identifier, { announce: options.announce })
 }

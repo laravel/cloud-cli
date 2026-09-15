@@ -1,9 +1,11 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { fetchBackgroundProcesses } from '../../core/resolve-background-process.js'
+import {
+  BACKGROUND_PROCESS_COLUMNS,
+  fetchBackgroundProcesses,
+} from '../../core/resolve-background-process.js'
 import { resolveInstance } from '../../core/resolve-instance.js'
 import { BackgroundProcessModel } from '../../models/background-process.js'
-import { truncate } from '../../ui/truncate.js'
 
 export default class BackgroundProcessList extends CloudCommand {
   static override description = 'List all background processes for an instance'
@@ -49,14 +51,9 @@ export default class BackgroundProcessList extends CloudCommand {
     }
 
     const chosen = await ui.dataTable({
-      headers: ['ID', 'Command', 'Type', 'Processes'],
+      headers: BACKGROUND_PROCESS_COLUMNS.headers,
       describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'Background process' }),
-      rows: processes.map((process) => [
-        process.id,
-        truncate(process.command, 25),
-        process.type,
-        String(process.processes),
-      ]),
+      rows: processes.map((process) => [process.id, ...BACKGROUND_PROCESS_COLUMNS.row(process)]),
     })
 
     if (chosen !== null) {

@@ -1,6 +1,6 @@
 import { Flags } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { fetchBuckets } from '../../core/resolve-bucket.js'
+import { BUCKET_COLUMNS, fetchBuckets } from '../../core/resolve-bucket.js'
 import { announceOrganization } from '../../core/resolvers.js'
 import { BucketModel } from '../../models/bucket.js'
 
@@ -54,9 +54,9 @@ export default class BucketList extends CloudCommand {
     }
 
     const chosen = await ui.dataTable({
-      headers: ['ID', 'Name', 'Type', 'Status', 'Visibility', 'Region'],
+      headers: BUCKET_COLUMNS.headers,
       describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'Bucket' }),
-      rows: items.map((item) => [item.id, item.name, item.type, item.status, item.visibility, '—']),
+      rows: items.map((item) => [item.id, ...BUCKET_COLUMNS.row(item)]),
     })
 
     if (chosen !== null) {

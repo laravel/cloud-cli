@@ -140,17 +140,17 @@ function pick(
   }
 
   return context.ui
-    .select({
-      label: 'Application',
-      options: applications.map((application) => ({
-        value: application.id,
-        label: application.name,
-      })),
-      info: (option) => option?.value,
-      searchable: true,
+    .dataTable({
+      title: 'Application',
+      headers: APPLICATION_COLUMNS.headers,
+      describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'Application' }),
+      rows: applications.map((application) => [
+        application.id,
+        ...APPLICATION_COLUMNS.row(application),
+      ]),
     })
     .then((chosen) => {
-      const application = applications.find((candidate) => candidate.id === chosen)
+      const application = chosen === null ? undefined : applications[chosen]
 
       return application === undefined ? null : { application, announced: true }
     })
@@ -195,6 +195,20 @@ async function fetchOne(client: CloudClient, id: string): Promise<Application | 
 
     throw error
   }
+}
+
+/**
+ * What an application looks like in a table, defined once: `application:list` draws it, and so
+ * does the picker `application:get` opens when it has nothing to go on. Picking an application
+ * should not depend on which command asked.
+ *
+ * The id is prepended by the caller, since it is the first column everywhere and the one the
+ * collapsed box trails.
+ */
+export const APPLICATION_COLUMNS = {
+  headers: ['ID', 'Name', 'Region', 'Repository'] as const,
+  row: (application: Application) =>
+    [application.name, application.region, application.repositoryFullName ?? '—'] as const,
 }
 
 /** Caches, secrets and clusters belong to the organisation, so the lists name it up front. */

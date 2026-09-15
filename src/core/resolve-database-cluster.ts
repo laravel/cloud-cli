@@ -34,6 +34,18 @@ const fetchOne = async (context: ResolverContext, id: string): Promise<DatabaseC
   }
 }
 
+/** How a databasecluster reads in a table — the list command and the picker share it. */
+export const DATABASE_CLUSTER_COLUMNS = {
+  headers: ['ID', 'Name', 'Type', 'Status', 'Region', 'Schemas'],
+  row: (cluster: DatabaseCluster) => [
+    cluster.name,
+    cluster.type,
+    cluster.status,
+    cluster.region,
+    cluster.schemas.map((schema) => schema.name).join('\n'),
+  ],
+}
+
 export const resolveDatabaseCluster = resolver<DatabaseCluster>({
   label: 'Database',
   listCommand: 'database-cluster:list',
@@ -47,4 +59,5 @@ export const resolveDatabaseCluster = resolver<DatabaseCluster>({
   name: (cluster) => cluster.name,
   fetchOne,
   fetchAll: fetchDatabaseClusters,
+  columns: DATABASE_CLUSTER_COLUMNS,
 })

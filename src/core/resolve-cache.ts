@@ -28,6 +28,12 @@ const fetchCache = async (context: ResolverContext, id: string): Promise<Cache |
   }
 }
 
+/** How a cache reads in a table — the list command and the picker share it. */
+export const CACHE_COLUMNS = {
+  headers: ['ID', 'Name', 'Type', 'Status', 'Region', 'Size'],
+  row: (cache: Cache) => [cache.name, cache.type, cache.status, cache.region, cache.size],
+}
+
 export const resolveCache = resolver<Cache>({
   label: 'Cache',
   listCommand: 'cache:list',
@@ -36,4 +42,5 @@ export const resolveCache = resolver<Cache>({
   name: (cache) => cache.name,
   fetchOne: fetchCache,
   fetchAll: fetchCaches,
+  columns: CACHE_COLUMNS,
 })

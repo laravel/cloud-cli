@@ -2,6 +2,7 @@ import { CloudCommand } from '../../core/cloud-command.js'
 import { announceOrganization } from '../../core/resolvers.js'
 import { SecretModel } from '../../models/secret.js'
 import type { Secret } from '../../models/types.js'
+import { SECRET_COLUMNS } from '../../core/resolve-secret.js'
 
 export default class SecretList extends CloudCommand {
   static override description = 'List secrets'
@@ -44,14 +45,9 @@ export default class SecretList extends CloudCommand {
     }
 
     await ui.dataTable({
-      headers: ['ID', 'Name', 'Notes', 'Created At'],
+      headers: SECRET_COLUMNS.headers,
       describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'Secret' }),
-      rows: secrets.map((secret) => [
-        secret.id,
-        secret.key,
-        secret.notes ?? '—',
-        secret.createdAt ?? '—',
-      ]),
+      rows: secrets.map((secret) => [secret.id, ...SECRET_COLUMNS.row(secret)]),
     })
   }
 }

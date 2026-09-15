@@ -38,6 +38,16 @@ export type Resolvable<T> = {
   name: (item: T) => string
   fetchOne: (context: ResolverContext, id: string) => Promise<T | null>
   fetchAll: (context: ResolverContext) => Promise<T[]>
+  /**
+   * What to show when the list has to be offered. With columns it is the same table `*:list`
+   * draws, so picking a resource looks the same wherever you are asked; without them it is a
+   * searchable select.
+   *
+   * Left off deliberately for the short nested ones — an environment list is usually two rows, and
+   * a viewport with headers and a scrollbar for two rows is worse than a select. Resolvers nest,
+   * so `instance:get` would otherwise open two full-height tables back to back.
+   */
+  columns?: { headers: readonly string[]; row: (item: T) => readonly string[] }
 }
 
 type Words = Required<ResourceWords>
@@ -140,16 +150,38 @@ async function fromList<T>(
     )
   }
 
-  const chosen = await context.ui.select({
-    label: resource.label,
-    options: items.map((item) => ({ value: resource.id(item), label: resource.name(item) })),
-    info: (option) => option?.value,
-    searchable: true,
-  })
-
-  const item = items.find((candidate) => resource.id(candidate) === chosen)
+  const id = await choose(context, resource, items)
+  const item = items.find((candidate) => resource.id(candidate) === id)
 
   return item === undefined ? null : { item, announced: true }
+}
+
+/** The table when the resource describes its columns, the select when it does not. */
+async function choose<T>(
+  context: ResolverContext,
+  resource: Resolvable<T>,
+  items: readonly T[],
+): Promise<string | null> {
+  const { columns } = resource
+
+  if (columns === undefined) {
+    return context.ui.select({
+      label: resource.label,
+      options: items.map((item) => ({ value: resource.id(item), label: resource.name(item) })),
+      info: (option) => option?.value,
+      searchable: true,
+    })
+  }
+
+  const chosen = await context.ui.dataTable({
+    title: resource.label,
+    headers: columns.headers,
+    // Collapses to the same box the select would, so the answer reads the same either way.
+    describe: (row) => ({ value: row[1] ?? '', info: row[0], title: resource.label }),
+    rows: items.map((item) => [resource.id(item), ...columns.row(item)]),
+  })
+
+  return chosen === null ? null : (resource.id(items[chosen] as T) ?? null)
 }
 
 const fetchAll = <T>(

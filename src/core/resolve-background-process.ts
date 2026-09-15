@@ -4,6 +4,7 @@ import { ID_PREFIX } from './id-prefixes.js'
 import { resolveInstance } from './resolve-instance.js'
 import { resolver } from './resolve.js'
 import type { ResolverContext } from './resolvers.js'
+import { truncate } from '../ui/truncate.js'
 
 export const fetchBackgroundProcesses = async (
   context: ResolverContext,
@@ -14,6 +15,16 @@ export const fetchBackgroundProcesses = async (
   })
 
   return (data?.data ?? []).map((resource) => BackgroundProcessModel.fromResource(resource))
+}
+
+/** How a backgroundprocess reads in a table — the list command and the picker share it. */
+export const BACKGROUND_PROCESS_COLUMNS = {
+  headers: ['ID', 'Command', 'Type', 'Processes'],
+  row: (process: BackgroundProcess) => [
+    truncate(process.command, 25),
+    process.type,
+    String(process.processes),
+  ],
 }
 
 /** A background process belongs to an instance, which belongs to an environment. */
@@ -60,5 +71,6 @@ export function resolveBackgroundProcess(
 
       return fetchBackgroundProcesses(inner, instance.id)
     },
+    columns: BACKGROUND_PROCESS_COLUMNS,
   })(context, identifier, { announce: options.announce })
 }

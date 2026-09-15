@@ -1,5 +1,5 @@
 import { CloudCommand } from '../../core/cloud-command.js'
-import { fetchCaches } from '../../core/resolve-cache.js'
+import { CACHE_COLUMNS, fetchCaches } from '../../core/resolve-cache.js'
 import { CacheModel } from '../../models/cache.js'
 import { OrganizationModel } from '../../models/organization.js'
 
@@ -45,16 +45,9 @@ export default class CacheList extends CloudCommand {
     }
 
     const chosen = await ui.dataTable({
-      headers: ['ID', 'Name', 'Type', 'Status', 'Region', 'Size'],
+      headers: CACHE_COLUMNS.headers,
       describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'Cache' }),
-      rows: caches.map((cache) => [
-        cache.id,
-        cache.name,
-        cache.type,
-        cache.status,
-        cache.region,
-        cache.size,
-      ]),
+      rows: caches.map((cache) => [cache.id, ...CACHE_COLUMNS.row(cache)]),
     })
 
     if (chosen !== null) {

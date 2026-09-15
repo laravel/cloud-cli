@@ -10,6 +10,12 @@ export const fetchSecrets = async (context: ResolverContext): Promise<Secret[]> 
   return (data?.data ?? []).map((resource) => SecretModel.fromResource(resource))
 }
 
+/** How a secret reads in a table — the list command and the picker share it. */
+export const SECRET_COLUMNS = {
+  headers: ['ID', 'Name', 'Notes', 'Created At'],
+  row: (secret: Secret) => [secret.key, secret.notes ?? '—', secret.createdAt ?? '—'],
+}
+
 export const resolveSecret = resolver<Secret>({
   label: 'Secret',
   listCommand: 'secret:list',
@@ -20,4 +26,5 @@ export const resolveSecret = resolver<Secret>({
   name: (secret) => secret.key,
   fetchOne: async (context, id) => (await fetchSecrets(context)).find((s) => s.id === id) ?? null,
   fetchAll: fetchSecrets,
+  columns: SECRET_COLUMNS,
 })

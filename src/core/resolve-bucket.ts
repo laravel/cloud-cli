@@ -44,6 +44,12 @@ export const fetchBuckets = async (
   return (data?.data ?? []).map((resource) => BucketModel.fromResource(sameResource(resource)))
 }
 
+/** How a bucket reads in a table — the list command and the picker share it. */
+export const BUCKET_COLUMNS = {
+  headers: ['ID', 'Name', 'Type', 'Status', 'Visibility', 'Region'],
+  row: (bucket: Bucket) => [bucket.name, bucket.type, bucket.status, bucket.visibility, '—'],
+}
+
 export const resolveBucket = resolver<Bucket>({
   label: 'Bucket',
   listCommand: 'bucket:list',
@@ -59,6 +65,7 @@ export const resolveBucket = resolver<Bucket>({
       return data === undefined ? null : BucketModel.fromResource(sameResource(data.data))
     }),
   fetchAll: fetchBuckets,
+  columns: BUCKET_COLUMNS,
 })
 
 export const fetchBucketKeys = async (

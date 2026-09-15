@@ -1,5 +1,6 @@
 import type { CloudClient } from '../../api/client.js'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { APPLICATION_COLUMNS } from '../../core/resolvers.js'
 import { ApplicationModel } from '../../models/application.js'
 import type { Application } from '../../models/types.js'
 
@@ -47,14 +48,12 @@ export default class ApplicationList extends CloudCommand {
     }
 
     const chosen = await ui.dataTable({
-      headers: ['ID', 'Name', 'Region', 'Repository'],
+      headers: APPLICATION_COLUMNS.headers,
       // Collapses to the same box `application:get` opens with: name, id trailing.
       describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'Application' }),
       rows: applications.map((application) => [
         application.id,
-        application.name,
-        application.region,
-        application.repositoryFullName ?? '—',
+        ...APPLICATION_COLUMNS.row(application),
       ]),
     })
 

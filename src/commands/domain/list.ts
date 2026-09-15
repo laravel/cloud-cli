@@ -1,8 +1,8 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { fetchDomains } from '../../core/resolve-domain.js'
+import { DOMAIN_COLUMNS, fetchDomains } from '../../core/resolve-domain.js'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
-import { DomainModel, domainStatus, isPrimaryDomain } from '../../models/domain.js'
+import { DomainModel } from '../../models/domain.js'
 
 export default class DomainList extends CloudCommand {
   static override description = 'List all domains for an environment'
@@ -46,14 +46,9 @@ export default class DomainList extends CloudCommand {
     }
 
     const chosen = await ui.dataTable({
-      headers: ['ID', 'Name', 'Status', 'Primary'],
+      headers: DOMAIN_COLUMNS.headers,
       describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'Domain' }),
-      rows: domains.map((domain) => [
-        domain.id,
-        domain.name,
-        domainStatus(domain),
-        isPrimaryDomain(domain) ? 'Yes' : 'No',
-      ]),
+      rows: domains.map((domain) => [domain.id, ...DOMAIN_COLUMNS.row(domain)]),
     })
 
     if (chosen !== null) {
