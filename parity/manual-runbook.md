@@ -31,16 +31,16 @@ file, so both see the same organisations and tokens.
 `/cli/auth-sessions` and its exchange sibling are **not in the spec**. Both request and response
 shapes were transcribed from the PHP by hand and have never been sent.
 
-- [ ] `cloud auth` — browser opens, page comes back with the success HTML and not a connection
+- [x] `cloud auth` — browser opens, page comes back with the success HTML and not a connection
       reset, token lands in `~/.config/cloud/config.json`
-- [ ] the PHP CLI can then use what we wrote: `php ~/Dev/cloud-cli/cloud application:list`
-- [ ] `cloud auth:token`, `cloud auth:token --add`
-- [ ] Ctrl-C while "Waiting for authentication..." is up — exits 130, no orphaned listener
+- [x] the PHP CLI can then use what we wrote: `php ~/Dev/cloud-cli/cloud application:list`
+- [x] `cloud auth:token`, `cloud auth:token --add`
+- [x] Ctrl-C while "Waiting for authentication..." is up — exits 130, no orphaned listener
 
 ## 1. Application
 
-- [ ] `application:create` interactively, then `--json -n` with every flag
-- [ ] `application:get`, `:list`
+- [x] `application:create` interactively, then `--json -n` with every flag
+- [x] `application:get`, `:list`
 - [ ] `application:update --name` — reports the change, confirms, then writes
 - [ ] `application:update` with no flags — multiselect, then each field in turn
 - [ ] **`--avatar`** — never run. Local path and a URL. Check the image actually changes in the
