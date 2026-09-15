@@ -97,6 +97,11 @@ pnpm run api:generate   # normalise spec, regenerate src/api/schema.d.ts
 
 ## Harness snippets
 
+**A stub API must serve `/api/...`.** `apiBaseUrl()` is `${baseUrl()}/api`, so a local stub that
+matches on `/caches` or `/meta/organization` silently falls through to its catch-all and every
+model comes back empty — blank names, null ids, and crashes further down that look like real bugs.
+Several hours went into chasing those.
+
 Token, without printing it:
 
 ```sh
@@ -414,6 +419,14 @@ one-shot code, which is exchanged for one API token per organisation.
   dropped on the way past.
 - `writeWarningJson` puts `{"warning":true,…}` on stderr — a warning is not a failure, and
   `auth:token --add` uses it to say the environment variable outranks what was just saved.
+
+**The organisation is announced whenever it was chosen, and only then.** A stored token per
+organisation means picking a token is picking an organisation — so the picker says which one, and
+so does the default `repo:config` wrote, even though nobody was asked. With a single token nothing
+was decided and there is nothing to report. `announcedOrganization()` in `src/core/token.ts` records
+it, and `announceOrganization` skips when it is already set: the five list commands that name the
+organisation up front used to draw the box a second time, and pay for a second
+`/meta/organization` to do it.
 
 `findApplication` in `src/core/resolvers.ts`: the API only knows ids, so a name has to be found by
 listing. Falls back **only** on a 404, unlike the PHP's blanket catch, which reports an expired

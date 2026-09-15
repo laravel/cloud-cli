@@ -216,6 +216,15 @@ export const APPLICATION_COLUMNS = {
 
 /** Caches, secrets and clusters belong to the organisation, so the lists name it up front. */
 export async function announceOrganization(context: ResolverContext): Promise<void> {
+  const { announcedOrganization } = await import('./token.js')
+
+  // Resolving the token already said it, and said it for a reason — a choice was made between
+  // several organisations. Saying it twice is what this used to do, along with a second request
+  // for a name already in hand.
+  if (announcedOrganization() !== undefined) {
+    return
+  }
+
   const { OrganizationModel } = await import('../models/organization.js')
 
   // Under a spinner like everything that costs a request: it sits between the intro and the

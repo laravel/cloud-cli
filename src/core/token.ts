@@ -42,6 +42,17 @@ export type TokenContext = {
  */
 let chosen: string | undefined
 
+/**
+ * The organisation this process acts as, once it has been said out loud.
+ *
+ * Only set when it was *chosen* between several — by the picker, or by the default `repo:config`
+ * wrote. With one stored token nothing was decided and there is nothing to report; the list
+ * commands that need the context say it themselves.
+ */
+let announced: string | undefined
+
+export const announcedOrganization = (): string | undefined => announced
+
 export async function resolveApiToken(context: TokenContext): Promise<string> {
   const reusable = context.organization === undefined && context.ignoreLocalConfig !== true
 
@@ -120,6 +131,14 @@ async function selectApiToken(context: TokenContext): Promise<string> {
     const token = tokenFor(owners, preferred)
 
     if (token !== null) {
+      // Said out loud even though nobody was asked: a stored default is still a choice between
+      // several organisations, and which one a command is about to write to is worth knowing.
+      announced = owners.get(token)?.name
+
+      if (announced !== undefined) {
+        context.ui.answered('Organization', announced)
+      }
+
       return token
     }
   }
@@ -131,13 +150,18 @@ async function selectApiToken(context: TokenContext): Promise<string> {
     )
   }
 
-  return context.ui.select({
+  const picked = await context.ui.select({
     label: 'Organization',
     options: [...owners].map(([token, organization]) => ({
       value: token,
       label: organization.name,
     })),
   })
+
+  // The picker's own collapse is the announcement; this just records that it happened.
+  announced = owners.get(picked)?.name
+
+  return picked
 }
 
 const notAuthenticated = (): CloudError =>
