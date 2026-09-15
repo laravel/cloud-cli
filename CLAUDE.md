@@ -362,8 +362,19 @@ generators was the other option: only `ZshCompWithSpaces` is exported cleanly an
 variant for `:`, while the colon and bash generators are instance getters on its hidden
 `autocomplete:create` command. Do not add it back without re-reading this.
 
-`@oclif/plugin-commands` stays — `cloud commands --json` is what the surface diff reads, and
-Symfony's `list` is its counterpart.
+`@oclif/plugin-commands` stays — `cloud commands --json` is what the surface diff reads.
+
+**`@oclif/plugin-not-found` was replaced too**, by `src/hooks/command-not-found.ts`. A mistyped
+command is the most common error anyone hits and it was the only one drawn by something other than
+us: a warning _and_ an error for one event, in oclif's `›` chrome, outside the timeline. Dropping
+the plugin also took `@inquirer/prompts` with it — a second prompt library reading stdin and
+writing stdout beside Ink is the interleaving problem that made this a one-renderer CLI. The hook
+is declared in `package.json` under `oclif.hooks` with a `target`/`identifier` pair, resolved the
+same way `COMMANDS` is, so it survives bundling. Exit code is 127, the shell's for a command that
+does not exist.
+
+Its suggestion is capped at an edit distance of `max(2, length / 3)`. Without a cap, `cloud xyzzy`
+offers whatever happens to be least unlike it, which reads as a guess rather than a correction.
 
 `skills:install` downloads `laravel/agent-skills` from GitHub at run time; the skills are not
 vendored here. Verified byte-identical against the PHP's install, including the skip and `--force`

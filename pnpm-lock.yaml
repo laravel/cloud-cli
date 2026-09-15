@@ -143,9 +143,6 @@ importers:
       '@oclif/plugin-commands':
         specifier: 5.0.0
         version: 5.0.0
-      '@oclif/plugin-not-found':
-        specifier: 4.0.0
-        version: 4.0.0(@types/node@22.20.2)
       '@oclif/plugin-warn-if-update-available':
         specifier: 4.0.0
         version: 4.0.0(supports-color@10.2.2)

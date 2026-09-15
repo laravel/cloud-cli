@@ -47,7 +47,6 @@
     "@noble/hashes": "2.4.0",
     "@oclif/core": "5.0.0",
     "@oclif/plugin-commands": "5.0.0",
-    "@oclif/plugin-not-found": "4.0.0",
     "@oclif/plugin-warn-if-update-available": "4.0.0",
     "ansis": "4.3.1",
     "cli-highlight": "2.1.11",
@@ -97,9 +96,14 @@
       "requiredArgs": 2,
       "unexpectedArgs": 2
     },
+    "hooks": {
+      "command_not_found": {
+        "identifier": "COMMAND_NOT_FOUND",
+        "target": "./dist/index.js"
+      }
+    },
     "plugins": [
       "@oclif/plugin-commands",
-      "@oclif/plugin-not-found",
       "@oclif/plugin-warn-if-update-available"
     ],
     "topicSeparator": ":"

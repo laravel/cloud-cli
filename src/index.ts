@@ -2,6 +2,7 @@
  * oclif's `strategy: 'explicit'` reads this instead of scanning the filesystem, which is what
  * lets the CLI be bundled into a single file and keeps startup off the disk.
  */
+import commandNotFound from './hooks/command-not-found.js'
 import ApplicationCreate from './commands/application/create.js'
 import ApplicationDelete from './commands/application/delete.js'
 import ApplicationGet from './commands/application/get.js'
@@ -201,3 +202,6 @@ export const COMMANDS = {
   'websocket-cluster:update': WebsocketClusterUpdate,
   ...PLAYGROUND_COMMANDS,
 }
+
+/** Declared in `package.json` under `oclif.hooks`, resolved the same way `COMMANDS` is. */
+export const COMMAND_NOT_FOUND = commandNotFound

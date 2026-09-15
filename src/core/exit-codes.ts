@@ -4,6 +4,8 @@ export const EXIT_CODES = {
   usage: 2,
   authRequired: 4,
   validation: 5,
+  /** The shell's code for a command that does not exist, which is what a typo is. */
+  notFound: 127,
   interrupted: 130,
 } as const
 
