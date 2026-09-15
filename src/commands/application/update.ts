@@ -1,7 +1,7 @@
 import { Args, Flags } from '@oclif/core'
 import type { CloudClient } from '../../api/client.js'
-import type { components } from '../../api/schema.js'
 import { oneOf } from '../../api/requests.js'
+import type { components } from '../../api/schema.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { resolveApplication } from '../../core/resolvers.js'
 import { SOURCE_PROVIDER_LABELS, SOURCE_PROVIDERS } from '../../core/source-providers.js'
@@ -233,38 +233,31 @@ export default class ApplicationUpdate extends CloudCommand {
         field.write?.(body, value)
       }
 
-      const result = await ui.spin('Updating application...', () =>
-        this.update(ui, client, application.id, body),
-      )
+      // One spinner over both writes, and the re-fetch last so it reflects them. Either can be
+      // nothing to do: an update that changes only the avatar leaves the body empty, and most
+      // updates carry no avatar.
+      return ui.spin('Updating application...', async () => {
+        if (Object.keys(body).length > 0) {
+          await client.PATCH('/applications/{application}', {
+            params: { path: { application: application.id } },
+            body,
+          })
+        }
 
-      // A second request, and only when there is an avatar to send.
-      if (avatar !== '') {
-        await ui.spin('Updating application avatar...', () =>
-          this.uploadAvatar(client, application.id, avatar),
-        )
-      }
+        if (avatar !== '') {
+          await this.uploadAvatar(client, application.id, avatar)
+        }
 
-      return result
+        // Re-fetched so the URL below has the organisation and default environment on it.
+        return resolveApplication({ client, ui, interactive: false }, application.id, {
+          announce: false,
+        })
+      })
     })
 
     this.emitJsonAndExit(updated)
 
     ui.success(applicationUrl(updated))
-  }
-
-  protected async update(
-    ui: Ui,
-    client: CloudClient,
-    id: string,
-    body: UpdateBody,
-  ): Promise<Application> {
-    await client.PATCH('/applications/{application}', {
-      params: { path: { application: id } },
-      body,
-    })
-
-    // Re-fetched so the URL below has the organisation and default environment on it.
-    return resolveApplication({ client, ui, interactive: false }, id)
   }
 
   /**
