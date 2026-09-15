@@ -152,7 +152,10 @@ async function fromList<T>(
   // An empty list is not a failure to find what was named — there is nothing to name. Saying
   // "provide a valid snapshot ID" when the cluster has no snapshots is advice nobody can take.
   if (items.length === 0) {
-    throw new CloudError(`No ${words.plural} found.`, { code: 'resource_not_found' })
+    throw new CloudError(`No ${words.plural} found.`, {
+      code: 'resource_not_found',
+      tone: 'warning',
+    })
   }
 
   if (items.length === 1 && sole !== undefined) {

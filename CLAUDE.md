@@ -676,6 +676,12 @@ not "Unable to resolve snapshot: Provide a valid snapshot ID or name" — advice
 there is nothing to name. All four resolvers returned `null` for both cases, so the caller could not
 tell them apart; the empty one throws now.
 
+**And it is drawn as a warning, not an error.** `CloudError` carries a `tone`, because how a thing
+is drawn is not the same question as how it exits. Nothing went wrong — there simply are no
+snapshots — so it gets the same `▲` that `database-snapshot:list` has always used for the same
+sentence. The exit code still differs, and should: `list` found nothing and succeeded, `get` could
+not do what was asked. **The glyph follows the situation, the exit code follows the outcome.**
+
 The message is `No ${words.plural} found.`, and `plural` defaults to the singular with an `s` on it
 — which is how `background process` had been rendering as `background processs` in the spinner and
 the multiple-found error for as long as it has existed. Check the plural when adding a resource.

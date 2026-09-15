@@ -124,7 +124,10 @@ async function fromList(
 
   // Nothing to choose between, and nothing to have named. See `resolve.ts`.
   if (environments.length === 0) {
-    throw new CloudError('No environments found.', { code: 'resource_not_found' })
+    throw new CloudError('No environments found.', {
+      code: 'resource_not_found',
+      tone: 'warning',
+    })
   }
 
   if (environments.length === 1 && sole !== undefined) {

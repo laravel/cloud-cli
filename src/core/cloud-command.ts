@@ -291,7 +291,7 @@ export abstract class CloudCommand extends Command {
         return this.exit(error.exitCode) as never
       }
 
-      return this.report(error.message, error.exitCode)
+      return this.report(error.message, error.exitCode, undefined, error.tone)
     }
 
     const message = error instanceof Error ? error.message : String(error)
@@ -318,10 +318,15 @@ export abstract class CloudCommand extends Command {
    * one piece that did not belong to us — ` › Error:` chrome, no rail, and a stack trace under
    * `pnpm dev` because `bin/dev.ts` passes `development: true`.
    */
-  private async report(message: string, exitCode: number, stack?: string): Promise<never> {
+  private async report(
+    message: string,
+    exitCode: number,
+    stack?: string,
+    tone: 'error' | 'warning' = 'error',
+  ): Promise<never> {
     const ui = await this.ui()
 
-    ui.error(message)
+    ui.note(message, tone)
 
     if (stack !== undefined) {
       if (process.env.DEBUG === undefined) {

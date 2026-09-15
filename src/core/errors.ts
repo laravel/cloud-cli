@@ -27,6 +27,15 @@ export class CloudError extends Error {
   readonly code: ErrorCode
   readonly exitCode: number
   readonly fields: Record<string, string[]> | undefined
+  /**
+   * How it is drawn, which is not the same question as how it exits.
+   *
+   * "No snapshots found" is an empty state, not a failure: nothing went wrong, there simply are
+   * none, and `database-snapshot:list` already says it with a `▲`. The command still exits
+   * non-zero, because it could not do what was asked — the glyph follows the situation, the exit
+   * code follows the outcome.
+   */
+  readonly tone: 'error' | 'warning'
 
   constructor(
     message: string,
@@ -35,6 +44,7 @@ export class CloudError extends Error {
       exitCode?: number
       fields?: Record<string, string[]>
       cause?: unknown
+      tone?: 'error' | 'warning'
     } = {},
   ) {
     super(message, options.cause === undefined ? undefined : { cause: options.cause })
@@ -42,6 +52,7 @@ export class CloudError extends Error {
     this.code = options.code ?? 'command_failed'
     this.exitCode = options.exitCode ?? EXIT_CODES.failure
     this.fields = options.fields
+    this.tone = options.tone ?? 'error'
   }
 }
 

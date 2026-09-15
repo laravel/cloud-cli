@@ -119,9 +119,9 @@ export default class DatabaseRestoreCreate extends CloudCommand {
 
 const askPointInTime = (ui: Ui): Promise<string> =>
   ui.text({
-    label: 'Point-in-time (ISO 8601)',
+    label: 'Point-in-time',
     required: true,
-    placeholder: '2024-01-15T12:00:00Z',
+    hint: 'ISO 8601 (e.g. 2024-01-15T12:00:00Z)',
   })
 
 async function createRestore(
