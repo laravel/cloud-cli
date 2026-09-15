@@ -109,6 +109,29 @@ function hideCursor(): void {
   process.stdout.write(HIDE_CURSOR)
 }
 
+/**
+ * How many live views are mounted. Never more than one: two Ink instances write to the same lines
+ * and neither knows about the other's, so the frame tears and the erase count is wrong — a line
+ * jumps mid-spinner and the view does not fully clear.
+ *
+ * It happens by accident rather than by intent: a spinner wraps a write, the write re-fetches
+ * through a resolver, and the resolver opens a spinner of its own. Four update commands did this.
+ * A nested `spin` or `task` therefore runs its work without drawing — the outer view is already
+ * saying something, and the inner one has nothing to add.
+ */
+let live = 0
+
+/** True when this call owns the screen; false when something above it already does. */
+function claim(): boolean {
+  live += 1
+
+  return live === 1
+}
+
+const release = (): void => {
+  live -= 1
+}
+
 /** `||` not `??`: a pty can report 0 columns, and a zero width collapses every box. */
 export function columns(): number {
   return process.stdout.columns || 80
@@ -282,30 +305,44 @@ type PromptSpec<Submitted, Cancelled> = {
 async function runPrompt<Submitted, Cancelled>(
   spec: PromptSpec<Submitted, Cancelled>,
 ): Promise<Submitted> {
-  const submitted = await new Promise<Submitted>((resolve) => {
-    openTimeline()
+  if (!claim()) {
+    release()
 
-    const instance: Instance = render(
-      spec.element({
-        width: boxWidth(),
-        onSubmit: (value) => {
-          void close(instance).then(() => resolve(value))
-        },
-        onCancel: (value) => {
-          void close(instance).then(() => cancel(spec.label, spec.cancelled(value)))
-        },
-      }),
-      { exitOnCtrlC: false },
+    throw new Error(
+      `Cannot ask "${spec.label}" while another view is on screen. A prompt inside a \`spin\` or \`task\` cannot be seen or typed into — resolve what you need before the work starts.`,
     )
-  })
-
-  const described = spec.describe(submitted)
-
-  if (described !== null) {
-    answered(described.label ?? spec.label, described.value, described.info)
   }
 
-  return submitted
+  try {
+    const submitted = await new Promise<Submitted>((resolve) => {
+      openTimeline()
+
+      const instance: Instance = render(
+        spec.element({
+          width: boxWidth(),
+          onSubmit: (value) => {
+            void close(instance).then(() => resolve(value))
+          },
+          onCancel: (value) => {
+            void close(instance).then(() => cancel(spec.label, spec.cancelled(value)))
+          },
+        }),
+        { exitOnCtrlC: false },
+      )
+    })
+
+    const described = spec.describe(submitted)
+
+    if (described !== null) {
+      answered(described.label ?? spec.label, described.value, described.info)
+    }
+
+    return submitted
+  } finally {
+    // In a `finally`, not on submit: a prompt that throws would otherwise leave the count up and
+    // every later view would quietly decline to draw.
+    release()
+  }
 }
 
 /**
@@ -710,6 +747,14 @@ export async function task<T>(
   const limit = options.limit ?? 10
   const store = createTaskStore(limit, options.status ?? '')
 
+  if (!claim()) {
+    try {
+      return await work(store.logger)
+    } finally {
+      release()
+    }
+  }
+
   openTimeline()
 
   const instance = render(
@@ -773,6 +818,14 @@ export async function spin<T>(label: string, work: () => Promise<T>): Promise<T>
     return work()
   }
 
+  if (!claim()) {
+    try {
+      return await work()
+    } finally {
+      release()
+    }
+  }
+
   openTimeline()
 
   const instance = render(<Spinner label={label} />, { exitOnCtrlC: false })
@@ -780,6 +833,7 @@ export async function spin<T>(label: string, work: () => Promise<T>): Promise<T>
   try {
     return await work()
   } finally {
+    release()
     await close(instance)
   }
 }

@@ -120,14 +120,16 @@ export default class BucketUpdate extends CloudCommand {
         body.visibility = visibility
       }
 
-      return ui.spin('Updating bucket...', async () => {
-        await client.PATCH('/buckets/{filesystem}', {
+      await ui.spin('Updating bucket...', () =>
+        client.PATCH('/buckets/{filesystem}', {
           params: { path: { filesystem: bucket.id } },
           body,
-        })
+        }),
+      )
 
-        return resolveBucket({ client, ui, interactive: false }, bucket.id, { announce: false })
-      })
+      // Outside the spinner above: the resolver mounts one of its own, and two live views fight
+      // over the same lines.
+      return resolveBucket({ client, ui, interactive: false }, bucket.id, { announce: false })
     })
 
     this.emitJsonAndExit(updated)

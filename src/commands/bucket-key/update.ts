@@ -53,14 +53,16 @@ export default class BucketKeyUpdate extends CloudCommand {
           ui.text({ label: 'Name', defaultValue: current ?? key.name, required: true }),
       })
 
-      return ui.spin('Updating key...', async () => {
-        await client.PATCH('/bucket-keys/{filesystemKey}', {
+      await ui.spin('Updating key...', () =>
+        client.PATCH('/bucket-keys/{filesystemKey}', {
           params: { path: { filesystemKey: key.id } },
           body: { name },
-        })
+        }),
+      )
 
-        return resolveBucketKey({ client, ui, interactive: false }, bucket, key.id)
-      })
+      // Outside the spinner above: the resolver mounts one of its own, and two live views fight
+      // over the same lines.
+      return resolveBucketKey({ client, ui, interactive: false }, bucket, key.id)
     })
 
     this.emitJsonAndExit(updated)

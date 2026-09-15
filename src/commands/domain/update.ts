@@ -80,14 +80,16 @@ export default class DomainUpdate extends CloudCommand {
         )
       }
 
-      return ui.spin('Updating domain...', async () => {
-        await client.PATCH('/domains/{domain}', {
+      await ui.spin('Updating domain...', () =>
+        client.PATCH('/domains/{domain}', {
           params: { path: { domain: domain.id } },
           body: { verification_method: chosen },
-        })
+        }),
+      )
 
-        return resolveDomain({ client, ui, interactive: false }, domain.id, { announce: false })
-      })
+      // Outside the spinner above: the resolver mounts one of its own, and two live views fight
+      // over the same lines.
+      return resolveDomain({ client, ui, interactive: false }, domain.id, { announce: false })
     })
 
     this.emitJsonAndExit(updated)
