@@ -236,7 +236,7 @@ export default class ApplicationUpdate extends CloudCommand {
       // One spinner over both writes, and the re-fetch last so it reflects them. Either can be
       // nothing to do: an update that changes only the avatar leaves the body empty, and most
       // updates carry no avatar.
-      return ui.spin('Updating application...', async () => {
+      await ui.spin('Updating application...', async () => {
         if (Object.keys(body).length > 0) {
           await client.PATCH('/applications/{application}', {
             params: { path: { application: application.id } },
@@ -247,11 +247,11 @@ export default class ApplicationUpdate extends CloudCommand {
         if (avatar !== '') {
           await this.uploadAvatar(client, application.id, avatar)
         }
+      })
 
-        // Re-fetched so the URL below has the organisation and default environment on it.
-        return resolveApplication({ client, ui, interactive: false }, application.id, {
-          announce: false,
-        })
+      // Re-fetched so the URL below has the organisation and default environment on it.
+      return resolveApplication({ client, ui, interactive: false }, application.id, {
+        announce: false,
       })
     })
 
