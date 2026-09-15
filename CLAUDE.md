@@ -835,3 +835,10 @@ Three routes are missing from the spec entirely — `/ip` behind `ip:addresses`,
 `/cli/auth-sessions` with its `/exchange` sibling behind `auth`. `src/api/undocumented.ts`
 declares them by hand and merges them into `paths`, so calling one still goes through the same
 client, headers and error handling as everything else. Delete an entry when the spec catches up.
+
+# Joe Notes
+
+Not consistent:
+
+Delete FIRST_ONE from another - quotes? coloring?
+Environment variables updated - punctuation or no?
