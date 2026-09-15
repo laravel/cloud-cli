@@ -633,6 +633,11 @@ said `success('Completion script written to …')`, and `dashboard` ended on `ou
 the PHP happened to use in that file, so the distinction carried no meaning and is gone. A command
 that has a last word says it with `success`.
 
+**`searchable` is a request, not an instruction.** `select` and `multiselect` turn it on only from
+ten options up — below that the whole list is already on screen and `/ Search` is a line and a
+keybinding spent filtering four items. It lives in `output.tsx` so the threshold is written once
+and both prompts agree on it, not because a call site could not work the length out itself.
+
 **Picking a resource looks the same wherever you are asked.** `application:list` drew a table
 while `application:get` with no argument drew a searchable select — same task, two experiences, and
 the select was missing the columns that tell similar names apart. A `Resolvable` now carries

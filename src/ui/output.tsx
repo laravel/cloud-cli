@@ -520,6 +520,18 @@ export async function number(options: NumberOptions): Promise<number | null> {
   return entered.trim() === '' ? null : Number(entered)
 }
 
+/**
+ * Below this, a search box is chrome for nothing: the whole list is already on screen, and the
+ * `/ Search` row costs a line and a keybinding to filter four items.
+ *
+ * Applied here so the threshold is written once rather than at every call site, and so the two
+ * prompts agree on it. The component draws what it is told.
+ */
+const SEARCHABLE_FROM = 10
+
+const searchable = (options: { searchable?: boolean; options: readonly unknown[] }): boolean =>
+  options.searchable === true && options.options.length >= SEARCHABLE_FROM
+
 export type SelectOptions = {
   label: string
   options: readonly SelectOption[]
@@ -552,7 +564,7 @@ export async function select(options: SelectOptions): Promise<string> {
         hint={options.hint ?? ''}
         info={options.info}
         scroll={options.scroll ?? 5}
-        searchable={options.searchable ?? false}
+        searchable={searchable(options)}
         validate={options.validate}
         width={width}
         onSubmit={onSubmit}
@@ -635,7 +647,7 @@ export async function multiselect(options: MultiSelectOptions): Promise<readonly
         hint={options.hint ?? ''}
         info={options.info}
         scroll={options.scroll ?? 5}
-        searchable={options.searchable ?? false}
+        searchable={searchable(options)}
         required={options.required ?? false}
         validate={options.validate}
         width={width}

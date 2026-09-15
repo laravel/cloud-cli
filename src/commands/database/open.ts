@@ -39,12 +39,6 @@ export default class DatabaseOpen extends CloudCommand {
     const cluster = await resolveDatabaseCluster(context, args.cluster)
     const database = await resolveDatabase(context, args.database, { cluster })
 
-    const { hostname, port } = connectionOf(cluster)
-
-    ui.info(
-      `Opening database "${database.name}" on "${hostname}:${port}" (cluster: ${cluster.name})`,
-    )
-
     await openUrl(buildUrl(cluster, database))
 
     ui.success(`Opened ${database.name}`)
