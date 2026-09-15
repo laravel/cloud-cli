@@ -619,6 +619,12 @@ full-height viewports back to back. `columns` is optional for exactly this reaso
 Not done, and each for its own reason: `deployment` has its own picker in `resolve-deployment.ts`,
 and `managed-queue:failed-jobs` has row actions the generic resolver has no concept of.
 
+**Errors are drawn in the timeline like everything else**, by `CloudCommand.report`. They used to
+be rethrown to oclif — ` › Error:` chrome, no rail, and a full Node stack under `pnpm dev`, since
+`bin/dev.ts` passes `development: true`. That covers every `failAndExit`, every `CloudApiError`,
+and anything unexpected. An unexpected one keeps its stack, but behind `DEBUG` — a stack trace is
+not an error report anyone can act on, and the line above it says how to get one.
+
 `answered()` is the canonical resolved-value presentation: label in the top border, identifier in
 the bottom. A selected table row collapses into exactly this box, so a value reads the same however
 it was arrived at — picked from a list, passed as an argument, or resolved from config. New

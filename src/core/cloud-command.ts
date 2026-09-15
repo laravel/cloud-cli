@@ -290,19 +290,47 @@ export abstract class CloudCommand extends Command {
 
         return this.exit(error.exitCode) as never
       }
-      // Rendering for humans arrives with the UI layer; until then oclif's renderer is fine.
-      throw error
+
+      return this.report(error.message, error.exitCode)
     }
 
+    const message = error instanceof Error ? error.message : String(error)
+
     if (this.jsonEnabled()) {
-      writeErrorJson({
-        message: error instanceof Error ? error.message : String(error),
-        code: 'command_failed',
-      })
+      writeErrorJson({ message, code: 'command_failed' })
 
       return this.exit(EXIT_CODES.failure) as never
     }
 
-    throw error
+    // Unexpected: a bug rather than a message for someone, so the stack is worth keeping — but
+    // behind a flag, since a Node stack trace is not an error report anyone can act on.
+    return this.report(
+      message,
+      EXIT_CODES.failure,
+      error instanceof Error ? error.stack : undefined,
+    )
+  }
+
+  /**
+   * An error, in the timeline like everything else.
+   *
+   * oclif's renderer used to do this, which meant the one output a person sees most often was the
+   * one piece that did not belong to us — ` › Error:` chrome, no rail, and a stack trace under
+   * `pnpm dev` because `bin/dev.ts` passes `development: true`.
+   */
+  private async report(message: string, exitCode: number, stack?: string): Promise<never> {
+    const ui = await this.ui()
+
+    ui.error(message)
+
+    if (stack !== undefined) {
+      if (process.env.DEBUG === undefined) {
+        ui.info('Re-run with `DEBUG=*` for the stack trace.')
+      } else {
+        ui.note(stack, 'warning')
+      }
+    }
+
+    return this.exit(exitCode) as never
   }
 }
