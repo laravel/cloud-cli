@@ -2,9 +2,8 @@ import { Args } from '@oclif/core'
 import type { CloudClient } from '../../api/client.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { resolveApplication } from '../../core/resolvers.js'
-import { EnvironmentModel } from '../../models/environment.js'
+import { EnvironmentModel, statusLabel } from '../../models/environment.js'
 import type { Environment } from '../../models/types.js'
-import { statusLabel } from '../../models/environment.js'
 
 export default class EnvironmentList extends CloudCommand {
   static override description = 'List all environments for an application'
@@ -61,6 +60,7 @@ export default class EnvironmentList extends CloudCommand {
         environment.branch ?? '—',
         statusLabel(environment),
       ]),
+      announce: false,
     })
 
     if (chosen !== null) {
