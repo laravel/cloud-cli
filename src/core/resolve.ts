@@ -149,8 +149,10 @@ async function fromList<T>(
   const items = await fetchAll(context, resource, words)
   const [sole] = items
 
+  // An empty list is not a failure to find what was named — there is nothing to name. Saying
+  // "provide a valid snapshot ID" when the cluster has no snapshots is advice nobody can take.
   if (items.length === 0) {
-    return null
+    throw new CloudError(`No ${words.plural} found.`, { code: 'resource_not_found' })
   }
 
   if (items.length === 1 && sole !== undefined) {

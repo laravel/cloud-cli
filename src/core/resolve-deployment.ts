@@ -62,8 +62,9 @@ async function fromList(
 
   const [sole] = deployments
 
+  // Nothing to choose between, and nothing to have named. See `resolve.ts`.
   if (deployments.length === 0) {
-    return null
+    throw new CloudError('No deployments found.', { code: 'resource_not_found' })
   }
 
   if (deployments.length === 1 && sole !== undefined) {

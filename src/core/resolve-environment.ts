@@ -122,8 +122,9 @@ async function fromList(
   const environments = application.environments
   const [sole] = environments
 
+  // Nothing to choose between, and nothing to have named. See `resolve.ts`.
   if (environments.length === 0) {
-    return null
+    throw new CloudError('No environments found.', { code: 'resource_not_found' })
   }
 
   if (environments.length === 1 && sole !== undefined) {

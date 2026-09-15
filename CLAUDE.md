@@ -671,6 +671,15 @@ nowhere (`secret:list`, `instance:sizes`, `ip:addresses` and two others), where 
 outcome, and a **parent** resolution — `bucket-key:get` names the bucket, because the key's details
 do not.
 
+**An empty list is not a failed lookup.** A resolver that finds nothing says `No snapshots found.`,
+not "Unable to resolve snapshot: Provide a valid snapshot ID or name" — advice nobody can take when
+there is nothing to name. All four resolvers returned `null` for both cases, so the caller could not
+tell them apart; the empty one throws now.
+
+The message is `No ${words.plural} found.`, and `plural` defaults to the singular with an `s` on it
+— which is how `background process` had been rendering as `background processs` in the spinner and
+the multiple-found error for as long as it has existed. Check the plural when adding a resource.
+
 **A nested resource resolves its parent through `scope`, never inside a fetcher.** `Resolvable`
 takes an optional `scope`, and `resolve.ts` runs it immediately _before_ each spinner rather than
 inside one. Seven resolvables used to resolve their parent inside `fetchOne` or `fetchAll` — which

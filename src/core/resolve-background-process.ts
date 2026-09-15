@@ -48,7 +48,11 @@ export function resolveBackgroundProcess(
   return resolver<BackgroundProcess>({
     label: 'Background Process',
     listCommand: 'background-process:list',
-    words: { identifier: 'background process ID', available: 'processes' },
+    words: {
+      plural: 'background processes',
+      identifier: 'background process ID',
+      available: 'processes',
+    },
     isId: (candidate) => candidate.startsWith(ID_PREFIX.backgroundProcess),
     id: (process) => process.id,
     // They have no name of their own, so the command they run stands in for one.

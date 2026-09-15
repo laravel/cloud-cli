@@ -127,8 +127,9 @@ function pick(
   whenSeveral: string,
   announce = true,
 ): Promise<Resolved | null> | Resolved | null {
+  // Nothing to choose between, and nothing to have named. See `resolve.ts`.
   if (applications.length === 0) {
-    return null
+    throw new CloudError('No applications found.', { code: 'resource_not_found' })
   }
 
   const [sole] = applications
