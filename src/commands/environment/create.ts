@@ -3,6 +3,7 @@ import type { CloudClient } from '../../api/client.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { CloudError } from '../../core/errors.js'
 import { resolveApplication } from '../../core/resolvers.js'
+import { applicationUrl } from '../../models/application.js'
 import { EnvironmentModel } from '../../models/environment.js'
 import type { Environment } from '../../models/types.js'
 
@@ -67,7 +68,10 @@ export default class EnvironmentCreate extends CloudCommand {
 
     this.emitJsonAndExit(environment)
 
-    ui.success(environment.url)
+    ui.dataList([
+      ['Dashboard URL', applicationUrl(application, environment.name)],
+      ['Web URL', environment.url],
+    ])
   }
 
   /** Lazily imported: it shells out through execa, which a JSON run should not pay to load. */
