@@ -27,7 +27,7 @@ export default class DatabaseSnapshotCreate extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('Creating Database Snapshot')
+    ui.intro('Create Database Snapshot')
 
     const client = await this.client(ui)
 
