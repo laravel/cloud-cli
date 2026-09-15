@@ -3,6 +3,7 @@ import type { CloudClient } from '../../api/client.js'
 import type { components } from '../../api/schema.js'
 import { oneOf } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { fetchRegions } from '../../core/regions.js'
 import { CloudError } from '../../core/errors.js'
 import { ApplicationModel, applicationUrl } from '../../models/application.js'
 import { resolveApplication } from '../../core/resolvers.js'
@@ -74,7 +75,9 @@ export default class ApplicationCreate extends CloudCommand {
         repository,
         detected,
       )
-      const regions = await ui.spin('Fetching regions...', () => this.fetchRegions(client))
+      const regions = await ui.spin('Fetching regions...', () =>
+        fetchRegions({ client, ui, interactive: this.isInteractive }),
+      )
 
       const region = await form.field('region', {
         prompt: async (current) =>
@@ -183,15 +186,6 @@ export default class ApplicationCreate extends CloudCommand {
   }
 
   private chosenRegion: string | undefined
-
-  protected async fetchRegions(client: CloudClient): Promise<{ value: string; label: string }[]> {
-    const { data } = await client.GET('/meta/regions')
-
-    return (data?.data ?? []).map((region) => ({
-      value: region.region,
-      label: `${region.flag} ${region.label}`,
-    }))
-  }
 
   /** Re-fetched so the URL has the organisation and default environment on it. */
   protected async refetch(ui: Ui, id: string): Promise<Application> {
