@@ -15,7 +15,7 @@ const MYSQL_PRESETS: Preset[] = [
   {
     name: 'Dev',
     config: {
-      size: 'db-flex.m-1vcpu-512mb',
+      size: 'mysql-flex-512mb',
       storage: 5,
       retention_days: 1,
       uses_scheduled_snapshots: false,
@@ -25,7 +25,7 @@ const MYSQL_PRESETS: Preset[] = [
   {
     name: 'Prod',
     config: {
-      size: 'db-flex.m-1vcpu-2gb',
+      size: 'mysql-flex-2gb',
       storage: 20,
       retention_days: 7,
       uses_scheduled_snapshots: false,
@@ -35,7 +35,7 @@ const MYSQL_PRESETS: Preset[] = [
   {
     name: 'Scale',
     config: {
-      size: 'db-pro.m-4vcpu-16gb',
+      size: 'mysql-pro-16gb',
       storage: 200,
       retention_days: 14,
       uses_scheduled_snapshots: false,
@@ -89,9 +89,14 @@ export function describePreset(type: string, config: PresetConfig): string {
   ].join(' · ')
 }
 
-const SIZE_PATTERN = /^db-(pro|flex)\.[mcg]-(\d+)vcpu-(\d+)(gb|mb)$/
+const SIZE_PATTERN = /^mysql-(pro|flex)-(\d+)(gb|mb)$/
 
-/** `db-flex.m-1vcpu-512mb` reads as `Flex (1 vCPU · 512 MiB RAM)`. */
+/**
+ * `mysql-flex-512mb` reads as `Flex (512 MiB RAM)`.
+ *
+ * The retired names carried a vCPU count — `db-flex.m-1vcpu-512mb` — and the current ones do not,
+ * so neither does this. Anything that does not parse is shown as it came.
+ */
 function instanceSize(size: string): string {
   const match = SIZE_PATTERN.exec(size)
 
@@ -99,9 +104,9 @@ function instanceSize(size: string): string {
     return size
   }
 
-  const [, tier = '', cpus = '', memory = '', unit = ''] = match
+  const [, tier = '', memory = '', unit = ''] = match
 
-  return `${tier.charAt(0).toUpperCase()}${tier.slice(1)} (${cpus} vCPU · ${memory} ${unit === 'gb' ? 'GiB' : 'MiB'} RAM)`
+  return `${tier.charAt(0).toUpperCase()}${tier.slice(1)} (${memory} ${unit === 'gb' ? 'GiB' : 'MiB'} RAM)`
 }
 
 const computeUnits = (value: unknown): string => {

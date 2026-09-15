@@ -837,8 +837,25 @@ things did not, and both are now checked rather than trusted:
   sorts the dotted numbers instead, so "newest" is true by construction.
 - **The Dev/Prod/Scale presets**, which nothing serves. They skip the prompts, so `config_schema`
   is the only thing that would ever have checked them — `presetProblems` now does, and turns a 422
-  into a sentence naming the field. `test/unit/database-presets.test.ts` pins both against schemas
-  transcribed from the config classes.
+  into a sentence naming the field.
+
+**`config_schema[].enum` is typed `list<string>` and carries numbers.** The compute units arrive as
+`[0.25, 0.5, 1, 2, 4, 8, 10]`, so an uncoerced `includes(String(value))` never matches and every
+Neon preset looked invalid. `toConfigField` maps them through `String` at the wire boundary, which
+is where that belongs — `src/api/` is the wire, `src/core/` is what the rest of the code works
+with.
+
+**A test must call the mapping, not reimplement it.** The first version of this one had its own
+copy of `toConfigField` that happened to coerce, so it passed while production compared a string
+with a number. `toConfigField` is exported for that reason.
+
+`test/unit/database-schemas.json` is **generated, never written by hand**:
+`generate-database-schemas.php` dumps what `/databases/types` serves, straight from the config
+classes. The first version of that test transcribed the bounds instead and passed while every
+MySQL preset named a size the API had retired — `db-flex.m-1vcpu-512mb` where it now wants
+`mysql-flex-512mb`. Those legacy names are converted server-side, but only for an organisation
+with the hibernation feature, so the presets worked for some accounts and failed for others. This
+is the third time a hand-written fixture has agreed with the code and disagreed with reality.
 
 ## The spec
 

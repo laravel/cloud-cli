@@ -1,66 +1,47 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { presetProblems, presetsFor } from '../../src/core/database-presets.js'
-import { byVersion } from '../../src/core/database-types.js'
+import { byVersion, toConfigField } from '../../src/core/database-types.js'
 import type { DatabaseConfigField } from '../../src/core/database-types.js'
+import schemas from './database-schemas.json' with { type: 'json' }
 
 /**
  * Two guards against the same thing: something hard-coded here drifting from something the API
  * already says. Neither fails loudly on its own, which is why they are pinned.
  *
- * The schemas below are transcribed from `~/Herd/cloud`'s `NeonServerlessConfig` and
- * `LaravelMysqlConfig` — the classes `/databases/types` serves `config_schema` from.
+ * `database-schemas.json` is generated, never written by hand —
+ * `test/unit/generate-database-schemas.php` dumps what `/databases/types` serves as
+ * `config_schema`. The first version of this test transcribed those bounds instead and passed
+ * while every MySQL preset named a size the API had retired.
  */
 
-const field = (name: string, extra: Partial<DatabaseConfigField> = {}): DatabaseConfigField => ({
-  name,
-  type: 'string',
-  required: true,
-  choices: [],
-  ...extra,
-})
-
-const NEON_SCHEMA: DatabaseConfigField[] = [
-  field('cu_min', { type: 'number', choices: ['0.25', '0.5', '1', '2', '4', '8', '10'] }),
-  field('cu_max', { type: 'number', choices: ['0.25', '0.5', '1', '2', '4', '8', '10'] }),
-  field('suspend_seconds', { type: 'integer', min: 0, max: 604_800 }),
-  field('retention_days', { type: 'integer', min: 0, max: 30 }),
-]
-
-const MYSQL_SCHEMA: DatabaseConfigField[] = [
-  field('size', {
-    choices: ['db-flex.m-1vcpu-512mb', 'db-flex.m-1vcpu-2gb', 'db-pro.m-4vcpu-16gb'],
-  }),
-  field('storage', { type: 'integer', min: 5, max: 1000 }),
-  field('is_public', { type: 'boolean' }),
-  field('uses_scheduled_snapshots', { type: 'boolean' }),
-  field('retention_days', { type: 'integer', min: 0, max: 30 }),
-]
+/** The real mapping, not a copy of it — that is what let this pass while production failed. */
+const fieldsOf = (type: keyof typeof schemas): DatabaseConfigField[] =>
+  (schemas[type] as Parameters<typeof toConfigField>[0][]).map(toConfigField)
 
 describe('database presets', () => {
-  it('satisfies the schema the API describes', () => {
-    for (const [type, schema] of [
-      ['neon_serverless_postgres', NEON_SCHEMA],
-      ['laravel_mysql', MYSQL_SCHEMA],
-    ] as const) {
+  it('satisfies the schema the API serves', () => {
+    for (const type of ['laravel_mysql', 'neon_serverless_postgres'] as const) {
       const presets = presetsFor(type)
 
       expect(presets.length, `${type} has no presets`).toBeGreaterThan(0)
 
       for (const preset of presets) {
-        expect(presetProblems(preset.config, schema), `${type} ${preset.name}`).toEqual([])
+        expect(presetProblems(preset.config, fieldsOf(type)), `${type} ${preset.name}`).toEqual([])
       }
     }
   })
 
   it('names what a drifted preset gets wrong', () => {
-    expect(presetProblems({ cu_min: 3, retention_days: 99 }, NEON_SCHEMA)).toEqual([
+    const neon = fieldsOf('neon_serverless_postgres')
+
+    expect(presetProblems({ cu_min: 3, retention_days: 9999 }, neon)).toEqual([
       'cu_max is required and the preset does not set it',
       'suspend_seconds is required and the preset does not set it',
       'cu_min must be one of: 0.25, 0.5, 1, 2, 4, 8, 10',
       'retention_days must be at most 30',
     ])
 
-    expect(presetProblems({ nonsense: 1 }, MYSQL_SCHEMA)).toContain(
+    expect(presetProblems({ nonsense: 1 }, fieldsOf('laravel_mysql'))).toContain(
       'nonsense is not a field of this database type',
     )
   })

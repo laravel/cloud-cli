@@ -1,0 +1,278 @@
+{
+  "laravel_mysql": [
+    {
+      "name": "size",
+      "type": "string",
+      "required": true,
+      "description": "Instance size for the database cluster",
+      "enum": [
+        "mysql-flex-512mb",
+        "mysql-flex-1gb",
+        "mysql-flex-2gb",
+        "mysql-pro-4gb",
+        "mysql-pro-8gb",
+        "mysql-pro-16gb",
+        "mysql-pro-32gb"
+      ]
+    },
+    {
+      "name": "storage",
+      "type": "integer",
+      "required": true,
+      "description": "Storage allocation in gigabytes",
+      "min": 5,
+      "max": 1000
+    },
+    {
+      "name": "is_public",
+      "type": "boolean",
+      "required": true,
+      "description": "Whether the database is publicly accessible"
+    },
+    {
+      "name": "uses_scheduled_snapshots",
+      "type": "boolean",
+      "required": true,
+      "description": "Whether scheduled backups are enabled"
+    },
+    {
+      "name": "retention_days",
+      "type": "integer",
+      "required": true,
+      "description": "Days to retain backup data",
+      "min": 0,
+      "max": 30
+    },
+    {
+      "name": "maintenance_window",
+      "type": "string",
+      "required": false,
+      "nullable": true,
+      "description": "UTC maintenance window for automated updates",
+      "example": "sun:06:00-sun:06:30"
+    },
+    {
+      "name": "suspend_seconds",
+      "type": "integer",
+      "required": false,
+      "description": "Seconds of inactivity before scaling to zero (0 = never). Requires an eligible size and the scale-to-zero feature.",
+      "min": 0,
+      "max": 3600
+    },
+    {
+      "name": "storage_autoscale_max_gb",
+      "type": "integer",
+      "required": false,
+      "nullable": true,
+      "description": "Largest storage the cluster may grow to on its own, in gigabytes. Null turns the automatically upsize setting off.",
+      "min": 5,
+      "max": 1000
+    }
+  ],
+  "aws_rds_mysql": [
+    {
+      "name": "size",
+      "type": "string",
+      "required": true,
+      "description": "Instance size for the database cluster",
+      "enum": [
+        "db.m8g.large",
+        "db.m8g.xlarge",
+        "db.m8g.2xlarge",
+        "db.m8g.4xlarge",
+        "db.m8g.8xlarge",
+        "db.m8g.12xlarge",
+        "db.m8g.16xlarge",
+        "db.m7g.large",
+        "db.m7g.xlarge",
+        "db.m7g.2xlarge",
+        "db.m7g.4xlarge",
+        "db.m7g.8xlarge",
+        "db.m7g.12xlarge",
+        "db.m7g.16xlarge",
+        "db.t4g.micro",
+        "db.t4g.small",
+        "db.t4g.medium",
+        "db.t4g.large",
+        "db.t4g.xlarge",
+        "db.t4g.2xlarge",
+        "db.r8g.large",
+        "db.r8g.xlarge",
+        "db.r8g.2xlarge",
+        "db.r8g.4xlarge",
+        "db.r8g.8xlarge",
+        "db.r8g.12xlarge",
+        "db.r8g.16xlarge"
+      ]
+    },
+    {
+      "name": "storage",
+      "type": "integer",
+      "required": true,
+      "description": "Storage allocation in gigabytes",
+      "min": 20,
+      "max": 65536
+    },
+    {
+      "name": "is_public",
+      "type": "boolean",
+      "required": true,
+      "description": "Whether the database is publicly accessible"
+    },
+    {
+      "name": "uses_pitr",
+      "type": "boolean",
+      "required": true,
+      "description": "Whether point-in-time recovery is enabled"
+    },
+    {
+      "name": "retention_days",
+      "type": "integer",
+      "required": true,
+      "description": "Days to retain backup data",
+      "min": 0,
+      "max": 30
+    },
+    {
+      "name": "maintenance_window",
+      "type": "string",
+      "required": false,
+      "nullable": true,
+      "description": "UTC maintenance window for automated updates",
+      "example": "sun:06:00-sun:06:30"
+    },
+    {
+      "name": "deployment_option",
+      "type": "string",
+      "required": true,
+      "description": "Deployment configuration (single-az or multi-az)",
+      "enum": ["single-az", "single-az-with-read-replicas", "multi-az"]
+    },
+    {
+      "name": "read_replicas",
+      "type": "integer",
+      "required": false,
+      "nullable": true,
+      "description": "The number of configured read replicas"
+    }
+  ],
+  "aws_rds_postgres": [
+    {
+      "name": "size",
+      "type": "string",
+      "required": true,
+      "description": "Instance size for the database cluster",
+      "enum": [
+        "db.m8g.large",
+        "db.m8g.xlarge",
+        "db.m8g.2xlarge",
+        "db.m8g.4xlarge",
+        "db.m8g.8xlarge",
+        "db.m8g.12xlarge",
+        "db.m8g.16xlarge",
+        "db.m7g.large",
+        "db.m7g.xlarge",
+        "db.m7g.2xlarge",
+        "db.m7g.4xlarge",
+        "db.m7g.8xlarge",
+        "db.m7g.12xlarge",
+        "db.m7g.16xlarge",
+        "db.t4g.micro",
+        "db.t4g.small",
+        "db.t4g.medium",
+        "db.t4g.large",
+        "db.t4g.xlarge",
+        "db.t4g.2xlarge",
+        "db.r8g.large",
+        "db.r8g.xlarge",
+        "db.r8g.2xlarge",
+        "db.r8g.4xlarge",
+        "db.r8g.8xlarge",
+        "db.r8g.12xlarge",
+        "db.r8g.16xlarge"
+      ]
+    },
+    {
+      "name": "storage",
+      "type": "integer",
+      "required": true,
+      "description": "Storage allocation in gigabytes",
+      "min": 20,
+      "max": 65536
+    },
+    {
+      "name": "is_public",
+      "type": "boolean",
+      "required": true,
+      "description": "Whether the database is publicly accessible"
+    },
+    {
+      "name": "uses_pitr",
+      "type": "boolean",
+      "required": true,
+      "description": "Whether point-in-time recovery is enabled"
+    },
+    {
+      "name": "retention_days",
+      "type": "integer",
+      "required": true,
+      "description": "Days to retain backup data",
+      "min": 0,
+      "max": 30
+    },
+    {
+      "name": "maintenance_window",
+      "type": "string",
+      "required": false,
+      "nullable": true,
+      "description": "UTC maintenance window for automated updates",
+      "example": "sun:06:00-sun:06:30"
+    },
+    {
+      "name": "deployment_option",
+      "type": "string",
+      "required": true,
+      "description": "Deployment configuration (single-az or multi-az)",
+      "enum": ["single-az", "single-az-with-read-replicas", "multi-az"]
+    },
+    {
+      "name": "read_replicas",
+      "type": "integer",
+      "required": false,
+      "nullable": true,
+      "description": "The number of configured read replicas"
+    }
+  ],
+  "neon_serverless_postgres": [
+    {
+      "name": "cu_min",
+      "type": "number",
+      "required": true,
+      "description": "Minimum compute units for auto-scaling",
+      "enum": [0.25, 0.5, 1, 2, 4, 8, 10]
+    },
+    {
+      "name": "cu_max",
+      "type": "number",
+      "required": true,
+      "description": "Maximum compute units for auto-scaling",
+      "enum": [0.25, 0.5, 1, 2, 4, 8, 10]
+    },
+    {
+      "name": "suspend_seconds",
+      "type": "integer",
+      "required": true,
+      "description": "Seconds of inactivity before hibernation (0 = never, otherwise 60\u2013604800)",
+      "min": 0,
+      "max": 604800
+    },
+    {
+      "name": "retention_days",
+      "type": "integer",
+      "required": true,
+      "description": "Days to retain point-in-time recovery data",
+      "min": 0,
+      "max": 30
+    }
+  ]
+}

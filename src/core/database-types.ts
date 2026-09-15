@@ -25,6 +25,38 @@ export type DatabaseType = {
   configSchema: readonly DatabaseConfigField[]
 }
 
+/**
+ * One field of a type's config schema, off the wire.
+ *
+ * Exported so a test checks what production actually does rather than its own copy of it. The
+ * first version of `database-presets.test.ts` reimplemented this mapping, coerced the choices on
+ * the way past, and passed while the real one was comparing a string with a number.
+ */
+export function toConfigField(field: {
+  name: string
+  type: string
+  required: boolean
+  description?: string | undefined
+  min?: number | undefined
+  max?: number | undefined
+  enum?: readonly (string | number)[] | undefined
+  example?: string | undefined
+}): DatabaseConfigField {
+  return {
+    name: field.name,
+    type: field.type,
+    required: field.required,
+    description: field.description,
+    min: field.min,
+    max: field.max,
+    // `enum` is a reserved word, and an empty list reads better than an absent one. Mapped through
+    // `String` because the spec types these as strings and the API sends numbers for the compute
+    // units — `[0.25, 0.5, 1, …]` — so an uncoerced `includes` never matches.
+    choices: (field.enum ?? []).map(String),
+    example: field.example,
+  }
+}
+
 export async function fetchDatabaseTypes(context: ResolverContext): Promise<DatabaseType[]> {
   const { data } = await context.client.GET('/databases/types')
 
@@ -33,17 +65,7 @@ export async function fetchDatabaseTypes(context: ResolverContext): Promise<Data
     label: type.label,
     versions: [...type.versions],
     regions: [...type.regions],
-    configSchema: type.config_schema.map((field) => ({
-      name: field.name,
-      type: field.type,
-      required: field.required,
-      description: field.description,
-      min: field.min,
-      max: field.max,
-      // `enum` is a reserved word, and an empty list reads better than an absent one here.
-      choices: field.enum ?? [],
-      example: field.example,
-    })),
+    configSchema: type.config_schema.map(toConfigField),
   }))
 }
 
