@@ -31,12 +31,14 @@ export default class DatabaseClusterCreate extends CloudCommand {
 
   static override examples = [
     '<%= config.bin %> database-cluster:create',
-    '<%= config.bin %> database-cluster:create --name=main --type=laravel_mysql_8',
+    '<%= config.bin %> database-cluster:create --name=main --type=laravel_mysql --db-version=8.4',
   ]
 
   static override flags = {
     name: Flags.string({ description: 'Database cluster name' }),
     type: Flags.string({ description: 'Database type' }),
+    // Not `--version`: that is the CLI's own, and a command may not shadow it.
+    'db-version': Flags.string({ description: 'Database engine version' }),
     region: Flags.string({ description: 'Database region' }),
   }
 
@@ -92,17 +94,6 @@ export default class DatabaseClusterCreate extends CloudCommand {
       })
 
       const type = types.find((candidate) => candidate.type === typeName)
-      const regions = await ui.spin('Fetching regions...', () => fetchRegions(context))
-      const available = regions.filter((region) => type?.regions.includes(region.value) ?? true)
-
-      const region = await form.field<string>('region', {
-        prompt: (current) =>
-          ui.select({
-            label: 'Region',
-            options: available,
-            defaultValue: current ?? available[0]?.value ?? '',
-          }),
-      })
 
       const clusterType = oneOf(
         types.map((candidate) => candidate.type),
@@ -114,6 +105,41 @@ export default class DatabaseClusterCreate extends CloudCommand {
           `Unknown database type [${typeName}]. Use one of: ${types.map((candidate) => candidate.type).join(', ')}.`,
         )
       }
+
+      // The engine version used to be baked into the type name and is now a field of its own.
+      // `/databases/types` lists only the creatable ones, oldest first — so the newest is the
+      // default, and a type offering one is taken rather than asked about.
+      const offered = type?.versions ?? []
+      const newest = offered.at(-1) ?? ''
+
+      if (offered.length === 0) {
+        this.failAndExit(`No version of ${type?.label ?? typeName} can be created right now.`)
+      }
+
+      const version = await form.field<string>('version', {
+        flag: 'db-version',
+        prompt: async (current) =>
+          offered.length === 1
+            ? newest
+            : ui.select({
+                label: 'Version',
+                options: [...offered].reverse().map((value) => ({ value, label: value })),
+                defaultValue: current ?? newest,
+              }),
+        fallback: () => newest,
+      })
+
+      const regions = await ui.spin('Fetching regions...', () => fetchRegions(context))
+      const available = regions.filter((region) => type?.regions.includes(region.value) ?? true)
+
+      const region = await form.field<string>('region', {
+        prompt: (current) =>
+          ui.select({
+            label: 'Region',
+            options: available,
+            defaultValue: current ?? available[0]?.value ?? '',
+          }),
+      })
 
       const clusterRegion = oneOf(
         available.map((candidate) => candidate.value),
@@ -131,6 +157,7 @@ export default class DatabaseClusterCreate extends CloudCommand {
       return ui.spin('Creating database cluster...', () =>
         createCluster(client, {
           type: clusterType,
+          version,
           name,
           region: clusterRegion,
           config: asClusterConfig(config),

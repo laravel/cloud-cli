@@ -131,8 +131,14 @@ const fixRequestSchemas = () => {
     fixes.requests.push(`${name}: ${present.join(', ')} no longer required — ${why}`)
   }
 
-  // `version`'s only permitted value is the empty string, and neither CLI sends it.
-  drop('StoreDatabaseRequest', ['version'], 'its enum is [""]')
+  // `version` is required and its enum is `[""]`, which nothing could satisfy. It stays required —
+  // the API rejects a create without it — and loses the enum, so a real version can be sent.
+  const version = schemas.StoreDatabaseRequest?.properties?.version
+
+  if (version?.enum !== undefined) {
+    delete version.enum
+    fixes.requests.push('StoreDatabaseRequest: version is a plain string — its enum was [""]')
+  }
 
   // Only a managed queue sets these; a plain instance omits them and the API accepts the request.
   drop('CreateInstanceRequest', ['visibility_timeout', 'shutdown_timeout'], 'optional in practice')

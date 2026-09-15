@@ -48,10 +48,15 @@ const NEON_PRESETS: Preset[] = [
   { name: 'Scale', config: { cu_min: 1, cu_max: 4, suspend_seconds: 0, retention_days: 14 } },
 ]
 
+/**
+ * Keyed on the type names the API accepts today. They used to bake the version in —
+ * `laravel_mysql_8`, `neon_serverless_postgres_18` — and the version is now a field of its own,
+ * so `neon_serverless_postgres_17` and `_18` collapse into one entry. Those retired names are
+ * still accepted on create for compatibility, but they are not what `/databases/types` offers.
+ */
 const PRESETS: Record<string, Preset[]> = {
-  laravel_mysql_8: MYSQL_PRESETS,
-  neon_serverless_postgres_18: NEON_PRESETS,
-  neon_serverless_postgres_17: NEON_PRESETS,
+  laravel_mysql: MYSQL_PRESETS,
+  neon_serverless_postgres: NEON_PRESETS,
 }
 
 /** Only these types have presets, and only these types may be created from the CLI at all. */
@@ -64,7 +69,7 @@ export const presetNamed = (type: string, name: string): PresetConfig | undefine
 
 /** The line under the picker, so the difference between Dev and Prod is visible before choosing. */
 export function describePreset(type: string, config: PresetConfig): string {
-  if (type === 'laravel_mysql_8') {
+  if (type === 'laravel_mysql') {
     const days = Number(config.retention_days)
 
     return `${instanceSize(String(config.size))} · ${config.storage}GB storage · ${days} ${days === 1 ? 'day' : 'days'} backups`

@@ -809,6 +809,24 @@ along with no command behind it. That is the port backlog — twenty-seven opera
 `deploy` and `environment:logs` and `tinker` among them — and a bot that re-proposed it every
 Monday would be muted by the second week.
 
+## Checking against Cloud itself
+
+The Cloud application is at `~/Herd/cloud`, and it is the authority when the spec is ambiguous or
+wrong. It answered in minutes what the spec could not:
+
+- `app/Enums/DatabaseType.php` — the four current type names, and that each pairs with a version
+  enum. `versions()` is **oldest first**, so the newest creatable one is `.at(-1)`.
+- `app/Http/Controllers/Api/Public/DatabaseTypesController.php` — `/databases/types` returns the
+  current types _and_ the retired ones, the latter with `versions: []`.
+- `app/Http/Requests/Api/Public/StoreDatabaseRequest.php` — `version` is
+  `['required', 'string', Rule::in($creatable)]`, and `prepareForValidation` rewrites a retired
+  type to its current one and fills the version it implied.
+- `app/ValueObjects/Database/Config/*Config.php` — the config schema each preset has to satisfy,
+  with the bounds and enums.
+
+Read it before guessing at API behaviour. The spec is generated from it and is sometimes wrong;
+this is not.
+
 ## The spec
 
 `openapi/cloud-api.json` is vendored; `openapi/normalize.mjs` fixes the upstream bugs and prints
@@ -819,12 +837,18 @@ each, so the output goes quiet when they are fixed upstream:
    `environment_variables`, connection `username`/`password` and websocket `key`/`secret` vanish
    from the generated types.
 3. `null` entries in `required`.
-4. Three request schemas disagree with the API they describe, each found by the compiler refusing
-   a body the PHP has been sending successfully for as long as it has shipped — so the endpoint is
-   the authority and the schema is what is wrong. `StoreDatabaseRequest.version` is required with
-   an enum of `[""]`; `CreateInstanceRequest` requires `visibility_timeout` and `shutdown_timeout`,
-   which only a managed queue sets; and `polling_interval` is on the instance resource and in no
-   request schema at all, though both CLIs send it.
+4. Three request schemas disagree with the API they describe. `StoreDatabaseRequest.version` is
+   required with an enum of `[""]`, which nothing could satisfy — it keeps the `required` and
+   loses the enum, because the API genuinely rejects a create without it.
+   `CreateInstanceRequest` requires `visibility_timeout` and `shutdown_timeout`, which only a
+   managed queue sets; and `polling_interval` is on the instance resource and in no request schema
+   at all, though it is sent on create and update.
+
+   **The `version` workaround used to drop the field from `required` instead, and that hid a real
+   bug for months.** Nothing sent a version, the compiler had stopped asking, and every
+   `database-cluster:create` failed with "The selected database version is invalid". A normalize
+   entry that makes a field _optional_ removes the only thing that would have caught it — prefer
+   correcting the schema to relaxing it.
 
 Generation goes through `openapi/generate.mjs` rather than the `openapi-typescript` binary, for
 one reason: the binary has no way to reach the `transform` hook, and without it `format: binary`

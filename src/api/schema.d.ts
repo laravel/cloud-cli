@@ -3110,8 +3110,7 @@ export interface components {
     /** StoreDatabaseRequest */
     StoreDatabaseRequest: {
       type: components['schemas']['DatabaseType']
-      /** @enum {string} */
-      version?: ''
+      version: string
       name: string
       region: components['schemas']['CloudRegion']
       /** @description Configuration object. Fields vary based on database type. */
