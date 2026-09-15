@@ -68,8 +68,9 @@ function scheduleClose(): void {
   closeScheduled = true
 
   process.once('exit', () => {
+    // And one after, so the shell prompt does not land against the closing cap.
     process.stdout.write(
-      `${toText(glyph.bar)}\n${toText(<Text color={RAIL_COLOR}>{BOTTOM_CAP}</Text>)}\n${
+      `${toText(glyph.bar)}\n${toText(<Text color={RAIL_COLOR}>{BOTTOM_CAP}</Text>)}\n\n${
         process.stdout.isTTY ? SHOW_CURSOR : ''
       }`,
     )
@@ -159,7 +160,9 @@ function openTimeline(): void {
 
   scheduleClose()
 
-  process.stdout.write(`${toText(<Text color={RAIL_COLOR}>{TOP_CAP}</Text>)}\n`)
+  // A blank line first: the cap would otherwise sit directly under the command someone typed, and
+  // nothing else separates what they asked for from what happened.
+  process.stdout.write(`\n${toText(<Text color={RAIL_COLOR}>{TOP_CAP}</Text>)}\n`)
 }
 
 /** The blank rail line between blocks. The first block needs none: the cap is already above it. */

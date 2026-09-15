@@ -466,7 +466,10 @@ where the PHP sends `3`, and nothing but this would have found it.
 
 Everything is one timeline: a dim-to-gray rail down the left, blocks hanging off it, one blank rail
 line between each. The rail opens with `╭` on the first block and closes with `╰` once at process
-exit — **not** per command, so a command that runs another still reads as continuous work.
+exit — **not** per command, so a command that runs another still reads as continuous work. A blank
+line sits either side of the pair: the cap would otherwise butt against the command someone typed,
+and the closing cap against the next shell prompt. Both are written by `openTimeline` and the exit
+handler, so they cost a JSON run nothing.
 
 **`Intro` is the one note that draws itself.** It opens a command, so it reads as a header rather
 than as a glyph and a message: `▐` in place of the rail glyph, then cyan fill the width of the
