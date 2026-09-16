@@ -983,12 +983,51 @@ assertions.
 
 ## Testing
 
+**`test/feature` runs commands end to end against a stub API.** `runCloud(args, routes)` in
+`test/helpers/run-cloud.ts` points the real client at a `node:http` server with
+`CLOUD_BASE_URL`, runs the command through oclif headless, and hands back the JSON it emitted
+**and every request it sent**. Nothing is mocked, so a run exercises the bearer header, the JSON:API
+content type, the unreadable-body guard, `redirect: 'manual'`, the error mapping, masking and
+`--fields` — the code a mock would replace is the code most likely to break in a refactor.
+
+The request half is the point. `audit:models` compares a model's keys against the DTO it was
+ported from and has never seen a request body, which is where every expensive bug in this port has
+been: `websocket-cluster:create` omitting a required `type`, `min_replicas` going out as `"3"`, a
+managed queue sending a field the API prohibits. Assert on `run.to('POST /caches')[0].body`.
+
+Things it took a while to get right, all of them now in the harness:
+
+- **The stub serves `/api/...`**, because `apiBaseUrl()` adds it. The prefix is stripped once so a
+  route is written the way the spec writes it.
+- **Use the real id prefixes** from `src/core/id-prefixes.ts` in fixtures — `fls-`, `flsk-`,
+  `scrt-`, `process-`, `wsa-`. A wrong one still passes, by falling through to the list path, so
+  the test quietly stops covering the id path it was written for.
+- **A relationship is absent unless the fixture includes it**, exactly as the API behaves.
+- **`@oclif/test` re-splits the argv array on spaces**, so `--build-command=npm run build` arrives
+  as three arguments. `runCloud` quotes for you.
+- **Every run gets its own throwaway `HOME` and working directory.** Commands write into the tree
+  they run in — `repo:config` dropped a `.cloud/config.json` into this repo the first time, which
+  the next test's application resolver would have read. Pass `{ git: true }` when a command needs a
+  repository and `{ tokens: [...] }` when it reads the stored config rather than the environment
+  variable.
+- **Run directories are not deleted until the process ends.** Vite's esbuild service inherits the
+  directory it was spawned in; removing that directory killed it and the restart failed with
+  `ENOENT` on a binary that was plainly there.
+- **`succeeded(run)` instead of `expect(run.exitCode).toBe(0)`** — it puts the stderr JSON and the
+  requests that did and did not match a route into the failure, where the bare assertion says
+  "expected 1 to be 0".
+
+`pnpm run audit` now also runs `audit:commands`, which fails if a command has no feature test at
+all. Six are exempt with the reason written down: the three that open a browser, `auth`,
+`completions` and `skills:install`.
+
 - **Generate parity fixtures from PHP**, never hand-write them: `test/unit/generate-*-parity.php`
   invokes the real `BaseCommand::filterByFields` and `AgentDetector`. This caught two behaviours I
   had guessed wrong.
-- Tests are paused while the UI design is in flux. Ask before investing in them.
 - `pnpm dev playground` renders every component in each of its states with no API behind it.
   That is the fastest way to get a human to look, and a human looking beats a pty capture.
+- **Human output has no tests and that is deliberate for now.** The contract is pinned; the look is
+  still moving.
 
 ## House style
 

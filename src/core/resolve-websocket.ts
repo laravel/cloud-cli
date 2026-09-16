@@ -63,7 +63,9 @@ export const fetchWebsocketApplications = async (
     params: { path: { websocketServer: clusterId }, query: { include: ['server'] } },
   })
 
-  return (data?.data ?? []).map((resource) => WebsocketApplicationModel.fromResource(resource))
+  return (data?.data ?? []).map((resource) =>
+    WebsocketApplicationModel.fromResource(resource, data?.included),
+  )
 }
 
 export function resolveWebsocketApplication(
@@ -104,5 +106,7 @@ export const fetchWebsocketApplication = (
       params: { path: { websocketApplication: id }, query: { include: ['server'] } },
     })
 
-    return data === undefined ? null : WebsocketApplicationModel.fromResource(data.data)
+    return data === undefined
+      ? null
+      : WebsocketApplicationModel.fromResource(data.data, data.included)
   })

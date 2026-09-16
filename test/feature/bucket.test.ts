@@ -1,0 +1,191 @@
+import { describe, expect, it } from 'vite-plus/test'
+import { many, one, ORGANIZATION, REGIONS, rels, res } from '../helpers/fixtures.js'
+import { runCloud, succeeded } from '../helpers/run-cloud.js'
+
+const BUCKET = res(
+  'filesystems',
+  'fls-1',
+  {
+    name: 'uploads',
+    type: 's3',
+    status: 'active',
+    visibility: 'private',
+    jurisdiction: 'us',
+    endpoint: 'https://uploads.laravel.cloud',
+    url: 'https://uploads.laravel.cloud',
+    allowed_origins: ['https://store.example.com'],
+    created_at: '2026-01-02T03:04:05.000000Z',
+  },
+  { keys: rels('filesystemKeys', ['flsk-1']) },
+)
+
+const KEY = res('filesystemKeys', 'flsk-1', {
+  name: 'deploy',
+  permission: 'read_write',
+  created_at: '2026-01-02T03:04:05.000000Z',
+  access_key_id: 'AKIAEXAMPLE',
+  access_key_secret: 'super-secret',
+})
+
+const READ = {
+  'GET /buckets': many([BUCKET]),
+  'GET /buckets/{filesystem}': one(BUCKET),
+  'GET /buckets/{filesystem}/keys': many([KEY]),
+  'GET /bucket-keys/{filesystemKey}': one(KEY),
+}
+
+describe('bucket:get', () => {
+  it('emits the contract shape', async () => {
+    const run = await runCloud(['bucket:get', 'fls-1'], { ...ORGANIZATION, ...READ })
+
+    succeeded(run)
+    expect(run.payload).toEqual({
+      id: 'fls-1',
+      name: 'uploads',
+      type: 's3',
+      status: 'active',
+      visibility: 'private',
+      jurisdiction: 'us',
+      endpoint: 'https://uploads.laravel.cloud',
+      url: 'https://uploads.laravel.cloud',
+      allowedOrigins: ['https://store.example.com'],
+      createdAt: '2026-01-02T03:04:05.000000Z',
+      keyIds: ['flsk-1'],
+    })
+  })
+})
+
+describe('bucket:create', () => {
+  it('sends the body the API takes', async () => {
+    const run = await runCloud(
+      [
+        'bucket:create',
+        '--name=uploads',
+        '--visibility=private',
+        '--jurisdiction=us',
+        '--key-name=deploy',
+        '--key-permission=read_write',
+        '--allowed-origins=https://store.example.com',
+      ],
+      { ...ORGANIZATION, ...REGIONS, ...READ, 'POST /buckets': one(BUCKET) },
+    )
+
+    succeeded(run)
+    expect(run.to('POST /buckets')[0]?.body).toEqual({
+      name: 'uploads',
+      visibility: 'private',
+      jurisdiction: 'us',
+      key_name: 'deploy',
+      key_permission: 'read_write',
+      allowed_origins: ['https://store.example.com'],
+    })
+  })
+})
+
+describe('bucket:update', () => {
+  it('sends only what the flags named', async () => {
+    const run = await runCloud(['bucket:update', 'fls-1', '--visibility=public', '--force'], {
+      ...ORGANIZATION,
+      ...READ,
+      'PATCH /buckets/{filesystem}': one(BUCKET),
+    })
+
+    succeeded(run)
+    expect(run.to('PATCH /buckets/{filesystem}')[0]?.body).toEqual({ visibility: 'public' })
+  })
+})
+
+describe('bucket-key:get', () => {
+  it('masks the secret access key, and reveals it under --show-sensitive', async () => {
+    const masked = await runCloud(['bucket-key:get', 'fls-1', 'flsk-1'], {
+      ...ORGANIZATION,
+      ...READ,
+    })
+    const revealed = await runCloud(['bucket-key:get', 'fls-1', 'flsk-1', '--show-sensitive'], {
+      ...ORGANIZATION,
+      ...READ,
+    })
+
+    succeeded(masked)
+    expect(masked.payload).toMatchObject({ accessKeyId: 'AKIAEXAMPLE', secretAccessKey: '*****' })
+    expect(revealed.payload).toMatchObject({ secretAccessKey: 'super-secret' })
+  })
+
+  it('fetches the key itself, because a listed one carries no secret access key', async () => {
+    const run = await runCloud(['bucket-key:get', 'fls-1', 'flsk-1'], {
+      ...ORGANIZATION,
+      ...READ,
+    })
+
+    expect(run.to('GET /bucket-keys/{filesystemKey}')).not.toHaveLength(0)
+  })
+})
+
+describe('bucket-key:create', () => {
+  it('sends the body the API takes', async () => {
+    const run = await runCloud(
+      ['bucket-key:create', 'fls-1', '--name=deploy', '--permission=read_write'],
+      { ...ORGANIZATION, ...READ, 'POST /buckets/{filesystem}/keys': one(KEY) },
+    )
+
+    succeeded(run)
+    expect(run.to('POST /buckets/{filesystem}/keys')[0]?.body).toMatchObject({ name: 'deploy' })
+  })
+})
+
+describe('bucket:delete', () => {
+  it('deletes the keys before the bucket', async () => {
+    const run = await runCloud(['bucket:delete', 'fls-1', '--force'], {
+      ...ORGANIZATION,
+      ...READ,
+      'DELETE /bucket-keys/{filesystemKey}': { status: 204 },
+      'DELETE /buckets/{filesystem}': { status: 204 },
+    })
+
+    succeeded(run)
+
+    const order = run.requests
+      .filter((request) => request.method === 'DELETE')
+      .map((request) => request.path)
+
+    expect(order).toEqual(['/bucket-keys/flsk-1', '/buckets/fls-1'])
+  })
+})
+
+describe('bucket:list and the key siblings', () => {
+  it('lists buckets', async () => {
+    const run = await runCloud(['bucket:list'], { ...ORGANIZATION, ...READ })
+
+    succeeded(run)
+    expect(run.payload).toMatchObject([{ id: 'fls-1', name: 'uploads' }])
+  })
+
+  it('lists a bucket’s keys with the secret masked', async () => {
+    const run = await runCloud(['bucket-key:list', 'fls-1'], { ...ORGANIZATION, ...READ })
+
+    succeeded(run)
+    expect(run.payload).toMatchObject([{ id: 'flsk-1', secretAccessKey: '*****' }])
+  })
+
+  it('updates a key’s name', async () => {
+    const run = await runCloud(['bucket-key:update', 'fls-1', 'flsk-1', '--name=ci', '--force'], {
+      ...ORGANIZATION,
+      ...READ,
+      'PATCH /bucket-keys/{filesystemKey}': one(KEY),
+    })
+
+    succeeded(run)
+    expect(run.to('PATCH /bucket-keys/{filesystemKey}')[0]?.body).toEqual({ name: 'ci' })
+  })
+
+  it('deletes a key once --force is given', async () => {
+    const run = await runCloud(['bucket-key:delete', 'fls-1', 'flsk-1', '--force'], {
+      ...ORGANIZATION,
+      ...READ,
+      'DELETE /bucket-keys/{filesystemKey}': { status: 204 },
+    })
+
+    succeeded(run)
+    expect(run.to('DELETE /bucket-keys/{filesystemKey}')).toHaveLength(1)
+  })
+})

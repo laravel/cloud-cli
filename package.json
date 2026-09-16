@@ -37,8 +37,9 @@
     "verify": "pnpm run build && pnpm run check:lazy-ui && vp check && pnpm run test",
     "fix": "vp lint --fix && vp fmt",
     "audit:models": "node scripts/audit-models.mjs",
-    "audit": "pnpm run audit:models",
-    "spec:drift": "node scripts/spec-drift.mjs"
+    "audit": "pnpm run audit:models && pnpm run audit:commands",
+    "spec:drift": "node scripts/spec-drift.mjs",
+    "audit:commands": "node scripts/audit-command-tests.mjs"
   },
   "dependencies": {
     "@inkjs/ui": "2.0.0",

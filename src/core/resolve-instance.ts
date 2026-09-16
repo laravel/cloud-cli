@@ -18,7 +18,7 @@ export const fetchInstances = async (
     },
   })
 
-  return (data?.data ?? []).map((resource) => InstanceModel.fromResource(resource))
+  return (data?.data ?? []).map((resource) => InstanceModel.fromResource(resource, data?.included))
 }
 
 const fetchOne = async (context: ResolverContext, id: string): Promise<Instance | null> => {

@@ -1,0 +1,195 @@
+import { runCommand } from '@oclif/test'
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { stubApi, type RecordedRequest, type StubRoutes } from './stub-api.js'
+
+/**
+ * Runs a command the way a script would: headless, against a stub API, and reports what came back
+ * on stdout together with what went out on the wire.
+ *
+ * Both halves matter and only one of them has ever been checked. `audit:models` compares a model's
+ * keys against the DTO it was ported from; nothing has ever looked at a **request body**, which is
+ * where every expensive bug in this port has been — `websocket-cluster:create` omitting a required
+ * `type`, `min_replicas` going out as `"3"`, a managed queue sending a field the API prohibits.
+ */
+
+export type CloudRun = {
+  /** Every line of JSON stdout carried, parsed. Commands may emit more than one. */
+  json: unknown[]
+  /** The first, which is what a caller reading `--json` gets. */
+  payload: unknown
+  stdout: string
+  stderr: string
+  /** Parsed from stderr, which is where a failure's JSON goes. */
+  error: { error?: boolean; message?: string; code?: string } | undefined
+  exitCode: number
+  requests: RecordedRequest[]
+  /** Requests no route answered. A 404 in the run, and a named failure in the assertion. */
+  unmatched: RecordedRequest[]
+  to(route: string): RecordedRequest[]
+  /** A JSON file the command wrote, read relative to the throwaway working directory. */
+  written(path: string): unknown
+}
+
+/** Captured before anything changes directory; oclif loads its command map relative to this. */
+const ROOT = process.cwd()
+
+/**
+ * One throwaway root per test process, with a directory per run inside it, and nothing removed
+ * until the process ends.
+ *
+ * Removing a run's directory as soon as it finished broke the next run that needed a lazily
+ * imported module: Vite's esbuild service inherits the working directory it was spawned in, so
+ * deleting that directory killed the service and the restart failed with `ENOENT` on a binary
+ * that was plainly there. The directories are small and the process is short.
+ */
+const SCRATCH = mkdtempSync(join(tmpdir(), 'cloud-cli-test-'))
+
+let runs = 0
+
+process.on('exit', () => rmSync(SCRATCH, { recursive: true, force: true }))
+
+/**
+ * `HOME` is redirected at a throwaway directory for the length of the run: the config store reads
+ * `HOME` and nothing else (never `XDG_CONFIG_HOME`), so this is what keeps a test off the
+ * developer's own token file. `LARAVEL_CLOUD_TOKEN` outranks anything stored either way.
+ *
+ * **And so is the working directory.** Commands read and write the tree they are run in —
+ * `repo:config` writes `.cloud/config.json`, `application:create` reads the git remote,
+ * `managed-queue:create` looks for a `composer.json`. Running in the repo let one test drop a
+ * local config into it, which the next test's application resolver would then have read.
+ */
+export async function runCloud(
+  args: readonly string[],
+  routes: StubRoutes = {},
+  options: { git?: boolean; tokens?: readonly string[] } = {},
+): Promise<CloudRun> {
+  const api = await stubApi(routes)
+  const home = join(SCRATCH, String(++runs))
+  const previous = { ...process.env }
+
+  mkdirSync(home, { recursive: true })
+
+  // `repo:config` writes at the git root and says so when there is not one.
+  if (options.git === true) {
+    execFileSync('git', ['init', '--quiet'], { cwd: home })
+  }
+
+  // `auth:token` reads the stored file rather than the environment variable, so a test about it
+  // has to write one — byte-compatible with the PHP CLI's, which is the point of the format.
+  if (options.tokens !== undefined) {
+    // A non-default `CLOUD_BASE_URL` gets its own file keyed by host, which is how staging tokens
+    // stay off production — and the stub is a non-default base URL like any other.
+    const named = `${new URL(api.baseUrl).host.replaceAll('.', '-')}-config.json`
+
+    mkdirSync(join(home, '.config', 'cloud'), { recursive: true })
+    writeFileSync(
+      join(home, '.config', 'cloud', named),
+      JSON.stringify({ api_tokens: [...options.tokens] }),
+    )
+  }
+
+  const wasIn = process.cwd()
+
+  process.env.HOME = home
+  process.env.CLOUD_BASE_URL = api.baseUrl
+  // The variable outranks the stored file, so a test about stored tokens must not set it.
+  if (options.tokens === undefined) {
+    process.env.LARAVEL_CLOUD_TOKEN = 'test-token'
+  } else {
+    delete process.env.LARAVEL_CLOUD_TOKEN
+  }
+
+  process.chdir(home)
+
+  try {
+    const result = await runCommand([...args.map(quoted), '--json', '--no-interaction'], {
+      root: ROOT,
+    })
+
+    const json = result.stdout
+      .split('\n')
+      .filter((line) => line.trim().startsWith('{') || line.trim().startsWith('['))
+      .map((line) => JSON.parse(line) as unknown)
+
+    return {
+      json,
+      payload: json[0],
+      stdout: result.stdout,
+      stderr: result.stderr,
+      error: firstJson(result.stderr),
+      exitCode: exitCodeOf(result.error as Parameters<typeof exitCodeOf>[0]),
+      requests: api.requests,
+      unmatched: api.unmatched,
+      to: (route) => api.to(route),
+      written: (file) => JSON.parse(readFileSync(join(home, file), 'utf8')) as unknown,
+    }
+  } finally {
+    process.chdir(wasIn)
+    process.env = previous
+    await api.close()
+  }
+}
+
+/**
+ * `@oclif/test` joins the argv array back into one string and re-splits it shell-style, so
+ * `--build-command=npm run build` arrives as three arguments and the command reports two it did
+ * not expect. Quoting here keeps a test's argv list meaning what it says.
+ */
+function quoted(argument: string): string {
+  if (!argument.includes(' ') || argument.includes('"')) {
+    return argument
+  }
+
+  const split = argument.indexOf('=')
+
+  return split === -1
+    ? `"${argument}"`
+    : `${argument.slice(0, split)}="${argument.slice(split + 1)}"`
+}
+
+/** `this.exit(0)` throws too, so an absent error is the only thing that means zero. */
+function exitCodeOf(
+  error: (Error & { oclif?: { exit?: number } | undefined }) | undefined,
+): number {
+  if (error === undefined) {
+    return 0
+  }
+
+  return error.oclif?.exit ?? 1
+}
+
+function firstJson(text: string): CloudRun['error'] {
+  const line = text.split('\n').find((candidate) => candidate.trim().startsWith('{'))
+
+  return line === undefined ? undefined : (JSON.parse(line) as CloudRun['error'])
+}
+
+/**
+ * Asserts the run worked, and says why it did not.
+ *
+ * A failed run emits no payload, so every later assertion in the test reads as "expected undefined
+ * to be …" and says nothing about the cause. This puts the exit code, the stderr JSON, and the
+ * requests that did and did not reach a route into the failure instead.
+ */
+export function succeeded(run: CloudRun): CloudRun {
+  if (run.exitCode === 0) {
+    return run
+  }
+
+  const trail = run.requests.map((request) => `${request.method} ${request.path}`)
+  const missing = run.unmatched.map((request) => `${request.method} ${request.path}`)
+
+  throw new Error(
+    [
+      `The command exited ${run.exitCode}.`,
+      run.stderr.trim() === '' ? '' : `stderr: ${run.stderr.trim()}`,
+      `requests: ${trail.join(', ') || 'none'}`,
+      missing.length === 0 ? '' : `no route for: ${missing.join(', ')}`,
+    ]
+      .filter((line) => line !== '')
+      .join('\n'),
+  )
+}

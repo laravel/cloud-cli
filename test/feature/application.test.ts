@@ -1,0 +1,196 @@
+import { describe, expect, it } from 'vite-plus/test'
+import {
+  application,
+  many,
+  one,
+  ORGANIZATION,
+  organization,
+  rel,
+  rels,
+  res,
+} from '../helpers/fixtures.js'
+import { runCloud, succeeded } from '../helpers/run-cloud.js'
+
+/**
+ * The application surface: what `--json` promises, and what a write puts on the wire.
+ */
+
+const APPLICATION = application({
+  repository: { full_name: 'laravel/store', default_branch: 'main' },
+  slack_channel: '#deploys',
+  root_directory: 'apps/web',
+})
+
+const WITH_RELATIONS = res('applications', 'app-1', APPLICATION.attributes, {
+  organization: rel('organizations', 'org-1'),
+  environments: rels('environments', ['env-1']),
+  defaultEnvironment: rel('environments', 'env-1'),
+})
+
+const READ = {
+  'GET /applications': many([WITH_RELATIONS], [organization()]),
+  'GET /applications/{application}': one(WITH_RELATIONS, [organization()]),
+}
+
+describe('application:list', () => {
+  it('emits the contract shape', async () => {
+    const run = await runCloud(['application:list'], { ...ORGANIZATION, ...READ })
+
+    succeeded(run)
+    expect(run.unmatched).toEqual([])
+    expect(run.payload).toMatchObject([
+      {
+        id: 'app-1',
+        name: 'Store',
+        slug: 'store',
+        region: 'us-east-2',
+        repositoryFullName: 'laravel/store',
+        repositoryBranch: 'main',
+        slackChannel: '#deploys',
+        rootDirectory: 'apps/web',
+        organizationId: 'org-1',
+        defaultEnvironmentId: 'env-1',
+        environmentIds: ['env-1'],
+      },
+    ])
+  })
+
+  it('asks for the relationships the model reads', async () => {
+    // A resource fetched without `?include=` carries no `relationships` key at all, so an id the
+    // model declares and the fetch never asks for is permanently null and nothing says so.
+    const run = await runCloud(['application:list'], { ...ORGANIZATION, ...READ })
+
+    expect(run.to('GET /applications')[0]?.query.get('include')).toBe('organization,environments')
+  })
+
+  it('narrows to --fields, and ignores a field it does not know', async () => {
+    const run = await runCloud(['application:list', '--fields=name,organization.slug,nonsense'], {
+      ...ORGANIZATION,
+      ...READ,
+    })
+
+    expect(run.payload).toEqual([{ name: 'Store', organization: { slug: 'laravel' } }])
+  })
+})
+
+describe('application:get', () => {
+  it('emits one application, not a list', async () => {
+    const run = await runCloud(['application:get', 'app-1'], { ...ORGANIZATION, ...READ })
+
+    succeeded(run)
+    expect(run.payload).toMatchObject({ id: 'app-1', name: 'Store' })
+  })
+
+  it('exits non-zero and names the failure when the application is unknown', async () => {
+    const run = await runCloud(['application:get', 'app-nope'], {
+      ...ORGANIZATION,
+      'GET /applications/{application}': { status: 404, body: { message: 'Not found' } },
+      'GET /applications': many([]),
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.code).toBe('resource_not_found')
+  })
+})
+
+describe('application:create', () => {
+  it('sends the body the API takes, with the flags mapped onto its field names', async () => {
+    const run = await runCloud(
+      [
+        'application:create',
+        '--name=Store',
+        '--repository=laravel/store',
+        '--region=us-east-2',
+        '--source-provider=github',
+        '--root-directory=apps/web',
+      ],
+      {
+        ...ORGANIZATION,
+        'GET /meta/regions': { data: [{ name: 'us-east-2', label: 'Ohio' }] },
+        'POST /applications': one(WITH_RELATIONS, [organization()]),
+        ...READ,
+      },
+    )
+
+    succeeded(run)
+    expect(run.to('POST /applications')[0]?.body).toEqual({
+      name: 'Store',
+      repository: 'laravel/store',
+      region: 'us-east-2',
+      source_control_provider_type: 'github',
+      root_directory: 'apps/web',
+    })
+  })
+
+  it('omits root_directory rather than sending an empty one', async () => {
+    const run = await runCloud(
+      [
+        'application:create',
+        '--name=Store',
+        '--repository=laravel/store',
+        '--region=us-east-2',
+        '--source-provider=github',
+      ],
+      {
+        ...ORGANIZATION,
+        'GET /meta/regions': { data: [{ name: 'us-east-2', label: 'Ohio' }] },
+        'POST /applications': one(WITH_RELATIONS, [organization()]),
+        ...READ,
+      },
+    )
+
+    expect(run.to('POST /applications')[0]?.body).not.toHaveProperty('root_directory')
+  })
+
+  it('reports the API’s rejection with the fields it named, and exits 5', async () => {
+    const run = await runCloud(
+      [
+        'application:create',
+        '--name=x',
+        '--repository=laravel/store',
+        '--region=us-east-2',
+        '--source-provider=github',
+      ],
+      {
+        ...ORGANIZATION,
+        'GET /meta/regions': { data: [{ name: 'us-east-2', label: 'Ohio' }] },
+        'POST /applications': {
+          status: 422,
+          body: {
+            message: 'The name must be at least 3 characters.',
+            errors: { name: ['too short'] },
+          },
+        },
+      },
+    )
+
+    expect(run.exitCode).toBe(5)
+    expect(run.error?.message).toBe('Name: too short')
+  })
+})
+
+describe('application:update', () => {
+  it('sends only what the flags named', async () => {
+    const run = await runCloud(['application:update', 'app-1', '--name=Shop', '--force'], {
+      ...ORGANIZATION,
+      ...READ,
+      'PATCH /applications/{application}': one(WITH_RELATIONS, [organization()]),
+    })
+
+    succeeded(run)
+    expect(run.to('PATCH /applications/{application}')[0]?.body).toEqual({ name: 'Shop' })
+  })
+})
+
+describe('application:delete', () => {
+  it('calls DELETE once --force is given', async () => {
+    const run = await runCloud(['application:delete', 'app-1', '--force'], {
+      ...ORGANIZATION,
+      ...READ,
+      'DELETE /applications/{application}': { status: 204 },
+    })
+
+    succeeded(run)
+    expect(run.to('DELETE /applications/{application}')).toHaveLength(1)
+  })
+})

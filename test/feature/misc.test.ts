@@ -1,0 +1,163 @@
+import { describe, expect, it } from 'vite-plus/test'
+import { application, many, ORGANIZATION, organization, res } from '../helpers/fixtures.js'
+import { runCloud, succeeded } from '../helpers/run-cloud.js'
+
+describe('ip:addresses', () => {
+  it('emits what the undocumented route serves', async () => {
+    // `/ip` is in no spec; `src/api/undocumented.ts` declares it by hand so it still goes through
+    // the same client, headers and error handling.
+    const run = await runCloud(['ip:addresses'], {
+      ...ORGANIZATION,
+      'GET /ip': { 'us-east-2': { ipv4: ['3.1.2.3'], ipv6: ['2600::1'] } },
+    })
+
+    succeeded(run)
+    expect(run.payload).toEqual({ 'us-east-2': { ipv4: ['3.1.2.3'], ipv6: ['2600::1'] } })
+  })
+})
+
+describe('dedicated-cluster:list', () => {
+  it('emits the contract shape', async () => {
+    const run = await runCloud(['dedicated-cluster:list'], {
+      ...ORGANIZATION,
+      'GET /dedicated-clusters': many([
+        res('clusters', 'clus-1', { name: 'private', region: 'us-east-2', status: 'running' }),
+      ]),
+    })
+
+    succeeded(run)
+    expect(run.payload).toEqual([
+      { id: 'clus-1', name: 'private', region: 'us-east-2', status: 'running' },
+    ])
+  })
+})
+
+describe('an empty list', () => {
+  it('succeeds and emits an empty array rather than failing to resolve', async () => {
+    // An empty list is not a failed lookup. `*:list` finding nothing succeeds; `*:get` finding
+    // nothing does not.
+    const run = await runCloud(['cache:list'], { ...ORGANIZATION, 'GET /caches': many([]) })
+
+    succeeded(run)
+    expect(run.payload).toEqual([])
+  })
+})
+
+describe('--fields', () => {
+  it('matches across an array and ignores a field it does not know', async () => {
+    const run = await runCloud(['application:list', '--fields=name,nonsense'], {
+      ...ORGANIZATION,
+      'GET /applications': many([application(), application({ name: 'Blog' })], [organization()]),
+    })
+
+    succeeded(run)
+    expect(run.payload).toEqual([{ name: 'Store' }, { name: 'Blog' }])
+  })
+
+  it('emits [] rather than {} when a filter matches nothing', async () => {
+    // `Arr::undot([])` json_encodes as `[]`. Kept on purpose.
+    const run = await runCloud(['application:get', 'app-1', '--fields=nonsense'], {
+      ...ORGANIZATION,
+      'GET /applications/{application}': { data: application(), included: [organization()] },
+      'GET /applications': many([application()], [organization()]),
+    })
+
+    succeeded(run)
+    expect(run.payload).toEqual([])
+  })
+})
+
+describe('a token the API rejects', () => {
+  it('reports the failure rather than an empty resource', async () => {
+    const run = await runCloud(['cache:list'], {
+      ...ORGANIZATION,
+      'GET /caches': { status: 401, body: { message: 'Unauthenticated.' } },
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.error).toBe(true)
+  })
+
+  it('does not follow a redirect to the web app and call it success', async () => {
+    // Following a 302 turns a meaningful redirect into a 200 carrying a login page.
+    const run = await runCloud(['cache:list'], {
+      ...ORGANIZATION,
+      'GET /caches': { status: 302, headers: { location: 'https://cloud.laravel.com/login' } },
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain('redirected')
+  })
+})
+
+describe('usage', () => {
+  it('emits the contract shape', async () => {
+    const run = await runCloud(['usage'], {
+      ...ORGANIZATION,
+      'GET /applications': many([application()], [organization()]),
+      'GET /usage': {
+        data: {
+          summary: { current_spend_cents: 0 },
+          resources: {},
+          addons: {},
+          application_totals: {},
+          environment_usage: {},
+        },
+        meta: { periods: [] },
+      },
+    })
+
+    succeeded(run)
+    expect(run.payload).toMatchObject({ currency: 'USD', currentSpendCents: 0 })
+  })
+})
+
+describe('repo:config', () => {
+  it('writes the organisation and application into the checkout’s own config', async () => {
+    // It emits no JSON — the file is the outcome — so the assertion is the file. The run happens
+    // in a throwaway directory, which is why this cannot land in the repo.
+    const run = await runCloud(
+      ['repo:config', 'app-1'],
+      {
+        ...ORGANIZATION,
+        'GET /applications': many([application()], [organization()]),
+        'GET /applications/{application}': { data: application(), included: [organization()] },
+      },
+      { git: true },
+    )
+
+    succeeded(run)
+    expect(run.written('.cloud/config.json')).toEqual({
+      organization_id: 'org-1',
+      application_id: 'app-1',
+    })
+  })
+})
+
+describe('auth:token --list', () => {
+  it('masks each token, keeps a four-character suffix, and names its organisation', async () => {
+    // The PHP labels every option with the raw token; they share a prefix and are not tellable
+    // apart. The suffix is what keeps two of them distinguishable while still masked.
+    const run = await runCloud(['auth:token', '--list'], ORGANIZATION, {
+      tokens: ['cloud-token-aaaa', 'cloud-token-bbbb'],
+    })
+
+    succeeded(run)
+    expect(run.payload).toMatchObject([
+      { token: '*****aaaa', organization: 'Laravel' },
+      { token: '*****bbbb', organization: 'Laravel' },
+    ])
+  })
+
+  it('leaves the organisation blank for a token the API rejects, rather than failing outright', async () => {
+    // The dead token is exactly the one you were trying to find.
+    const run = await runCloud(
+      ['auth:token', '--list'],
+      { 'GET /meta/organization': { status: 401, body: { message: 'Unauthenticated.' } } },
+      { tokens: ['cloud-token-aaaa'] },
+    )
+
+    succeeded(run)
+    expect(run.payload).toMatchObject([{ token: '*****aaaa', organization: '' }])
+  })
+})

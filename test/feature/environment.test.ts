@@ -1,0 +1,164 @@
+import { describe, expect, it } from 'vite-plus/test'
+import {
+  application,
+  environment,
+  many,
+  one,
+  ORGANIZATION,
+  organization,
+  rel,
+  res,
+} from '../helpers/fixtures.js'
+import { runCloud, succeeded } from '../helpers/run-cloud.js'
+
+const ENVIRONMENT = res(
+  'environments',
+  'env-1',
+  {
+    ...environment().attributes,
+    environment_variables: [
+      { key: 'APP_ENV', value: 'production' },
+      { key: 'APP_KEY', value: 'base64:secret' },
+    ],
+  },
+  {
+    application: rel('applications', 'app-1'),
+    cache: rel('caches', 'cache-1'),
+    database: rel('databaseSchemas', 'dbs-1'),
+  },
+)
+
+const READ = {
+  'GET /applications': many([application()], [organization()]),
+  'GET /applications/{application}': one(application(), [organization()]),
+  'GET /applications/{application}/environments': many([ENVIRONMENT], [application()]),
+  'GET /environments/{environment}': one(ENVIRONMENT, [application()]),
+}
+
+describe('environment:get', () => {
+  it('emits the contract shape, with the variables masked', async () => {
+    const run = await runCloud(['environment:get', 'env-1'], { ...ORGANIZATION, ...READ })
+
+    succeeded(run)
+    expect(run.payload).toMatchObject({
+      id: 'env-1',
+      name: 'production',
+      url: 'https://store-production.laravel.cloud',
+      vanityDomain: 'store-production.laravel.cloud',
+      phpMajorVersion: '8.4',
+      cacheId: 'cache-1',
+      databaseSchemaId: 'dbs-1',
+      environmentVariables: [
+        { key: 'APP_ENV', value: '*****' },
+        { key: 'APP_KEY', value: '*****' },
+      ],
+    })
+  })
+
+  it('asks for every relationship the model reads', async () => {
+    // `environment:update` decides what is attached from these, so a missing include is not a
+    // blank field, it is a wrong answer — it believed nothing was attached and never offered to
+    // detach.
+    const run = await runCloud(['environment:get', 'env-1'], { ...ORGANIZATION, ...READ })
+
+    expect(run.to('GET /environments/{environment}')[0]?.query.get('include')).toBe(
+      'application,branch,cache,currentDeployment,database,instances,primaryDomain,websocketApplication',
+    )
+  })
+})
+
+describe('environment:list', () => {
+  it('lists an application’s environments', async () => {
+    const run = await runCloud(['environment:list', 'app-1'], { ...ORGANIZATION, ...READ })
+
+    succeeded(run)
+    expect(run.payload).toMatchObject([{ id: 'env-1', name: 'production' }])
+  })
+})
+
+describe('environment:create', () => {
+  it('sends the body the API takes', async () => {
+    const run = await runCloud(
+      ['environment:create', 'app-1', '--name=staging', '--branch=develop'],
+      {
+        ...ORGANIZATION,
+        ...READ,
+        'POST /applications/{application}/environments': one(ENVIRONMENT, [application()]),
+      },
+    )
+
+    succeeded(run)
+    expect(run.to('POST /applications/{application}/environments')[0]?.body).toMatchObject({
+      name: 'staging',
+      branch: 'develop',
+    })
+  })
+})
+
+describe('environment:update', () => {
+  it('sends only what the flags named', async () => {
+    const run = await runCloud(
+      ['environment:update', 'env-1', '--build-command=npm run build', '--force'],
+      { ...ORGANIZATION, ...READ, 'PATCH /environments/{environment}': one(ENVIRONMENT) },
+    )
+
+    succeeded(run)
+    expect(run.to('PATCH /environments/{environment}')[0]?.body).toEqual({
+      build_command: 'npm run build',
+    })
+  })
+})
+
+describe('environment:variables', () => {
+  it('sets a variable through the variables endpoint', async () => {
+    const run = await runCloud(
+      [
+        'environment:variables',
+        'env-1',
+        '--action=set',
+        '--key=APP_DEBUG',
+        '--value=false',
+        '--force',
+      ],
+      {
+        ...ORGANIZATION,
+        ...READ,
+        'POST /environments/{environment}/variables': one(ENVIRONMENT),
+      },
+    )
+
+    succeeded(run)
+    expect(run.to('POST /environments/{environment}/variables')[0]?.body).toEqual({
+      method: 'set',
+      variables: [{ key: 'APP_DEBUG', value: 'false' }],
+    })
+  })
+
+  it('deletes through the sibling endpoint rather than sending null', async () => {
+    // `RequestData::filter()` strips only null, so no field can ever be cleared by sending one.
+    const run = await runCloud(
+      ['environment:variables', 'env-1', '--action=delete', '--key=APP_DEBUG', '--force'],
+      {
+        ...ORGANIZATION,
+        ...READ,
+        'POST /environments/{environment}/variables/delete': one(ENVIRONMENT),
+      },
+    )
+
+    succeeded(run)
+    expect(run.to('POST /environments/{environment}/variables/delete')).toHaveLength(1)
+  })
+})
+
+describe('environment:delete', () => {
+  it('deletes once --force is given', async () => {
+    const run = await runCloud(['environment:delete', 'env-1', '--force'], {
+      ...ORGANIZATION,
+      ...READ,
+      'DELETE /environments/{environment}': { status: 204 },
+    })
+
+    succeeded(run)
+    expect(run.to('DELETE /environments/{environment}')).toHaveLength(1)
+  })
+})

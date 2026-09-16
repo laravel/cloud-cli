@@ -1,0 +1,134 @@
+import { describe, expect, it } from 'vite-plus/test'
+import { many, one, ORGANIZATION, res } from '../helpers/fixtures.js'
+import { runCloud, succeeded } from '../helpers/run-cloud.js'
+
+const SECRET = res('secrets', 'scrt-1', {
+  key: 'SIGNING_KEY',
+  notes: 'Rotated on release',
+  created_at: '2026-01-02T03:04:05.000000Z',
+  updated_at: '2026-01-03T03:04:05.000000Z',
+})
+
+/** A real X25519 public key: the sealer rejects anything that is not 32 bytes. */
+const PUBLIC_KEY = one(
+  res('secretPublicKeys', 'key-1', { public_key: 'E75P6uryBMf9M1j8nAByGIHRdCeBKCJ+xnTzf3/pe20=' }),
+)
+
+const READ = { 'GET /secrets': many([SECRET]) }
+
+describe('secret:list', () => {
+  it('emits the contract shape', async () => {
+    const run = await runCloud(['secret:list'], { ...ORGANIZATION, ...READ })
+
+    succeeded(run)
+    expect(run.payload).toEqual([
+      {
+        id: 'scrt-1',
+        key: 'SIGNING_KEY',
+        notes: 'Rotated on release',
+        createdAt: '2026-01-02T03:04:05.000000Z',
+        updatedAt: '2026-01-03T03:04:05.000000Z',
+      },
+    ])
+  })
+})
+
+describe('secret:create', () => {
+  it('seals the value before sending it, and never sends the plaintext', async () => {
+    const run = await runCloud(
+      ['secret:create', '--name=SIGNING_KEY', '--value=hunter2', '--notes=Rotated'],
+      {
+        ...ORGANIZATION,
+        ...READ,
+        'GET /secrets/public-key': PUBLIC_KEY,
+        'POST /secrets': one(SECRET),
+      },
+    )
+
+    succeeded(run)
+
+    const body = run.to('POST /secrets')[0]?.body as Record<string, unknown>
+
+    expect(body.key).toBe('SIGNING_KEY')
+    expect(JSON.stringify(body)).not.toContain('hunter2')
+    expect(body.value).toEqual(expect.any(String))
+  })
+})
+
+describe('secret:update', () => {
+  it('sends only what the flags named', async () => {
+    const run = await runCloud(['secret:update', 'scrt-1', '--notes=Rotated again', '--force'], {
+      ...ORGANIZATION,
+      ...READ,
+      'GET /secrets/public-key': PUBLIC_KEY,
+      'PATCH /secrets/{secret}': one(SECRET),
+    })
+
+    succeeded(run)
+    // `key` rides along on every update: the API requires it, so a notes-only change resends the
+    // name it already had.
+    expect(run.to('PATCH /secrets/{secret}')[0]?.body).toEqual({
+      key: 'SIGNING_KEY',
+      notes: 'Rotated again',
+    })
+  })
+})
+
+describe('secret:delete', () => {
+  it('deletes once --force is given', async () => {
+    const run = await runCloud(['secret:delete', 'scrt-1', '--force'], {
+      ...ORGANIZATION,
+      ...READ,
+      'DELETE /secrets/{secret}': { status: 204 },
+    })
+
+    succeeded(run)
+    expect(run.to('DELETE /secrets/{secret}')).toHaveLength(1)
+  })
+})
+
+describe('environment-secret:attach and :list', () => {
+  const ENVIRONMENT = res(
+    'environments',
+    'env-1',
+    { name: 'production', slug: 'production', vanity_domain: 'store.laravel.cloud' },
+    { application: { data: { type: 'applications', id: 'app-1' } } },
+  )
+
+  const APPLICATION = res('applications', 'app-1', { name: 'Store', slug: 'store' })
+
+  const ROUTES = {
+    ...ORGANIZATION,
+    ...READ,
+    'GET /applications': many([APPLICATION]),
+    'GET /applications/{application}': one(APPLICATION),
+    'GET /applications/{application}/environments': many([ENVIRONMENT], [APPLICATION]),
+    'GET /environments/{environment}': one(ENVIRONMENT, [APPLICATION, SECRET]),
+  }
+
+  it('attaches by id, sending the list the API takes', async () => {
+    const run = await runCloud(['environment-secret:attach', 'env-1', 'scrt-1'], {
+      ...ROUTES,
+      'POST /environments/{environment}/secrets': one(ENVIRONMENT, [APPLICATION]),
+    })
+
+    succeeded(run)
+    expect(run.to('POST /environments/{environment}/secrets')[0]?.body).toEqual({
+      secrets: ['scrt-1'],
+    })
+  })
+
+  it('lists what is attached to the environment', async () => {
+    const run = await runCloud(['environment-secret:list', 'env-1'], ROUTES)
+
+    // There is no endpoint for an environment's secrets; they arrive as an include on a second
+    // fetch of the environment itself.
+    succeeded(run)
+    expect(
+      run
+        .to('GET /environments/{environment}')
+        .some((request) => request.query.get('include')?.includes('secrets') === true),
+    ).toBe(true)
+    expect(run.payload).toMatchObject([{ id: 'scrt-1', key: 'SIGNING_KEY' }])
+  })
+})
