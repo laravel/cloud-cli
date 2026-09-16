@@ -3,6 +3,7 @@ import { CloudCommand } from '../../core/cloud-command.js'
 import { fetchBucketKey, resolveBucket, resolveBucketKey } from '../../core/resolve-bucket.js'
 import { BucketKeyModel } from '../../models/bucket-key.js'
 import { mask } from '../../core/sensitive.js'
+import { dateTime } from '../../core/format.js'
 
 export default class BucketKeyGet extends CloudCommand {
   static override description = 'Get bucket key details'
@@ -50,7 +51,7 @@ export default class BucketKeyGet extends CloudCommand {
         'Secret Access Key',
         mask(key.secretAccessKey, this.parsedFlags?.['show-sensitive'] === true) ?? '—',
       ],
-      ['Created At', key.createdAt ?? '—'],
+      ['Created At', dateTime(key.createdAt)],
     ])
   }
 }

@@ -2,6 +2,7 @@ import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 import { SecretModel } from '../../models/secret.js'
+import { dateTime } from '../../core/format.js'
 
 export default class EnvironmentSecretList extends CloudCommand {
   static override description = 'List the secrets attached to an environment'
@@ -58,7 +59,7 @@ export default class EnvironmentSecretList extends CloudCommand {
         secret.id,
         secret.key,
         secret.notes ?? '—',
-        secret.createdAt ?? '—',
+        dateTime(secret.createdAt) ?? '—',
       ]),
     })
   }

@@ -790,6 +790,19 @@ which reads `{ value: row[1], info: row[0] }`. Opening with `ID` contradicted bo
 resources with no name lead with whatever their table already collapses to: the command for a
 background process and a `command`, the status for a deployment, which has no handle at all.
 
+**A timestamp shown to a person reads `2026-09-16 08:49:12 UTC`** — the `dateTime` picker's own
+shape, with seconds, so a moment reads the same whether you are typing one or looking one up. `dateTime` in
+`src/core/format.ts`, and every human column goes through it — `dataList` rows, table cells, the
+deployment picker's labels. The PHP prints `toIso8601String()`, which is a machine's format in a
+human's column, and `--json` still sends exactly that, because it is contract.
+
+**It stays in UTC and says so**, for the same reason the picker below does: Cloud runs in UTC, so
+converting what is read while leaving what is written is how you copy a time out of `command:get`
+and restore to the wrong hour. It is also built by hand rather than through `toLocaleString`, whose
+output shape moves with the runtime's ICU data. Null passes through, so the list draws its own dim
+`—` instead of a green one — `x.createdAt ?? '—'` at a call site was the wrong colour as well as
+the wrong place.
+
 **`dateTime` is a bounded moment, edited a field at a time** — not a calendar grid. Browsing
 months is the wrong shape for the only thing a timestamp is ever wanted for here: restoring a
 database to just before something broke. That answer is always near now and always inside a

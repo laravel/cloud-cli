@@ -3,6 +3,7 @@ import { CloudCommand } from '../../core/cloud-command.js'
 import { resolveDatabaseCluster } from '../../core/resolve-database-cluster.js'
 import { fetchSnapshots } from '../../core/resolve-database.js'
 import { DatabaseSnapshotModel } from '../../models/database-snapshot.js'
+import { dateTime } from '../../core/format.js'
 
 export default class DatabaseSnapshotList extends CloudCommand {
   static override description = 'List database snapshots for a cluster'
@@ -53,7 +54,7 @@ export default class DatabaseSnapshotList extends CloudCommand {
       rows: snapshots.map((snapshot) => [
         snapshot.id,
         snapshot.name,
-        snapshot.createdAt ?? '—',
+        dateTime(snapshot.createdAt) ?? '—',
         snapshot.status ?? '—',
       ]),
       // The detail view below says all this again; the collapsed box would be noise.

@@ -5,6 +5,7 @@ import { resolveInstance } from '../../core/resolve-instance.js'
 import { failedJobFromResource } from '../../models/managed-queue-failed-job.js'
 import type { ManagedQueueFailedJob } from '../../models/types.js'
 import type { Ui } from '../../ui/headless.js'
+import { dateTime } from '../../core/format.js'
 
 export default class ManagedQueueFailedJobRetry extends CloudCommand {
   static override description = 'Retry a failed job on a managed queue'
@@ -83,7 +84,7 @@ export default class ManagedQueueFailedJobRetry extends CloudCommand {
         label: 'Select failed jobs to retry',
         options: jobs.map((job) => ({
           value: job.id,
-          label: `${job.name} (${job.queue}, failed at ${job.failedAt ?? '—'})`,
+          label: `${job.name} (${job.queue}, failed at ${dateTime(job.failedAt) ?? '—'})`,
         })),
       })),
     ]

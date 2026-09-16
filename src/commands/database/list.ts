@@ -3,6 +3,7 @@ import { CloudCommand } from '../../core/cloud-command.js'
 import { resolveDatabaseCluster } from '../../core/resolve-database-cluster.js'
 import { fetchDatabases } from '../../core/resolve-database.js'
 import { DatabaseModel } from '../../models/database.js'
+import { dateTime } from '../../core/format.js'
 
 export default class DatabaseList extends CloudCommand {
   static override description = 'List all databases (schemas) in a database cluster'
@@ -50,7 +51,11 @@ export default class DatabaseList extends CloudCommand {
     const chosen = await ui.dataTable({
       headers: ['ID', 'Name', 'Created At'],
       describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'Database' }),
-      rows: databases.map((database) => [database.id, database.name, database.createdAt ?? '—']),
+      rows: databases.map((database) => [
+        database.id,
+        database.name,
+        dateTime(database.createdAt) ?? '—',
+      ]),
       // The detail view below says all this again; the collapsed box would be noise.
       announce: false,
     })

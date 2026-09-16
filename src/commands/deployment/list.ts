@@ -3,6 +3,7 @@ import { CloudCommand } from '../../core/cloud-command.js'
 import { fetchAll } from '../../core/resolve-deployment.js'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 import { DeploymentModel, deploymentStatusLabel } from '../../models/deployment.js'
+import { dateTime } from '../../core/format.js'
 
 export default class DeploymentList extends CloudCommand {
   static override description = 'List all deployments for an environment'
@@ -54,7 +55,7 @@ export default class DeploymentList extends CloudCommand {
         deploymentStatusLabel(deployment.status),
         deployment.branchName,
         deployment.commitHash === null ? 'N/A' : deployment.commitHash.slice(0, 7),
-        deployment.startedAt ?? 'N/A',
+        dateTime(deployment.startedAt) ?? '—',
       ]),
       // The detail view below says all this again; the collapsed box would be noise.
       announce: false,

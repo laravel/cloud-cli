@@ -7,6 +7,7 @@ import {
 } from '../../models/managed-queue-failed-job.js'
 import type { ManagedQueueFailedJob } from '../../models/types.js'
 import { truncate } from '../../ui/truncate.js'
+import { dateTime } from '../../core/format.js'
 
 export default class ManagedQueueFailedJobList extends CloudCommand {
   static override description = 'List failed jobs for a managed queue'
@@ -71,7 +72,7 @@ export default class ManagedQueueFailedJobList extends CloudCommand {
         job.name,
         job.queue,
         truncate(job.exception ?? '-', 30),
-        job.failedAt ?? '-',
+        dateTime(job.failedAt) ?? '—',
       ]),
       // The detail view below says all this again; the collapsed box would be noise.
       announce: false,
@@ -102,9 +103,9 @@ export default class ManagedQueueFailedJobList extends CloudCommand {
       ['Queue', job.queue],
       ['Attempts', job.attempts === null ? '-' : String(job.attempts)],
       ['Exception', job.exception ?? '-'],
-      ['Failed At', job.failedAt ?? '-'],
-      ['Started At', job.startedAt ?? '-'],
-      ['Retried At', job.retriedAt ?? '-'],
+      ['Failed At', dateTime(job.failedAt)],
+      ['Started At', dateTime(job.startedAt)],
+      ['Retried At', dateTime(job.retriedAt)],
       ['Retry Reserved Until', job.retryReservedUntil ?? '-'],
     ])
   }

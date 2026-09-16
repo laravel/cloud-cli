@@ -1,5 +1,6 @@
 import { SecretModel } from '../models/secret.js'
 import type { Secret } from '../models/types.js'
+import { dateTime } from './format.js'
 import { ID_PREFIX } from './id-prefixes.js'
 import { resolver } from './resolve.js'
 import type { ResolverContext } from './resolvers.js'
@@ -13,7 +14,7 @@ export const fetchSecrets = async (context: ResolverContext): Promise<Secret[]> 
 /** How a secret reads in a table — the list command and the picker share it. */
 export const SECRET_COLUMNS = {
   headers: ['ID', 'Name', 'Notes', 'Created At'],
-  row: (secret: Secret) => [secret.key, secret.notes ?? '—', secret.createdAt ?? '—'],
+  row: (secret: Secret) => [secret.key, secret.notes ?? '—', dateTime(secret.createdAt) ?? '—'],
 }
 
 export const resolveSecret = resolver<Secret>({

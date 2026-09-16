@@ -3,6 +3,7 @@ import { CloudCommand } from '../../core/cloud-command.js'
 import { fetchCommands } from '../../core/resolve-command.js'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 import { CommandModel, commandStatusLabel } from '../../models/command.js'
+import { dateTime } from '../../core/format.js'
 
 export default class CommandList extends CloudCommand {
   static override description = 'List all commands for an environment'
@@ -49,7 +50,7 @@ export default class CommandList extends CloudCommand {
         command.code.slice(0, 50),
         commandStatusLabel(command.status),
         command.exitCode === null ? '—' : String(command.exitCode),
-        command.startedAt ?? '—',
+        dateTime(command.startedAt) ?? '—',
       ]),
       // The detail view below says all this again; the collapsed box would be noise.
       announce: false,

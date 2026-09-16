@@ -5,6 +5,7 @@ import { failedJobFromResource } from '../../models/managed-queue-failed-job.js'
 import type { ManagedQueueFailedJob } from '../../models/types.js'
 import type { Ui } from '../../ui/headless.js'
 import type { CloudClient } from '../../api/client.js'
+import { dateTime } from '../../core/format.js'
 
 export default class ManagedQueueFailedJobDelete extends CloudCommand {
   static override description = 'Delete a failed job from a managed queue'
@@ -93,7 +94,7 @@ export default class ManagedQueueFailedJobDelete extends CloudCommand {
         label: 'Select failed jobs to delete',
         options: jobs.map((job) => ({
           value: job.id,
-          label: `${job.name} (${job.queue}, failed at ${job.failedAt ?? '—'})`,
+          label: `${job.name} (${job.queue}, failed at ${dateTime(job.failedAt) ?? '—'})`,
         })),
       })),
     ]

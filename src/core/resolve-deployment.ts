@@ -1,6 +1,7 @@
 import { DeploymentModel } from '../models/deployment.js'
 import type { Deployment, Environment } from '../models/types.js'
 import { CloudError } from './errors.js'
+import { dateTime } from './format.js'
 import { ID_PREFIX } from './id-prefixes.js'
 import { resolveEnvironment } from './resolve-environment.js'
 import type { ResolverContext } from './resolvers.js'
@@ -29,7 +30,11 @@ export async function resolveDeployment(
   }
 
   if (!found.announced && options.announce !== false) {
-    context.ui.answered('Deployment', found.deployment.id, found.deployment.startedAt ?? undefined)
+    context.ui.answered(
+      'Deployment',
+      found.deployment.id,
+      dateTime(found.deployment.startedAt) ?? undefined,
+    )
   }
 
   return found.deployment
@@ -84,7 +89,7 @@ async function fromList(
     label: 'Deployment',
     options: deployments.map((deployment) => ({
       value: deployment.id,
-      label: `${deployment.startedAt ?? '—'} (${(deployment.commitMessage ?? '').slice(0, 10)})`,
+      label: `${dateTime(deployment.startedAt) ?? '—'} (${(deployment.commitMessage ?? '').slice(0, 10)})`,
     })),
     info: (option) => option?.value,
   })

@@ -2,6 +2,7 @@ import { Args, Flags } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { resolveCommand } from '../../core/resolve-command.js'
 import { CommandModel, commandStatusLabel } from '../../models/command.js'
+import { dateTime } from '../../core/format.js'
 
 export default class CommandGet extends CloudCommand {
   static override description = 'Get command details'
@@ -48,9 +49,9 @@ export default class CommandGet extends CloudCommand {
       ['Status', commandStatusLabel(command.status)],
       ['Exit Code', command.exitCode === null ? '—' : String(command.exitCode)],
       ['Output', command.output ?? '—'],
-      ['Started At', command.startedAt ?? '—'],
-      ['Finished At', command.finishedAt ?? '—'],
-      ['Created At', command.createdAt ?? '—'],
+      ['Started At', dateTime(command.startedAt)],
+      ['Finished At', dateTime(command.finishedAt)],
+      ['Created At', dateTime(command.createdAt)],
     ])
 
     if (flags['copy-output'] === true) {

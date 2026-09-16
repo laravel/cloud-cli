@@ -25,6 +25,8 @@ export default class EnvironmentSecretAttach extends CloudCommand {
 
   static override jsonModel = EnvironmentModel
 
+  static override aliases = ['secret:attach']
+
   async run(): Promise<void> {
     const { argv, args, flags } = await this.parse(EnvironmentSecretAttach)
 

@@ -2,6 +2,7 @@ import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { resolveBucket } from '../../core/resolve-bucket.js'
 import { BucketModel } from '../../models/bucket.js'
+import { dateTime } from '../../core/format.js'
 
 export default class BucketGet extends CloudCommand {
   static override description = 'Get object storage bucket details'
@@ -45,7 +46,7 @@ export default class BucketGet extends CloudCommand {
       ['Jurisdiction', bucket.jurisdiction],
       ['Endpoint', bucket.endpoint ?? '—'],
       ['URL', bucket.url ?? '—'],
-      ['Created At', bucket.createdAt ?? '—'],
+      ['Created At', dateTime(bucket.createdAt)],
     ])
   }
 }

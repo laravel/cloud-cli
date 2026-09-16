@@ -5,6 +5,7 @@ import {
   resolveWebsocketCluster,
 } from '../../core/resolve-websocket.js'
 import { WebsocketApplicationModel } from '../../models/websocket-application.js'
+import { dateTime } from '../../core/format.js'
 
 export default class WebsocketApplicationList extends CloudCommand {
   static override description = 'List WebSocket applications for a cluster'
@@ -57,7 +58,7 @@ export default class WebsocketApplicationList extends CloudCommand {
         application.name,
         application.appId,
         String(application.maxConnections),
-        application.createdAt ?? '—',
+        dateTime(application.createdAt) ?? '—',
       ]),
       // The detail view below says all this again; the collapsed box would be noise.
       announce: false,
