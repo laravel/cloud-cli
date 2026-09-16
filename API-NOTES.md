@@ -33,6 +33,52 @@ generous at the far end, since a cluster younger than its retention has less his
 
 **Ask:** both on the public database resource.
 
+### `hibernation_timeout` can be written and never read
+
+`UpdateInstanceRequest` takes it — null to switch scale-to-zero off, 1–60 for the minutes of quiet
+before it starts — and Cloud marks the older `uses_sleep_mode` + `sleep_timeout` pair `@deprecated`
+in its favour. No public resource sends the value back: `InstanceResource` has neither, and
+`EnvironmentResource` carries only the `uses_hibernation` boolean and
+`hibernation_wake_up_interval`. The column itself lives on the environment.
+
+So the CLI can set the delay and can never show it. `instance:update` cannot open its prompt on the
+setting in force, cannot report what the value was changing _from_, and `instance:get` cannot print
+it at all.
+
+**Worked around.** `DEFAULT_TIMEOUT` in `src/commands/instance/update.ts` seeds the prompt with 5 —
+the figure Cloud's own request docblock gives as its example — rather than with the truth.
+
+**Ask:** `hibernation_timeout` on the instance resource, or on the environment beside
+`uses_hibernation`.
+
+### Instance settings that belong to another instance type are dropped in silence
+
+Scale-to-zero is two different fields depending on what the instance is, and the API accepts both
+from either — then throws one away without a word:
+
+- **App cluster** (`type: app`): `hibernation_timeout`, the minutes of quiet before it sleeps.
+  `UpdateInstance` runs that whole block inside `if ($instance->type === InstanceType::APP)`, along
+  with `uses_octane` and `uses_inertia_ssr`, and `unset`s all of them for every other type.
+- **Worker cluster** (`type: service`): `sleep_with_app`, following the app cluster down and waking
+  on traffic. `UpdateInstanceRequest` excludes it with
+  `Rule::excludeIf($this->instance->type !== InstanceType::SERVICE)`.
+
+Nothing on the public resource says which of its settings are live, so a `PATCH` naming the wrong
+one returns 200 with the resource unchanged. The dashboard encodes the rule client-side:
+`instanceScalesToZero = type === 'service' ? sleep_with_app : uses_sleep_mode`.
+
+`CreateInstanceRequest` takes `sleep_with_app` and no hibernation field at all, so switching an app
+cluster to scale-to-zero is always a create followed by an update.
+
+**Worked around.** `scaleToZero` in `src/commands/instance/update.ts` presents the two as the one
+setting they are to a person — `--scale-to-zero`, minutes on an app cluster and yes/no on a worker
+— and picks the field from the instance it already resolved. Every descriptor carries the types it
+applies to, so the rest are left out of the multiselect and a flag naming one is refused rather
+than sent and ignored.
+
+**Ask:** reject an inapplicable field instead of dropping it — a 422 naming it would need no
+client-side table at all.
+
 ### `/ip`, `/cli/auth-sessions` and `/cli/auth-sessions/exchange`
 
 Three routes the CLI calls that the spec does not describe at all — the first behind

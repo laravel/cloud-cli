@@ -180,6 +180,8 @@ export type Instance = {
   minReplicas: number
   maxReplicas: number
   usesScheduler: boolean
+  /** Whether replicas scale to zero alongside the app cluster, waking on traffic. */
+  sleepWithApp: boolean
   scalingCpuThresholdPercentage: number | null
   scalingMemoryThresholdPercentage: number | null
   queueStatus: string | null

@@ -48,6 +48,7 @@ const ADDED = {
   'command.ts': { environmentId: 'Saves a second call to find the environment a command ran in.' },
   'instance.ts': {
     environmentId: 'Saves a second call; the PHP carries the whole environment and no id.',
+    sleepWithApp: 'On the resource and settable on create and update; the DTO never read it.',
   },
 }
 

@@ -43,6 +43,9 @@ export default class InstanceCreate extends CloudCommand {
       description: 'Memory threshold for custom scaling',
     }),
     'uses-scheduler': Flags.string({ description: 'Enable scheduler (true|false)' }),
+    'scale-to-zero': Flags.string({
+      description: 'Scale to zero with the app cluster, waking on traffic (true|false)',
+    }),
   }
 
   static override jsonModel = InstanceModel
@@ -141,6 +144,23 @@ export default class InstanceCreate extends CloudCommand {
         parse: (raw) => raw === 'true' || raw === '1',
       })
 
+      // This makes a worker cluster, and a worker cluster's scale-to-zero has no delay of its
+      // own: it follows the app cluster down and wakes on traffic. So the question is yes or no,
+      // and the app cluster's delay is set on the app cluster.
+      //
+      // Offered on by default only when the app cluster sleeps, since there is nothing to follow
+      // otherwise — the dashboard disables the switch outright in that case.
+      const sleepWithApp = await form.field<boolean>('sleep_with_app', {
+        flag: 'scale-to-zero',
+        prompt: () =>
+          ui.confirm({
+            label: 'Scale to zero with the app cluster?',
+            defaultValue: environment.usesHibernation,
+          }),
+        fallback: () => environment.usesHibernation,
+        parse: (raw) => raw === 'true' || raw === '1',
+      })
+
       return ui.spin('Creating instance...', () =>
         createInstance(client, environment.id, {
           name,
@@ -150,6 +170,7 @@ export default class InstanceCreate extends CloudCommand {
           min_replicas: minReplicas,
           max_replicas: maxReplicas,
           uses_scheduler: usesScheduler,
+          sleep_with_app: sleepWithApp,
           ...thresholds,
         }),
       )

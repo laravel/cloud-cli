@@ -484,6 +484,10 @@ line sits either side of the pair: the cap would otherwise butt against the comm
 and the closing cap against the next shell prompt. Both are written by `openTimeline` and the exit
 handler, so they cost a JSON run nothing.
 
+**Neither cap takes a rail line beside it.** `╭` sits straight on the first block and `╰` straight
+under the last. A rail line is the spacing _between blocks_ and a cap is not a block — one under
+the last block made the two ends asymmetric and read as the timeline having something more to say.
+
 **`Intro` is the one note that draws itself.** It opens a command, so it reads as a header rather
 than as a glyph and a message: `▐` in place of the rail glyph, then cyan fill the width of the
 title. It is named for what it is, not for how it currently looks — the fill is an implementation
@@ -685,6 +689,19 @@ not do what was asked. **The glyph follows the situation, the exit code follows 
 The message is `No ${words.plural} found.`, and `plural` defaults to the singular with an `s` on it
 — which is how `background process` had been rendering as `background processs` in the spinner and
 the multiple-found error for as long as it has existed. Check the plural when adding a resource.
+
+**A flag names a setting, not an API field.** Scale to zero is one thing to a person and two
+fields to the API — `hibernation_timeout` on an app cluster, minutes of quiet; `sleep_with_app` on
+a worker, which follows the app cluster down. `instance:update` has already resolved the instance,
+so it knows which question to ask and asks only that one: `--scale-to-zero`, taking minutes or
+true/false depending on what the instance is. Two flags for two fields would have made everyone
+learn the split to use either.
+
+The same rule is why the four type-specific settings are filtered rather than always offered.
+`UpdateInstance` runs hibernation, Octane and Inertia inside `if ($instance->type === APP)` and
+unsets them for everyone else, and `sleep_with_app` is excluded for anything but a service — all
+silently, 200 with nothing changed. Each descriptor carries the types it applies to; a flag naming
+one the instance does not have is refused with a sentence, not dropped.
 
 **A nested resource resolves its parent through `scope`, never inside a fetcher.** `Resolvable`
 takes an optional `scope`, and `resolve.ts` runs it immediately _before_ each spinner rather than

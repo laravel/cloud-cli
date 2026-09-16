@@ -15,6 +15,7 @@ export const InstanceModel = defineModel<Instance>()({
     'minReplicas',
     'maxReplicas',
     'usesScheduler',
+    'sleepWithApp',
     'scalingCpuThresholdPercentage',
     'scalingMemoryThresholdPercentage',
     'queueStatus',
@@ -37,6 +38,7 @@ export const InstanceModel = defineModel<Instance>()({
     minReplicas: resource.attributes?.min_replicas ?? 0,
     maxReplicas: resource.attributes?.max_replicas ?? 0,
     usesScheduler: resource.attributes?.uses_scheduler ?? false,
+    sleepWithApp: resource.attributes?.sleep_with_app ?? false,
     scalingCpuThresholdPercentage: resource.attributes?.scaling_cpu_threshold_percentage ?? null,
     scalingMemoryThresholdPercentage:
       resource.attributes?.scaling_memory_threshold_percentage ?? null,

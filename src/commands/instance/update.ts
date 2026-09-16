@@ -2,11 +2,12 @@ import { Args, Flags } from '@oclif/core'
 import type { InstanceScalingType, RequestBody } from '../../api/requests.js'
 import { asInstanceSize, oneOf } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { CloudError } from '../../core/errors.js'
 import { fetchInstanceSizes } from '../../core/instance-sizes.js'
 import { resolveInstance } from '../../core/resolve-instance.js'
 import type { ResolverContext } from '../../core/resolvers.js'
 import { InstanceModel } from '../../models/instance.js'
-import type { Instance } from '../../models/types.js'
+import type { Environment, Instance } from '../../models/types.js'
 
 type Value = string | number | boolean
 
@@ -23,6 +24,16 @@ type Field = {
    * `body[field.key] = value` can express neither.
    */
   write: (body: Body, value: Value) => void
+  /**
+   * The instance types this setting exists on; absent means all of them.
+   *
+   * Four settings belong to one type and are **silently dropped** on the others: `UpdateInstance`
+   * runs its whole hibernation, Octane and Inertia block inside `if ($instance->type === APP)` and
+   * unsets those attributes for everyone else, and `sleep_with_app` carries
+   * `Rule::excludeIf($this->instance->type !== SERVICE)`. Offering them regardless meant a prompt,
+   * a change report and a success line for a request the API threw away.
+   */
+  types?: readonly string[]
 }
 
 const SCALING_TYPES: { value: InstanceScalingType; label: string }[] = [
@@ -65,8 +76,11 @@ export default class InstanceUpdate extends CloudCommand {
     }),
     'uses-octane': Flags.string({ description: 'Uses Octane' }),
     'uses-inertia-ssr': Flags.string({ description: 'Uses Inertia SSR' }),
-    'scale-to-zero': Flags.string({ description: 'Uses scale to zero' }),
-    'scale-to-zero-timeout': Flags.string({ description: 'Scale to zero timeout' }),
+    'scale-to-zero': Flags.string({
+      description:
+        'Scale to zero when idle. An app cluster takes the minutes of quiet; a worker cluster takes true or false',
+    }),
+    'scale-to-zero-timeout': Flags.string({ description: 'Scale to zero timeout, in minutes' }),
     hibernation: Flags.string({ description: 'Deprecated alias for --scale-to-zero' }),
     'hibernation-timeout': Flags.string({
       description: 'Deprecated alias for --scale-to-zero-timeout',
@@ -88,11 +102,25 @@ export default class InstanceUpdate extends CloudCommand {
     const client = await this.client(ui)
 
     const context = { client, ui, interactive: this.isInteractive }
-    const given = withDeprecatedFlags(flags as Record<string, unknown>)
+    const given = foldScaleToZero(withDeprecatedFlags(flags as Record<string, unknown>))
     const form = this.form(ui, { flags: given, args })
 
     const instance = await resolveInstance(context, args.instance)
-    const fields = fieldsFor(instance)
+    const all = fieldsFor(instance)
+    const applies = (field: Field): boolean =>
+      field.types === undefined || field.types.includes(instance.type)
+
+    // Named outright rather than ignored: the API drops these without a word, so a run that said
+    // nothing would report success for a setting it never changed.
+    const wrong = all.find((field) => !applies(field) && given[field.flag] !== undefined)
+
+    if (wrong !== undefined) {
+      this.failAndExit(
+        `--${wrong.flag} applies only to ${(wrong.types ?? []).join(' or ')} instances, and ${instance.name} is ${article(instance.type)} ${instance.type} instance.`,
+      )
+    }
+
+    const fields = all.filter(applies)
 
     const { fields: changing, fromFlags } = await this.fieldsToChange(
       ui,
@@ -112,7 +140,7 @@ export default class InstanceUpdate extends CloudCommand {
     await this.confirmUpdate(ui, 'instance', fromFlags)
 
     const updated = await form.submit(async () => {
-      const body: Record<string, Value> = {}
+      const body: Body = {}
 
       for (const field of changing) {
         const value = await form.field<Value>(field.key, {
@@ -144,6 +172,84 @@ function withDeprecatedFlags(flags: Record<string, unknown>): Record<string, unk
   }
 
   return merged
+}
+
+/**
+ * Minutes, when scale to zero is switched on and nothing says how many.
+ *
+ * Nothing can: `hibernation_timeout` is writable and is on no resource the public API serves, so
+ * the value in force cannot be read back and the prompt has nothing to open on. 5 is the figure
+ * Cloud's own request docblock gives as its example.
+ */
+const DEFAULT_TIMEOUT = 5
+
+/** Only the handful of instance type names ever reach it, and one of them starts with a vowel. */
+const article = (noun: string): string => ('aeiou'.includes(noun[0] ?? '') ? 'an' : 'a')
+
+const SWITCH_FLAG = 'scale-to-zero'
+const TIMEOUT_FLAG = 'scale-to-zero-timeout'
+
+/**
+ * `--scale-to-zero` and `--scale-to-zero-timeout` are one API field.
+ *
+ * `hibernation_timeout` is null or a number of minutes, so the switch and the delay cannot be set
+ * independently — and never really could: under the deprecated pair `sleep_timeout` was
+ * `required_if:uses_sleep_mode,true`, so turning it on without a timeout has always been a 422.
+ * The timeout wins wherever both are given, and an explicit `=false` turns it off whatever the
+ * timeout says.
+ */
+function foldScaleToZero(flags: Record<string, unknown>): Record<string, unknown> {
+  const timeout = flags[TIMEOUT_FLAG]
+
+  if (timeout === undefined) {
+    return flags
+  }
+
+  const merged = { ...flags }
+
+  delete merged[TIMEOUT_FLAG]
+
+  if (merged[SWITCH_FLAG] !== 'false') {
+    merged[SWITCH_FLAG] = timeout
+  }
+
+  return merged
+}
+
+/**
+ * A worker cluster has no delay to set — it sleeps when the app cluster does — so a number here
+ * is someone reaching for the app cluster's setting on the wrong instance.
+ */
+function followsApp(value: Value): boolean {
+  if (value === true || value === 'true' || value === '1') {
+    return true
+  }
+
+  if (value === false || value === 'false' || value === '' || value === '0') {
+    return false
+  }
+
+  throw new CloudError(
+    `A worker cluster scales to zero with the app cluster and has no delay of its own, so --scale-to-zero takes true or false here, not "${String(value)}". The delay is set on the app cluster.`,
+  )
+}
+
+/** `null` turns hibernation off; anything else is the minutes of quiet before it starts. */
+function hibernationTimeout(value: Value): number | null {
+  if (value === false || value === 'false' || value === '') {
+    return null
+  }
+
+  // `true` is not a duration, and `Number(true)` is 1 — which would quietly mean one minute.
+  const minutes = value === true ? Number.NaN : Number(value)
+
+  if (!Number.isInteger(minutes) || minutes < 1 || minutes > 60) {
+    throw new CloudError(
+      `An app cluster scales to zero after a stretch of inactivity, so --scale-to-zero takes a number of minutes between 1 and 60, not "${String(value)}". Pass --scale-to-zero=false to turn it off.`,
+    )
+  }
+
+  return minutes
 }
 
 /** `true`/`false` become booleans; anything else the API wants as a number is left to it. */
@@ -231,36 +337,91 @@ function fieldsFor(instance: Instance): Field[] {
       'Scaling memory threshold percentage',
       instance.scalingMemoryThresholdPercentage,
     ),
-    toggle('uses_octane', 'uses-octane', 'Octane', 'Use Octane?', {
-      was: environment?.usesOctane ?? null,
-      defaultValue: false,
-    }),
-    toggle('uses_inertia_ssr', 'uses-inertia-ssr', 'Inertia SSR', 'Use Inertia SSR?', {
-      was: null,
-      defaultValue: false,
-    }),
-    toggle('uses_sleep_mode', 'scale-to-zero', 'Scale to zero', 'Use scale to zero?', {
-      was: environment?.usesHibernation ?? null,
-      defaultValue: environment?.usesHibernation ?? true,
-      seeded: true,
-    }),
     {
-      key: 'sleep_timeout',
-      flag: 'scale-to-zero-timeout',
-      label: 'Scale to zero timeout',
-      was: '',
-      ask: async (context, _instance, current) =>
+      ...toggle('uses_octane', 'uses-octane', 'Octane', 'Use Octane?', {
+        was: environment?.usesOctane ?? null,
+        defaultValue: false,
+      }),
+      types: ['app'],
+    },
+    {
+      ...toggle('uses_inertia_ssr', 'uses-inertia-ssr', 'Inertia SSR', 'Use Inertia SSR?', {
+        was: null,
+        defaultValue: false,
+      }),
+      types: ['app'],
+    },
+    scaleToZero(instance, environment),
+  ]
+}
+
+/**
+ * Scale to zero: one setting to a person, two fields to the API.
+ *
+ * An app cluster sleeps after a stretch of quiet, so what it needs is a number of minutes
+ * (`hibernation_timeout`). A worker cluster has no delay of its own — it follows the app cluster
+ * down and wakes on traffic — so what it needs is yes or no (`sleep_with_app`). The command has
+ * already resolved the instance, so it knows which question to ask, and nobody using it has to
+ * learn that there are two fields or which one their cluster has.
+ *
+ * Neither exists on a queue, which is why this is absent there rather than answered.
+ */
+function scaleToZero(instance: Instance, environment: Environment | null): Field {
+  const worker = instance.type === 'service'
+
+  return {
+    key: worker ? 'sleep_with_app' : 'hibernation_timeout',
+    flag: SWITCH_FLAG,
+    label: 'Scale to zero',
+    was: worker ? String(instance.sleepWithApp) : String(environment?.usesHibernation ?? ''),
+    ask: async (context, _instance, current) => {
+      const on = await context.ui.confirm({
+        label: worker ? 'Scale to zero with the app cluster?' : 'Use scale to zero?',
+        defaultValue: onFrom(
+          current,
+          worker ? instance.sleepWithApp : environment?.usesHibernation,
+        ),
+      })
+
+      if (!on || worker) {
+        return on
+      }
+
+      // Yes and then an empty field means "on, with the usual delay". An empty answer writes
+      // null, and null is how the API is told to switch it off — the opposite of what was said.
+      const minutes = Number(current)
+      const seeded = Number.isInteger(minutes) && minutes > 0 ? minutes : DEFAULT_TIMEOUT
+
+      return (
         (await context.ui.number({
-          label: 'Scale to zero timeout',
-          ...(current === undefined ? {} : { defaultValue: Number(current) }),
+          label: 'Minutes of inactivity before sleeping',
+          defaultValue: seeded,
           min: 1,
           max: 60,
-        })) ?? '',
-      write: (body, value) => {
-        body.sleep_timeout = Number(value)
-      },
+        })) ?? seeded
+      )
     },
-  ]
+    write: (body, value) => {
+      if (worker) {
+        body.sleep_with_app = followsApp(value)
+
+        return
+      }
+
+      body.hibernation_timeout = hibernationTimeout(value)
+    },
+    // A managed queue has neither field, so it is not asked and a flag naming it is refused.
+    types: ['app', 'service'],
+  }
+}
+
+/** The confirm opens on what is in force, or on what a rejected attempt carried. */
+const onFrom = (current: Value | undefined, inForce: boolean | undefined): boolean => {
+  if (current === undefined) {
+    return inForce ?? true
+  }
+
+  return current !== '' && current !== false && current !== 'false'
 }
 
 const replicas = (
@@ -315,7 +476,7 @@ const threshold = (
  * scale-to-zero is seeded from the value that came back.
  */
 const toggle = (
-  key: 'uses_scheduler' | 'uses_octane' | 'uses_inertia_ssr' | 'uses_sleep_mode',
+  key: 'uses_scheduler' | 'uses_octane' | 'uses_inertia_ssr',
   flag: string,
   label: string,
   prompt: string,
@@ -336,11 +497,7 @@ const toggle = (
     }),
 })
 
-async function update(
-  context: ResolverContext,
-  id: string,
-  body: Record<string, Value>,
-): Promise<Instance> {
+async function update(context: ResolverContext, id: string, body: Body): Promise<Instance> {
   await context.client.PATCH('/instances/{instance}', {
     params: { path: { instance: id } },
     body,
