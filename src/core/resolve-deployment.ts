@@ -99,7 +99,10 @@ export async function fetchAll(
   environmentId: string,
 ): Promise<Deployment[]> {
   const { data } = await context.client.GET('/environments/{environment}/deployments', {
-    params: { path: { environment: environmentId }, query: { include: ['environment'] } },
+    params: {
+      path: { environment: environmentId },
+      query: { include: ['environment', 'initiator'] },
+    },
   })
 
   return (data?.data ?? []).map((resource) =>
@@ -112,7 +115,7 @@ async function fetchOne(context: ResolverContext, id: string): Promise<Deploymen
 
   try {
     const { data } = await context.client.GET('/deployments/{deployment}', {
-      params: { path: { deployment: id }, query: { include: ['environment'] } },
+      params: { path: { deployment: id }, query: { include: ['environment', 'initiator'] } },
     })
 
     return data === undefined ? null : DeploymentModel.fromResource(data.data, data.included)

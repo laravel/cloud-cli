@@ -5,7 +5,9 @@ import { resolver } from './resolve.js'
 import type { ResolverContext } from './resolvers.js'
 
 export const fetchCaches = async (context: ResolverContext): Promise<Cache[]> => {
-  const { data } = await context.client.GET('/caches')
+  const { data } = await context.client.GET('/caches', {
+    params: { query: { include: ['environments'] } },
+  })
 
   return (data?.data ?? []).map((resource) => CacheModel.fromResource(resource))
 }

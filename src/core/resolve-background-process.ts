@@ -12,7 +12,7 @@ export const fetchBackgroundProcesses = async (
   instanceId: string,
 ): Promise<BackgroundProcess[]> => {
   const { data } = await context.client.GET('/instances/{instance}/background-processes', {
-    params: { path: { instance: instanceId } },
+    params: { path: { instance: instanceId }, query: { include: ['instance'] } },
   })
 
   return (data?.data ?? []).map((resource) => BackgroundProcessModel.fromResource(resource))
@@ -62,7 +62,7 @@ export function resolveBackgroundProcess(
 
       try {
         const { data } = await inner.client.GET('/background-processes/{backgroundProcess}', {
-          params: { path: { backgroundProcess: id } },
+          params: { path: { backgroundProcess: id }, query: { include: ['instance'] } },
         })
 
         return data === undefined ? null : BackgroundProcessModel.fromResource(data.data)

@@ -12,7 +12,10 @@ export const fetchInstances = async (
   environmentId: string,
 ): Promise<Instance[]> => {
   const { data } = await context.client.GET('/environments/{environment}/instances', {
-    params: { path: { environment: environmentId } },
+    params: {
+      path: { environment: environmentId },
+      query: { include: ['environment', 'backgroundProcesses'] },
+    },
   })
 
   return (data?.data ?? []).map((resource) => InstanceModel.fromResource(resource))
@@ -24,7 +27,10 @@ const fetchOne = async (context: ResolverContext, id: string): Promise<Instance 
   try {
     // `instance:update` reads Octane and scale-to-zero off the environment, so it is side-loaded.
     const { data } = await context.client.GET('/instances/{instance}', {
-      params: { path: { instance: id }, query: { include: ['environment'] } },
+      params: {
+        path: { instance: id },
+        query: { include: ['environment', 'backgroundProcesses'] },
+      },
     })
 
     return data === undefined ? null : InstanceModel.fromResource(data.data, data.included)

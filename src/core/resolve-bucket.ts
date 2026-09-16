@@ -33,6 +33,7 @@ export const fetchBuckets = async (
   const { data } = await context.client.GET('/buckets', {
     params: {
       query: {
+        include: ['keys'],
         // Omitted rather than sent empty: the API filters on a blank value and returns nothing.
         ...(filters.type === undefined ? {} : { 'filter[type]': filters.type }),
         ...(filters.status === undefined ? {} : { 'filter[status]': filters.status }),
@@ -59,7 +60,7 @@ export const resolveBucket = resolver<Bucket>({
   fetchOne: (context, id) =>
     notFound(async () => {
       const { data } = await context.client.GET('/buckets/{filesystem}', {
-        params: { path: { filesystem: id } },
+        params: { path: { filesystem: id }, query: { include: ['keys'] } },
       })
 
       return data === undefined ? null : BucketModel.fromResource(sameResource(data.data))

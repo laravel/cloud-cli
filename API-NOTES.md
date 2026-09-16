@@ -187,6 +187,64 @@ entry matching the cache's type, and prepends the current size when the type no 
 **Ask:** either narrow the enum per type, or put the allowed sizes on the cache resource the way
 `config_schema` sits on a database type.
 
+### A background process's `config` keeps whatever type it was sent
+
+`config` is a free-form JSON column on the daemon — the spec types it `array` with no items, and
+the only description of its contents is the validation on
+`CreateBackgroundProcessRequest`: `config.tries`, `config.backoff`, `config.sleep`, `config.rest`
+and `config.timeout` are `integer`, `config.force` is `bool`, `config.connection` and
+`config.queue` are strings.
+
+Laravel's `integer` rule **accepts a numeric string and does not cast it**, so `"tries": "3"` is
+stored verbatim and read back as a string, while a client that sends `3` gets a number. The same
+worker can hold both, depending on which client last wrote which field.
+
+**How it surfaced:** six of the sixteen rows in `background-process:get` printed `—`, and `--json`
+emitted `null` for every numeric worker setting. Our model required `typeof value === 'number'`.
+The PHP DTO casts on read — `(int) $config['timeout']`, `(bool) $config['force']` — which is why
+the old CLI never showed it, and it also meant our `--json` disagreed with the contract on the
+value while agreeing on the key, so `audit:models` could not see it either.
+
+**Worked around.** The model coerces on read, and `background-process:create` now sends each
+setting as the type it is — `background-process:update` already did, so a worker's config depended
+on which command last touched it.
+
+**Ask:** cast on write, or describe `config` properly in the spec so the types are checkable.
+
+### A relationship is absent unless it is asked for
+
+`timacdonald/json-api` serializes relationships `->only($this->requestedIncludes($request))`, so a
+resource fetched without `?include=` carries no `relationships` key at all — not even the
+identifiers. Nothing in the response distinguishes "this resource has no instance" from "you did
+not ask about its instance".
+
+**How it surfaced:** `background-process:get` printed no instance id, and `instanceId` was `null`
+in `--json`. Six models declared ids they could never populate — background process → `instance`,
+domain → `environment`, command → `environment`, websocket application → `server`, websocket
+cluster → `applications`, bucket → `keys` — and instance advertised `backgroundProcessIds` while
+asking only for `environment`. The PHP CLI has the same gap for all but `command` and the instance
+list, where its resolvers do pass includes.
+
+The environment resolver was the expensive one, because two commands act on what it reads rather
+than printing it: with `application` as its only include, `environment:get` reported
+`Instances: 0` for every environment, and `environment:update` saw `cacheId`, `databaseSchemaId`
+and `websocketApplicationId` as null — so it believed nothing was attached, reported every change
+as coming from nothing, and never offered to detach.
+
+**Worked around.** Every resolver now requests the relationships its model reads.
+
+Two cannot be fixed from this side:
+
+- **`GET /caches/{cache}` has no `include` parameter**, though `GET /caches` allows `environments`.
+  So a cache's `environmentIds` is populated from the list and empty from the detail endpoint.
+- **`GET /environments/{environment}` does not allow `domains`**, so `domainIds` is always empty.
+  `primaryDomain` is includable and `domains` is not.
+
+**Ask:** `include=environments` on `/caches/{cache}` and `include=domains` on
+`/environments/{environment}` — and, more usefully, serialize relationship identifiers whether or
+not the related resource was asked for. `include` is about what lands in `included`; an identifier
+costs one foreign key that is already loaded.
+
 ### A 302 to the web app in place of an error
 
 Some requests answer with a redirect rather than a status — a repository the organisation cannot

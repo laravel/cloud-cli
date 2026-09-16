@@ -30,10 +30,51 @@ export const BackgroundProcessModel = defineModel<BackgroundProcess>()({
   ],
   fromResource: (resource) => {
     const config = undeclaredOptionalRecord(resource.attributes, 'config')
-    const number = (key: string): number | null =>
-      typeof config?.[key] === 'number' ? (config[key] as number) : null
     const text = (key: string): string | null =>
       typeof config?.[key] === 'string' ? (config[key] as string) : null
+
+    /**
+     * Coerced, not type-checked.
+     *
+     * `config` is a free-form JSON column and the API validates it with `integer`, which accepts a
+     * numeric string and stores it as one — so a worker written by either CLI, or by the
+     * dashboard, can hold `"3"` as easily as `3`. Insisting on a number printed `—` for every
+     * numeric setting and emitted `null` where the PHP DTO, which casts on read, emits `3`.
+     */
+    const number = (key: string): number | null => {
+      const value = config?.[key]
+
+      if (typeof value === 'number') {
+        return Number.isFinite(value) ? value : null
+      }
+
+      if (typeof value !== 'string' || value.trim() === '') {
+        return null
+      }
+
+      const parsed = Number(value)
+
+      return Number.isFinite(parsed) ? parsed : null
+    }
+
+    /** Same reason: stored as a boolean by one writer and as `"1"` by another. */
+    const boolean = (key: string): boolean | null => {
+      const value = config?.[key]
+
+      if (typeof value === 'boolean') {
+        return value
+      }
+
+      if (typeof value === 'number') {
+        return value !== 0
+      }
+
+      if (typeof value !== 'string' || value === '') {
+        return null
+      }
+
+      return value !== '0' && value.toLowerCase() !== 'false'
+    }
 
     return {
       id: resource.id,
@@ -52,7 +93,7 @@ export const BackgroundProcessModel = defineModel<BackgroundProcess>()({
       tries: number('tries'),
       backoff: number('backoff'),
       rest: number('rest'),
-      force: typeof config?.force === 'boolean' ? config.force : null,
+      force: boolean('force'),
     }
   },
 })

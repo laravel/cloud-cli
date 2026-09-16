@@ -23,7 +23,9 @@ const notFound = async <T>(work: () => Promise<T | null>): Promise<T | null> => 
 export const fetchWebsocketClusters = async (
   context: ResolverContext,
 ): Promise<WebsocketCluster[]> => {
-  const { data } = await context.client.GET('/websocket-servers')
+  const { data } = await context.client.GET('/websocket-servers', {
+    params: { query: { include: ['applications'] } },
+  })
 
   return (data?.data ?? []).map((resource) => WebsocketClusterModel.fromResource(resource))
 }
@@ -38,7 +40,7 @@ export const resolveWebsocketCluster = resolver<WebsocketCluster>({
   fetchOne: (context, id) =>
     notFound(async () => {
       const { data } = await context.client.GET('/websocket-servers/{websocketServer}', {
-        params: { path: { websocketServer: id } },
+        params: { path: { websocketServer: id }, query: { include: ['applications'] } },
       })
 
       return data === undefined ? null : WebsocketClusterModel.fromResource(data.data)
@@ -51,7 +53,7 @@ export const fetchWebsocketApplications = async (
   clusterId: string,
 ): Promise<WebsocketApplication[]> => {
   const { data } = await context.client.GET('/websocket-servers/{websocketServer}/applications', {
-    params: { path: { websocketServer: clusterId } },
+    params: { path: { websocketServer: clusterId }, query: { include: ['server'] } },
   })
 
   return (data?.data ?? []).map((resource) => WebsocketApplicationModel.fromResource(resource))
@@ -92,7 +94,7 @@ export const fetchWebsocketApplication = (
 ): Promise<WebsocketApplication | null> =>
   notFound(async () => {
     const { data } = await context.client.GET('/websocket-applications/{websocketApplication}', {
-      params: { path: { websocketApplication: id } },
+      params: { path: { websocketApplication: id }, query: { include: ['server'] } },
     })
 
     return data === undefined ? null : WebsocketApplicationModel.fromResource(data.data)

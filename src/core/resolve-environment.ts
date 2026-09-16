@@ -15,9 +15,40 @@ import { resolveApplication } from './resolvers.js'
  * land on the staging environment without being told.
  */
 
-type EnvironmentInclude = 'application' | 'instances' | 'secrets'
+type EnvironmentInclude =
+  | 'application'
+  | 'branch'
+  | 'cache'
+  | 'currentDeployment'
+  | 'database'
+  | 'instances'
+  | 'primaryDomain'
+  | 'websocketApplication'
 
-const INCLUDES: readonly EnvironmentInclude[] = ['application']
+/**
+ * Every relationship the environment model reads that costs one object to fetch.
+ *
+ * A relationship the request does not name is absent from the response entirely — not empty, not
+ * null, simply not there — so an id the model declares and never asks for is permanently null.
+ * With `application` alone, `environment:get` reported "Instances: 0" for every environment, and
+ * `environment:update` read `cacheId`, `databaseSchemaId` and `websocketApplicationId` as null, so
+ * it believed nothing was ever attached: the change report said so, and detaching — which is what
+ * the empty option means — was never offered.
+ *
+ * `deployments` and `secrets` are includable and deliberately left out: they are unbounded lists
+ * that every command resolving an environment would then pay for, and the two commands that need
+ * them fetch them directly. `domains` is not includable at all, so `domainIds` stays empty.
+ */
+const INCLUDES: readonly EnvironmentInclude[] = [
+  'application',
+  'branch',
+  'cache',
+  'currentDeployment',
+  'database',
+  'instances',
+  'primaryDomain',
+  'websocketApplication',
+]
 
 /** Whether it had to be fetched whole, and whether picking it already announced it. */
 type Found = { environment: Environment; announced: boolean; whole: boolean }

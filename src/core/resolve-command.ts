@@ -11,7 +11,10 @@ export const fetchCommands = async (
   environmentId: string,
 ): Promise<Command[]> => {
   const { data } = await context.client.GET('/environments/{environment}/commands', {
-    params: { path: { environment: environmentId } },
+    params: {
+      path: { environment: environmentId },
+      query: { include: ['environment', 'deployment', 'initiator'] },
+    },
   })
 
   return (data?.data ?? []).map((resource) => CommandModel.fromResource(resource))
@@ -45,7 +48,10 @@ export function resolveCommand(
 
       try {
         const { data } = await inner.client.GET('/commands/{command}', {
-          params: { path: { command: id } },
+          params: {
+            path: { command: id },
+            query: { include: ['environment', 'deployment', 'initiator'] },
+          },
         })
 
         return data === undefined ? null : CommandModel.fromResource(data.data)

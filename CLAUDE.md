@@ -703,6 +703,19 @@ unsets them for everyone else, and `sleep_with_app` is excluded for anything but
 silently, 200 with nothing changed. Each descriptor carries the types it applies to; a flag naming
 one the instance does not have is refused with a sentence, not dropped.
 
+**A model field that comes from a relationship needs that relationship in the `include`.**
+`timacdonald/json-api` serializes relationships `->only($this->requestedIncludes($request))`, so a
+resource fetched without `?include=` has no `relationships` key at all — not empty, absent. An id
+the model declares and the fetch never asks for is permanently null, and nothing in the response
+says so. Eight models were in that state; `environment:update` was the one it broke rather than
+merely blanked, since it reads `cacheId` and friends to decide what is attached.
+
+So: when a model grows a field off `relationships`, add the include to **every** fetch that feeds
+it, list and detail both. Bound the cost — single objects always, unbounded collections only where
+something needs them (`deployments` and `secrets` are includable on an environment and stay out).
+And check the spec first: `/caches/{cache}` has no `include` parameter at all and
+`/environments/{environment}` does not offer `domains`, so those two stay empty whatever we do.
+
 **A nested resource resolves its parent through `scope`, never inside a fetcher.** `Resolvable`
 takes an optional `scope`, and `resolve.ts` runs it immediately _before_ each spinner rather than
 inside one. Seven resolvables used to resolve their parent inside `fetchOne` or `fetchAll` — which

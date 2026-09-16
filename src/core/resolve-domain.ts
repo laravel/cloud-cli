@@ -12,7 +12,7 @@ export const fetchDomains = async (
   environmentId: string,
 ): Promise<Domain[]> => {
   const { data } = await context.client.GET('/environments/{environment}/domains', {
-    params: { path: { environment: environmentId } },
+    params: { path: { environment: environmentId }, query: { include: ['environment'] } },
   })
 
   return (data?.data ?? []).map((resource) => DomainModel.fromResource(resource))
@@ -23,7 +23,7 @@ const fetchOne = async (context: ResolverContext, id: string): Promise<Domain | 
 
   try {
     const { data } = await context.client.GET('/domains/{domain}', {
-      params: { path: { domain: id } },
+      params: { path: { domain: id }, query: { include: ['environment'] } },
     })
 
     return data === undefined ? null : DomainModel.fromResource(data.data)

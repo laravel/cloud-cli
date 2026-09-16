@@ -296,15 +296,33 @@ async function askWorkerSettings(ui: Ui, form: Form, given: Flags): Promise<void
   }
 }
 
-/** Whatever was asked for, with the flag defaults standing in for everything that was not. */
-function workerConfig(form: Form, given: Flags): Record<string, string | boolean> {
-  const config: Record<string, string | boolean> = {}
+const KINDS = new Map(WORKER_SETTINGS.map((setting) => [setting.key, setting.kind]))
+
+/**
+ * Whatever was asked for, with the flag defaults standing in for everything that was not.
+ *
+ * Each value goes in as the type the setting is, because `config` is a free-form JSON column: the
+ * API's `integer` rule accepts `"3"` and stores the string, and anything reading it back then has
+ * to guess. `background-process:update` already sent numbers; this sent strings, so a worker's
+ * settings depended on which command last touched it.
+ *
+ * An empty numeric setting stays empty rather than becoming `Number('')`, which is 0 — a real
+ * value, and not the one nobody typed.
+ */
+function workerConfig(form: Form, given: Flags): Record<string, string | number | boolean> {
+  const config: Record<string, string | number | boolean> = {}
 
   for (const key of CONFIG_ORDER) {
     const answered = form.value(`config.${key}`)
     const value = typeof answered === 'string' ? answered : (given[key] ?? '')
 
-    config[key] = key === 'force' ? isForced(value) : value
+    if (KINDS.get(key) === 'boolean') {
+      config[key] = isForced(value)
+
+      continue
+    }
+
+    config[key] = KINDS.get(key) === 'number' && value !== '' ? Number(value) : value
   }
 
   return config
