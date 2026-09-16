@@ -1,5 +1,5 @@
 import { CloudCommand } from '../../core/cloud-command.js'
-import { fetchWebsocketClusters } from '../../core/resolve-websocket.js'
+import { fetchWebsocketClusters, WEBSOCKET_CLUSTER_COLUMNS } from '../../core/resolve-websocket.js'
 import { announceOrganization } from '../../core/resolvers.js'
 import { WebsocketClusterModel } from '../../models/websocket-cluster.js'
 
@@ -44,9 +44,9 @@ export default class WebsocketClusterList extends CloudCommand {
     }
 
     const chosen = await ui.dataTable({
-      headers: ['ID', 'Name', 'Region', 'Status'],
+      headers: WEBSOCKET_CLUSTER_COLUMNS.headers,
       describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'WebSocket cluster' }),
-      rows: clusters.map((cluster) => [cluster.id, cluster.name, cluster.region, cluster.status]),
+      rows: clusters.map((cluster) => [cluster.id, ...WEBSOCKET_CLUSTER_COLUMNS.row(cluster)]),
       // The detail view below says all this again; the collapsed box would be noise.
       announce: false,
     })

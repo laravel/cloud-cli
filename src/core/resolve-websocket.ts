@@ -30,6 +30,12 @@ export const fetchWebsocketClusters = async (
   return (data?.data ?? []).map((resource) => WebsocketClusterModel.fromResource(resource))
 }
 
+/** One definition, read by `websocket-cluster:list` and by the picker. */
+export const WEBSOCKET_CLUSTER_COLUMNS = {
+  headers: ['ID', 'Name', 'Region', 'Status'],
+  row: (cluster: WebsocketCluster) => [cluster.name, cluster.region, cluster.status],
+}
+
 export const resolveWebsocketCluster = resolver<WebsocketCluster>({
   label: 'WebSocket cluster',
   listCommand: 'websocket-cluster:list',
@@ -46,6 +52,7 @@ export const resolveWebsocketCluster = resolver<WebsocketCluster>({
       return data === undefined ? null : WebsocketClusterModel.fromResource(data.data)
     }),
   fetchAll: fetchWebsocketClusters,
+  columns: WEBSOCKET_CLUSTER_COLUMNS,
 })
 
 export const fetchWebsocketApplications = async (

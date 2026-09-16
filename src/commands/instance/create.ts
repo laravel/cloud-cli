@@ -5,7 +5,7 @@ import { asInstanceSize, oneOf } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { CloudError } from '../../core/errors.js'
 import type { Form } from '../../core/form.js'
-import { fetchInstanceSizes } from '../../core/instance-sizes.js'
+import { fetchInstanceSizes, sizeOption } from '../../core/instance-sizes.js'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 import { InstanceModel } from '../../models/instance.js'
 import type { Instance } from '../../models/types.js'
@@ -79,13 +79,13 @@ export default class InstanceCreate extends CloudCommand {
           ui.text({ label: 'Name', defaultValue: current ?? '', required: true }),
       })
 
-      const sizes = await fetchInstanceSizes(context)
+      const sizes = await fetchInstanceSizes(context, 'general')
 
       const size = await form.field<string>('size', {
         prompt: () =>
           ui.select({
             label: 'Size',
-            options: sizes.map((option) => ({ value: option.name, label: option.description })),
+            options: sizes.map(sizeOption),
             searchable: true,
           }),
       })

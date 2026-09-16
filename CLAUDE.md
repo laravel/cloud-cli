@@ -671,8 +671,8 @@ the select was missing the columns that tell similar names apart. A `Resolvable`
 **One column definition per resource, read by both.** `CACHE_COLUMNS` lives beside the cache
 resolver and is used by `cache:list` and by the picker. Before, each list command spelled its
 headers and rows out inline and the resolver knew nothing about them — two places to drift.
-Eight resources have them: application, cache, bucket, domain, secret, database cluster, instance,
-background process.
+Nine resources have them: application, cache, bucket, domain, secret, database cluster, instance,
+background process, websocket cluster.
 
 **The short nested ones stay on the select, deliberately.** An environment list is usually two
 rows, and a viewport with headers and a scrollbar for two rows is worse than a select. Resolvers
@@ -723,6 +723,21 @@ The same rule is why the four type-specific settings are filtered rather than al
 unsets them for everyone else, and `sleep_with_app` is excluded for anything but a service — all
 silently, 200 with nothing changed. Each descriptor carries the types it applies to; a flag naming
 one the instance does not have is refused with a sentence, not dropped.
+
+**Where the API groups a list, the group is the answer — do not flatten it and guess it back.**
+`/instances/sizes` sends `general` and `managed_queue`, and they are not interchangeable: a create
+naming a size from the wrong group is refused with "The size value is invalid." and no reason.
+`fetchInstanceSizes` flattened them, so `managed-queue:create` re-derived the split from an
+`mq-pro` string prefix — a rule copied from the PHP, written before the current generation of
+managed-queue sizes existed, and by now selecting exactly the six deprecated sizes most
+organizations may no longer create. `instance:create` and `instance:update` had it from the other
+side and offered every queue size to instances that can never take one. The group is asked for by
+name now and the flat list is gone.
+
+**And say what a size is.** The tier is in `label` and the hardware in `description`, and each
+alone leaves duplicates in the picker — a Flex and a Pro of the same shape both read `1 vCPU · 1
+GiB RAM`, and both generations of managed-queue size read `256 MiB`. `sizeOption` prints all three,
+with the name last, because the name is what `--size` takes.
 
 **A model field that comes from a relationship needs that relationship in the `include`.**
 `timacdonald/json-api` serializes relationships `->only($this->requestedIncludes($request))`, so a

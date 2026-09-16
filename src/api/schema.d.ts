@@ -2015,7 +2015,7 @@ export interface components {
        * @description The minimum number of replicas the instance runs. Only applicable to the `custom` scaling type, and rejected when used with `auto`. Not applicable to managed queues, which always scale to zero when idle.
        * @example 1
        */
-      min_replicas: number
+      min_replicas?: number
       uses_scheduler?: boolean
       /**
        * @description Whether worker replicas scale to zero alongside the app cluster, waking when they receive traffic. Only applicable to worker (service) instances.

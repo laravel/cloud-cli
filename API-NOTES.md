@@ -79,6 +79,62 @@ than sent and ignored.
 **Ask:** reject an inapplicable field instead of dropping it — a 422 naming it would need no
 client-side table at all.
 
+### Which of the sizes `/instances/sizes` lists an organization may actually use
+
+`InstanceSizesController` serves every case of `App\Enums\InstanceSize`, grouped into `general`
+and `managed_queue`. Which of them a request will be allowed to use is decided by three things the
+public API never sends:
+
+- **the plan's entitlement** — `InstanceSizes::make($organization)->included()` for a general size,
+  `ManagedQueueSizes::make($organization)->included()` for a queue;
+- **the environment's cluster tenancy** — `dedicated.*` sizes only on a dedicated cluster, and the
+  public `EnvironmentResource` carries no cluster at all;
+- **the `managed_queues_v2` feature flag** — an organization that has it may create only the
+  dot-separated `mq.*` sizes, one that has not may create only the older `mq-*` ones.
+
+`CreateInstanceRequest::after()` applies all three and answers every failure with the same
+sentence, "The size value is invalid.", naming no reason. The dashboard has the entitlements, the
+feature flags and `environment.cluster.tenancy_type` as page props and narrows the list before
+anyone can pick; the CLI has none of them.
+
+**How it surfaced:** `managed-queue:create` failed with "Size: The size value is invalid." for
+every size it offered. It filtered the flat list to the `mq-pro` prefix — a rule copied from the
+PHP CLI, written before the current generation existed, and now selecting exactly the six
+deprecated sizes a v2 organization may not create. `instance:create` and `instance:update` had the
+matching bug from the other side: they offered the flattened list, managed-queue sizes included, to
+instances that can never take one.
+
+**Worked around.** `fetchInstanceSizes` takes the group by name, so an instance is sized from the
+group the API put it in, and the flat list is gone. `managed-queue:create` orders current-generation
+sizes first so the picker does not open on a deprecated one, and shapes the body to match the size
+chosen — see the next entry.
+
+**Ask:** filter `/instances/sizes` to what the caller's organization may create, or flag each size
+with whether it is available and why not. `/caches/types` already answers exactly this question for
+caches.
+
+### The managed-queue generation changes which fields a create takes
+
+`CreateInstanceRequest` branches on `supportsManagedQueuesV2()` throughout, and one of the branches
+is a rejection rather than a silent exclusion:
+
+- `min_replicas` is **`prohibited`** for a previous-generation queue and `sometimes` for a current
+  one. Sending `1` — which both CLIs did unconditionally — 422s on an organization without the
+  feature.
+- `polling_interval` is `Rule::excludeIf($isManagedQueuesV2)`, so it is dropped in silence for a
+  current-generation queue.
+- `visibility_timeout` and `shutdown_timeout` are dropped in silence for a current-generation queue
+  unless the organization has the advanced managed queues entitlement, which nothing exposes.
+
+**Worked around.** `managed-queue:create` reads the generation off the size the user chose — the
+current names are dot-separated, which is Cloud's own `isManagedQueueV2()` — then sends
+`min_replicas` only for a current-generation queue and `polling_interval` only for a previous one,
+and skips the polling question rather than asking something that will be thrown away. The two
+timeouts are still asked for, because there is no way to tell whether they will be kept.
+
+**Ask:** put the generation and the advanced-queues entitlement on something the CLI can read, and
+reject a field that does not apply instead of dropping it.
+
 ### `/ip`, `/cli/auth-sessions` and `/cli/auth-sessions/exchange`
 
 Three routes the CLI calls that the spec does not describe at all — the first behind
@@ -120,6 +176,13 @@ invalid against its own schema.
 ### `CreateInstanceRequest` requires `visibility_timeout` and `shutdown_timeout`
 
 Only a managed queue sets them; a plain instance omits both and the API accepts the request.
+
+### `CreateInstanceRequest` requires `min_replicas`, which a previous-generation queue may not send
+
+The same field is `prohibited` by the validation rules for a managed queue on an organization
+without the `managed_queues_v2` feature, so the schema describes a body the API refuses.
+
+**Worked around.** `normalize.mjs` drops it from `required`.
 
 ### `polling_interval` is on the instance resource and in no request schema
 

@@ -143,6 +143,11 @@ const fixRequestSchemas = () => {
   // Only a managed queue sets these; a plain instance omits them and the API accepts the request.
   drop('CreateInstanceRequest', ['visibility_timeout', 'shutdown_timeout'], 'optional in practice')
 
+  // A previous-generation managed queue always scales to zero, and `CreateInstanceRequest` marks
+  // `min_replicas` `prohibited` for one — so a schema that requires it describes a body the API
+  // refuses. Everything else still sends it.
+  drop('CreateInstanceRequest', ['min_replicas'], 'prohibited for a previous-generation queue')
+
   // `polling_interval` is on the instance resource, so the API stores it, and the PHP has always
   // sent it on both create and update — but no request schema declares it.
   const polling = schemas.InstanceResource?.properties?.attributes?.properties?.polling_interval

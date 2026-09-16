@@ -1,8 +1,13 @@
 import type { ResolverContext } from './resolvers.js'
 
 /**
- * What an instance can be sized as. The API groups them — `general` and `managed_queue` — and the
- * `--json` shape keeps those groups, since callers read them. Every prompt wants one flat list.
+ * What an instance can be sized as.
+ *
+ * **The API's two groups are the answer to which sizes an instance may take**, and they are not
+ * interchangeable: `CreateInstanceRequest` rejects a managed-queue size for anything else and a
+ * general size for a managed queue, with the same sentence either way — "The size value is
+ * invalid." Flattening the groups and then working the split back out from the names is what broke
+ * three commands at once, so the group is asked for by name here and the flat list is gone.
  */
 
 export type InstanceSize = {
@@ -15,28 +20,60 @@ export type InstanceSize = {
   memoryMib: number
 }
 
-export type InstanceSizeCategories = { categories: Record<string, InstanceSize[]> }
+/** The groups `/instances/sizes` answers with. An instance's type picks one. */
+export type SizeCategory = 'general' | 'managed_queue'
+
+export type InstanceSizeCategories = { categories: Record<SizeCategory, InstanceSize[]> }
 
 export async function fetchInstanceSizeCategories(
   context: ResolverContext,
 ): Promise<InstanceSizeCategories> {
   const { data } = await context.client.GET('/instances/sizes')
-  const categories: Record<string, InstanceSize[]> = {}
 
-  for (const [name, sizes] of Object.entries(data?.data ?? {})) {
-    categories[name] = sizes.map((size) => ({
-      name: size.name,
-      label: size.label,
-      description: size.description,
-      cpuType: size.cpu_type,
-      computeClass: size.compute_class,
-      cpuCount: size.cpu_count,
-      memoryMib: size.memory_mib,
-    }))
+  return {
+    categories: {
+      general: (data?.data.general ?? []).map(toSize),
+      managed_queue: (data?.data.managed_queue ?? []).map(toSize),
+    },
   }
-
-  return { categories }
 }
 
-export const fetchInstanceSizes = async (context: ResolverContext): Promise<InstanceSize[]> =>
-  Object.values((await fetchInstanceSizeCategories(context)).categories).flat()
+export const fetchInstanceSizes = async (
+  context: ResolverContext,
+  category: SizeCategory,
+): Promise<InstanceSize[]> => (await fetchInstanceSizeCategories(context)).categories[category]
+
+/** The group an instance of this type is sized from. */
+export const categoryForInstanceType = (type: string): SizeCategory =>
+  type === 'managed_queue' ? 'managed_queue' : 'general'
+
+/**
+ * How a size reads in a picker.
+ *
+ * The tier is in `label` and the hardware in `description`, and neither alone tells every size
+ * apart: a Flex and a Pro of the same shape both describe as `1 vCPU · 1 GiB RAM`, and the two
+ * generations of managed-queue size both describe as `256 MiB`. The name settles it, and it is
+ * what `--size` takes.
+ */
+export const sizeOption = (size: InstanceSize): { value: string; label: string } => ({
+  value: size.name,
+  label: `${size.label} · ${size.description} (${size.name})`,
+})
+
+const toSize = (size: {
+  name: string
+  label: string
+  description: string
+  cpu_type: string
+  compute_class: string
+  cpu_count: number
+  memory_mib: number
+}): InstanceSize => ({
+  name: size.name,
+  label: size.label,
+  description: size.description,
+  cpuType: size.cpu_type,
+  computeClass: size.compute_class,
+  cpuCount: size.cpu_count,
+  memoryMib: size.memory_mib,
+})

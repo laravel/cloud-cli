@@ -3,7 +3,11 @@ import type { InstanceScalingType, RequestBody } from '../../api/requests.js'
 import { asInstanceSize, oneOf } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { CloudError } from '../../core/errors.js'
-import { fetchInstanceSizes } from '../../core/instance-sizes.js'
+import {
+  categoryForInstanceType,
+  fetchInstanceSizes,
+  sizeOption,
+} from '../../core/instance-sizes.js'
 import { resolveInstance } from '../../core/resolve-instance.js'
 import type { ResolverContext } from '../../core/resolvers.js'
 import { InstanceModel } from '../../models/instance.js'
@@ -274,10 +278,9 @@ function fieldsFor(instance: Instance): Field[] {
       ask: async (context, _instance, current) =>
         context.ui.select({
           label: 'Size',
-          options: (await fetchInstanceSizes(context)).map((size) => ({
-            value: size.name,
-            label: size.description,
-          })),
+          options: (await fetchInstanceSizes(context, categoryForInstanceType(instance.type))).map(
+            sizeOption,
+          ),
           defaultValue: current === undefined ? instance.size : String(current),
         }),
       write: (body, value) => {

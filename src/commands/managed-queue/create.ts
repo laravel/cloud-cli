@@ -6,7 +6,7 @@ import { CloudCommand } from '../../core/cloud-command.js'
 import { hasPackage, requirePackage } from '../../core/composer.js'
 import { CloudError } from '../../core/errors.js'
 import type { Form } from '../../core/form.js'
-import { fetchInstanceSizes } from '../../core/instance-sizes.js'
+import { fetchInstanceSizes, type InstanceSize, sizeOption } from '../../core/instance-sizes.js'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 import { InstanceModel } from '../../models/instance.js'
 import type { Instance } from '../../models/types.js'
@@ -15,8 +15,23 @@ import type { Ui } from '../../ui/headless.js'
 /** A managed queue dispatches through the AWS SDK, so the application has to have it. */
 const AWS_SDK = 'aws/aws-sdk-php'
 
-/** Managed queues run on their own sizes, which are the ones named like this. */
-const SIZE_PREFIX = 'mq-pro'
+/**
+ * Whether a managed-queue size belongs to the current generation.
+ *
+ * `/instances/sizes` sends every managed-queue size there has ever been, previous generation
+ * first, and which of the two an organization may create is decided by a feature flag the public
+ * API never exposes — so the CLI cannot narrow the list and the API answers a wrong-generation
+ * size with "The size value is invalid." What it can do is open the picker on a current size and
+ * send the body that generation takes. The test is the one Cloud applies in
+ * `InstanceSize::isManagedQueueV2()`: the current names are dot-separated.
+ */
+const isCurrentGeneration = (size: string): boolean => size.startsWith('mq.')
+
+/** Current generation first, each group in the order the API sent it. */
+const byGeneration = (sizes: readonly InstanceSize[]): InstanceSize[] => [
+  ...sizes.filter((size) => isCurrentGeneration(size.name)),
+  ...sizes.filter((size) => !isCurrentGeneration(size.name)),
+]
 
 type Body = RequestBody<'/environments/{environment}/instances', 'post'>
 
@@ -76,17 +91,15 @@ export default class ManagedQueueCreate extends CloudCommand {
           }),
       })
 
-      const sizes = (await fetchInstanceSizes(context)).filter((size) =>
-        size.name.startsWith(SIZE_PREFIX),
+      const sizes = await ui.spin('Fetching instance sizes...', () =>
+        fetchInstanceSizes(context, 'managed_queue'),
       )
 
       const size = await form.field<string>('size', {
-        prompt: () =>
-          ui.select({
-            label: 'Size',
-            options: sizes.map((option) => ({ value: option.name, label: option.description })),
-          }),
+        prompt: () => ui.select({ label: 'Size', options: byGeneration(sizes).map(sizeOption) }),
       })
+
+      const current = isCurrentGeneration(size)
 
       const maxReplicas = await count(form, ui, {
         key: 'max_replicas',
@@ -106,15 +119,27 @@ export default class ManagedQueueCreate extends CloudCommand {
         max: 43200,
       })
 
-      const pollingInterval = await count(form, ui, {
-        key: 'polling_interval',
-        flag: 'polling-interval',
-        label: 'Polling interval (seconds)',
-        hint: 'How often to check queue pressure for scaling decisions (0-60)',
-        fallback: 5,
-        min: 0,
-        max: 60,
-      })
+      // Polling is the previous generation's scaling control; Cloud excludes the field for a
+      // current-generation queue, so asking would be a question with no effect.
+      const pollingInterval = current
+        ? null
+        : await count(form, ui, {
+            key: 'polling_interval',
+            flag: 'polling-interval',
+            label: 'Polling interval (seconds)',
+            hint: 'How often to check queue pressure for scaling decisions (0-60)',
+            fallback: 5,
+            min: 0,
+            max: 60,
+          })
+
+      // A warning rather than a refusal: which generation an organization is on is not the
+      // caller's choice, so a script that passes the flag is not wrong, it is just ignored here.
+      if (current && flags['polling-interval'] !== undefined) {
+        ui.warning(
+          `Laravel Cloud ignores --polling-interval for ${size}, which is a current-generation size.`,
+        )
+      }
 
       const shutdownTimeout = await count(form, ui, {
         key: 'shutdown_timeout',
@@ -161,10 +186,11 @@ export default class ManagedQueueCreate extends CloudCommand {
           type: 'managed_queue',
           size: asInstanceSize(size),
           scaling_type: 'custom',
-          min_replicas: 1,
+          // The previous generation always scales to zero and rejects a minimum outright.
+          ...(current ? { min_replicas: 1 } : {}),
           max_replicas: maxReplicas,
           visibility_timeout: visibilityTimeout,
-          polling_interval: pollingInterval,
+          ...(pollingInterval === null ? {} : { polling_interval: pollingInterval }),
           shutdown_timeout: shutdownTimeout,
           background_processes: [
             {
