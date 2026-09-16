@@ -2,7 +2,15 @@ import { Flags } from '@oclif/core'
 import ansis from 'ansis'
 import type { CloudClient } from '../api/client.js'
 import { CloudCommand } from '../core/cloud-command.js'
-import { bytes, centsToDollars, gigabytes, limit, plural, wrapWords } from '../core/format.js'
+import {
+  bytes,
+  centsToDollars,
+  gigabytes,
+  limit,
+  plural,
+  timestamp,
+  wrapWords,
+} from '../core/format.js'
 import { resolveEnvironment } from '../core/resolve-environment.js'
 import type {
   Usage,
@@ -13,6 +21,7 @@ import type {
 } from '../core/usage.js'
 import { fetchUsage, periodDateRange } from '../core/usage.js'
 import type { Ui } from '../ui/headless.js'
+import type { DataListEntry } from '../ui/output.js'
 
 /** `--period` takes a word or an offset; the API only takes the offset. */
 const PERIODS: Record<string, number> = { current: 0, previous: 1, '1': 1, '2': 2, '3': 3 }
@@ -119,7 +128,7 @@ function summaryOf(usage: Usage, period: number): [string, string][] {
 
   const applications = `${centsToDollars(usage.applicationsTotalCostCents)} (${plural('app', usage.applicationCount, true)})`
 
-  const entries: ([string, string] | null)[] = [
+  const entries: (DataListEntry | null)[] = [
     ['Period', periodLabel],
     ['Total Spend', centsToDollars(usage.currentSpendCents)],
     usage.credits === null
@@ -133,7 +142,7 @@ function summaryOf(usage: Usage, period: number): [string, string][] {
     ['Add-ons', centsToDollars(usage.addonsTotalCostCents)],
     ['Currency', usage.currency],
     ['Bandwidth', bandwidth],
-    ['Last Updated', usage.lastUpdatedAt ?? '—'],
+    ['Last Updated', timestamp(usage.lastUpdatedAt)],
   ]
 
   return entries.filter((entry): entry is [string, string] => entry !== null)
