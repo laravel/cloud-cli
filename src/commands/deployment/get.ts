@@ -5,7 +5,7 @@ import { resolveEnvironment } from '../../core/resolve-environment.js'
 import { DeploymentModel, deploymentStatusLabel } from '../../models/deployment.js'
 import type { Deployment } from '../../models/types.js'
 import type { DataListEntry } from '../../ui/components/DataList.js'
-import { dateTime } from '../../core/format.js'
+import { timestamp } from '../../core/format.js'
 
 export default class DeploymentGet extends CloudCommand {
   static override description = 'Get deployment details'
@@ -72,8 +72,8 @@ export default class DeploymentGet extends CloudCommand {
       ],
       ['Message', deployment.commitMessage],
       ['Author', deployment.commitAuthor ?? '—'],
-      ['Started At', dateTime(deployment.startedAt)],
-      ['Finished At', dateTime(deployment.finishedAt)],
+      ['Started At', timestamp(deployment.startedAt)],
+      ['Finished At', timestamp(deployment.finishedAt)],
       ['Duration', duration(deployment)],
       ['Failure Reason', deployment.failureReason],
     ]

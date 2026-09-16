@@ -2,7 +2,7 @@ import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { resolveBackgroundProcess } from '../../core/resolve-background-process.js'
 import { BackgroundProcessModel } from '../../models/background-process.js'
-import { dateTime } from '../../core/format.js'
+import { timestamp } from '../../core/format.js'
 
 const number = (value: number | null): string => (value === null ? '—' : String(value))
 
@@ -56,7 +56,7 @@ export default class BackgroundProcessGet extends CloudCommand {
       ['Rest', number(process.rest)],
       ['Timeout', number(process.timeout)],
       ['Force (maintenance mode)', process.force === null ? '—' : process.force ? 'Yes' : 'No'],
-      ['Created At', dateTime(process.createdAt)],
+      ['Created At', timestamp(process.createdAt)],
     ])
   }
 }

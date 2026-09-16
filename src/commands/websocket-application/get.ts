@@ -5,7 +5,7 @@ import {
   resolveWebsocketApplication,
 } from '../../core/resolve-websocket.js'
 import { WebsocketApplicationModel } from '../../models/websocket-application.js'
-import { dateTime } from '../../core/format.js'
+import { timestamp } from '../../core/format.js'
 
 export default class WebsocketApplicationGet extends CloudCommand {
   static override description = 'Get WebSocket application details'
@@ -56,7 +56,7 @@ export default class WebsocketApplicationGet extends CloudCommand {
       ['Ping interval', String(application.pingInterval)],
       ['Activity timeout', String(application.activityTimeout)],
       ['Max message size', String(application.maxMessageSize)],
-      ['Created At', dateTime(application.createdAt)],
+      ['Created At', timestamp(application.createdAt)],
     ])
   }
 }

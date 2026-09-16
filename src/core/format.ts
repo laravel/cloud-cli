@@ -106,3 +106,58 @@ export function dateTime(value: string | null): string | null {
 
   return `${date} ${time} UTC`
 }
+
+/**
+ * Seconds up to a minute, minutes up to an hour, and so on: `[limit, size, name]`, first match
+ * wins. Anything past the last one is years.
+ */
+const INTERVALS = [
+  [60, 1, 'second'],
+  [3600, 60, 'minute'],
+  [86_400, 3600, 'hour'],
+  [2_592_000, 86_400, 'day'],
+  [31_536_000, 2_592_000, 'month'],
+] as const satisfies readonly (readonly [number, number, string])[]
+
+const YEARS = [0, 31_536_000, 'year'] as const
+
+/** `4 minutes ago`, `in 30 minutes`, `just now`. */
+export function relativeTime(at: Date, now: Date): string {
+  const seconds = Math.round((now.getTime() - at.getTime()) / 1000)
+  const magnitude = Math.abs(seconds)
+
+  if (magnitude < 45) {
+    return 'just now'
+  }
+
+  const [, size, name] = INTERVALS.find(([limit]) => magnitude < limit) ?? YEARS
+  const count = Math.round(magnitude / size)
+  const words = `${count} ${plural(name, count)}`
+
+  return seconds < 0 ? `in ${words}` : `${words} ago`
+}
+
+/**
+ * A timestamp for a `dataList`: the moment, with how long ago it was trailing dim behind it.
+ *
+ * The absolute value is the fact; the relative one is usually the question — whether a deployment
+ * finished before or after something else is a subtraction nobody should be doing in their head.
+ * It goes in the suffix because that is already the grammar for a qualifier here, the way an id
+ * trails a name.
+ *
+ * Detail views only. A table column would have to carry both in one cell and neither would fit.
+ */
+export function timestamp(
+  value: string | null,
+  now: Date = new Date(),
+): readonly (readonly [string, string?])[] | null {
+  const absolute = dateTime(value)
+
+  if (value === null || absolute === null) {
+    return null
+  }
+
+  const at = new Date(value)
+
+  return Number.isNaN(at.getTime()) ? [[absolute]] : [[absolute, relativeTime(at, now)]]
+}

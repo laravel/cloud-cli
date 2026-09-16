@@ -2,7 +2,7 @@ import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { resolveWebsocketCluster } from '../../core/resolve-websocket.js'
 import { WebsocketClusterModel } from '../../models/websocket-cluster.js'
-import { dateTime } from '../../core/format.js'
+import { timestamp } from '../../core/format.js'
 
 export default class WebsocketClusterGet extends CloudCommand {
   static override description = 'Get WebSocket cluster details'
@@ -47,7 +47,7 @@ export default class WebsocketClusterGet extends CloudCommand {
       ['Type', cluster.type],
       ['Hostname', cluster.hostname],
       ['Max connections', cluster.maxConnections],
-      ['Created At', dateTime(cluster.createdAt)],
+      ['Created At', timestamp(cluster.createdAt)],
     ])
   }
 }

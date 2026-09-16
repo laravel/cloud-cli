@@ -2,7 +2,7 @@ import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { resolveCache } from '../../core/resolve-cache.js'
 import { CacheModel } from '../../models/cache.js'
-import { dateTime } from '../../core/format.js'
+import { timestamp } from '../../core/format.js'
 
 export default class CacheGet extends CloudCommand {
   static override description = 'Get cache details'
@@ -44,7 +44,7 @@ export default class CacheGet extends CloudCommand {
       ['Size', cache.size],
       ['Auto upgrade', cache.autoUpgradeEnabled ? 'Yes' : 'No'],
       ['Public', cache.isPublic ? 'Yes' : 'No'],
-      ['Created At', dateTime(cache.createdAt)],
+      ['Created At', timestamp(cache.createdAt)],
     ])
   }
 }

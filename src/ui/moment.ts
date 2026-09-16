@@ -16,6 +16,8 @@
  * February 28th, not March 1st, which is what `Date`'s own arithmetic would do.
  */
 
+import { relativeTime } from '../core/format.js'
+
 export const SEGMENTS = ['year', 'month', 'day', 'hour', 'minute'] as const
 
 export type Segment = (typeof SEGMENTS)[number]
@@ -121,33 +123,16 @@ export const pieces = (moment: Moment): { segment: Segment; text: string; after:
   { segment: 'minute', text: segmentText(moment, 'minute'), after: ' UTC' },
 ]
 
-const UNITS: [limit: number, size: number, name: string][] = [
-  [60, 1, 'second'],
-  [3600, 60, 'minute'],
-  [86_400, 3600, 'hour'],
-  [2_592_000, 86_400, 'day'],
-]
-
 /**
  * `4 minutes ago`, which is how anyone restoring a database actually thinks about the time they
  * want — the timestamp is just how it has to be spelled.
+ *
+ * Both sides floored to the minute: the moment has no seconds, so comparing it against a `now`
+ * that does would open the prompt on "now" and call it 55 seconds ago. The wording itself is
+ * `relativeTime`'s, shared with the timestamps every detail view prints.
  */
-export function relative(moment: Moment, now: Date): string {
-  // Both floored to the minute: the moment has no seconds, so comparing it against a `now` that
-  // does would open the prompt on "now" and call it 55 seconds ago.
-  const seconds = Math.round((toDate(toMoment(now)).getTime() - toDate(moment).getTime()) / 1000)
-  const magnitude = Math.abs(seconds)
-
-  if (magnitude < 45) {
-    return 'just now'
-  }
-
-  const [, size, name] = UNITS.find(([limit]) => magnitude < limit) ?? [0, 2_592_000, 'month']
-  const count = Math.round(magnitude / size)
-  const plural = count === 1 ? name : `${name}s`
-
-  return seconds < 0 ? `in ${count} ${plural}` : `${count} ${plural} ago`
-}
+export const relative = (moment: Moment, now: Date): string =>
+  relativeTime(toDate(moment), toDate(toMoment(now)))
 
 /** ISO 8601 in UTC, which is what the API takes. */
 export const toIso = (moment: Moment): string => toDate(moment).toISOString()

@@ -2,7 +2,7 @@ import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { fetchSnapshot, resolveDatabaseSnapshot } from '../../core/resolve-database.js'
 import { DatabaseSnapshotModel } from '../../models/database-snapshot.js'
-import { dateTime } from '../../core/format.js'
+import { timestamp } from '../../core/format.js'
 
 export default class DatabaseSnapshotGet extends CloudCommand {
   static override description = 'Get database snapshot details'
@@ -48,7 +48,7 @@ export default class DatabaseSnapshotGet extends CloudCommand {
     ui.dataList([
       ['Name', snapshot.name],
       ['ID', snapshot.id],
-      ['Created At', dateTime(snapshot.createdAt)],
+      ['Created At', timestamp(snapshot.createdAt)],
       ['Status', snapshot.status ?? '—'],
     ])
   }

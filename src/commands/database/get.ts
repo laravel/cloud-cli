@@ -2,7 +2,7 @@ import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { resolveDatabase } from '../../core/resolve-database.js'
 import { DatabaseModel } from '../../models/database.js'
-import { dateTime } from '../../core/format.js'
+import { timestamp } from '../../core/format.js'
 
 export default class DatabaseGet extends CloudCommand {
   static override description = 'Get database (schema) details'
@@ -43,7 +43,7 @@ export default class DatabaseGet extends CloudCommand {
     ui.dataList([
       ['Name', database.name],
       ['ID', database.id],
-      ['Created At', dateTime(database.createdAt)],
+      ['Created At', timestamp(database.createdAt)],
     ])
   }
 }

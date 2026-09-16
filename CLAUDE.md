@@ -803,6 +803,20 @@ output shape moves with the runtime's ICU data. Null passes through, so the list
 `—` instead of a green one — `x.createdAt ?? '—'` at a call site was the wrong colour as well as
 the wrong place.
 
+**In a `dataList` it carries how long ago it was, trailing dim**: `timestamp()` rather than
+`dateTime()`, giving `2026-09-16 08:49:12 UTC 3 hours ago`. The absolute value is the fact and the
+relative one is usually the question — whether a deployment finished before or after something else
+is a subtraction nobody should be doing in their head. It is the suffix because that is already the
+grammar for a qualifier here, the way an id trails a name. **Detail views only**: a table column
+would have to carry both in one cell and neither would fit, so tables and picker labels stay on
+`dateTime()`.
+
+The wording — `just now`, `4 minutes ago`, `in 30 minutes` — is `relativeTime` in the same file,
+and `src/ui/moment.ts`'s `relative` delegates to it so the picker's footer and every printed
+timestamp cannot drift apart. The picker floors both sides to the minute before calling, which it
+needs and nothing else does. `relativeTime` counts years; the picker's own table stopped at months,
+which would have read a two-year-old bucket as `24 months ago`.
+
 **`dateTime` is a bounded moment, edited a field at a time** — not a calendar grid. Browsing
 months is the wrong shape for the only thing a timestamp is ever wanted for here: restoring a
 database to just before something broke. That answer is always near now and always inside a
