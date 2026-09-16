@@ -31,7 +31,10 @@ export default class InstanceCreate extends CloudCommand {
 
   static override flags = {
     name: Flags.string({ description: 'Instance name' }),
-    type: Flags.string({ description: 'Instance type (app|worker)', default: 'service' }),
+    type: Flags.string({
+      description: 'Instance type. Only service — a worker cluster — is creatable here',
+      default: 'service',
+    }),
     size: Flags.string({ description: 'Instance size' }),
     'scaling-type': Flags.string({ description: 'Autoscaling type (none|custom)' }),
     'min-replicas': Flags.string({ description: 'Minimum replicas' }),
@@ -58,6 +61,10 @@ export default class InstanceCreate extends CloudCommand {
     const ui = await this.ui()
 
     ui.intro('Create Instance')
+
+    // Ahead of the client and the environment: nothing should be fetched or asked for a run that
+    // cannot produce the instance being asked for.
+    const type = instanceTypeFrom(flags.type)
 
     const client = await this.client(ui)
 
@@ -164,7 +171,7 @@ export default class InstanceCreate extends CloudCommand {
       return ui.spin('Creating instance...', () =>
         createInstance(client, environment.id, {
           name,
-          type: 'service',
+          type,
           size: asInstanceSize(size),
           scaling_type: scalingType,
           min_replicas: minReplicas,
@@ -190,6 +197,36 @@ export default class InstanceCreate extends CloudCommand {
       parse: Number,
     })
   }
+}
+
+/**
+ * Only a worker cluster can be created here.
+ *
+ * The API takes `service` or `managed_queue` and nothing else — an app cluster is not creatable at
+ * all, it comes with its environment. The flag was declared, documented as `app|worker` and then
+ * never read, so both values it advertised were wrong and neither did anything. `worker` is kept
+ * because that is what a service instance is called everywhere a person sees it.
+ */
+function instanceTypeFrom(value: string): 'service' {
+  const wanted = value.trim().toLowerCase()
+
+  if (wanted === 'service' || wanted === 'worker') {
+    return 'service'
+  }
+
+  if (wanted === 'app') {
+    throw new CloudError(
+      'An app cluster comes with its environment and cannot be created. Run `cloud instance:update` to change the one already there.',
+    )
+  }
+
+  if (wanted === 'queue' || wanted === 'managed_queue' || wanted === 'managed-queue') {
+    throw new CloudError('Run `cloud managed-queue:create` to create a managed queue.')
+  }
+
+  throw new CloudError(
+    `Invalid --type value "${value}". This command creates worker clusters, so pass service; run \`cloud managed-queue:create\` for a queue.`,
+  )
 }
 
 function scalingTypeFrom(value: string): InstanceScalingType {
