@@ -192,7 +192,7 @@ function writeBlock(node: ReactNode): void {
 const boxWidth = (): number => Math.min(BOX_WIDTH, columns() - GUTTER_WIDTH)
 
 export function note(message: string, type: NoteType): void {
-  writeBlock(<Note message={message} type={type} />)
+  writeBlock(<Note message={message} type={type} width={boxWidth()} />)
 }
 
 /** Opens a command. Its own component, not a `note` — see `Intro`. */

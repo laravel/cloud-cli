@@ -79,3 +79,71 @@ export function rowAt(lines: readonly WrappedLine[], cursor: number): number {
 
   return row
 }
+
+/**
+ * Line breaking for prose, which knows what it must not break.
+ *
+ * `wrapLines` above is for an editable value: it breaks on characters so a cursor offset maps
+ * back onto a row and column. Prose has no cursor and a different problem — Ink hands a `<Text>`
+ * to `wrap-ansi` at `hard: true`, so anything longer than the line is cut through the middle and
+ * a URL or a `php artisan` command cannot be copied out of the terminal in one piece. Nesting a
+ * `<Text>` around it does not help: Ink flattens Text children into one string before wrapping,
+ * so there is nowhere to opt out.
+ *
+ * So prose breaks on tokens. A span that must stay whole is one token however long it is, and
+ * lands on a line of its own rather than being cut. Two things are atomic, and neither needs a
+ * new argument at the call site:
+ *
+ * - **A backtick pair**, which already means "this is code" everywhere in this CLI and already
+ *   renders cyan. Marking something up and asking for it to stay whole are the same intent.
+ * - **Anything that looks like a URL**, because nobody writes one meaning for it to be broken.
+ */
+
+/** A backtick pair, or a bare URL. Capturing, so `split` keeps the matches. */
+const ATOMIC = String.raw`(\x60[^\x60]*\x60|(?:[a-z][a-z0-9+.-]*:\/\/|www\.)\S+)`
+
+const isAtomic = (token: string): boolean => new RegExp(ATOMIC, 'i').test(token)
+
+/** Whitespace-separated words, with anything atomic kept whole. */
+export function tokenize(text: string): string[] {
+  return text
+    .split(new RegExp(ATOMIC, 'gi'))
+    .flatMap((part) => (isAtomic(part) ? [part] : part.split(/\s+/)))
+    .filter((token) => token !== '')
+}
+
+/**
+ * Greedy wrap to `width`, keeping atomic tokens whole.
+ *
+ * A token wider than the whole line still gets its own line: Ink breaks it there as a last
+ * resort, which beats a sentence with a URL chopped through the middle of it. Explicit newlines
+ * are honoured — each paragraph is wrapped on its own.
+ */
+export function wrapProse(text: string, width: number): string[] {
+  return text.split('\n').flatMap((paragraph) => wrapParagraph(paragraph, width))
+}
+
+function wrapParagraph(text: string, width: number): string[] {
+  const lines: string[] = []
+  let line = ''
+
+  for (const token of tokenize(text)) {
+    if (line === '') {
+      line = token
+
+      continue
+    }
+
+    if (stringWidth(`${line} ${token}`) <= width) {
+      line = `${line} ${token}`
+
+      continue
+    }
+
+    lines.push(line)
+    line = token
+  }
+
+  // An empty paragraph is a blank line someone put there on purpose.
+  return line === '' ? [''] : [...lines, line]
+}

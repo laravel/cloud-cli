@@ -500,6 +500,27 @@ thing in the design that paints its own left edge.
 `Gutter` owns the rail. The status glyph sits in the rail's first row and the rail continues
 beneath it, so the glyph substitutes into the line rather than sitting beside it.
 
+**A note wraps to a measure, not to the terminal.** `BOX_WIDTH` clamped to the terminal, the same
+width every box takes — so a paragraph on a 200-column terminal stays readable instead of running
+the whole screen, and a run reads as one column of text whether it is drawing notes or boxes.
+
+**And it breaks on tokens, so some things never break.** Ink hands a `<Text>` to `wrap-ansi` at
+`hard: true`, which cuts anything longer than the line — a URL or a `php artisan` command lands
+with a newline through the middle and cannot be copied out of the terminal in one piece. Nesting a
+`<Text>` around it does not help; Ink flattens Text children into one string before wrapping, so
+there is nowhere to opt out. `wrapProse` in `src/ui/wrap.ts` breaks the line itself instead, on
+tokens, and two things are one token however long they are:
+
+- **a backtick pair**, which already means "this is code" everywhere here and already renders cyan
+  — marking something up and asking for it to stay whole are the same intent, so no call site
+  needs a new argument;
+- **anything that looks like a URL**, because nobody writes one meaning for it to be broken.
+
+A token wider than the measure gets a line of its own and Ink breaks it there as a last resort,
+which beats a sentence with a URL chopped through the middle of it. `wrapLines` in the same file is
+the other kind of wrapping — character-exact slices so a textarea cursor maps back onto a row and
+column — and the two must not be confused.
+
 `callout` is the long-form sibling of `note`: a titled box for a message with steps in it, where
 `note` is one line. Port of Prompts' `Callout`, which **the PHP CLI has never called** — so there
 is no flow to match here and nothing to diff against. Content is a string, or a list of parts
@@ -905,6 +926,10 @@ timeline; content wraps rather than widening the box.
   `TitledBox`).
 - **`cleanup()`, not `unmount()`** — unmount leaves the instance registered and the next `render()`
   reuses a dead one: it draws, but stdin is gone.
+- **Nested `<Text>` is inline, not a block.** Ink concatenates Text children into one string, so
+  pre-wrapped lines handed to a `<Text>` parent come back joined — and joined without the spaces
+  the breaks consumed. Lines are a `<Box flexDirection="column">` of `<Text>`, which is why
+  `Prose` puts the colour on each line rather than on a wrapper around them.
 - `<Transform>` is Text-level, cannot wrap a `<Box>`. `minWidth` is border-box. A live view must
   carry its own leading blank line inside its tree so clearing removes it.
 - **`<Transform>` is the only safe place to put a non-SGR escape.** It runs after layout, once per

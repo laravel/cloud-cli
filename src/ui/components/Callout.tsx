@@ -5,6 +5,7 @@ import supportsHyperlinks from 'supports-hyperlinks'
 import type { CalloutContent, CalloutElement } from '../elements.js'
 import { glyph } from '../glyphs.js'
 import { Gutter } from './Gutter.js'
+import { Prose } from './Prose.js'
 import { TitledBox } from './TitledBox.js'
 
 /**
@@ -25,25 +26,6 @@ const TYPES = {
   warning: { symbol: glyph.warning, color: 'yellow' },
   error: { symbol: glyph.failure, color: 'red' },
 } as const
-
-/** A backtick pair renders cyan, backticks included. */
-const CODE = /(`[^`]+`)/
-
-function Formatted({ text }: { text: string }) {
-  return (
-    <Text wrap="wrap">
-      {text.split(CODE).map((part, index) =>
-        CODE.test(part) ? (
-          <Text key={`part-${index}`} color="cyan">
-            {part}
-          </Text>
-        ) : (
-          part
-        ),
-      )}
-    </Text>
-  )
-}
 
 /**
  * A marker in a fixed column and the text beside it, so a wrapped line lands under the text and
@@ -78,7 +60,7 @@ function List({
       {items.map((item, index) => (
         <Box key={`item-${index}`} marginBottom={spaced && index < items.length - 1 ? 1 : 0}>
           <Item marker={marker(index)}>
-            <Formatted text={item} />
+            <Prose text={item} />
           </Item>
         </Box>
       ))}
@@ -118,7 +100,7 @@ function Element({ element }: { element: CalloutElement }) {
       <Box flexDirection="column">
         {element.items.map(([key, value]) => (
           <Item key={key} marker={`${key.padEnd(widest)}  `}>
-            <Formatted text={value} />
+            <Prose text={value} />
           </Item>
         ))}
       </Box>
@@ -160,7 +142,7 @@ function Link({ url, label }: { url: string; label: string | undefined }) {
 }
 
 const Part = ({ part }: { part: CalloutContent }) =>
-  typeof part === 'string' ? <Formatted text={part} /> : <Element element={part} />
+  typeof part === 'string' ? <Prose text={part} /> : <Element element={part} />
 
 export function Callout({
   label,
