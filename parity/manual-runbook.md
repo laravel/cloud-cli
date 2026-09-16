@@ -74,7 +74,7 @@ shapes were transcribed from the PHP by hand and have never been sent.
 
 ## 5. Bucket
 
-- [ ] `bucket:create`, `:get`, `:list`, `:update`, `:delete`
+- [x] `bucket:create`, `:get`, `:list`, `:update`, `:delete`
 - [x] `bucket-key:create` — **the secret access key is printed once and never again.** Confirm the
       block appears; this was missing until the third audit pass
 - [x] `bucket-key:get`, `:list`, `:update`, `:delete`
@@ -86,36 +86,38 @@ shapes were transcribed from the PHP by hand and have never been sent.
 
 ## 7. Instance and what runs on it
 
-- [ ] `instance:sizes`, then `instance:create`, `:get`, `:list`, `:update`, `:delete`
-- [ ] `instance:update --min-replicas 3` — the PHP sends `3`, not `"3"`. Watch the request
-- [ ] `background-process:create`, `:get`, `:list`, `:update`, `:delete`
-- [ ] `managed-queue:create`, `:pause`, `:resume`, `:purge`, `:set-default`
-- [ ] `managed-queue:failed-jobs` — the only table with row actions: `r` retry, `d` delete,
+- [x] `instance:sizes`, then `instance:create`, `:get`, `:list`, `:update`, `:delete`
+- [x] `instance:update --min-replicas 3` — the PHP sends `3`, not `"3"`. Watch the request
+- [x] `background-process:create`, `:get`, `:list`, `:update`, `:delete`
+- [x] `managed-queue:create`, `:pause`, `:resume`, `:purge`, `:set-default`
+- [ ] !!!!!!!!!`managed-queue:failed-jobs` — the only table with row actions: `r` retry, `d` delete,
       Enter for detail
 
 ## 8. WebSockets
 
-- [ ] `websocket-cluster:create` — it sends a hard-coded `type: reverb` the PHP hides inside its
+- [x] `websocket-cluster:create` — it sends a hard-coded `type: reverb` the PHP hides inside its
       request class. A 422 here means that is wrong
 - [ ] `websocket-cluster:get`, `:list`, `:update`, `:delete`
-- [ ] `websocket-application:create`, `:get`, `:list`, `:update`, `:delete`
-- [ ] `websocket-application:get --json` — `secret` masked, **`key` not masked**
+- [x] `websocket-application:create`, `:get`, `:list`, `:update`, `:delete`
+- [x] `websocket-application:get --json` — `secret` masked, **`key` not masked**
 
 ## 9. Secrets
 
 The sealed box is round-tripped against PHP's `sodium_crypto_box_seal_open` in the unit tests, but
 Cloud has never opened one of ours.
 
-- [ ] `secret:create`, then attach it and confirm the application can read the value back
-- [ ] `secret:update`, `:get`, `:list`, `:delete`
-- [ ] `environment-secret:attach`
-- [ ] headless 422 with a wrong value: stderr JSON shows `*****`, not the secret
+- [x] `secret:create`, then attach it and confirm the application can read the value back
+- [x] `secret:update`, `:list`, `:delete` — there is no `secret:get`: the API has no
+      `GET /secrets/{secret}`, so the list is the detail view and its table selects nothing
+- [x] `environment-secret:attach`
+- [x] headless 422 with a wrong value: stderr JSON shows `*****`, not the secret
 
 ## 10. Everything else
 
-- [ ] `dashboard`, `browser` — and in a directory with no remote, the offer to create one
-- [ ] `usage`, `ip:addresses`, `dedicated-cluster:list`, `repo:config`
-- [ ] `deployment:get`, `:list`, `command:get`, `:list`
+- [x] `dashboard`, `browser` — and in a directory with no remote, the offer to create one
+- [x] `usage`, `ip:addresses`, `dedicated-cluster:list`, `repo:config`
+- [x] `deployment:get`, `:list`
+- [ ] `command:get`, `:list`
 - [ ] `skills:install`, `--force`, and the skip path
 - [ ] **`completions`** — never actually tab-completed. Install for zsh, bash and fish and press
       Tab on `cloud app<TAB>` and `cloud application:update --<TAB>`
