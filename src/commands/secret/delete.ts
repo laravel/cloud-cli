@@ -33,10 +33,12 @@ export default class SecretDelete extends CloudCommand {
 
     const secret = await resolveSecret(context, args.secret)
 
+    ui.warning('Deleting a secret detaches it from every environment using it.')
+
     await this.destroy(
       ui,
       {
-        confirm: `Delete secret '${secret.key}'? It will be detached from every environment using it.`,
+        confirm: `Delete secret '${secret.key}'?`,
         spinner: 'Deleting secret...',
         json: 'Secret deleted.',
         done: 'Secret deleted',
