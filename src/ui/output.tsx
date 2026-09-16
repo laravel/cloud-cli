@@ -70,9 +70,13 @@ function scheduleClose(): void {
   closeScheduled = true
 
   process.once('exit', () => {
-    // And one after, so the shell prompt does not land against the closing cap.
+    // The cap hangs straight off the last block, the way `╭` sits straight on the first. A rail
+    // line in between is the spacing *between blocks*, and a cap is not one — it read as the
+    // timeline having one more thing to say.
+    //
+    // A blank line after, so the shell prompt does not land against the cap.
     process.stdout.write(
-      `${toText(glyph.bar)}\n${toText(<Text color={RAIL_COLOR}>{BOTTOM_CAP}</Text>)}\n\n${
+      `${toText(<Text color={RAIL_COLOR}>{BOTTOM_CAP}</Text>)}\n\n${
         process.stdout.isTTY ? SHOW_CURSOR : ''
       }`,
     )
