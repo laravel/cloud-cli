@@ -56,7 +56,6 @@ export default class BackgroundProcessGet extends CloudCommand {
       ['Timeout', number(process.timeout)],
       ['Force (maintenance mode)', process.force === null ? '—' : process.force ? 'Yes' : 'No'],
       ['Created At', process.createdAt ?? '—'],
-      ['Instance ID', process.instanceId],
     ])
   }
 }
