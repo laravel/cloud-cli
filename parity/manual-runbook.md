@@ -46,12 +46,12 @@ shapes were transcribed from the PHP by hand and have never been sent.
 - [x] **`--avatar`** — never run. Local path and a URL. Check the image actually changes in the
       dashboard, not just that the request returned 200
 - [x] **`--source-provider`** — and a bad value, which should fail with `Unknown source provider [x]`
-- [ ] from inside a repo with a `public/favicon.png`: the avatar prompt offers it by relative path
+- [x] from inside a repo with a `public/favicon.png`: the avatar prompt offers it by relative path
 
 ## 2. Environment
 
-- [ ] `environment:create`, `:get`, `:list`, `:delete`
-- [ ] `environment:variables` — set, and confirm a value is masked in `--json` without
+- [x] `environment:create`, `:get`, `:list`, `:delete`
+- [x] `environment:variables` — set, and confirm a value is masked in `--json` without
       `--show-sensitive`
 - [ ] **`--database-id` / `--cache-id` / `--websocket-application-id`** — never run. Come back to
       these after sections 3, 4 and 8 exist. Check the detach option appears only once something is
@@ -59,30 +59,30 @@ shapes were transcribed from the PHP by hand and have never been sent.
 
 ## 3. Database
 
-- [ ] `database-cluster:create` — slow; start it early
-- [ ] `database-cluster:get`, `:list`, `:update`
-- [ ] `database:create`, `:get`, `:list`, `:delete`
-- [ ] `database:open` — opens the right client with the right credentials
-- [ ] `database-snapshot:create`, `:get`, `:list`, `:delete`
-- [ ] `database-restore:create` — both `--snapshot` and `--point-in-time`
-- [ ] `database-cluster:delete` last
+- [x] `database-cluster:create` — slow; start it early
+- [x] `database-cluster:get`, `:list`, `:update`
+- [x] `database:create`, `:get`, `:list`, `:delete`
+- [x] `database:open` — opens the right client with the right credentials
+- [x] `database-snapshot:create`, `:get`, `:list`, `:delete`
+- [x] `database-restore:create` — both `--snapshot` and `--point-in-time`
+- [x] `database-cluster:delete` last
 
 ## 4. Cache
 
-- [ ] `cache:types`, then `cache:create`, `:get`, `:list`, `:update`, `:delete`
-- [ ] `cache:get --json` — connection credentials masked; `--show-sensitive` reveals them
+- [x] `cache:types`, then `cache:create`, `:get`, `:list`, `:update`, `:delete`
+- [x] `cache:get --json` — connection credentials masked; `--show-sensitive` reveals them
 
 ## 5. Bucket
 
 - [ ] `bucket:create`, `:get`, `:list`, `:update`, `:delete`
-- [ ] `bucket-key:create` — **the secret access key is printed once and never again.** Confirm the
+- [x] `bucket-key:create` — **the secret access key is printed once and never again.** Confirm the
       block appears; this was missing until the third audit pass
-- [ ] `bucket-key:get`, `:list`, `:update`, `:delete`
+- [x] `bucket-key:get`, `:list`, `:update`, `:delete`
 
 ## 6. Domain
 
-- [ ] `domain:create`, `:get`, `:list`, `:update`, `:delete`
-- [ ] `domain:verify`
+- [x] `domain:create`, `:get`, `:list`, `:update`, `:delete`
+- [x] `domain:verify`
 
 ## 7. Instance and what runs on it
 
