@@ -41,7 +41,7 @@ export default class BucketKeyUpdate extends CloudCommand {
     const key = await resolveBucketKey(context, bucket, args.key)
 
     if (typeof flags.name === 'string') {
-      this.reportChange(ui, 'Name', key.name, flags.name)
+      this.reportChange(ui, 'Access key name', key.name, flags.name)
     }
 
     // One field, so there is no multiselect to stand in for a deliberate choice.

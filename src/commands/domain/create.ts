@@ -24,7 +24,7 @@ const CLOUDFLARE = [
   {
     value: 'dns',
     label: 'Cloudflare DNS only',
-    info: 'Cloudflare answers DNS for the domain, with the proxy turned off.',
+    info: 'Cloudflare answers DNS for the domain, proxy is turned off.',
   },
   {
     value: 'none',

@@ -41,6 +41,8 @@ export function resolveDatabase(
   return resolver<Database>({
     label: 'Database',
     scope,
+    // There is no `/databases/{database}`; even a known id is found by listing its cluster.
+    idNeedsScope: true,
     listCommand: 'database:list',
     isId: isDatabaseId,
     id: (database) => database.id,

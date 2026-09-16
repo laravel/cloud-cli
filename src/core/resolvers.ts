@@ -107,6 +107,13 @@ async function fromRepository(context: ResolverContext): Promise<Resolved | null
     (application) => application.repositoryFullName === repository,
   )
 
+  // No match is not "no applications" — it is a checkout that happens not to be one, which is
+  // most of them. Returning null hands the question on to the full list, where it belongs; giving
+  // the empty array to `pick` made every command run outside a Cloud repository fail outright.
+  if (matches.length === 0) {
+    return null
+  }
+
   return pick(context, matches, 'Multiple applications found. Provide an application ID or name.')
 }
 

@@ -40,13 +40,27 @@ export type Resolvable<T> = {
   fetchAll: (context: ResolverContext) => Promise<T[]>
   /**
    * The parent this resource lives inside — the cluster a database is in, the environment an
-   * instance belongs to — resolved before anything is fetched.
+   * instance belongs to — resolved before the list is fetched.
    *
    * It has to happen out here because resolving a parent can ask a question, and a prompt cannot
    * open inside the spinner that `fetchOne` and `fetchAll` run under. Memoise it, so the lookup
    * the fetches do afterwards is free.
    */
   scope?: (context: ResolverContext) => Promise<unknown>
+  /**
+   * Whether the id path needs the parent as well.
+   *
+   * Almost never: a domain, a command, a background process, a snapshot and a websocket
+   * application each have an endpoint that takes the id on its own, so asking which environment
+   * first is a question with no purpose — and a fatal one where nobody can answer it. That is how
+   * `domain:update` came to fail on its closing re-fetch with "Multiple environments found":
+   * it re-fetches by id, non-interactively, and the resolver stopped to resolve a parent the
+   * request does not take.
+   *
+   * A database is the exception, and the reason this is a choice at all: there is no
+   * `/databases/{database}`, so even a known id is found by listing its cluster.
+   */
+  idNeedsScope?: boolean
   /**
    * What to show when the list has to be offered. With columns it is the same table `*:list`
    * draws, so picking a resource looks the same wherever you are asked; without them it is a
@@ -117,9 +131,11 @@ async function fromIdentifier<T>(
   identifier: string,
 ): Promise<Found<T> | null> {
   if (resource.isId(identifier)) {
-    // Ahead of the spinner: a database is found by listing its cluster, so even the id path can
-    // need a parent — and resolving one may ask a question, which a spinner cannot host.
-    await resource.scope?.(context)
+    // Ahead of the spinner, and only for the resources that need it: resolving a parent may ask a
+    // question, and a spinner cannot host a prompt.
+    if (resource.idNeedsScope === true) {
+      await resource.scope?.(context)
+    }
 
     const item = await context.ui.spin(`Fetching ${words.singular}...`, () =>
       resource.fetchOne(context, identifier),

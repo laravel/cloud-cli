@@ -1,7 +1,7 @@
 import { Flags } from '@oclif/core'
 import type { CloudClient } from '../../api/client.js'
-import type { components } from '../../api/schema.js'
 import { sameResource } from '../../api/jsonapi.js'
+import type { components } from '../../api/schema.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { CloudError } from '../../core/errors.js'
 import { BucketModel } from '../../models/bucket.js'
@@ -89,7 +89,7 @@ export default class BucketCreate extends CloudCommand {
       const keyName = await form.field<string>('key_name', {
         prompt: (current) =>
           ui.text({
-            label: 'Key name',
+            label: 'Access key name',
             defaultValue: current ?? '',
             required: true,
             validate: (value) => {
@@ -105,7 +105,7 @@ export default class BucketCreate extends CloudCommand {
       const keyPermission = await form.field<string>('key_permission', {
         prompt: (current) =>
           ui.select({
-            label: 'Key permission',
+            label: 'Access key permission',
             options: PERMISSIONS,
             defaultValue: current ?? 'read_write',
           }),

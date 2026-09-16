@@ -697,6 +697,19 @@ Memoise the scope (`src/core/memoise.ts`): the fetchers ask for it again and a p
 resolved twice, least of all asked about twice. It stays lazy — an identifier that needs no parent
 never triggers it — which is why the call sits at each spinner rather than once at the top.
 
+**The id path only resolves the parent when `idNeedsScope` says so**, which is a database and
+nothing else: there is no `/databases/{database}`, so even a known id is found by listing its
+cluster. Every other scoped resource has an endpoint that takes the id alone, and stopping to ask
+which environment first is a question with no purpose — a fatal one where nobody can answer it.
+That is how `domain:update` came to end on "Multiple environments found": it re-fetches by id,
+non-interactively, and the resolver resolved a parent the request does not take.
+
+**An empty list and an empty _filter_ are different answers.** `fromRepository` matches the
+applications against the checkout's git remote, and handing its result to `pick` made "this repo is
+not a Cloud application" — which is most repos — throw `No applications found.` and take down every
+command that resolves one. No match returns null so the cascade goes on to the full list; only the
+list itself being empty is the empty-list case.
+
 **`announce: false` silences the pick as well as the announcement.** A resolver has two ways to
 show what it landed on: `answered()` when it worked the value out, and the picker collapsing into
 that same box when a person chose it. The flag used to cover only the first, so passing it to a

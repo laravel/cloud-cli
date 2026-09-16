@@ -6,26 +6,36 @@ import { resolveCache } from '../../core/resolve-cache.js'
 import { CacheModel } from '../../models/cache.js'
 import type { Cache } from '../../models/types.js'
 import type { Ui } from '../../ui/headless.js'
+import { fetchCacheTypes } from '../../core/cache-types.js'
+import type { ResolverContext } from '../../core/resolvers.js'
 
 type UpdateCache = components['schemas']['UpdateCacheRequest']
-
-const SIZES = [
-  { value: '250mb', label: '250 MB' },
-  { value: '1gb', label: '1 GB' },
-  { value: '2.5gb', label: '2.5 GB' },
-  { value: '5gb', label: '5 GB' },
-  { value: '12gb', label: '12 GB' },
-  { value: '50gb', label: '50 GB' },
-  { value: '100gb', label: '100 GB' },
-  { value: '500gb', label: '500 GB' },
-]
 
 type Field = {
   key: keyof UpdateCache
   label: string
   flag?: string
   was: (cache: Cache) => string
-  ask: (ui: Ui, cache: Cache, current: unknown) => Promise<string | boolean>
+  ask: (context: ResolverContext, cache: Cache, current: unknown) => Promise<string | boolean>
+}
+
+/**
+ * What this cache may be resized to, from `/caches/types` rather than a list written here.
+ *
+ * A hard-coded one is how this broke: it held `250mb`, `1gb` and the rest, which are the retired
+ * names — the current ones are per type, `valkey-flex-250mb` and friends — so every update was
+ * rejected with "The selected size is invalid" while create, which reads the API, worked fine.
+ *
+ * The cache's own size is always allowed even when it is one of the retired ones, because the API
+ * permits a no-op; it is added when the type no longer lists it.
+ */
+async function sizesFor(context: ResolverContext, cache: Cache) {
+  const types = await context.ui.spin('Fetching cache types...', () => fetchCacheTypes(context))
+  const sizes = types.find((type) => type.type === cache.type)?.sizes ?? []
+
+  return sizes.some((size) => size.value === cache.size)
+    ? sizes
+    : [{ value: cache.size, label: `${cache.size} (current)` }, ...sizes]
 }
 
 const FIELDS: readonly Field[] = [
@@ -33,7 +43,7 @@ const FIELDS: readonly Field[] = [
     key: 'name',
     label: 'Name',
     was: (cache) => cache.name,
-    ask: (ui, cache, current) =>
+    ask: ({ ui }, cache, current) =>
       ui.text({
         label: 'Name',
         defaultValue: typeof current === 'string' ? current : cache.name,
@@ -45,10 +55,10 @@ const FIELDS: readonly Field[] = [
     key: 'size',
     label: 'Size',
     was: (cache) => cache.size,
-    ask: (ui, cache, current) =>
-      ui.select({
+    ask: async (context, cache, current) =>
+      context.ui.select({
         label: 'Size',
-        options: SIZES,
+        options: await sizesFor(context, cache),
         defaultValue: typeof current === 'string' ? current : cache.size,
       }),
   },
@@ -57,7 +67,7 @@ const FIELDS: readonly Field[] = [
     label: 'Auto upgrade enabled',
     flag: 'auto-upgrade-enabled',
     was: (cache) => (cache.autoUpgradeEnabled ? 'true' : 'false'),
-    ask: (ui, cache, current) =>
+    ask: ({ ui }, cache, current) =>
       ui.confirm({
         label: 'Auto upgrade enabled?',
         defaultValue: typeof current === 'boolean' ? current : cache.autoUpgradeEnabled,
@@ -68,7 +78,7 @@ const FIELDS: readonly Field[] = [
     label: 'Is public',
     flag: 'is-public',
     was: (cache) => (cache.isPublic ? 'true' : 'false'),
-    ask: (ui, cache, current) =>
+    ask: ({ ui }, cache, current) =>
       ui.confirm({
         label: 'Public?',
         defaultValue: typeof current === 'boolean' ? current : cache.isPublic,
@@ -112,7 +122,8 @@ export default class CacheUpdate extends CloudCommand {
     const form = this.form(ui, { flags, args })
     const given = flags as Record<string, unknown>
 
-    const cache = await resolveCache({ client, ui, interactive: this.isInteractive }, args.cache)
+    const context = { client, ui, interactive: this.isInteractive }
+    const cache = await resolveCache(context, args.cache)
 
     const { fields: changing, fromFlags } = await this.fieldsToChange(
       ui,
@@ -137,7 +148,7 @@ export default class CacheUpdate extends CloudCommand {
       for (const field of changing) {
         body[field.key] = await form.field<string | boolean>(field.key, {
           ...(field.flag === undefined ? {} : { flag: field.flag }),
-          prompt: (current) => field.ask(ui, cache, current),
+          prompt: (current) => field.ask(context, cache, current),
           parse: (raw) => (raw === 'true' || raw === 'false' ? raw === 'true' : raw),
         })
       }

@@ -118,6 +118,29 @@ Correct and deliberate — `DatabaseTypesController` appends `LegacyDatabaseType
 compatibility — but it means the list contains types that cannot be created without also sending
 the version they imply. The CLI filters them out.
 
+### `CacheSize` is every size that has ever existed
+
+The enum behind `size` on both `StoreCacheRequest` and `UpdateCacheRequest` lists all 58 cases of
+`app/Enums/CacheSize.php` together: the eight retired bare names (`250mb`, `1gb`, …), the current
+per-type ones (`valkey-flex-250mb`, `valkey-pro.5gb`), and every Elasticache node type. Nothing in
+the schema says which of them a given cache may actually be set to.
+
+The real answer is three rules the API applies and never states: the size must be one the
+organisation's plan includes (`CacheSizes::make($organization)->included()`), the cache's type must
+support it (`CacheType::supportsSize()`), and the cache's own current size is always allowed so a
+no-op update goes through. `/caches/types` answers the first two together, per type.
+
+**How it surfaced:** `cache:update` carried a hard-coded list of the retired names and rejected
+every resize with "The selected size is invalid", while `cache:create` — which reads
+`/caches/types` — accepted the same cache happily. Same shape as the MySQL preset sizes: a list
+copied out of the API once and left to drift.
+
+**Worked around.** `sizesFor` in `src/commands/cache/update.ts` reads `/caches/types`, takes the
+entry matching the cache's type, and prepends the current size when the type no longer lists it.
+
+**Ask:** either narrow the enum per type, or put the allowed sizes on the cache resource the way
+`config_schema` sits on a database type.
+
 ### A 302 to the web app in place of an error
 
 Some requests answer with a redirect rather than a status — a repository the organisation cannot

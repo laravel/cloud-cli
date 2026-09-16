@@ -4,8 +4,8 @@ import type { BucketKeyPermission } from '../../api/requests.js'
 import { oneOf } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { CloudError } from '../../core/errors.js'
-import { mask } from '../../core/sensitive.js'
 import { resolveBucket } from '../../core/resolve-bucket.js'
+import { mask } from '../../core/sensitive.js'
 import { BucketKeyModel } from '../../models/bucket-key.js'
 
 const PERMISSIONS: { value: BucketKeyPermission; label: string }[] = [
@@ -51,13 +51,13 @@ export default class BucketKeyCreate extends CloudCommand {
     const key = await form.submit(async () => {
       const name = await form.field<string>('name', {
         prompt: (current) =>
-          ui.text({ label: 'Key name', defaultValue: current ?? '', required: true }),
+          ui.text({ label: 'Access key name', defaultValue: current ?? '', required: true }),
       })
 
       const permission = await form.field<string>('permission', {
         prompt: (current) =>
           ui.select({
-            label: 'Permission',
+            label: 'Access key permission',
             options: PERMISSIONS,
             defaultValue: current ?? 'read_write',
           }),
