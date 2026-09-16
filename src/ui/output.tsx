@@ -10,6 +10,7 @@ import { CodeBlock } from './components/CodeBlock.js'
 import { Confirm } from './components/Confirm.js'
 import type { DataListEntry } from './components/DataList.js'
 import { DataList } from './components/DataList.js'
+import { DateTime } from './components/DateTime.js'
 import type { DataTableAction, DataTableChoice, DataTableRow } from './components/DataTable.js'
 import { DataTable } from './components/DataTable.js'
 import { Gutter } from './components/Gutter.js'
@@ -32,6 +33,7 @@ import { TextInput } from './components/TextInput.js'
 import { TitledBox } from './components/TitledBox.js'
 import type { CalloutContent } from './elements.js'
 import { glyph, RAIL_COLOR } from './glyphs.js'
+import { pieces, relative, toMoment } from './moment.js'
 import { graphemes } from './keys.js'
 import { type Info, infoText } from './options.js'
 import type { RequiredOption } from './validate.js'
@@ -581,6 +583,43 @@ export async function select(options: SelectOptions): Promise<string> {
     cancelled: (label) => label,
   })
 }
+
+export type DateTimeOptions = {
+  label: string
+  /** Defaults to `latest`. */
+  defaultValue?: Date
+  /** The window. Nothing outside it can be submitted, so there is nothing to validate. */
+  earliest: Date
+  latest: Date
+  hint?: string
+}
+
+/** A moment in time, a field at a time. Resolves with a `Date`; see `DateTime`. */
+export async function dateTime(options: DateTimeOptions): Promise<Date> {
+  return runPrompt<Date, Date>({
+    label: options.label,
+    element: ({ width, onSubmit, onCancel }) => (
+      <DateTime
+        label={options.label}
+        defaultValue={options.defaultValue}
+        earliest={options.earliest}
+        latest={options.latest}
+        {...(options.hint === undefined ? {} : { hint: options.hint })}
+        width={width}
+        onSubmit={onSubmit}
+        onCancel={() => onCancel(options.defaultValue ?? options.latest)}
+      />
+    ),
+    describe: (value) => ({ value: stamp(value), info: relative(toMoment(value), new Date()) }),
+    cancelled: (value) => stamp(value),
+  })
+}
+
+/** `2026-09-15 14:30` — what the prompt showed, not the ISO the API is sent. */
+const stamp = (value: Date): string =>
+  pieces(toMoment(value))
+    .map((piece) => piece.text + piece.after)
+    .join('')
 
 export type ConfirmOptions = {
   label: string

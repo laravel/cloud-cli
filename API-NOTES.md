@@ -1,0 +1,142 @@
+# API notes
+
+Places where the Cloud API, its OpenAPI spec and this CLI disagree — kept so the list can be taken
+to the API team rather than rediscovered one bug at a time.
+
+Every entry says what was found, how it surfaced, and what the CLI does about it. Anything marked
+**worked around** has code standing in for something the API could answer itself; those are the
+ones worth fixing upstream, because a workaround is a rule that can drift and two of them already
+have.
+
+Add to this whenever a gap turns up. Ground truth is the Cloud application at `~/Herd/cloud`; the
+spec is generated from it and is sometimes wrong, the app is not.
+
+---
+
+## Missing from the public API
+
+### `supports_pitr` and `earliest_restore_time`
+
+`app/Http/Resources/Dashboard/DatabaseResource.php` exposes both. The public database resource
+exposes neither, and together they are the entire answer to _can this cluster be restored to a
+moment, and how far back_.
+
+- `supports_pitr` is `DatabaseType::supportsPitr()` — false for `laravel_mysql`, true for the rest.
+  A MySQL cluster's `retention_days` governs snapshots, not point-in-time, so reading it as a PITR
+  window offers a picker the API must reject.
+- `earliest_restore_time` is the real lower bound: `restorable_from` capped at
+  `now - retention_days`, and for non-PITR types the earliest PITR-enabled snapshot instead.
+
+**Worked around.** `supportsPointInTime` in `src/core/database-types.ts` mirrors the `match`
+statement, and `database-restore:create` approximates the window from `config.retention_days` —
+generous at the far end, since a cluster younger than its retention has less history than that.
+
+**Ask:** both on the public database resource.
+
+### `/ip`, `/cli/auth-sessions` and `/cli/auth-sessions/exchange`
+
+Three routes the CLI calls that the spec does not describe at all — the first behind
+`ip:addresses`, the other two behind `auth`.
+
+**Worked around.** `src/api/undocumented.ts` declares them by hand and merges them into `paths`, so
+they still go through the same client, headers and error handling. Delete an entry when the spec
+catches up.
+
+**Ask:** document all three.
+
+---
+
+## The spec disagrees with the API
+
+Each of these is fixed in `openapi/normalize.mjs`, which prints every fix it applies — so the
+output goes quiet as they are fixed upstream. Run `pnpm run api:normalize` to see the current list.
+
+### `StoreDatabaseRequest.version` is required with an enum of `[""]`
+
+Nothing could satisfy it. The workaround kept the field _required_ and dropped the enum, because
+the API genuinely rejects a create without a version — `['required', 'string', Rule::in($creatable)]`.
+
+**How it surfaced:** every `database-cluster:create` failed with "The selected database version is
+invalid". The earlier workaround dropped `version` from `required` instead, which switched off the
+only check that would have caught it. A normalize entry that makes a field _optional_ hides bugs;
+prefer correcting the schema to relaxing it.
+
+### `config_schema[].enum` is typed `list<string>` and carries numbers
+
+`/databases/types` sends the Neon compute units as `[0.25, 0.5, 1, 2, 4, 8, 10]` — numbers, against
+a schema that says strings.
+
+**How it surfaced:** `includes(String(value))` never matched, so every Neon preset was reported as
+invalid against its own schema.
+
+**Worked around.** `toConfigField` maps them through `String` at the wire boundary.
+
+### `CreateInstanceRequest` requires `visibility_timeout` and `shutdown_timeout`
+
+Only a managed queue sets them; a plain instance omits both and the API accepts the request.
+
+### `polling_interval` is on the instance resource and in no request schema
+
+The API stores it and it is sent on create and update, but nothing declares it.
+
+**Worked around.** `normalize.mjs` copies it from `InstanceResource.attributes` into
+`CreateInstanceRequest` and `UpdateInstanceRequest`.
+
+### Database `config` discriminators map to schemas that are never emitted
+
+Eleven mappings pointing at nothing, which is a hard bundle error rather than a warning.
+
+### `mergeWhen()` groups serialize as a property named `""`
+
+A Laravel resource quirk. Left alone, `environment_variables`, connection `username`/`password` and
+websocket `key`/`secret` vanish from the generated types entirely.
+
+### `null` entries in `required`
+
+Self-explanatory; filtered out.
+
+---
+
+## Undocumented but relied upon
+
+Things that work, that the CLI depends on, and that no contract promises.
+
+### `/databases/types` version ordering
+
+The array arrives oldest-first, which is how `DatabaseType::versions()` builds it, but the spec
+types it `list<string>` and nothing on the wire says so.
+
+**Worked around.** `byVersion` sorts the dotted numbers, so "newest" is true by construction rather
+than by convention.
+
+**Ask:** either document the order or send the newest flag per version — `creatableVersions()`
+already knows.
+
+### Retired database types appear in `/databases/types` with `versions: []`
+
+Correct and deliberate — `DatabaseTypesController` appends `LegacyDatabaseType` cases for backwards
+compatibility — but it means the list contains types that cannot be created without also sending
+the version they imply. The CLI filters them out.
+
+### A 302 to the web app in place of an error
+
+Some requests answer with a redirect rather than a status — a repository the organisation cannot
+reach, for one. Following it turns a meaningful 302 into a 200 carrying a login page.
+
+**Worked around.** The client sets `redirect: 'manual'` and reports the destination.
+
+### `command`, not `code`
+
+`CodeExecution` sends the command under `attributes.command`. The `--json` contract advertises
+`code`, which the PHP CLI read and therefore always emitted empty. Ours emits `code` with the real
+value.
+
+---
+
+## Open questions
+
+### A bare `/databases` family exists alongside `/databases/clusters`
+
+`GET`/`POST /databases` and `GET`/`PATCH`/`DELETE /databases/{database}` sit in the spec beside the
+`/databases/clusters` routes both CLIs use. Unclear whether they are current, deprecated, or a
+different resource wearing the same name.

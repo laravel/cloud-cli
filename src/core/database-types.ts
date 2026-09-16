@@ -120,3 +120,16 @@ export function byVersion(a: string, b: string): number {
 
   return 0
 }
+
+/**
+ * Whether a cluster of this type keeps point-in-time history at all.
+ *
+ * MySQL does not: its `retention_days` governs snapshots, and the API rejects a `restore_time`
+ * for it outright. Every other type does.
+ *
+ * Mirrored from `DatabaseType::supportsPitr()` in the Cloud app, because the public API does not
+ * say — `supports_pitr` and `earliest_restore_time` are both on the Dashboard resource only. Worth
+ * asking for on the public resource; until then this is a rule that can drift, and the API stays
+ * the authority.
+ */
+export const supportsPointInTime = (type: string): boolean => type !== 'laravel_mysql'

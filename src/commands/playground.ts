@@ -41,6 +41,7 @@ const COMPONENTS: readonly (readonly [string, string])[] = [
   ['playground:statictable', 'Static table — multi-line cells, no interaction'],
   ['playground:notes', 'Notes, the answered box and data lists'],
   ['playground:callout', 'Callout — headings, lists, key/value pairs and links'],
+  ['playground:datetime', 'Date and time — a bounded moment, a field at a time'],
   ['playground:codeblock', 'Code block — highlighted source and its result'],
   ['playground:spinner', 'Spinner'],
   ['playground:slidein', 'Slide in — the ASCII announcement'],
@@ -383,6 +384,25 @@ export class PlaygroundCallout extends PlaygroundCommand {
   }
 }
 
+export class PlaygroundDateTime extends PlaygroundCommand {
+  static override description = 'Date and time — a bounded moment, a field at a time'
+
+  async run(): Promise<void> {
+    const ui = await this.start()
+
+    ui.intro('Point in time')
+
+    const latest = new Date()
+    const earliest = new Date(latest.getTime() - 7 * 24 * 60 * 60 * 1000)
+
+    ui.info('Seven days of history, as a database with a week of retention would have.')
+
+    const chosen = await ui.dateTime({ label: 'Restore to', earliest, latest })
+
+    ui.success(chosen.toISOString())
+  }
+}
+
 export class PlaygroundCodeBlock extends PlaygroundCommand {
   static override description = 'Code block — highlighted source and its result'
 
@@ -493,6 +513,7 @@ export const PLAYGROUND_COMMANDS = {
   'playground:statictable': PlaygroundStaticTable,
   'playground:notes': PlaygroundNotes,
   'playground:callout': PlaygroundCallout,
+  'playground:datetime': PlaygroundDateTime,
   'playground:codeblock': PlaygroundCodeBlock,
   'playground:spinner': PlaygroundSpinner,
   'playground:slidein': PlaygroundSlideIn,

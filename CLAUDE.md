@@ -711,6 +711,88 @@ which reads `{ value: row[1], info: row[0] }`. Opening with `ID` contradicted bo
 resources with no name lead with whatever their table already collapses to: the command for a
 background process and a `command`, the status for a deployment, which has no handle at all.
 
+**`dateTime` is a bounded moment, edited a field at a time** — not a calendar grid. Browsing
+months is the wrong shape for the only thing a timestamp is ever wanted for here: restoring a
+database to just before something broke. That answer is always near now and always inside a
+retention window, so the useful control is a field you nudge with the distance from now spelled out
+in the footer.
+
+```
+◆  Restore to ──────────────────╮
+│  2026-09-09 13:36             │
+├──────────────────  6 days ago ╯
+│  ↑↓ change · ←→ move · digits type
+```
+
+Left and right move between the fields, up and down change the one under the cursor, digits type
+into it and carry on to the next when it fills. Every change is clamped into `[earliest, latest]`,
+so **an invalid moment cannot be submitted** — there is no validation and no error state. Stepping
+wraps within a field and never carries: nudging the hour past midnight must not silently move the
+day, which on a restore is the part you were sure about.
+
+**The hint names the direction and the bound**, because neither is visible otherwise. The prompt
+opens on `latest`, so `↑` does nothing at all from the starting position — and anyone who reads
+`↑` as "earlier", the way it works in a list, finds a control that appears broken and concludes it
+cannot go back at all. The footer says how long ago the _current_ value is and never where the
+bottom is, so the hint carries that too: `database-restore:create` names the cluster's retention,
+since that setting is what decides the window.
+
+**Floor the bounds.** They arrive from `new Date()` and carry seconds; the moments never do.
+Compared directly, a window of exactly one day measures as slightly less than one, so stepping the
+day back lands a few seconds outside it and the field greys out with a whole day of history sitting
+there — which is what `retention_days: 1` did.
+
+**A field the window cannot move through is skipped and drawn dim.** This was the first version's
+worst bug and it read as randomness: with a week of history, a step on the year or the month always
+lands outside the window and is pinned to a boundary, so `↓` on the month jumped seven days at once
+and `↑` anywhere did nothing at all, because the prompt opens on `latest`. `movable` asks whether a
+step stays inside the window; the cursor skips the fields that fail, and they render dim so the
+control shows what it can change:
+
+```
+7 days of history    {2026-09-}16 08:49        ← braces mark dim
+400 days              2026-09-16 08:49
+6 hours              {2026-09-16 }08:49
+```
+
+**It works in UTC, and says so.** Cloud runs in UTC, so every `created_at`, `started_at` and
+`failed_at` the API sends is UTC and the CLI prints them unconverted. A local-time picker would
+mean the one field you _type_ a timestamp into disagreed with every field you _read_ one from —
+which is how you restore to the wrong hour after copying a time out of `command:get`. The ` UTC`
+in the value is a dim label, not a field the cursor can reach.
+
+`toDate` builds with `Date.UTC`, and everything that turns a moment back into a `Date` must go
+through it. The component originally called the `Date` constructor in `onSubmit`, which reads its
+arguments as local time: the prompt showed `14:12 UTC` and posted `18:12Z` on a machine in EDT.
+The test pins it, and `TZ=Asia/Tokyo vp test` is the way to catch that class of bug.
+
+Minute resolution, and `relative` floors both sides to the minute — comparing a secondless moment
+against a `now` that has seconds opens the prompt on "now" and calls it 55 seconds ago.
+
+**Point-in-time is a property of the database type, not of its config.** `DatabaseType::
+supportsPitr()` is `false` for `laravel_mysql` and true for everything else — MySQL's
+`retention_days` governs _snapshots_, and the API rejects a `restore_time` for it outright. So
+`database-restore:create` offers the choice only when the type keeps history, and a MySQL cluster
+with no snapshots is told to take one rather than shown a picker that cannot produce a valid
+answer.
+
+`supportsPointInTime` mirrors that rule, and mirroring is the weak part: **`supports_pitr` and
+`earliest_restore_time` are both Dashboard-only**, so the public API says neither. Worth asking for
+on the public resource — until then this is a hard-coded rule of exactly the kind that has drifted
+twice already in this file, and the API stays the authority.
+
+`database-restore:create` is its one caller, in place of the ISO 8601 text field it used to ask
+for. The window comes from the cluster's `config.retention_days`, because **the real bound —
+`earliest_restore_time` — is on the Dashboard resource and not the public API**. That makes it an
+approximation, generous at the far end: a cluster younger than its retention has less history than
+this, and the API decides. `retention_days: 0` is a real setting rather than a missing one — the
+Neon Dev preset ships it — and means there is no history at all, so the command says so instead of
+opening a picker that cannot produce an answer the API would take.
+
+The arithmetic is in `src/ui/moment.ts` so it can be tested without a terminal, and all of it is:
+short months, leap days, wrapping, clamping and the relative phrasing. The component only moves a
+cursor and draws.
+
 `answered()` is the canonical resolved-value presentation: label in the top border, identifier in
 the bottom. A selected table row collapses into exactly this box, so a value reads the same however
 it was arrived at — picked from a list, passed as an argument, or resolved from config. New
@@ -839,6 +921,18 @@ What the drift check deliberately does **not** report is an endpoint that has be
 along with no command behind it. That is the port backlog — twenty-seven operations today,
 `deploy` and `environment:logs` and `tinker` among them — and a bot that re-proposed it every
 Monday would be muted by the second week.
+
+## Recording what the API gets wrong
+
+**`API-NOTES.md` is the running list**, and every gap goes in it: a spec that disagrees with the
+API, a field the dashboard has and the public resource does not, behaviour the CLI relies on that
+nothing promises. Add the entry when you find it, with what it broke and what the CLI does instead
+— the point is that the list can be handed to the API team rather than rediscovered one bug at a
+time.
+
+The entries that matter most are the ones marked **worked around**, because a workaround is a
+hard-coded rule that can drift, and two of them already have: the preset sizes and the database
+type names both went stale silently.
 
 ## Checking against Cloud itself
 

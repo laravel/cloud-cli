@@ -3,6 +3,7 @@ import type { CloudClient } from '../../api/client.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { CloudError } from '../../core/errors.js'
 import { resolveDatabaseCluster } from '../../core/resolve-database-cluster.js'
+import { supportsPointInTime } from '../../core/database-types.js'
 import { fetchSnapshots } from '../../core/resolve-database.js'
 import type { ResolverContext } from '../../core/resolvers.js'
 import { DatabaseClusterModel } from '../../models/database-cluster.js'
@@ -92,20 +93,33 @@ export default class DatabaseRestoreCreate extends CloudCommand {
       fetchSnapshots(context, cluster.id),
     )
 
+    // A type that keeps no point-in-time history is never offered the choice: the API would
+    // reject the restore, and a question with one real answer is not a question.
+    const pitr = supportsPointInTime(cluster.type)
+
     if (snapshots.length === 0) {
-      return { pointInTime: await askPointInTime(ui) }
+      if (!pitr) {
+        throw new CloudError(
+          `${cluster.name} has no snapshots to restore from, and its type keeps no point-in-time history. Take one with \`cloud database-snapshot:create\`.`,
+          { code: 'resource_not_found', tone: 'warning' },
+        )
+      }
+
+      return { pointInTime: await askPointInTime(ui, cluster) }
     }
 
-    const from = await ui.select({
-      label: 'Restore from',
-      options: [
-        { value: 'snapshot', label: 'Restore from snapshot' },
-        { value: 'point_in_time', label: 'Restore from point-in-time' },
-      ],
-    })
+    const from = pitr
+      ? await ui.select({
+          label: 'Restore from',
+          options: [
+            { value: 'snapshot', label: 'Restore from snapshot' },
+            { value: 'point_in_time', label: 'Restore from point-in-time' },
+          ],
+        })
+      : 'snapshot'
 
     if (from !== 'snapshot') {
-      return { pointInTime: await askPointInTime(ui) }
+      return { pointInTime: await askPointInTime(ui, cluster) }
     }
 
     return {
@@ -117,12 +131,50 @@ export default class DatabaseRestoreCreate extends CloudCommand {
   }
 }
 
-const askPointInTime = (ui: Ui): Promise<string> =>
-  ui.text({
-    label: 'Point-in-time',
-    required: true,
-    hint: 'ISO 8601 (e.g. 2024-01-15T12:00:00Z)',
-  })
+/**
+ * How far back the picker may go.
+ *
+ * The API's real bound is `earliest_restore_time`, which it does not expose publicly — so the
+ * retention the cluster was configured with is the closest the CLI can get. It is an
+ * approximation, generous at the far end: a cluster younger than its retention, or one that had
+ * recovery switched on part way through, has less history than this. The API decides.
+ */
+function restoreWindow(cluster: DatabaseCluster): { earliest: Date; latest: Date } | null {
+  const days = Number(cluster.config.retention_days)
+
+  // Zero is a real setting, not a missing one — the Dev preset ships it — and it means there is no
+  // history to restore from. Offering a picker that cannot produce an answer the API will take is
+  // worse than saying so.
+  if (!Number.isFinite(days) || days <= 0) {
+    return null
+  }
+
+  const latest = new Date()
+
+  return { earliest: new Date(latest.getTime() - days * 86_400_000), latest }
+}
+
+async function askPointInTime(ui: Ui, cluster: DatabaseCluster): Promise<string> {
+  const window = restoreWindow(cluster)
+
+  if (window === null) {
+    throw new CloudError(
+      `${cluster.name} keeps no point-in-time history. Set a retention period with \`cloud database-cluster:update\`, or restore from a snapshot.`,
+      { code: 'resource_not_found', tone: 'warning' },
+    )
+  }
+
+  // Named, because the bound is the cluster's own setting and nothing else on screen says so.
+  const retention = Number(cluster.config.retention_days)
+
+  return (
+    await ui.dateTime({
+      label: 'Point-in-time',
+      ...window,
+      hint: `↓ earlier · ↑ later · ←→ move · ${retention} ${retention === 1 ? 'day' : 'days'} of retention`,
+    })
+  ).toISOString()
+}
 
 async function createRestore(
   client: CloudClient,

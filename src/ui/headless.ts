@@ -40,6 +40,8 @@ export const headlessUi: Ui = {
   number: () => Promise.resolve(null),
   confirm: () => Promise.resolve(false),
   dataTable: () => Promise.resolve(null),
+  // The window's end, which is the default the prompt would have opened on.
+  dateTime: (options) => Promise.resolve(options.latest),
 
   task: (_options, work) => work(headlessLogger),
   spin: (_label, work) => work(),
