@@ -175,7 +175,7 @@ export default class DatabaseClusterCreate extends CloudCommand {
 
     this.emitJsonAndExit(cluster)
 
-    ui.success(`Database cluster created: ${cluster.name}`)
+    ui.success(`Database cluster \`${cluster.name}\` created.`)
   }
 
   /** Asked once and remembered, so a rejected name does not mean choosing a preset again. */

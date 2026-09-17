@@ -59,7 +59,7 @@ export default class CommandGet extends CloudCommand {
       const { copyToClipboard } = await import('../../core/clipboard.js')
 
       if (await copyToClipboard(command.output ?? '')) {
-        ui.success('Output copied to clipboard')
+        ui.success('Output copied to clipboard.')
       }
     }
   }

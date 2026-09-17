@@ -41,7 +41,7 @@ export default class SecretDelete extends CloudCommand {
         confirm: `Delete secret '${secret.key}'?`,
         spinner: 'Deleting secret...',
         json: 'Secret deleted.',
-        done: 'Secret deleted',
+        done: `Secret \`${secret.key}\` deleted.`,
       },
       async () => {
         await client.DELETE('/secrets/{secret}', { params: { path: { secret: secret.id } } })

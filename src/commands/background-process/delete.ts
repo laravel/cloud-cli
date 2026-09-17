@@ -41,7 +41,7 @@ export default class BackgroundProcessDelete extends CloudCommand {
         confirm: 'Delete background process?',
         spinner: 'Deleting background process...',
         json: 'Background process deleted.',
-        done: 'Background process deleted.',
+        done: `Background process \`${process.command}\` deleted.`,
       },
       async () => {
         await client.DELETE('/background-processes/{backgroundProcess}', {

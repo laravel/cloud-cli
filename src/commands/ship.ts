@@ -114,7 +114,7 @@ export default class Ship extends CloudCommand {
 
     await this.trySetAvatar(client, application.id, rootDirectory)
 
-    ui.success('Application created')
+    ui.success(`Application \`${application.name}\` created.`)
 
     // Re-fetched so the organisation and the default environment are on it, which is what the
     // dashboard URL is built from.

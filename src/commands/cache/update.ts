@@ -160,7 +160,7 @@ export default class CacheUpdate extends CloudCommand {
 
     this.emitJsonAndExit(updated)
 
-    ui.success(`Cache updated: ${updated.name}`)
+    ui.success(`Cache \`${updated.name}\` updated.`)
   }
 
   protected async update(

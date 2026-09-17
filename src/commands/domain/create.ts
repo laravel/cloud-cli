@@ -141,7 +141,7 @@ export default class DomainCreate extends CloudCommand {
 
     this.emitJsonAndExit(domain)
 
-    ui.success(`Domain created: ${domain.name}`)
+    ui.success(`Domain \`${domain.name}\` created.`)
   }
 
   protected async createDomain(

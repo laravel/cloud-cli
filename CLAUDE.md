@@ -944,6 +944,38 @@ theirs down to 72 columns and `deploy:monitor` loses its below 87.
 columns a letter is not enough to keep the glyphs readable, and unreadable art is a worse answer
 than none. Do not reach for a narrower face again.
 
+**A command's last word has one shape: ``Noun `name` verbed.``** Noun first, the handle in
+backticks, the verb as a past participle, a full stop. ``Cache `sessions` created.``,
+``Domain `example.com` deleted.``, ``Managed queue `orders` paused.``
+
+It was measured against Laravel rather than invented: of the 95 `components->info(...)` lines in
+Illuminate, nearly all end in a stop, 25 wrap the identifier and exactly one quotes it, and none
+uses a colon. The one departure is `successfully`, which 36 of them carry and none of ours does —
+the line already opens with a green `✔`, so the word restates the glyph. Backticks rather than
+Laravel's `[brackets]` because backticks already mean "this is a name" here and render cyan, so
+the handle is picked out of the sentence instead of merely bracketed in it.
+
+Before this there were three shapes at once — `Cache created: sessions`, `Bucket deleted`,
+`Managed queue 'orders' paused` — plus a full stop on six of the fourteen deletes and none of the
+creates. All three came straight from the PHP CLI, which had already left the framework's
+convention; human output is ours, so none of it was contract.
+
+What this pins:
+
+- **A delete names what it removed.** It used to say only what kind of thing it was, one line
+  after a confirmation that named it.
+- **The handle is whatever the resource's `dataList` leads with** — `name`, a secret's `key`, a
+  background process's `command`. A deployment has no handle at all, so it and `command:run
+--no-monitor` use the id, which is the thing you go on to poll with.
+- **A message that is also a `--json` payload is split.** `environment:variables` and
+  `auth:token --add` emit the string they print; the backticks and the stop belong to the human
+  line only, and the payload is left alone.
+- `destroy()`'s `json` and `done` are already separate fields, so the same split is free there.
+
+Left alone on purpose: the four commands whose last word is a bare URL (`application:create`,
+`application:update`, `dashboard`, `browser`) — the URL is the message, not a sentence about one —
+and `ship`'s `Shipped!`.
+
 **There is no `outro`.** The PHP ends every command with one: an empty `outro('')` draws the rail
 line and the closing cap, and a `CommandFinished` listener fires one for any command that did not.
 Here the cap is written once at process exit, so an empty outro had nothing left to do — that was
@@ -1498,8 +1530,8 @@ which never will: its controller is `#[ExcludeAllRoutesFromDocs]`.
 
 Not consistent:
 
-Delete FIRST_ONE from another - quotes? coloring?
-Environment variables updated - punctuation or no?
+Delete FIRST_ONE from another - quotes? coloring? ← confirmations, still open
+~~Environment variables updated - punctuation or no?~~ ← settled; see the last-word rule in Design
 what parts of this are php specific and should be adjusted as we move into multilang
 commands
 tinker

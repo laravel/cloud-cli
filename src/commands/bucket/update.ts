@@ -134,6 +134,6 @@ export default class BucketUpdate extends CloudCommand {
 
     this.emitJsonAndExit(updated)
 
-    ui.success(`Bucket updated: ${updated.name}`)
+    ui.success(`Bucket \`${updated.name}\` updated.`)
   }
 }

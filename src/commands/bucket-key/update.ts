@@ -67,6 +67,6 @@ export default class BucketKeyUpdate extends CloudCommand {
 
     this.emitJsonAndExit(updated)
 
-    ui.success(`Bucket key updated: ${updated.name}`)
+    ui.success(`Bucket key \`${updated.name}\` updated.`)
   }
 }

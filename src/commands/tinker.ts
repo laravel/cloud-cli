@@ -5,8 +5,9 @@ import { CloudCommand } from '../core/cloud-command.js'
 import {
   canonicalEditor,
   EDITOR_NAMES,
-  editorHref,
   editorFromEnvironment,
+  editorHref,
+  editorUrl,
 } from '../core/editors.js'
 import { CloudError } from '../core/errors.js'
 import { EXIT_CODES } from '../core/exit-codes.js'
@@ -151,7 +152,6 @@ export default class Tinker extends CloudCommand {
 
     if (href !== null) {
       const { createTinkerFile, modifiedAt, STARTER_LINE } = await import('../core/tinker-file.js')
-      const { editorUrl } = await import('../core/editors.js')
       const { openUrl } = await import('../core/open.js')
 
       file = await createTinkerFile()

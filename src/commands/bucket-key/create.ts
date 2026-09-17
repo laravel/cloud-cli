@@ -90,7 +90,7 @@ export default class BucketKeyCreate extends CloudCommand {
 
     this.emitJsonAndExit(key)
 
-    ui.success(`Bucket key created: ${key.name}`)
+    ui.success(`Bucket key \`${key.name}\` created.`)
 
     // The only time the secret access key is ever shown; the API does not return it again.
     ui.dataList([

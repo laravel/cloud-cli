@@ -41,7 +41,7 @@ export default class WebsocketApplicationDelete extends CloudCommand {
         confirm: `Delete WebSocket application '${application.name}'?`,
         spinner: 'Deleting WebSocket application...',
         json: 'WebSocket application deleted.',
-        done: 'WebSocket application deleted',
+        done: `WebSocket application \`${application.name}\` deleted.`,
       },
       async () => {
         await client.DELETE('/websocket-applications/{websocketApplication}', {

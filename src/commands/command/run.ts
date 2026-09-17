@@ -78,7 +78,7 @@ export default class CommandRun extends CloudCommand {
     if (flags['no-monitor'] === true) {
       this.emitJsonAndExit(started)
 
-      ui.success(`Command started: ${started.id}`)
+      ui.success(`Command \`${started.id}\` started.`)
 
       return
     }
@@ -105,7 +105,7 @@ export default class CommandRun extends CloudCommand {
     )
 
     if (copied) {
-      ui.success('Output copied to clipboard')
+      ui.success('Output copied to clipboard.')
     }
 
     if (!succeeded) {

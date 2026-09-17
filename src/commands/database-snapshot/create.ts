@@ -64,6 +64,6 @@ export default class DatabaseSnapshotCreate extends CloudCommand {
 
     this.emitJsonAndExit(snapshot)
 
-    ui.success('Database snapshot created')
+    ui.success(`Database snapshot \`${snapshot.name}\` created.`)
   }
 }

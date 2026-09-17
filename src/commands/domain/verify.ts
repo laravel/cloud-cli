@@ -45,7 +45,7 @@ export default class DomainVerify extends CloudCommand {
 
       this.emitJsonAndExit(verified)
 
-      ui.success(`Domain verification request completed: ${verified.name}`)
+      ui.success(`Domain \`${verified.name}\` verification requested.`)
     } catch (error) {
       // A domain whose DNS is not ready yet is an ordinary outcome, not a crash.
       if (!(error instanceof CloudApiError)) {

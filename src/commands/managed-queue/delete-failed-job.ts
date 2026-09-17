@@ -53,7 +53,7 @@ export default class ManagedQueueFailedJobDelete extends CloudCommand {
         confirm: `Delete failed ${label}?`,
         spinner: `Deleting failed ${label}...`,
         json: `Failed ${label} deleted.`,
-        done: `Failed ${label} deleted`,
+        done: `Failed ${label} deleted.`,
       },
       async () => {
         for (const jobId of jobIds) {

@@ -39,7 +39,7 @@ export default class DomainDelete extends CloudCommand {
         confirm: `Delete domain '${domain.name}'?`,
         spinner: 'Deleting domain...',
         json: 'Domain deleted.',
-        done: 'Domain deleted.',
+        done: `Domain \`${domain.name}\` deleted.`,
       },
       async () => {
         await client.DELETE('/domains/{domain}', {

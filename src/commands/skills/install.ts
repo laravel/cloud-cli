@@ -62,7 +62,7 @@ export default class SkillsInstall extends CloudCommand {
         continue
       }
 
-      ui.success(`Installed skill ${skill.name} to:\n\n${written.join('\n')}`)
+      ui.success(`Skill \`${skill.name}\` installed to:\n\n${written.join('\n')}`)
       installed.push(skill.name)
     }
 

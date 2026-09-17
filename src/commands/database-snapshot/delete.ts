@@ -44,7 +44,7 @@ export default class DatabaseSnapshotDelete extends CloudCommand {
         confirm: `Delete snapshot '${snapshot.name}'?`,
         spinner: 'Deleting snapshot...',
         json: 'Snapshot deleted.',
-        done: 'Snapshot deleted',
+        done: `Database snapshot \`${snapshot.name}\` deleted.`,
       },
       async () => {
         await client.DELETE('/database-snapshots/{databaseSnapshot}', {

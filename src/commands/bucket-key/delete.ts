@@ -41,7 +41,7 @@ export default class BucketKeyDelete extends CloudCommand {
         confirm: `Delete key '${key.name}'?`,
         spinner: 'Deleting key...',
         json: 'Bucket key deleted.',
-        done: 'Bucket key deleted',
+        done: `Bucket key \`${key.name}\` deleted.`,
       },
       async () => {
         await client.DELETE('/bucket-keys/{filesystemKey}', {

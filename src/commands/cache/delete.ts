@@ -39,7 +39,7 @@ export default class CacheDelete extends CloudCommand {
         confirm: `Delete cache '${cache.name}'?`,
         spinner: 'Deleting cache...',
         json: 'Cache deleted.',
-        done: 'Cache deleted',
+        done: `Cache \`${cache.name}\` deleted.`,
       },
       async () => {
         await client.DELETE('/caches/{cache}', {

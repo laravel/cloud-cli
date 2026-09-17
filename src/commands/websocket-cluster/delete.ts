@@ -41,7 +41,7 @@ export default class WebsocketClusterDelete extends CloudCommand {
         confirm: `Delete WebSocket cluster '${cluster.name}'?`,
         spinner: 'Deleting WebSocket cluster...',
         json: 'WebSocket cluster deleted.',
-        done: 'WebSocket cluster deleted',
+        done: `WebSocket cluster \`${cluster.name}\` deleted.`,
       },
       async () => {
         await client.DELETE('/websocket-servers/{websocketServer}', {

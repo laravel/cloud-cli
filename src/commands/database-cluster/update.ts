@@ -122,7 +122,7 @@ export default class DatabaseClusterUpdate extends CloudCommand {
 
     this.emitJsonAndExit(updated)
 
-    ui.success(`Database cluster updated: ${updated.name}`)
+    ui.success(`Database cluster \`${updated.name}\` updated.`)
   }
 }
 

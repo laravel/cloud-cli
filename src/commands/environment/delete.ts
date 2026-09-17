@@ -43,7 +43,7 @@ export default class EnvironmentDelete extends CloudCommand {
 
     this.emitJsonAndExit('Environment deleted.')
 
-    ui.success('Environment deleted.')
+    ui.success(`Environment \`${environment.name}\` deleted.`)
   }
 
   protected async deleteEnvironment(client: CloudClient, id: string): Promise<void> {

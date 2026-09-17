@@ -87,7 +87,7 @@ export default class Auth extends CloudCommand {
     await this.save(ui, tokens)
 
     for (const { organization_name: name } of tokens) {
-      ui.success(`Authenticated with ${name}`)
+      ui.success(`Authenticated with \`${name}\`.`)
     }
 
     if (apiTokenFromEnvironment() !== null) {
@@ -96,7 +96,7 @@ export default class Auth extends CloudCommand {
       )
     }
 
-    ui.success(`Tokens saved to ${this.configStore.path}`)
+    ui.success(`Tokens saved to \`${this.configStore.path}\`.`)
   }
 
   /**

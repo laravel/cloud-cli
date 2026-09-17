@@ -111,5 +111,5 @@ async function copyAddresses(ui: Ui, addresses: readonly Addresses[]): Promise<v
 
   await copyToClipboard(ips.join('\n').trim())
 
-  ui.success('IP addresses copied to clipboard')
+  ui.success('IP addresses copied to clipboard.')
 }

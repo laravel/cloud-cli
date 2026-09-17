@@ -62,7 +62,7 @@ export default class RepoConfig extends CloudCommand {
       application_id: application.id,
     })
 
-    ui.success(`Configuration saved to ${path}`)
+    ui.success(`Configuration saved to \`${path}\`.`)
   }
 
   /**

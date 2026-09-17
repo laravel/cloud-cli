@@ -89,7 +89,9 @@ export default class EnvironmentVariables extends CloudCommand {
 
     this.emitJsonAndExit(message)
 
-    ui.success(message)
+    // The stop is the human line's, not the payload's: `message` is what `--json` emits and that
+    // string is contract.
+    ui.success(`${message}.`)
   }
 
   private async action(ui: Ui, form: Form): Promise<Action> {

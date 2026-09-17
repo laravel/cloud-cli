@@ -218,7 +218,7 @@ export default class BackgroundProcessCreate extends CloudCommand {
 
     this.emitJsonAndExit(process)
 
-    ui.success(`Background process created: ${process.id}`)
+    ui.success(`Background process \`${process.command}\` created.`)
   }
 
   /** The defaults are shown, then offered. A rejected setting skips the offer and goes straight in. */

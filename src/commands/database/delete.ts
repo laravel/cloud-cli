@@ -44,7 +44,7 @@ export default class DatabaseDelete extends CloudCommand {
         confirm: `Delete database '${database.name}' and detach from associated environments?`,
         spinner: 'Deleting database...',
         json: 'Database deleted.',
-        done: 'Database deleted.',
+        done: `Database \`${database.name}\` deleted.`,
       },
       async () => {
         await client.DELETE('/databases/clusters/{database}/databases/{schema}', {

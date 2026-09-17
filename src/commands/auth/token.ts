@@ -46,7 +46,7 @@ export default class AuthToken extends CloudCommand {
     if (flags.reveal === true) {
       await revealFile(this.configStore.path)
 
-      ui.success(`Revealed ${this.configStore.path}`)
+      ui.success(`Configuration file \`${this.configStore.path}\` revealed.`)
 
       return
     }
@@ -106,9 +106,8 @@ export default class AuthToken extends CloudCommand {
       token = await ui.password({ label: 'Laravel Cloud API token', required: true })
     }
 
-    const message = existing.includes(token)
-      ? `API token already saved in ${this.configStore.path}`
-      : `API token saved to ${this.configStore.path}`
+    const where = existing.includes(token) ? 'already saved in' : 'saved to'
+    const message = `API token ${where} ${this.configStore.path}`
 
     if (!existing.includes(token)) {
       this.configStore.addApiToken(token)
@@ -118,7 +117,8 @@ export default class AuthToken extends CloudCommand {
 
     this.emitJson(message)
 
-    ui.success(message)
+    // Backticks and the stop belong to the human line only — `message` is the `--json` payload.
+    ui.success(`API token ${where} \`${this.configStore.path}\`.`)
   }
 
   private async remove(ui: Ui, existing: readonly string[], given?: string): Promise<void> {
@@ -148,7 +148,7 @@ export default class AuthToken extends CloudCommand {
 
     this.emitJson('API token removed')
 
-    ui.success('API token removed')
+    ui.success('API token removed.')
   }
 
   private async list(ui: Ui, stored: readonly string[]): Promise<void> {

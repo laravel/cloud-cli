@@ -43,7 +43,7 @@ export default class ApplicationDelete extends CloudCommand {
 
     this.emitJsonAndExit('Application deleted.')
 
-    ui.success('Application deleted.')
+    ui.success(`Application \`${application.name}\` deleted.`)
   }
 
   protected async deleteApplication(client: CloudClient, id: string): Promise<void> {

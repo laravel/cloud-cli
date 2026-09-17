@@ -182,7 +182,7 @@ export default class EnvironmentUpdate extends CloudCommand {
 
     this.emitJsonAndExit(updated)
 
-    ui.success(`Environment updated: ${updated.name}`)
+    ui.success(`Environment \`${updated.name}\` updated.`)
   }
 
   protected async update(

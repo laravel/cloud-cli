@@ -99,7 +99,7 @@ export default class Completions extends CloudCommand {
 
     writeFileSync(file, this.script(shell))
 
-    ui.success(`Completion script written to ${file}`)
+    ui.success(`Completion script written to \`${file}\`.`)
 
     await this.explain(ui, shell, directory)
   }

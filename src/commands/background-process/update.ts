@@ -175,7 +175,7 @@ export default class BackgroundProcessUpdate extends CloudCommand {
 
     this.emitJsonAndExit(updated)
 
-    ui.success(`Background process updated: ${updated.id}`)
+    ui.success(`Background process \`${updated.command}\` updated.`)
   }
 }
 

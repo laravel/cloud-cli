@@ -89,7 +89,7 @@ export default class WebsocketApplicationUpdate extends CloudCommand {
 
     this.emitJsonAndExit(updated)
 
-    ui.success(`WebSocket application updated: ${updated.name}`)
+    ui.success(`WebSocket application \`${updated.name}\` updated.`)
   }
 }
 

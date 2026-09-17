@@ -88,7 +88,7 @@ export default class SecretCreate extends CloudCommand {
 
     this.emitJsonAndExit(secret)
 
-    ui.success(`Secret created: ${secret.key}`)
+    ui.success(`Secret \`${secret.key}\` created.`)
   }
 
   /** Masked unless `--show-sensitive` says otherwise, which is the one thing that flag does here. */

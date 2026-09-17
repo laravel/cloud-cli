@@ -54,6 +54,6 @@ export default class BucketDelete extends CloudCommand {
 
     this.emitJsonAndExit('Bucket deleted.')
 
-    ui.success('Bucket deleted')
+    ui.success(`Bucket \`${bucket.name}\` deleted.`)
   }
 }

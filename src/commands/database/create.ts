@@ -81,6 +81,6 @@ export default class DatabaseCreate extends CloudCommand {
 
     this.emitJsonAndExit(database)
 
-    ui.success(`Database created: ${database.name}`)
+    ui.success(`Database \`${database.name}\` created.`)
   }
 }

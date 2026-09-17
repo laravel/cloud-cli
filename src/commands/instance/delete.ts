@@ -39,7 +39,7 @@ export default class InstanceDelete extends CloudCommand {
         confirm: `Delete instance '${instance.name}'?`,
         spinner: 'Deleting instance...',
         json: 'Instance deleted.',
-        done: 'Instance deleted',
+        done: `Instance \`${instance.name}\` deleted.`,
       },
       async () => {
         await client.DELETE('/instances/{instance}', {

@@ -88,7 +88,7 @@ export default class Deploy extends CloudCommand {
     if (flags['no-wait'] === true) {
       this.emitJsonAndExit({ deployment_id: started.id, status: started.status })
 
-      ui.success(`Deployment initiated: ${started.id}`)
+      ui.success(`Deployment \`${started.id}\` started.`)
 
       return
     }
