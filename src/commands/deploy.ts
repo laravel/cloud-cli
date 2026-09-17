@@ -247,7 +247,7 @@ export default class Deploy extends CloudCommand {
     ui.warning('No Laravel Cloud application exists for this repository.')
 
     if (!(await ui.confirm({ label: 'Ship this application to Laravel Cloud?' }))) {
-      this.failAndExit('Cancelled')
+      this.failAndExit('Cancelled.')
     }
 
     await this.runSubcommand('ship', [])

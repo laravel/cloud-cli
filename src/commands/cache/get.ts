@@ -42,7 +42,7 @@ export default class CacheGet extends CloudCommand {
       ['Status', cache.status],
       ['Region', cache.region],
       ['Size', cache.size],
-      ['Auto upgrade', cache.autoUpgradeEnabled ? 'Yes' : 'No'],
+      ['Auto Upgrade', cache.autoUpgradeEnabled ? 'Yes' : 'No'],
       ['Public', cache.isPublic ? 'Yes' : 'No'],
       ['Created At', timestamp(cache.createdAt)],
     ])

@@ -180,7 +180,7 @@ async function renderApplications(ui: Ui, client: CloudClient, usage: Usage): Pr
 
   heading(ui, 'Applications', usage.applicationsTotalCostCents)
 
-  const names = await ui.spin('Fetching application details...', () => applicationNames(client))
+  const names = await ui.spin('Fetching applications...', () => applicationNames(client))
 
   // Cheapest first, then alphabetically.
   const sorted = [...usage.applications].sort(

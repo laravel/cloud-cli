@@ -91,9 +91,8 @@ export function resolveBucketKey(
   } = {},
 ): Promise<BucketKey> {
   return resolver<BucketKey>({
-    label: 'Key',
+    label: 'Bucket key',
     listCommand: 'bucket-key:list',
-    words: { subject: 'bucket key' },
     isId: (candidate) => candidate.startsWith(ID_PREFIX.bucketKey),
     id: (key) => key.id,
     name: (key) => key.name,

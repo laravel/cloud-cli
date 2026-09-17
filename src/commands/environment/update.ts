@@ -94,7 +94,7 @@ const FIELDS: readonly Field[] = [
     write: (body, value) => {
       body.websocket_application_id = value
     },
-    label: 'Websocket application',
+    label: 'WebSocket application',
     flag: 'websocket-application-id',
     was: (environment) => environment.websocketApplicationId,
     ask: (context, environment, current, fail) =>

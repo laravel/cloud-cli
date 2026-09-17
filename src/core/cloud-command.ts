@@ -56,7 +56,7 @@ export abstract class CloudCommand extends Command {
     const confirmed = await ui.confirm({ label: message, defaultValue: false })
 
     if (!confirmed) {
-      ui.error('Cancelled')
+      ui.error('Cancelled.')
 
       throw new CommandExit(EXIT_CODES.failure)
     }
@@ -74,7 +74,7 @@ export abstract class CloudCommand extends Command {
     }
 
     if (!(await ui.confirm({ label: `Update the ${resource}?` }))) {
-      ui.error('Cancelled')
+      ui.error('Cancelled.')
 
       throw new CommandExit(EXIT_CODES.failure)
     }

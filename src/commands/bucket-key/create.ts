@@ -74,7 +74,7 @@ export default class BucketKeyCreate extends CloudCommand {
         )
       }
 
-      return ui.spin('Creating key...', async () => {
+      return ui.spin('Creating bucket key...', async () => {
         const { data } = await client.POST('/buckets/{filesystem}/keys', {
           params: { path: { filesystem: bucket.id } },
           body: { name, permission: chosen },

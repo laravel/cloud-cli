@@ -48,7 +48,7 @@ export default class DatabaseSnapshotCreate extends CloudCommand {
         prompt: (current) => ui.textarea({ label: 'Description', defaultValue: current ?? '' }),
       })
 
-      return ui.spin('Creating snapshot...', async () => {
+      return ui.spin('Creating database snapshot...', async () => {
         const { data } = await client.POST('/databases/clusters/{database}/snapshots', {
           params: { path: { database: cluster.id } },
           body: { name, ...(description === '' ? {} : { description }) },

@@ -115,7 +115,7 @@ export default class Tinker extends CloudCommand {
       this.failAndExit('The --code option is required in non-interactive mode.')
     }
 
-    const started = await context.ui.spin('Running...', () =>
+    const started = await context.ui.spin('Running code...', () =>
       execute(context.client, environment.id, code),
     )
 
@@ -215,7 +215,7 @@ export default class Tinker extends CloudCommand {
     code: string,
   ): Promise<CodeExecution | null> {
     try {
-      return await context.ui.spin('Running...', () =>
+      return await context.ui.spin('Running code...', () =>
         execute(context.client, environment.id, code),
       )
     } catch (error) {

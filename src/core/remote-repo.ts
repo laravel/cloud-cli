@@ -63,12 +63,12 @@ export async function ensureRemoteGitRepo(ui: Ui, interactive: boolean): Promise
   const created = await creator.createRepository(name, owner, visibility === 'private')
 
   if (!created.ok) {
-    ui.error(`Failed to create repository: ${created.stderr}`)
+    ui.error(`Could not create the repository: ${created.stderr}`)
 
     throw new CommandExit(EXIT_CODES.failure)
   }
 
-  ui.info(`Repository created: ${await repositoryUrl(`${owner}/${name}`)}`)
+  ui.info(`Repository \`${await repositoryUrl(`${owner}/${name}`)}\` created.`)
 
   if (!(await ui.confirm({ label: 'Would you like to add, commit, and push your files?' }))) {
     return
@@ -94,7 +94,7 @@ async function ensureRepository(ui: Ui): Promise<void> {
   })
 
   if (!wanted) {
-    ui.warning('Your codebase must be in a Git repository in order to deploy to Laravel Cloud.')
+    ui.warning('Your codebase must be in a Git repository to deploy to Laravel Cloud.')
 
     throw new CommandExit(EXIT_CODES.success)
   }
@@ -108,7 +108,7 @@ async function selectCreator(ui: Ui, creators: RepositoryCreator[]): Promise<Rep
   const [sole] = creators
 
   if (creators.length === 1 && sole !== undefined) {
-    ui.info(`Using ${sole.label}.`)
+    ui.info(`Using \`${sole.label}\`.`)
 
     return sole
   }
@@ -126,13 +126,13 @@ async function selectOwner(ui: Ui, creator: RepositoryCreator): Promise<string> 
   const [sole] = owners
 
   if (owners.length === 0) {
-    ui.error(`Could not read any accounts from ${creator.cli}.`)
+    ui.error(`Could not read any accounts from \`${creator.cli}\`.`)
 
     throw new CommandExit(EXIT_CODES.failure)
   }
 
   if (owners.length === 1 && sole !== undefined) {
-    ui.info(`Using account: ${sole}`)
+    ui.info(`Using account \`${sole}\`.`)
 
     return sole
   }
@@ -156,20 +156,20 @@ async function commitAndPush(ui: Ui, creator: RepositoryCreator): Promise<void> 
   const committed = await commit(message)
 
   if (!committed.ok) {
-    ui.error(`Failed to commit: ${committed.stderr}`)
+    ui.error(`Could not commit: ${committed.stderr}`)
 
     throw new CommandExit(EXIT_CODES.failure)
   }
 
-  ui.info('Files committed successfully.')
+  ui.info('Files committed.')
 
   const pushed = await push()
 
   if (!pushed.ok) {
-    ui.error(`Failed to push: ${pushed.stderr}`)
+    ui.error(`Could not push: ${pushed.stderr}`)
 
     throw new CommandExit(EXIT_CODES.failure)
   }
 
-  ui.info(`Pushed to ${creator.label} successfully.`)
+  ui.info(`Files pushed to \`${creator.label}\`.`)
 }

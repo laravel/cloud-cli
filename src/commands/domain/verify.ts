@@ -52,7 +52,7 @@ export default class DomainVerify extends CloudCommand {
         throw error
       }
 
-      ui.error(`Failed to verify domain: ${error.message}`)
+      ui.error(`Could not verify the domain: ${error.message}`)
 
       throw new CommandExit(EXIT_CODES.failure)
     }

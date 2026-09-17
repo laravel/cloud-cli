@@ -323,7 +323,7 @@ export class PlaygroundStaticTable extends PlaygroundCommand {
     ui.table({
       rows: [
         ['Total', '$26.18'],
-        ['Credit applied', '-$5.00'],
+        ['Credit Applied', '-$5.00'],
       ],
     })
   }
@@ -642,7 +642,7 @@ export class PlaygroundLogs extends PlaygroundCommand {
     const ui = await this.start()
 
     ui.intro('Environment Logs')
-    ui.info('Fetching logs since 2026-09-16 07:49:12 UTC')
+    ui.info('Fetching logs since 2026-09-16 07:49:12 UTC.')
     ui.logs(LOG_ENTRIES)
 
     let step = 0

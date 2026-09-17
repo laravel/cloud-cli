@@ -76,7 +76,7 @@ export function resolveDatabaseSnapshot(
   const snapshotScope = memoise(() => clusterFor(context, options.cluster))
 
   return resolver<DatabaseSnapshot>({
-    label: 'Snapshot',
+    label: 'Database snapshot',
     listCommand: 'database-snapshot:list',
     isId: (candidate) => candidate.startsWith(ID_PREFIX.databaseSnapshot),
     id: (snapshot) => snapshot.id,

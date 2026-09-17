@@ -52,10 +52,10 @@ export default class WebsocketApplicationGet extends CloudCommand {
       ['ID', application.id],
       ['App ID', application.appId],
       ['Key', application.key],
-      ['Max connections', String(application.maxConnections)],
-      ['Ping interval', String(application.pingInterval)],
-      ['Activity timeout', String(application.activityTimeout)],
-      ['Max message size', String(application.maxMessageSize)],
+      ['Max Connections', String(application.maxConnections)],
+      ['Ping Interval', String(application.pingInterval)],
+      ['Activity Timeout', String(application.activityTimeout)],
+      ['Max Message Size', String(application.maxMessageSize)],
       ['Created At', timestamp(application.createdAt)],
     ])
   }

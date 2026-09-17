@@ -46,7 +46,7 @@ export function resolveBackgroundProcess(
   )
 
   return resolver<BackgroundProcess>({
-    label: 'Background Process',
+    label: 'Background process',
     listCommand: 'background-process:list',
     words: {
       plural: 'background processes',

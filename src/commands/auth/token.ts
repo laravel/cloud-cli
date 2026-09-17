@@ -137,7 +137,7 @@ export default class AuthToken extends CloudCommand {
         this.failAndExit('No API token given. Pass --token=<token> or pipe the token to STDIN.')
       }
 
-      const options = await ui.spin('Fetching token details', () =>
+      const options = await ui.spin('Fetching token details...', () =>
         Promise.all(existing.map(async (value) => ({ value, label: await tokenLabel(value) }))),
       )
 
@@ -166,7 +166,7 @@ export default class AuthToken extends CloudCommand {
 
     const reveal = this.parsedFlags?.['show-sensitive'] === true
 
-    const rows = await ui.spin('Fetching token details', () =>
+    const rows = await ui.spin('Fetching token details...', () =>
       Promise.all(
         sources.map(async (entry) => ({
           organization: await organizationName(entry.token),

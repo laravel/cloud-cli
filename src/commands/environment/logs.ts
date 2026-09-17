@@ -65,8 +65,8 @@ export default class EnvironmentLogs extends CloudCommand {
 
     ui.info(
       flags.to === undefined
-        ? `Fetching logs since ${dateTime(window.from.toISOString())}`
-        : `Fetching logs between ${dateTime(window.from.toISOString())} and ${dateTime(window.to.toISOString())}`,
+        ? `Fetching logs since ${dateTime(window.from.toISOString())}.`
+        : `Fetching logs between ${dateTime(window.from.toISOString())} and ${dateTime(window.to.toISOString())}.`,
     )
 
     const first = await ui.spin('Fetching logs...', () =>

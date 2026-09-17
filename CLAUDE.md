@@ -234,9 +234,15 @@ Found by the second audit pass, after the write surface landed:
 - **`bucket-key:get`, `database-snapshot:get` and `websocket-application:get` re-fetch.** What a
   list gives back is a summary: no secret access key, no snapshot status, no websocket key or
   secret. The PHP resolves and then fetches again, and so do we.
-- **Resolver wording is irregular and is now written out.** A bucket key shows as `Key`, is fetched
-  as `keys` and is missing as a `bucket key`; a database cluster shows as `Database`. `Resolvable`
-  takes a `words` object for the departures; everything else falls out of the label.
+- **Resolver wording falls out of the label, and the label is what the command calls the thing.**
+  A bucket key is `Bucket key`, so it is fetched as `bucket keys` and missing as `No bucket keys
+found.` — the same noun the confirmation and the success line use. `Resolvable` still takes a
+  `words` object, for the departures a lowercase label cannot give: `WebSocket cluster` keeps its
+  capital, `background processes` its plural, and a database cluster shows as `Database`.
+
+  It used to be deliberately irregular, mirroring the PHP — `Key` fetched as `keys` and missing as
+  a `bucket key`. Once the confirmations and success lines settled on one noun per resource, the
+  resolver was the only place still using three.
 
 Departures from the PHP that were deliberate, with the reason. Still true, still worth knowing:
 
@@ -967,6 +973,21 @@ name for the resource, where every other bucket command says "Bucket" — now `B
 Cloud` and `Ship Application to Laravel Cloud`, where it names the destination rather than the
 product. Everywhere else the banner is already the Laravel Cloud CLI, so it was padding on the
 longest titles in the set: `auth`, `auth:token`, `ip:addresses` and `dashboard` dropped it.
+
+**Punctuation follows what the line is doing.** A line that is a sentence ends in a full stop —
+every `success`, every `warning`, every `error`, every `info`. A line that ends by handing over
+something to read or type does not: a colon and then the thing (`Add the following to
+\`~/.zshrc\`:`, `Could not push: <git's stderr>`), or a spinner's `...`. Nothing else.
+
+That settled three splits at once: errors were 50/50 on the stop, `info` mixed all three endings,
+and `completions` said "reload your shell" three different ways in one command. Errors also read
+"Could not …" rather than "Failed to …" — one verb, and the shorter one.
+
+**`src/core/remote-repo.ts` was the file that missed every pass**, because it is reached only from
+`dashboard`, `browser` and `ship` in a directory with no remote. It still said
+`Repository created: <url>` — the shape removed everywhere else — and `Files committed
+successfully.` after `successfully` had gone. Worth checking it whenever copy moves; nothing else
+lives down that path.
 
 **Backticks are read wherever a person is shown a string they might type back** — prose, a
 callout, a note, a box title, a spinner label, a task label. `CodeSpans` in

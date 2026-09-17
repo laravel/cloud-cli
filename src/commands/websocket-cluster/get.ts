@@ -46,7 +46,7 @@ export default class WebsocketClusterGet extends CloudCommand {
       ['Status', cluster.status],
       ['Type', cluster.type],
       ['Hostname', cluster.hostname],
-      ['Max connections', cluster.maxConnections],
+      ['Max Connections', cluster.maxConnections],
       ['Created At', timestamp(cluster.createdAt)],
     ])
   }

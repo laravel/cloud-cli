@@ -79,7 +79,7 @@ export default class Completions extends CloudCommand {
 
     if (!existsSync(directory)) {
       if (!(await ui.confirm({ label: `Create completions directory at \`${directory}\`?` }))) {
-        ui.error('Cancelled')
+        ui.error('Cancelled.')
 
         return
       }
@@ -92,7 +92,7 @@ export default class Completions extends CloudCommand {
       : `Write completion script to ${file}?`
 
     if (!(await ui.confirm({ label }))) {
-      ui.error('Cancelled')
+      ui.error('Cancelled.')
 
       return
     }
@@ -108,25 +108,25 @@ export default class Completions extends CloudCommand {
   private async explain(ui: Ui, shell: Shell, directory: string): Promise<void> {
     if (shell === 'fish') {
       ui.info('Completions will be available in new Fish sessions.')
-      ui.info('Or reload now: source ~/.config/fish/config.fish')
+      ui.info('Reload your shell to enable completions: `source ~/.config/fish/config.fish`')
 
       return
     }
 
     if (shell === 'bash') {
       if (directory.startsWith(homedir()) && directory.includes('.bash_completion.d')) {
-        ui.info('Add the following to your ~/.bashrc:')
+        ui.info('Add the following to `~/.bashrc`:')
         ui.codeBlock(`for f in ${directory}/*; do source "$f"; done`, 'shell')
       }
 
-      ui.info('Reload your shell to enable completions: exec bash')
+      ui.info('Reload your shell to enable completions: `exec bash`')
 
       return
     }
 
     // zsh only finds the file once its directory is on `fpath`.
     if ((process.env.FPATH ?? '').includes(directory)) {
-      ui.info('Reload your shell to enable completions: exec zsh')
+      ui.info('Reload your shell to enable completions: `exec zsh`')
 
       return
     }
@@ -139,11 +139,11 @@ export default class Completions extends CloudCommand {
     if (existsSync(zshrc) && (await ui.confirm({ label: 'Add the above to your ~/.zshrc?' }))) {
       appendMissing(zshrc, lines)
     } else {
-      ui.info('Add the following to your ~/.zshrc:')
+      ui.info('Add the following to `~/.zshrc`:')
       ui.codeBlock(lines.join('\n'), 'shell')
     }
 
-    ui.info('Then reload your shell: exec zsh')
+    ui.info('Reload your shell to enable completions: `exec zsh`')
   }
 
   private script(shell: Shell): string {

@@ -58,7 +58,9 @@ export default class DatabaseRestoreCreate extends CloudCommand {
           ui.text({ label: 'Name', defaultValue: current ?? '', required: true }),
       })
 
-      return ui.spin('Creating restore...', () => createRestore(client, cluster.id, name, source))
+      return ui.spin('Creating database restore...', () =>
+        createRestore(client, cluster.id, name, source),
+      )
     })
 
     this.emitJsonAndExit(restored)

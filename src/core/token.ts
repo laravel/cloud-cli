@@ -98,7 +98,7 @@ async function selectApiToken(context: TokenContext): Promise<string> {
 
   // Both under the one spinner. The local default costs a dynamic import and a `git rev-parse`,
   // and doing it afterwards left a bare third of a second between the spinner and the picker.
-  const [owners, preferred] = await context.ui.spin('Fetching token details', () =>
+  const [owners, preferred] = await context.ui.spin('Fetching token details...', () =>
     Promise.all([
       organizationsFor(tokens),
       context.ignoreLocalConfig === true ? null : localOrganizationId(),
@@ -246,7 +246,9 @@ async function assertBelongsTo(
   token: string,
   wanted: string,
 ): Promise<void> {
-  const organization = await context.ui.spin('Verifying organization', () => organizationFor(token))
+  const organization = await context.ui.spin('Verifying organization...', () =>
+    organizationFor(token),
+  )
 
   if (organization === null) {
     throw new CloudError(
