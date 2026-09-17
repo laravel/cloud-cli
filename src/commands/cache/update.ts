@@ -115,7 +115,7 @@ export default class CacheUpdate extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('Updating Cache')
+    ui.intro('Update Cache')
 
     const client = await this.client(ui)
 

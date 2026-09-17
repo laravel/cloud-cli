@@ -34,7 +34,7 @@ export default class EnvironmentSecretAttach extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('Attaching Secrets')
+    ui.intro('Attach Secrets')
 
     const client = await this.client(ui)
 

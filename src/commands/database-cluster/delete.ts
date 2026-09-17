@@ -31,7 +31,7 @@ export default class DatabaseClusterDelete extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('Deleting Database Cluster')
+    ui.intro('Delete Database Cluster')
 
     const client = await this.client(ui)
 

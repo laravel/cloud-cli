@@ -944,6 +944,30 @@ theirs down to 72 columns and `deploy:monitor` loses its below 87.
 columns a letter is not enough to keep the glyphs readable, and unreadable art is a worse answer
 than none. Do not reach for a narrower face again.
 
+**An intro is the command, spelled out — imperative for doing, a noun for showing.** `Create
+Cache`, `Delete Domain`, `Verify Domain`, `Run Command`; then `Cache Details` for a `*:get` and a
+bare plural for a `*:list`. Title Case throughout.
+
+| kind                                       | shape              | examples                                                |
+| ------------------------------------------ | ------------------ | ------------------------------------------------------- |
+| create, update, delete, any action         | `Verb Resource`    | `Create Cache`, `Pause Managed Queue`, `Attach Secrets` |
+| `*:get`                                    | `Resource Details` | `Cache Details`                                         |
+| `*:list`, and any table that is not a list | plural noun        | `Caches`, `Instance Sizes`, `Failed Jobs`               |
+
+It used to be the gerund — `Creating Cache` — for 38 of the 46 write commands, with eight
+imperatives among them. Either is internally consistent and the imperative was chosen: a banner is
+a title, and the gerund also echoes the spinner two lines below it, which says `Creating cache...`
+about the one second that is actually creating anything. The reads did not move.
+
+Two titles that are not a verb or a resource: `Tinker` and `Usage`, where the command _is_ the
+noun. One that is neither shape: `bucket:list` said `Object Storage Buckets`, the API's internal
+name for the resource, where every other bucket command says "Bucket" — now `Buckets`.
+
+**"Laravel Cloud" appears in two titles and nowhere else** — `Deploy Application to Laravel
+Cloud` and `Ship Application to Laravel Cloud`, where it names the destination rather than the
+product. Everywhere else the banner is already the Laravel Cloud CLI, so it was padding on the
+longest titles in the set: `auth`, `auth:token`, `ip:addresses` and `dashboard` dropped it.
+
 **A command's last word has one shape: ``Noun `name` verbed.``** Noun first, the handle in
 backticks, the verb as a past participle, a full stop. ``Cache `sessions` created.``,
 ``Domain `example.com` deleted.``, ``Managed queue `orders` paused.``

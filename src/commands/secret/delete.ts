@@ -25,7 +25,7 @@ export default class SecretDelete extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('Deleting Secret')
+    ui.intro('Delete Secret')
 
     const client = await this.client(ui)
 

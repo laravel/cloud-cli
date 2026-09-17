@@ -51,7 +51,7 @@ export default class WebsocketApplicationUpdate extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('Updating WebSocket Application')
+    ui.intro('Update WebSocket Application')
 
     const client = await this.client(ui)
 

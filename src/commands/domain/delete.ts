@@ -25,7 +25,7 @@ export default class DomainDelete extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('Deleting Domain')
+    ui.intro('Delete Domain')
 
     const client = await this.client(ui)
 

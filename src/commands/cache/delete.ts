@@ -25,7 +25,7 @@ export default class CacheDelete extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('Deleting Cache')
+    ui.intro('Delete Cache')
 
     const client = await this.client(ui)
 

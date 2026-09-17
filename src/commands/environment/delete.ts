@@ -28,7 +28,7 @@ export default class EnvironmentDelete extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('Deleting Environment')
+    ui.intro('Delete Environment')
 
     const client = await this.client(ui)
 

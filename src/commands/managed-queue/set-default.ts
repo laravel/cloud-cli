@@ -27,7 +27,7 @@ export default class ManagedQueueSetDefault extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('Setting Default Managed Queue')
+    ui.intro('Set Default Managed Queue')
 
     const client = await this.client(ui)
 

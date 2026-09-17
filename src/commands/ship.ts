@@ -81,7 +81,7 @@ export default class Ship extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('Shipping Application to Laravel Cloud')
+    ui.intro('Ship Application to Laravel Cloud')
 
     await ui.slideIn('WE MUST *SHIP*')
 

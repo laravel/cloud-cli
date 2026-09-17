@@ -71,7 +71,7 @@ export default class DomainCreate extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('Creating Domain')
+    ui.intro('Create Domain')
 
     const client = await this.client(ui)
 

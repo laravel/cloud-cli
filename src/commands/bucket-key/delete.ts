@@ -26,7 +26,7 @@ export default class BucketKeyDelete extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('Deleting Bucket Key')
+    ui.intro('Delete Bucket Key')
 
     const client = await this.client(ui)
 

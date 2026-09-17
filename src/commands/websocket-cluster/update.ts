@@ -51,7 +51,7 @@ export default class WebsocketClusterUpdate extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('Updating WebSocket Cluster')
+    ui.intro('Update WebSocket Cluster')
 
     const client = await this.client(ui)
 

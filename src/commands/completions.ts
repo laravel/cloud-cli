@@ -39,7 +39,7 @@ export default class Completions extends CloudCommand {
     const detected = detectShell()
     const given = asShell(args.shell)
 
-    ui.intro('Shell Completion Setup')
+    ui.intro('Install Shell Completions')
 
     // Printing is the headless path: no prompts, nothing written, straight to stdout.
     if (flags.print === true) {

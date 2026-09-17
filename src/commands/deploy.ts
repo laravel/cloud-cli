@@ -59,7 +59,7 @@ export default class Deploy extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('Deploying Application to Laravel Cloud')
+    ui.intro('Deploy Application to Laravel Cloud')
 
     await ui.slideIn('TO THE *CLOUD*')
 

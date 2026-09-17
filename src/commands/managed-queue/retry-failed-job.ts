@@ -29,7 +29,7 @@ export default class ManagedQueueFailedJobRetry extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('Retrying Failed Job')
+    ui.intro('Retry Failed Job')
 
     const client = await this.client(ui)
 

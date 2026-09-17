@@ -28,7 +28,7 @@ export default class BucketList extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('Object Storage Buckets')
+    ui.intro('Buckets')
 
     const client = await this.client(ui)
 

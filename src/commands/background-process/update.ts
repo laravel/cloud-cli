@@ -124,7 +124,7 @@ export default class BackgroundProcessUpdate extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('Updating Background Process')
+    ui.intro('Update Background Process')
 
     const client = await this.client(ui)
 

@@ -64,7 +64,7 @@ export default class CommandRun extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('Running Command')
+    ui.intro('Run Command')
 
     const client = await this.client(ui)
     const context: ResolverContext = { client, ui, interactive: this.isInteractive }

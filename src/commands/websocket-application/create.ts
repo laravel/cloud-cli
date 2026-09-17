@@ -34,7 +34,7 @@ export default class WebsocketApplicationCreate extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('Creating WebSocket Application')
+    ui.intro('Create WebSocket Application')
 
     const client = await this.client(ui)
 

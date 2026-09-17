@@ -41,7 +41,7 @@ export default class AuthToken extends CloudCommand {
     const ui = await this.ui()
     const tokens = this.configStore.apiTokens()
 
-    ui.intro('Laravel Cloud API Tokens')
+    ui.intro('API Tokens')
 
     if (flags.reveal === true) {
       await revealFile(this.configStore.path)

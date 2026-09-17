@@ -135,7 +135,7 @@ export default class BackgroundProcessCreate extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('Creating Background Process')
+    ui.intro('Create Background Process')
 
     const client = await this.client(ui)
 

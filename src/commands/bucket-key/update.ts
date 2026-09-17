@@ -30,7 +30,7 @@ export default class BucketKeyUpdate extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('Updating Bucket Key')
+    ui.intro('Update Bucket Key')
 
     const client = await this.client(ui)
 

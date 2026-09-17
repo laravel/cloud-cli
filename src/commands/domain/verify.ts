@@ -27,7 +27,7 @@ export default class DomainVerify extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('Verifying Domain')
+    ui.intro('Verify Domain')
 
     const client = await this.client(ui)
 

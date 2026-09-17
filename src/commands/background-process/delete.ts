@@ -27,7 +27,7 @@ export default class BackgroundProcessDelete extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('Deleting Background Process')
+    ui.intro('Delete Background Process')
 
     const client = await this.client(ui)
 

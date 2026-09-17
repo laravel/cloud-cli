@@ -101,7 +101,7 @@ export default class InstanceUpdate extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('Updating Instance')
+    ui.intro('Update Instance')
 
     const client = await this.client(ui)
 

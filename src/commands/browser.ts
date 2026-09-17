@@ -25,7 +25,7 @@ export default class Browser extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('Opening Site in Browser')
+    ui.intro('Open Site in Browser')
 
     const client = await this.client(ui)
 

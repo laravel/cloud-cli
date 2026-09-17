@@ -184,7 +184,7 @@ export default class ApplicationUpdate extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('Updating Application')
+    ui.intro('Update Application')
 
     const client = await this.client(ui)
     const form = this.form(ui, { flags, args })

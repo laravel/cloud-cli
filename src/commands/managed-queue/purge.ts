@@ -31,7 +31,7 @@ export default class ManagedQueuePurge extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('Purging Managed Queue')
+    ui.intro('Purge Managed Queue')
 
     const client = await this.client(ui)
 

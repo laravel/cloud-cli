@@ -42,7 +42,7 @@ export default class DatabaseRestoreCreate extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('Creating Database Restore')
+    ui.intro('Create Database Restore')
 
     const client = await this.client(ui)
 

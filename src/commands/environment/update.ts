@@ -137,7 +137,7 @@ export default class EnvironmentUpdate extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('Updating Environment')
+    ui.intro('Update Environment')
 
     const client = await this.client(ui)
 

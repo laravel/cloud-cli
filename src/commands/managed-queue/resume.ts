@@ -27,7 +27,7 @@ export default class ManagedQueueResume extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('Resuming Managed Queue')
+    ui.intro('Resume Managed Queue')
 
     const client = await this.client(ui)
 

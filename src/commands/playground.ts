@@ -529,7 +529,7 @@ export class PlaygroundMonitor extends PlaygroundCommand {
   async run(): Promise<void> {
     const ui = await this.start()
 
-    ui.intro('Monitoring Application Deployments')
+    ui.intro('Monitor Application Deployments')
 
     await ui.slideIn('EYES ON THE *SKY*')
 

@@ -33,7 +33,7 @@ export default class WebsocketClusterCreate extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('Creating WebSocket Cluster')
+    ui.intro('Create WebSocket Cluster')
 
     const client = await this.client(ui)
 

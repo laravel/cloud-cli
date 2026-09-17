@@ -54,7 +54,7 @@ export default class CacheCreate extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('Creating Cache')
+    ui.intro('Create Cache')
 
     const client = await this.client(ui)
 

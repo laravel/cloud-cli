@@ -46,7 +46,7 @@ export default class BucketCreate extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('Creating Bucket')
+    ui.intro('Create Bucket')
 
     const client = await this.client(ui)
 

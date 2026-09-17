@@ -28,7 +28,7 @@ export default class ApplicationDelete extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('Deleting Application')
+    ui.intro('Delete Application')
 
     const client = await this.client(ui)
 

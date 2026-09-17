@@ -34,7 +34,7 @@ export default class SecretCreate extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('Creating Secret')
+    ui.intro('Create Secret')
 
     const client = await this.client(ui)
 

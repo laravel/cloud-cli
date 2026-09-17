@@ -55,7 +55,7 @@ export default class DeployMonitor extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('Monitoring Application Deployments')
+    ui.intro('Monitor Application Deployments')
 
     await ui.slideIn('EYES ON THE *SKY*')
 

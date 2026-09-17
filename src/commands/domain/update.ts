@@ -41,7 +41,7 @@ export default class DomainUpdate extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('Updating Domain')
+    ui.intro('Update Domain')
 
     const client = await this.client(ui)
 

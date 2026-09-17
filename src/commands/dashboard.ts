@@ -23,7 +23,7 @@ export default class Dashboard extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('Opening Cloud Dashboard')
+    ui.intro('Open Dashboard')
 
     const client = await this.client(ui)
 

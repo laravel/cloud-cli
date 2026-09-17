@@ -29,7 +29,7 @@ export default class DatabaseDelete extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('Deleting Database')
+    ui.intro('Delete Database')
 
     const client = await this.client(ui)
 

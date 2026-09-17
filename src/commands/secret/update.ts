@@ -49,7 +49,7 @@ export default class SecretUpdate extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('Updating Secret')
+    ui.intro('Update Secret')
 
     const client = await this.client(ui)
 

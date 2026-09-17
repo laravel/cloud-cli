@@ -33,7 +33,7 @@ export default class ManagedQueueFailedJobDelete extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('Deleting Failed Job')
+    ui.intro('Delete Failed Job')
 
     const client = await this.client(ui)
 

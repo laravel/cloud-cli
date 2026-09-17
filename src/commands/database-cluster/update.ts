@@ -59,7 +59,7 @@ export default class DatabaseClusterUpdate extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('Updating Database Cluster')
+    ui.intro('Update Database Cluster')
 
     const client = await this.client(ui)
 

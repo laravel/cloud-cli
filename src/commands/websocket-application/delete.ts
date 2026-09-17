@@ -27,7 +27,7 @@ export default class WebsocketApplicationDelete extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('Deleting WebSocket Application')
+    ui.intro('Delete WebSocket Application')
 
     const client = await this.client(ui)
 

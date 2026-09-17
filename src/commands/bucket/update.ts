@@ -71,7 +71,7 @@ export default class BucketUpdate extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('Updating Bucket')
+    ui.intro('Update Bucket')
 
     const client = await this.client(ui)
 

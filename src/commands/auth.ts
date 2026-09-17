@@ -30,7 +30,7 @@ export default class Auth extends CloudCommand {
 
     const ui = await this.ui()
 
-    ui.intro('Laravel Cloud Authentication')
+    ui.intro('Authentication')
 
     const port = await findAvailablePort()
 
