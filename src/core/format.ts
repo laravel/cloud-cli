@@ -169,6 +169,27 @@ export function timestamp(
  * somehow ran past an hour would read `03:07` rather than `63:07`. Kept, because nothing here
  * takes an hour and the two-field shape is what the monitor's column is sized for.
  */
+/**
+ * Seconds from `startedAt` to `finishedAt`, or to now while whatever it is has not finished.
+ *
+ * Deployments and commands both carry the pair and both want the same arithmetic; having it twice
+ * is how one of them ends up rounding differently from the other.
+ */
+export function elapsedSeconds(
+  startedAt: string | null,
+  finishedAt: string | null,
+  now: Date = new Date(),
+): number {
+  if (startedAt === null) {
+    return 0
+  }
+
+  const started = Date.parse(startedAt)
+  const ended = finishedAt === null ? now.getTime() : Date.parse(finishedAt)
+
+  return Number.isFinite(started) && Number.isFinite(ended) ? (ended - started) / 1000 : 0
+}
+
 export function duration(seconds: number): string {
   const whole = Math.max(0, Math.floor(seconds))
 

@@ -135,6 +135,10 @@ Never run against a real organization. `ship -n` creates an application **and a 
 - [x] `usage`, `ip:addresses`, `dedicated-cluster:list`, `repo:config`
 - [x] `deployment:get`, `:list`
 - [ ] `command:get`, `:list`
+- [ ] `command:run` in the application's own checkout — the Artisan completions, options included
+- [ ] `command:run --history`, then editing what it filled in
+- [ ] `command:run --cmd="php artisan migrate --force"` and one that fails: the exit code
+- [ ] `command:run --no-monitor`, and `--copy-output` on both paths
 - [ ] `skills:install`, `--force`, and the skip path
 - [ ] **`completions`** — never actually tab-completed. Install for zsh, bash and fish and press
       Tab on `cloud app<TAB>` and `cloud application:update --<TAB>`

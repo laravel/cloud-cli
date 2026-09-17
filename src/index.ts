@@ -34,6 +34,7 @@ import CacheTypes from './commands/cache/types.js'
 import CacheUpdate from './commands/cache/update.js'
 import CommandGet from './commands/command/get.js'
 import CommandList from './commands/command/list.js'
+import CommandRun from './commands/command/run.js'
 import Completions from './commands/completions.js'
 import Dashboard from './commands/dashboard.js'
 import DatabaseClusterCreate from './commands/database-cluster/create.js'
@@ -137,6 +138,7 @@ export const COMMANDS = {
   'cache:update': CacheUpdate,
   'command:get': CommandGet,
   'command:list': CommandList,
+  'command:run': CommandRun,
   completions: Completions,
   dashboard: Dashboard,
   'database-cluster:create': DatabaseClusterCreate,

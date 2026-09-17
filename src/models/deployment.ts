@@ -1,4 +1,5 @@
 import { relationshipId, resolveIncluded } from '../api/jsonapi.js'
+import { elapsedSeconds } from '../core/format.js'
 import type { Model } from './define-model.js'
 import { defineModel } from './define-model.js'
 import { EnvironmentModel } from './environment.js'
@@ -117,13 +118,5 @@ export const deploymentHasFailed = (deployment: Deployment): boolean =>
   deployment.status === 'deployment.failed' || deployment.status === 'build.failed'
 
 /** Seconds from `startedAt` to `finishedAt`, or to now while it is still running. */
-export function deploymentSeconds(deployment: Deployment, now: Date = new Date()): number {
-  if (deployment.startedAt === null) {
-    return 0
-  }
-
-  const started = Date.parse(deployment.startedAt)
-  const ended = deployment.finishedAt === null ? now.getTime() : Date.parse(deployment.finishedAt)
-
-  return Number.isFinite(started) && Number.isFinite(ended) ? (ended - started) / 1000 : 0
-}
+export const deploymentSeconds = (deployment: Deployment, now: Date = new Date()): number =>
+  elapsedSeconds(deployment.startedAt, deployment.finishedAt, now)

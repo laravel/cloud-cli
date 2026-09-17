@@ -149,8 +149,8 @@ not an error), exit codes for command outcomes, and `~/.config/cloud/config.json
 Matching it is no longer a goal in itself, the flow is being refined and smoothed, and it is
 expected to drift.
 
-Two things the PHP is still for. **Three commands are not ported yet** — `command:run`,
-`environment:logs` and `tinker` — and for those it remains the source: read the
+Two things the PHP is still for. **Two commands are not ported yet** — `environment:logs` and
+`tinker` — and for those it remains the source: read the
 PHP command before writing ours, the same as for every command that came before. And for
 everything already here it is the best reference for _why_ something is the way it is. What it is
 not, any more, is the specification.
@@ -397,6 +397,46 @@ wait", not "do not look": the headless loop takes one look before it consults th
 so a call that did not own the screen would draw nothing and wait for ever — where `spin` and
 `task` simply run their work undrawn. It is a command's whole body, never a step inside one, so it
 throws rather than making that possible.
+
+## `command:run`
+
+**A bespoke monitor prompt was not needed, and `ui.task` is why.** The PHP has `MonitorCommand`
+and its renderer — 172 lines drawing a spinner, a label and an elapsed clock — which is what
+`task` already is. So the poll loop runs inside one, `log.status` carries
+`00:04 Running`, and the _same loop serves the headless path_, because `task` hands a run with
+nobody watching a no-op logger. `deploy` established that shape; this is the second command to
+take it, and no monitor after this should hand-roll a frame either.
+
+The ending is a `callout` typed by the outcome, carrying the command in backticks, how long it
+took, the exit code, the output and the failure reason. The PHP's box drops `failure_reason`
+entirely.
+
+**`commandStatusLabel` was wrong and had been since it was written.** `CommandStatus::label()`
+titles the enum's _case_ name, and these case names are bare — `SUCCESS`, `RUNNING` — while the
+values carry a `command.` prefix. Ours titled the whole value, so `command:get` and `command:list`
+printed `Command success` in a row already labelled Status. The label is the last dotted segment.
+**`DeploymentStatus` must not be given the same rule**: its case names carry the prefix, so
+`deployment.succeeded` really does read "Deployment succeeded".
+
+**`emitJsonAndExit` takes an exit code now.** A command can finish cleanly while what it _ran_
+did not, and those are different things: the payload is still the command, and the code is its
+outcome. Everything else leaves the parameter alone and succeeds.
+
+**`--copy-output` has never worked headlessly in the PHP.** It sits below `outputJsonIfWanted`,
+which exits — and headless always wants JSON, so that branch is unreachable. Ours copies before it
+emits and says so after the callout, which is the only order that works on both paths.
+
+`src/core/artisan.ts` reads the local project's commands so the prompt can complete them, and it
+does that **only when the checkout is the application's own** — by `.cloud/config.json` first,
+then by the git remote matching `repositoryFullName`. Completing `php artisan` against somebody
+else's project would offer commands the environment does not have, which is worse than offering
+none. `php artisan list --format=json` with no shell and a five-second timeout: it boots the whole
+framework, so a project that hangs on boot must not take the prompt down with it — and for the
+same reason it runs under a spinner rather than in the gap before one.
+
+**`--history` seeds the prompt, it does not answer it.** The pick is a list of what has been run
+here before and the autocomplete opens on it, because the reason to reach for history is almost
+always to run something _like_ the last thing.
 
 ## Commands that write
 

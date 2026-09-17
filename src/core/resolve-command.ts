@@ -20,6 +20,28 @@ export const fetchCommands = async (
   return (data?.data ?? []).map((resource) => CommandModel.fromResource(resource))
 }
 
+/** Null on a 404, so a command that has gone reads as absent rather than as a failure. */
+export async function fetchCommand(context: ResolverContext, id: string): Promise<Command | null> {
+  const { CloudApiError } = await import('../api/errors.js')
+
+  try {
+    const { data } = await context.client.GET('/commands/{command}', {
+      params: {
+        path: { command: id },
+        query: { include: ['environment', 'deployment', 'initiator'] },
+      },
+    })
+
+    return data === undefined ? null : CommandModel.fromResource(data.data)
+  } catch (error) {
+    if (error instanceof CloudApiError && error.isNotFound) {
+      return null
+    }
+
+    throw error
+  }
+}
+
 export function resolveCommand(
   context: ResolverContext,
   identifier?: string,
@@ -43,26 +65,7 @@ export function resolveCommand(
     id: (item) => item.id,
     // They have no name of their own, so what was run stands in for one.
     name: (item) => item.code,
-    fetchOne: async (inner, id) => {
-      const { CloudApiError } = await import('../api/errors.js')
-
-      try {
-        const { data } = await inner.client.GET('/commands/{command}', {
-          params: {
-            path: { command: id },
-            query: { include: ['environment', 'deployment', 'initiator'] },
-          },
-        })
-
-        return data === undefined ? null : CommandModel.fromResource(data.data)
-      } catch (error) {
-        if (error instanceof CloudApiError && error.isNotFound) {
-          return null
-        }
-
-        throw error
-      }
-    },
+    fetchOne: (inner, id) => fetchCommand(inner, id),
     scope,
     fetchAll: async (inner) => {
       const environment = await scope()

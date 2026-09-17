@@ -1,4 +1,5 @@
 import { relationshipId } from '../api/jsonapi.js'
+import { elapsedSeconds } from '../core/format.js'
 import { defineModel } from './define-model.js'
 import type { Command } from './types.js'
 
@@ -31,9 +32,31 @@ export const CommandModel = defineModel<Command>()({
   }),
 })
 
-/** Port of `CommandStatus::label()` — the case name, underscores out, first letter up. */
+/**
+ * Port of `CommandStatus::label()`, which titles the enum's *case* name.
+ *
+ * The case names here are bare — `SUCCESS`, `RUNNING` — while the values carry a `command.`
+ * prefix, so the label is the last dotted segment and nothing else. Ours titled the whole value
+ * and printed `Command success` where the PHP prints `Success`, which reads as a stutter beside a
+ * row already labelled Status. `DeploymentStatus` is not the same shape and must not be given the
+ * same rule: its case names carry the prefix, so `deployment.succeeded` really is
+ * "Deployment succeeded".
+ */
 export const commandStatusLabel = (status: string): string => {
-  const words = status.replaceAll('_', ' ').replaceAll('.', ' ').toLowerCase()
+  const name = status
+    .slice(status.lastIndexOf('.') + 1)
+    .replaceAll('_', ' ')
+    .toLowerCase()
 
-  return words.charAt(0).toUpperCase() + words.slice(1)
+  return name.charAt(0).toUpperCase() + name.slice(1)
 }
+
+/** `Command::isFinished()` — success or failure, and nothing in between. */
+export const commandIsFinished = (command: Command): boolean =>
+  command.status === 'command.success' || command.status === 'command.failure'
+
+export const commandSucceeded = (command: Command): boolean => command.status === 'command.success'
+
+/** Seconds from `startedAt` to `finishedAt`, or to now while it is still running. */
+export const commandSeconds = (command: Command, now: Date = new Date()): number =>
+  elapsedSeconds(command.startedAt, command.finishedAt, now)

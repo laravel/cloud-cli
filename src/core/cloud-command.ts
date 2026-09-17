@@ -112,8 +112,14 @@ export abstract class CloudCommand extends Command {
     writeJson(toJsonPayload(this.maskForOutput(data)))
   }
 
-  /** `outputJsonIfWanted` — applies `--fields`, emits, and exits successfully. */
-  protected emitJsonAndExit(data: unknown): void {
+  /**
+   * `outputJsonIfWanted` — applies `--fields`, emits, and exits.
+   *
+   * The exit code is a parameter because a command can finish cleanly while what it *ran* did
+   * not: `command:run` emits the command it watched and then exits with its outcome. Everything
+   * else leaves it alone and succeeds.
+   */
+  protected emitJsonAndExit(data: unknown, exitCode: number = EXIT_CODES.success): void {
     if (!this.jsonEnabled()) {
       return
     }
@@ -122,7 +128,7 @@ export abstract class CloudCommand extends Command {
     const payload = toJsonPayload(this.maskForOutput(data))
 
     writeJson(payload, typeof data === 'string' ? undefined : fields)
-    throw new CommandExit(EXIT_CODES.success)
+    throw new CommandExit(exitCode)
   }
 
   /** Masking is a parameter, never global state — see `src/core/sensitive.ts`. */
