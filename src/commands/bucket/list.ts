@@ -34,28 +34,12 @@ export default class BucketList extends CloudCommand {
       }),
     )
 
-    this.emitJsonAndExit(items)
-
-    if (items.length === 0) {
-      ui.warning('No buckets found.')
-
-      return
-    }
-
-    const chosen = await ui.dataTable({
-      headers: BUCKET_COLUMNS.headers,
-      describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'Bucket' }),
-      rows: items.map((item) => [item.id, ...BUCKET_COLUMNS.row(item)]),
-      // The detail view below says all this again; the collapsed box would be noise.
-      announce: false,
+    await this.browse(ui, items, {
+      label: 'Bucket',
+      empty: 'No buckets found.',
+      id: (item) => item.id,
+      columns: BUCKET_COLUMNS,
+      opens: 'bucket:get',
     })
-
-    if (chosen !== null) {
-      const item = items[chosen]
-
-      if (item !== undefined) {
-        await this.runSubcommand('bucket:get', [item.id])
-      }
-    }
   }
 }

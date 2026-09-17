@@ -31,34 +31,21 @@ export default class DeploymentList extends CloudCommand {
       fetchAll(context, environment.id),
     )
 
-    this.emitJsonAndExit(deployments)
-
-    if (deployments.length === 0) {
-      ui.warning('No deployments found.')
-
-      return
-    }
-
-    const chosen = await ui.dataTable({
-      headers: ['ID', 'Status', 'Branch', 'Commit', 'Started'],
-      describe: (row) => ({ value: row[0] ?? '', info: row[4], title: 'Deployment' }),
-      rows: deployments.map((deployment) => [
-        deployment.id,
-        deploymentStatusLabel(deployment.status),
-        deployment.branchName,
-        deployment.commitHash === null ? 'N/A' : deployment.commitHash.slice(0, 7),
-        dateTime(deployment.startedAt) ?? '—',
-      ]),
-      // The detail view below says all this again; the collapsed box would be noise.
-      announce: false,
+    await this.browse(ui, deployments, {
+      label: 'Deployment',
+      empty: 'No deployments found.',
+      id: (deployment) => deployment.id,
+      columns: {
+        headers: ['ID', 'Status', 'Branch', 'Commit', 'Started'],
+        row: (deployment) => [
+          deploymentStatusLabel(deployment.status),
+          deployment.branchName,
+          deployment.commitHash === null ? 'N/A' : deployment.commitHash.slice(0, 7),
+          dateTime(deployment.startedAt) ?? '—',
+        ],
+      },
+      opens: 'deployment:get',
+      describe: (row) => ({ value: row[0] ?? '', info: row[4] }),
     })
-
-    if (chosen !== null) {
-      const deployment = deployments[chosen]
-
-      if (deployment !== undefined) {
-        await this.runSubcommand('deployment:get', [deployment.id])
-      }
-    }
   }
 }

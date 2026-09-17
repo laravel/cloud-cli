@@ -26,28 +26,12 @@ export default class DomainList extends CloudCommand {
       fetchDomains(context, environment.id),
     )
 
-    this.emitJsonAndExit(domains)
-
-    if (domains.length === 0) {
-      ui.warning('No domains found.')
-
-      return
-    }
-
-    const chosen = await ui.dataTable({
-      headers: DOMAIN_COLUMNS.headers,
-      describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'Domain' }),
-      rows: domains.map((domain) => [domain.id, ...DOMAIN_COLUMNS.row(domain)]),
-      // The detail view below says all this again; the collapsed box would be noise.
-      announce: false,
+    await this.browse(ui, domains, {
+      label: 'Domain',
+      empty: 'No domains found.',
+      id: (domain) => domain.id,
+      columns: DOMAIN_COLUMNS,
+      opens: 'domain:get',
     })
-
-    if (chosen !== null) {
-      const domain = domains[chosen]
-
-      if (domain !== undefined) {
-        await this.runSubcommand('domain:get', [domain.id])
-      }
-    }
   }
 }

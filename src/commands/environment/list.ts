@@ -34,33 +34,20 @@ export default class EnvironmentList extends CloudCommand {
       this.fetchEnvironments(client, application.id),
     )
 
-    this.emitJsonAndExit(environments)
-
-    if (environments.length === 0) {
-      ui.warning('No environments found.')
-
-      return
-    }
-
-    const chosen = await ui.dataTable({
-      headers: ['ID', 'Name', 'Branch', 'Status'],
-      describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'Environment' }),
-      rows: environments.map((environment) => [
-        environment.id,
-        environment.name,
-        environment.branch ?? '—',
-        statusLabel(environment),
-      ]),
-      announce: false,
+    await this.browse(ui, environments, {
+      label: 'Environment',
+      empty: 'No environments found.',
+      id: (environment) => environment.id,
+      columns: {
+        headers: ['ID', 'Name', 'Branch', 'Status'],
+        row: (environment) => [
+          environment.name,
+          environment.branch ?? '—',
+          statusLabel(environment),
+        ],
+      },
+      opens: 'environment:get',
     })
-
-    if (chosen !== null) {
-      const environment = environments[chosen]
-
-      if (environment !== undefined) {
-        await this.runSubcommand('environment:get', [environment.id])
-      }
-    }
   }
 
   protected async fetchEnvironments(

@@ -20,28 +20,12 @@ export default class CacheList extends CloudCommand {
 
     const caches = await ui.spin('Fetching caches...', () => fetchCaches(context))
 
-    this.emitJsonAndExit(caches)
-
-    if (caches.length === 0) {
-      ui.warning('No caches found.')
-
-      return
-    }
-
-    const chosen = await ui.dataTable({
-      headers: CACHE_COLUMNS.headers,
-      describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'Cache' }),
-      rows: caches.map((cache) => [cache.id, ...CACHE_COLUMNS.row(cache)]),
-      // The detail view below says all this again; the collapsed box would be noise.
-      announce: false,
+    await this.browse(ui, caches, {
+      label: 'Cache',
+      empty: 'No caches found.',
+      id: (cache) => cache.id,
+      columns: CACHE_COLUMNS,
+      opens: 'cache:get',
     })
-
-    if (chosen !== null) {
-      const cache = caches[chosen]
-
-      if (cache !== undefined) {
-        await this.runSubcommand('cache:get', [cache.id])
-      }
-    }
   }
 }

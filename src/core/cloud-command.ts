@@ -5,6 +5,7 @@ import { createCloudClient } from '../api/client.js'
 import type { AnyModel } from '../models/define-model.js'
 import type { Form } from './form.js'
 import type { ResolverContext } from './resolvers.js'
+import type { Columns } from './resolve.js'
 import { createForm } from './form.js'
 import { resolveApiToken } from './token.js'
 import type { Ui } from '../ui/headless.js'
@@ -242,6 +243,62 @@ export abstract class CloudCommand extends Command {
       wantsJson: this.jsonEnabled(),
       ui,
     })
+  }
+
+  /**
+   * A `*:list`: emit, say so when there is nothing, draw the table, open what was picked.
+   *
+   * The same table the resolver's picker draws — `choose` in `resolve.ts` builds its rows and its
+   * `describe` identically, from the same `Columns`. That is the point of having it here rather
+   * than seventeen times: picking a resource looks the same wherever you are asked, and keeping
+   * the two in step stops being a thing to remember.
+   *
+   * **`announce` follows `opens`.** A table that hands off to a detail view must not collapse into
+   * a box, because the `dataList` a line later says all of it again; a table that is the outcome
+   * must. That rule was written down and held by hand in every list command.
+   */
+  protected async browse<T>(
+    ui: Ui,
+    items: readonly T[],
+    options: {
+      /** The word for one of them, for the box a pick collapses into. */
+      label: string
+      empty: string
+      id: (item: T) => string
+      columns: Columns<T>
+      /** The detail command a row opens. Left off when the table is the outcome. */
+      opens?: string
+      /** Ids that command needs before the row's own, when it is scoped to a parent. */
+      scope?: readonly string[]
+      /** A deployment has no name: its id is the handle and the qualifier trails it. */
+      describe?: (row: readonly string[]) => { value: string; info?: string | undefined }
+    },
+  ): Promise<void> {
+    this.emitJsonAndExit(items)
+
+    if (items.length === 0) {
+      ui.warning(options.empty)
+
+      return
+    }
+
+    const describe =
+      options.describe ?? ((row: readonly string[]) => ({ value: row[1] ?? '', info: row[0] }))
+
+    const chosen = await ui.dataTable({
+      headers: options.columns.headers,
+      rows: items.map((item) => [options.id(item), ...options.columns.row(item)]),
+      describe: (row) => ({ ...describe(row), title: options.label }),
+      announce: options.opens === undefined,
+    })
+
+    const picked = chosen === null ? undefined : items[chosen]
+
+    if (options.opens === undefined || picked === undefined) {
+      return
+    }
+
+    await this.runSubcommand(options.opens, [...(options.scope ?? []), options.id(picked)])
   }
 
   /**

@@ -24,28 +24,12 @@ export default class WebsocketClusterList extends CloudCommand {
       fetchWebsocketClusters(context),
     )
 
-    this.emitJsonAndExit(clusters)
-
-    if (clusters.length === 0) {
-      ui.warning('No WebSocket clusters found.')
-
-      return
-    }
-
-    const chosen = await ui.dataTable({
-      headers: WEBSOCKET_CLUSTER_COLUMNS.headers,
-      describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'WebSocket cluster' }),
-      rows: clusters.map((cluster) => [cluster.id, ...WEBSOCKET_CLUSTER_COLUMNS.row(cluster)]),
-      // The detail view below says all this again; the collapsed box would be noise.
-      announce: false,
+    await this.browse(ui, clusters, {
+      label: 'WebSocket cluster',
+      empty: 'No WebSocket clusters found.',
+      id: (cluster) => cluster.id,
+      columns: WEBSOCKET_CLUSTER_COLUMNS,
+      opens: 'websocket-cluster:get',
     })
-
-    if (chosen !== null) {
-      const cluster = clusters[chosen]
-
-      if (cluster !== undefined) {
-        await this.runSubcommand('websocket-cluster:get', [cluster.id])
-      }
-    }
   }
 }

@@ -33,23 +33,14 @@ export default class EnvironmentSecretList extends CloudCommand {
         .map((resource) => SecretModel.fromResource(resource))
     })
 
-    this.emitJsonAndExit(secrets)
-
-    if (secrets.length === 0) {
-      ui.warning('No secrets attached to this environment.')
-
-      return
-    }
-
-    await ui.dataTable({
-      headers: ['ID', 'Name', 'Notes', 'Created At'],
-      describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'Secret' }),
-      rows: secrets.map((secret) => [
-        secret.id,
-        secret.key,
-        secret.notes ?? '—',
-        dateTime(secret.createdAt) ?? '—',
-      ]),
+    await this.browse(ui, secrets, {
+      label: 'Secret',
+      empty: 'No secrets attached to this environment.',
+      id: (secret) => secret.id,
+      columns: {
+        headers: ['ID', 'Name', 'Notes', 'Created At'],
+        row: (secret) => [secret.key, secret.notes ?? '—', dateTime(secret.createdAt) ?? '—'],
+      },
     })
   }
 }

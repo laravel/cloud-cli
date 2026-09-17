@@ -29,32 +29,16 @@ export default class DatabaseList extends CloudCommand {
       fetchDatabases(context, cluster.id),
     )
 
-    this.emitJsonAndExit(databases)
-
-    if (databases.length === 0) {
-      ui.warning('No databases found.')
-
-      return
-    }
-
-    const chosen = await ui.dataTable({
-      headers: ['ID', 'Name', 'Created At'],
-      describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'Database' }),
-      rows: databases.map((database) => [
-        database.id,
-        database.name,
-        dateTime(database.createdAt) ?? '—',
-      ]),
-      // The detail view below says all this again; the collapsed box would be noise.
-      announce: false,
+    await this.browse(ui, databases, {
+      label: 'Database',
+      empty: 'No databases found.',
+      id: (database) => database.id,
+      columns: {
+        headers: ['ID', 'Name', 'Created At'],
+        row: (database) => [database.name, dateTime(database.createdAt) ?? '—'],
+      },
+      opens: 'database:get',
+      scope: [cluster.id],
     })
-
-    if (chosen !== null) {
-      const database = databases[chosen]
-
-      if (database !== undefined) {
-        await this.runSubcommand('database:get', [cluster.id, database.id])
-      }
-    }
   }
 }

@@ -33,34 +33,13 @@ export default class ApplicationList extends CloudCommand {
       this.fetchApplications(client),
     )
 
-    this.emitJsonAndExit(applications)
-
-    if (applications.length === 0) {
-      ui.warning('No applications found.')
-
-      return
-    }
-
-    const chosen = await ui.dataTable({
-      headers: APPLICATION_COLUMNS.headers,
-      // Collapses to the same box `application:get` opens with: name, id trailing.
-      describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'Application' }),
-      rows: applications.map((application) => [
-        application.id,
-        ...APPLICATION_COLUMNS.row(application),
-      ]),
-      // The detail view below says all this again; the collapsed box would be noise.
-      announce: false,
+    await this.browse(ui, applications, {
+      label: 'Application',
+      empty: 'No applications found.',
+      id: (application) => application.id,
+      columns: APPLICATION_COLUMNS,
+      opens: 'application:get',
     })
-
-    // Selecting a row opens it.
-    if (chosen !== null) {
-      const application = applications[chosen]
-
-      if (application !== undefined) {
-        await this.runSubcommand('application:get', [application.id])
-      }
-    }
   }
 
   protected async fetchApplications(client: CloudClient): Promise<Application[]> {

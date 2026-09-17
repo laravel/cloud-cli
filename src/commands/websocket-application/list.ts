@@ -31,34 +31,20 @@ export default class WebsocketApplicationList extends CloudCommand {
       fetchWebsocketApplications(context, cluster.id),
     )
 
-    this.emitJsonAndExit(applications)
-
-    if (applications.length === 0) {
-      ui.warning('No WebSocket applications found.')
-
-      return
-    }
-
-    const chosen = await ui.dataTable({
-      headers: ['ID', 'Name', 'App ID', 'Max connections', 'Created At'],
-      describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'WebSocket application' }),
-      rows: applications.map((application) => [
-        application.id,
-        application.name,
-        application.appId,
-        String(application.maxConnections),
-        dateTime(application.createdAt) ?? '—',
-      ]),
-      // The detail view below says all this again; the collapsed box would be noise.
-      announce: false,
+    await this.browse(ui, applications, {
+      label: 'WebSocket application',
+      empty: 'No WebSocket applications found.',
+      id: (application) => application.id,
+      columns: {
+        headers: ['ID', 'Name', 'App ID', 'Max connections', 'Created At'],
+        row: (application) => [
+          application.name,
+          application.appId,
+          String(application.maxConnections),
+          dateTime(application.createdAt) ?? '—',
+        ],
+      },
+      opens: 'websocket-application:get',
     })
-
-    if (chosen !== null) {
-      const application = applications[chosen]
-
-      if (application !== undefined) {
-        await this.runSubcommand('websocket-application:get', [application.id])
-      }
-    }
   }
 }

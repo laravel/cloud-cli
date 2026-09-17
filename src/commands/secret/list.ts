@@ -25,18 +25,11 @@ export default class SecretList extends CloudCommand {
       return (data?.data ?? []).map((resource) => SecretModel.fromResource(resource))
     })
 
-    this.emitJsonAndExit(secrets)
-
-    if (secrets.length === 0) {
-      ui.warning('No secrets found.')
-
-      return
-    }
-
-    await ui.dataTable({
-      headers: SECRET_COLUMNS.headers,
-      describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'Secret' }),
-      rows: secrets.map((secret) => [secret.id, ...SECRET_COLUMNS.row(secret)]),
+    await this.browse(ui, secrets, {
+      label: 'Secret',
+      empty: 'No secrets found.',
+      id: (secret) => secret.id,
+      columns: SECRET_COLUMNS,
     })
   }
 }

@@ -1132,6 +1132,41 @@ ten options up — below that the whole list is already on screen and `/ Search`
 keybinding spent filtering four items. It lives in `output.tsx` so the threshold is written once
 and both prompts agree on it, not because a call site could not work the length out itself.
 
+**A `*:list` is `browse`.** Emit, say so when there is nothing, draw the table, open what was
+picked — seventeen commands, one method on `CloudCommand`:
+
+```ts
+await this.browse(ui, caches, {
+  label: 'Cache',
+  empty: 'No caches found.',
+  id: (cache) => cache.id,
+  columns: CACHE_COLUMNS,
+  opens: 'cache:get',
+})
+```
+
+The reason it is worth a helper is not the ~20 lines each. It is that `choose` in `resolve.ts`
+builds the _same_ table from the same `Columns` — same rows with the id in front, same `describe` —
+so the two can no longer drift, and picking a resource looks the same wherever you are asked.
+
+**`announce` follows `opens`.** A table that hands off to a detail view must not collapse into a
+box, because the `dataList` a line later says all of it again; a table that is the outcome must.
+That rule was written down and then held by hand seventeen times; now there is nowhere to put the
+exception. Leave `opens` off and the table announces itself — `secret:list`,
+`environment-secret:list` and `dedicated-cluster:list` are the three with nowhere to go.
+
+`scope` carries the ids a detail command needs before the row's own, for the resources nested
+under a parent — `database:get` takes the cluster first. `describe` is the one escape hatch, and
+`deployment:list` is its only user: a deployment has no name, so its id is the handle and the
+started-at trails as the qualifier.
+
+`managed-queue:failed-jobs` stays hand-written. It is the only table in either CLI with keys other
+than Enter, and row actions are not a thing `browse` has a concept of.
+
+Converting it turned up that **`command:list` had no empty case at all** — it drew a table with
+headers and no rows where every other list says `No commands found.` There was nowhere to put that
+in `browse`, which is the point.
+
 **Picking a resource looks the same wherever you are asked.** `application:list` drew a table
 while `application:get` with no argument drew a searchable select — same task, two experiences, and
 the select was missing the columns that tell similar names apart. A `Resolvable` now carries

@@ -29,33 +29,20 @@ export default class DatabaseSnapshotList extends CloudCommand {
       fetchSnapshots(context, cluster.id),
     )
 
-    this.emitJsonAndExit(snapshots)
-
-    if (snapshots.length === 0) {
-      ui.warning('No snapshots found.')
-
-      return
-    }
-
-    const chosen = await ui.dataTable({
-      headers: ['ID', 'Name', 'Created At', 'Status'],
-      describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'Snapshot' }),
-      rows: snapshots.map((snapshot) => [
-        snapshot.id,
-        snapshot.name,
-        dateTime(snapshot.createdAt) ?? '—',
-        snapshot.status ?? '—',
-      ]),
-      // The detail view below says all this again; the collapsed box would be noise.
-      announce: false,
+    await this.browse(ui, snapshots, {
+      label: 'Snapshot',
+      empty: 'No snapshots found.',
+      id: (snapshot) => snapshot.id,
+      columns: {
+        headers: ['ID', 'Name', 'Created At', 'Status'],
+        row: (snapshot) => [
+          snapshot.name,
+          dateTime(snapshot.createdAt) ?? '—',
+          snapshot.status ?? '—',
+        ],
+      },
+      opens: 'database-snapshot:get',
+      scope: [cluster.id],
     })
-
-    if (chosen !== null) {
-      const snapshot = snapshots[chosen]
-
-      if (snapshot !== undefined) {
-        await this.runSubcommand('database-snapshot:get', [cluster.id, snapshot.id])
-      }
-    }
   }
 }

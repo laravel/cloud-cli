@@ -26,28 +26,12 @@ export default class InstanceList extends CloudCommand {
       fetchInstances(context, environment.id),
     )
 
-    this.emitJsonAndExit(instances)
-
-    if (instances.length === 0) {
-      ui.warning('No instances found.')
-
-      return
-    }
-
-    const chosen = await ui.dataTable({
-      headers: INSTANCE_COLUMNS.headers,
-      describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'Instance' }),
-      rows: instances.map((instance) => [instance.id, ...INSTANCE_COLUMNS.row(instance)]),
-      // The detail view below says all this again; the collapsed box would be noise.
-      announce: false,
+    await this.browse(ui, instances, {
+      label: 'Instance',
+      empty: 'No instances found.',
+      id: (instance) => instance.id,
+      columns: INSTANCE_COLUMNS,
+      opens: 'instance:get',
     })
-
-    if (chosen !== null) {
-      const instance = instances[chosen]
-
-      if (instance !== undefined) {
-        await this.runSubcommand('instance:get', [instance.id])
-      }
-    }
   }
 }

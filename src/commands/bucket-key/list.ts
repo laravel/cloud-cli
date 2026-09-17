@@ -24,28 +24,16 @@ export default class BucketKeyList extends CloudCommand {
 
     const keys = await ui.spin('Fetching keys...', () => fetchBucketKeys(context, bucket.id))
 
-    this.emitJsonAndExit(keys)
-
-    if (keys.length === 0) {
-      ui.warning('No keys found.')
-
-      return
-    }
-
-    const chosen = await ui.dataTable({
-      headers: ['ID', 'Name', 'Permission', 'Created At'],
-      describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'Bucket key' }),
-      rows: keys.map((key) => [key.id, key.name, key.permission, dateTime(key.createdAt) ?? '—']),
-      // The detail view below says all this again; the collapsed box would be noise.
-      announce: false,
+    await this.browse(ui, keys, {
+      label: 'Bucket key',
+      empty: 'No keys found.',
+      id: (key) => key.id,
+      columns: {
+        headers: ['ID', 'Name', 'Permission', 'Created At'],
+        row: (key) => [key.name, key.permission, dateTime(key.createdAt) ?? '—'],
+      },
+      opens: 'bucket-key:get',
+      scope: [bucket.id],
     })
-
-    if (chosen !== null) {
-      const key = keys[chosen]
-
-      if (key !== undefined) {
-        await this.runSubcommand('bucket-key:get', [bucket.id, key.id])
-      }
-    }
   }
 }

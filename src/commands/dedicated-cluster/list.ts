@@ -27,18 +27,14 @@ export default class DedicatedClusterList extends CloudCommand {
       },
     )
 
-    this.emitJsonAndExit(clusters)
-
-    if (clusters.length === 0) {
-      ui.warning('No dedicated clusters found.')
-
-      return
-    }
-
-    await ui.dataTable({
-      headers: ['ID', 'Name', 'Region', 'Status'],
-      describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'Dedicated cluster' }),
-      rows: clusters.map((cluster) => [cluster.id, cluster.name, cluster.region, cluster.status]),
+    await this.browse(ui, clusters, {
+      label: 'Dedicated cluster',
+      empty: 'No dedicated clusters found.',
+      id: (cluster) => cluster.id,
+      columns: {
+        headers: ['ID', 'Name', 'Region', 'Status'],
+        row: (cluster) => [cluster.name, cluster.region, cluster.status],
+      },
     })
   }
 }

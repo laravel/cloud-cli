@@ -31,28 +31,12 @@ export default class BackgroundProcessList extends CloudCommand {
       fetchBackgroundProcesses(context, instance.id),
     )
 
-    this.emitJsonAndExit(processes)
-
-    if (processes.length === 0) {
-      ui.warning('No background processes found.')
-
-      return
-    }
-
-    const chosen = await ui.dataTable({
-      headers: BACKGROUND_PROCESS_COLUMNS.headers,
-      describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'Background process' }),
-      rows: processes.map((process) => [process.id, ...BACKGROUND_PROCESS_COLUMNS.row(process)]),
-      // The detail view below says all this again; the collapsed box would be noise.
-      announce: false,
+    await this.browse(ui, processes, {
+      label: 'Background process',
+      empty: 'No background processes found.',
+      id: (process) => process.id,
+      columns: BACKGROUND_PROCESS_COLUMNS,
+      opens: 'background-process:get',
     })
-
-    if (chosen !== null) {
-      const process = processes[chosen]
-
-      if (process !== undefined) {
-        await this.runSubcommand('background-process:get', [process.id])
-      }
-    }
   }
 }

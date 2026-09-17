@@ -13,6 +13,9 @@ import type { ResolverContext } from './resolvers.js'
  * key shows as `Key`, is fetched as `keys` and is missing as a `bucket key`. Only the departures
  * are spelled out; the rest fall out of the label.
  */
+/** A table's shape. The id is not in `row` — it leads every row and is added by whoever draws it. */
+export type Columns<T> = { headers: readonly string[]; row: (item: T) => readonly string[] }
+
 export type ResourceWords = {
   /** "Fetching {singular}..." Defaults to the label, lowercased. */
   singular?: string
@@ -70,7 +73,7 @@ export type Resolvable<T> = {
    * a viewport with headers and a scrollbar for two rows is worse than a select. Resolvers nest,
    * so `instance:get` would otherwise open two full-height tables back to back.
    */
-  columns?: { headers: readonly string[]; row: (item: T) => readonly string[] }
+  columns?: Columns<T>
 }
 
 type Words = Required<ResourceWords>

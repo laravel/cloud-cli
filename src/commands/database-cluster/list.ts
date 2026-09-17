@@ -25,28 +25,12 @@ export default class DatabaseClusterList extends CloudCommand {
 
     const clusters = await ui.spin('Fetching databases...', () => fetchDatabaseClusters(context))
 
-    this.emitJsonAndExit(clusters)
-
-    if (clusters.length === 0) {
-      ui.warning('No databases found.')
-
-      return
-    }
-
-    const chosen = await ui.dataTable({
-      headers: DATABASE_CLUSTER_COLUMNS.headers,
-      describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'Database cluster' }),
-      rows: clusters.map((cluster) => [cluster.id, ...DATABASE_CLUSTER_COLUMNS.row(cluster)]),
-      // The detail view below says all this again; the collapsed box would be noise.
-      announce: false,
+    await this.browse(ui, clusters, {
+      label: 'Database cluster',
+      empty: 'No databases found.',
+      id: (cluster) => cluster.id,
+      columns: DATABASE_CLUSTER_COLUMNS,
+      opens: 'database-cluster:get',
     })
-
-    if (chosen !== null) {
-      const cluster = clusters[chosen]
-
-      if (cluster !== undefined) {
-        await this.runSubcommand('database-cluster:get', [cluster.id])
-      }
-    }
   }
 }

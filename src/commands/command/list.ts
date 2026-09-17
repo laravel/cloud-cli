@@ -29,28 +29,22 @@ export default class CommandList extends CloudCommand {
     // way. Probably unintentional; kept until Joe says.
     const commands = await fetchCommands(context, environment.id)
 
-    this.emitJsonAndExit(commands)
-
-    const chosen = await ui.dataTable({
-      headers: ['ID', 'Command', 'Status', 'Exit Code', 'Started'],
-      describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'Command' }),
-      rows: commands.map((command) => [
-        command.id,
-        command.code.slice(0, 50),
-        commandStatusLabel(command.status),
-        command.exitCode === null ? '—' : String(command.exitCode),
-        dateTime(command.startedAt) ?? '—',
-      ]),
-      // The detail view below says all this again; the collapsed box would be noise.
-      announce: false,
+    // It had no empty case at all and drew a table with headers and no rows; every other list
+    // says so. `browse` has nowhere to put that inconsistency.
+    await this.browse(ui, commands, {
+      label: 'Command',
+      empty: 'No commands found.',
+      id: (command) => command.id,
+      columns: {
+        headers: ['ID', 'Command', 'Status', 'Exit Code', 'Started'],
+        row: (command) => [
+          command.code.slice(0, 50),
+          commandStatusLabel(command.status),
+          command.exitCode === null ? '—' : String(command.exitCode),
+          dateTime(command.startedAt) ?? '—',
+        ],
+      },
+      opens: 'command:get',
     })
-
-    if (chosen !== null) {
-      const command = commands[chosen]
-
-      if (command !== undefined) {
-        await this.runSubcommand('command:get', [command.id])
-      }
-    }
   }
 }
