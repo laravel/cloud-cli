@@ -220,7 +220,7 @@ async function offerToInstallSdk(ui: Ui): Promise<void> {
 
   ui.warning('The aws/aws-sdk-php package is required to create a managed queue.')
 
-  if (await ui.confirm({ label: 'Would you like to install it now?' })) {
+  if (await ui.confirm({ label: 'Install it now?' })) {
     await ui.spin('Installing aws/aws-sdk-php...', () => requirePackage(AWS_SDK))
   }
 }

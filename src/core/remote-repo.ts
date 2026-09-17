@@ -70,7 +70,7 @@ export async function ensureRemoteGitRepo(ui: Ui, interactive: boolean): Promise
 
   ui.info(`Repository \`${await repositoryUrl(`${owner}/${name}`)}\` created.`)
 
-  if (!(await ui.confirm({ label: 'Would you like to add, commit, and push your files?' }))) {
+  if (!(await ui.confirm({ label: 'Add, commit, and push your files?' }))) {
     return
   }
 
@@ -80,9 +80,7 @@ export async function ensureRemoteGitRepo(ui: Ui, interactive: boolean): Promise
 /** An existing repository just needs a remote; a bare directory needs `git init` first. */
 async function ensureRepository(ui: Ui): Promise<void> {
   if (await isRepo()) {
-    if (
-      await ui.confirm({ label: 'No Git remote found. Would you like to create a repository?' })
-    ) {
+    if (await ui.confirm({ label: 'No Git remote found. Create a repository?' })) {
       return
     }
 
@@ -90,7 +88,7 @@ async function ensureRepository(ui: Ui): Promise<void> {
   }
 
   const wanted = await ui.confirm({
-    label: 'This directory is not a Git repository. Would you like to create one?',
+    label: 'This directory is not a Git repository. Create one?',
   })
 
   if (!wanted) {

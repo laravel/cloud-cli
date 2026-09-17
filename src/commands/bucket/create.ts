@@ -78,7 +78,7 @@ export default class BucketCreate extends CloudCommand {
       const jurisdiction = await form.field<string>('jurisdiction', {
         prompt: async (current) =>
           (await ui.confirm({
-            label: 'Do you want to store data in the EU?',
+            label: 'Store data in the EU?',
             defaultValue: current === 'eu',
           }))
             ? 'eu'

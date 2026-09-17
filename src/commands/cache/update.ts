@@ -69,7 +69,7 @@ const FIELDS: readonly Field[] = [
     was: (cache) => (cache.autoUpgradeEnabled ? 'true' : 'false'),
     ask: ({ ui }, cache, current) =>
       ui.confirm({
-        label: 'Auto upgrade enabled?',
+        label: 'Enable auto upgrade?',
         defaultValue: typeof current === 'boolean' ? current : cache.autoUpgradeEnabled,
       }),
   },
@@ -80,7 +80,7 @@ const FIELDS: readonly Field[] = [
     was: (cache) => (cache.isPublic ? 'true' : 'false'),
     ask: ({ ui }, cache, current) =>
       ui.confirm({
-        label: 'Public?',
+        label: 'Make cache public?',
         defaultValue: typeof current === 'boolean' ? current : cache.isPublic,
       }),
   },

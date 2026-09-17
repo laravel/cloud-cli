@@ -98,7 +98,7 @@ export default class DomainCreate extends CloudCommand {
 
       const wildcardEnabled = await form.field<boolean>('wildcard_enabled', {
         prompt: (current) =>
-          ui.confirm({ label: 'Enable wildcard', defaultValue: current ?? false }),
+          ui.confirm({ label: 'Enable wildcard?', defaultValue: current ?? false }),
         fallback: () => false,
         parse: asBoolean,
       })
@@ -117,7 +117,7 @@ export default class DomainCreate extends CloudCommand {
       const allowDowntime = await form.field<boolean>('allow_downtime', {
         prompt: (current) =>
           ui.confirm({
-            label: 'Allow brief downtime while the domain is verified',
+            label: 'Allow brief downtime while the domain is verified?',
             defaultValue: current ?? true,
             hint: 'Answer no to pre-verify the domain before traffic moves to it.',
           }),

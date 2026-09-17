@@ -243,7 +243,7 @@ export default class BackgroundProcessCreate extends CloudCommand {
     )
 
     return ui.confirm({
-      label: 'Do you want to edit the above worker defaults?',
+      label: 'Edit the above worker defaults?',
       defaultValue: false,
     })
   }

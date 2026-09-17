@@ -974,6 +974,20 @@ Cloud` and `Ship Application to Laravel Cloud`, where it names the destination r
 product. Everywhere else the banner is already the Laravel Cloud CLI, so it was padding on the
 longest titles in the set: `auth`, `auth:token`, `ip:addresses` and `dashboard` dropped it.
 
+**A boolean is asked as a verb phrase ending in a question mark.** `Enable auto upgrade?`,
+`Make cache public?`, `Store data in the EU?`, `Add, commit, and push your files?` — the verb is
+the question, so nothing is spent getting to it.
+
+Three shapes went: a bare noun (`Is public`), a noun with a mark (`Public?`, `Auto upgrade
+enabled?`), and a wrapper around the verb (`Do you want to store data in the EU?`, `Would you like
+to create a repository?`). The wrappers are the padding the prose rules exist to cut, and the bare
+noun made `cache:create` and `cache:update` ask the same setting two different ways.
+
+**The field descriptor's `label` is not the prompt, and stays a noun.** It names the field in the
+"What do you want to update?" multiselect and in the change report, where a question would read as
+an instruction — so `cache:update` carries `label: 'Auto upgrade enabled'` beside
+`ask: … 'Enable auto upgrade?'`. Both are right; they are answering different questions.
+
 **Punctuation follows what the line is doing.** A line that is a sentence ends in a full stop —
 every `success`, every `warning`, every `error`, every `info`. A line that ends by handing over
 something to read or type does not: a colon and then the thing (`Add the following to
