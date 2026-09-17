@@ -13,7 +13,15 @@ const BUCKET = res(
     jurisdiction: 'us',
     endpoint: 'https://uploads.laravel.cloud',
     url: 'https://uploads.laravel.cloud',
+    // The flat list is one field of the CORS rule, which the API sends whole beside it.
     allowed_origins: ['https://store.example.com'],
+    cors_settings: {
+      allowed_origins: ['https://store.example.com'],
+      allowed_methods: ['GET'],
+      allowed_headers: ['*'],
+      expose_headers: [],
+      max_age_seconds: 3600,
+    },
     created_at: '2026-01-02T03:04:05.000000Z',
   },
   { keys: rels('filesystemKeys', ['flsk-1']) },
@@ -49,6 +57,13 @@ describe('bucket:get', () => {
       endpoint: 'https://uploads.laravel.cloud',
       url: 'https://uploads.laravel.cloud',
       allowedOrigins: ['https://store.example.com'],
+      corsSettings: {
+        allowed_origins: ['https://store.example.com'],
+        allowed_methods: ['GET'],
+        allowed_headers: ['*'],
+        expose_headers: [],
+        max_age_seconds: 3600,
+      },
       createdAt: '2026-01-02T03:04:05.000000Z',
       keyIds: ['flsk-1'],
     })
@@ -77,8 +92,26 @@ describe('bucket:create', () => {
       jurisdiction: 'us',
       key_name: 'deploy',
       key_permission: 'read_write',
-      allowed_origins: ['https://store.example.com'],
+      // Not the deprecated top-level `allowed_origins`.
+      cors_settings: { allowed_origins: ['https://store.example.com'] },
     })
+  })
+
+  it('refuses a jurisdiction the API does not take', async () => {
+    const run = await runCloud(
+      [
+        'bucket:create',
+        '--name=uploads',
+        '--visibility=private',
+        '--jurisdiction=mars',
+        '--key-name=deploy',
+        '--key-permission=read_write',
+      ],
+      { ...ORGANIZATION, ...REGIONS, ...READ, 'POST /buckets': one(BUCKET) },
+    )
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.to('POST /buckets')).toHaveLength(0)
   })
 })
 
