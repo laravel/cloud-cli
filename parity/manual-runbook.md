@@ -114,8 +114,8 @@ Cloud has never opened one of ours.
 
 ## 10. Shipping and deploying
 
-Never run against a real organization. `ship -n` creates an application **and a database cluster**;
-`deploy -n` in a repository Cloud does not know hands off to `ship` and does the same.
+Never run against a real organization. `ship -n` creates an application **and a database cluster**.
+`deploy -n` does not: with no application for the repository it says so and stops.
 
 - [ ] `ship` interactively in a fresh repository, all the way to a deployed URL
 - [ ] `ship -n --name=... --database=mysql --database-preset=dev` in a throwaway organization
@@ -123,6 +123,11 @@ Never run against a real organization. `ship -n` creates an application **and a 
 - [ ] `deploy` with a failing build command: the offer to edit and retry
 - [ ] `deploy --no-wait --json`, and `deploy --json` for the line-per-status-change stream
 - [ ] `deploy --open`
+- [ ] `deploy:monitor` in one terminal while `deploy` runs in another — the idle countdown, the
+      deployment arriving, the box it leaves behind, then idle again
+- [ ] `deploy:monitor` — `q` to quit, and `o` once something has landed
+- [ ] `deploy:monitor -n --timeout=30` with nothing deploying: the give-up message and exit code
+- [ ] the desktop notification when a deployment ends while the window is in the background
 
 ## 11. Everything else
 

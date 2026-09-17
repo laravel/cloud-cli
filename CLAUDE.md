@@ -149,8 +149,8 @@ not an error), exit codes for command outcomes, and `~/.config/cloud/config.json
 Matching it is no longer a goal in itself, the flow is being refined and smoothed, and it is
 expected to drift.
 
-Two things the PHP is still for. **Four commands are not ported yet** — `command:run`,
-`deploy:monitor`, `environment:logs` and `tinker` — and for those it remains the source: read the
+Two things the PHP is still for. **Three commands are not ported yet** — `command:run`,
+`environment:logs` and `tinker` — and for those it remains the source: read the
 PHP command before writing ours, the same as for every command that came before. And for
 everything already here it is the best reference for _why_ something is the way it is. What it is
 not, any more, is the specification.
@@ -353,6 +353,50 @@ nothing for anyone to do about it.
 `src/core/env-file.ts` subtracts Laravel's stock `.env` keys from the project's, so the multiselect
 offers what someone actually added. Pushing a local `DB_HOST` of `127.0.0.1` would be worse than
 useless.
+
+### `deploy:monitor`
+
+The same events as `deploy`, watched rather than started. It is the first live view that takes
+input, and the split it settles is the one every monitor after it should copy: **the component
+owns the clock and the keys, the caller owns the fetching.** `DeployMonitor` takes a `poll`
+closure and knows nothing about deployments beyond what it draws — which is the PHP's own seam,
+since `MonitorDeployments` takes a `getDeployment` closure too, and it is what makes
+`playground:monitor` and the tests possible with no API behind them.
+
+**A finished deployment goes in `<Static>`.** Ink writes those above the live frame once and never
+redraws them, and they survive the unmount — so a session that watched three deployments leaves
+three boxes on the timeline. The PHP repaints a single "last deployment" box every frame, so a
+session that saw three ends with a record of one.
+
+**The monitor reports what it watched.** A latest deployment that had already finished when the
+command started counts as nothing happening, so it never opens on yesterday's deployment drawn as
+though it had just landed. That is the PHP's rule and it is worth keeping: only a deployment seen
+running is followed by id, and only one followed by id can finish.
+
+**The give-up clock restarts whenever something is happening**, which the PHP's does not:
+`autoExitAt` is set once in the constructor and never reset, so it counts down on screen during a
+deployment while the exit can only fire when idle — a countdown that reaches zero and does
+nothing. Here it is an idle timer, so `Stops watching in 04:32` appears only when there is nothing
+to watch, and the line is true whenever it is on screen.
+
+Two divergences, both because watching is passive:
+
+- **No `ensureRemoteGitRepo`.** There is nothing here that needs somewhere to push to, and
+  offering to create a GitHub repository because you asked to look at an application is a question
+  nobody invited.
+- **No hand-off to `ship`.** The PHP offers it when the repository has no application. `deploy`
+  asks because deploying is the intent; a monitor that provisions a database cluster is a
+  surprise, and the PHP's own path ends the monitor anyway — `ship` deploys, and then there is
+  nothing left to watch. It says what is missing and stops.
+
+`--timeout` is new, in seconds, default 300. A watch that runs unattended wants to say how long it
+is prepared to wait, and it is the one number here anyone would want to change. Zero means "do not
+wait", not "do not look": the headless loop takes one look before it consults the clock.
+
+**`ui.deployMonitor` cannot run beneath another view.** Its promise is resolved by the component,
+so a call that did not own the screen would draw nothing and wait for ever — where `spin` and
+`task` simply run their work undrawn. It is a command's whole body, never a step inside one, so it
+throws rather than making that possible.
 
 ## Commands that write
 
@@ -1172,7 +1216,7 @@ on the refresh branch. The question a reviewer answers is "do we want `cloud edg
 
 What the drift check deliberately does **not** report is an endpoint that has been in the spec all
 along with no command behind it. That is the port backlog — twenty-seven operations today,
-`deploy` and `environment:logs` and `tinker` among them — and a bot that re-proposed it every
+`environment:logs` and `tinker` among them — and a bot that re-proposed it every
 Monday would be muted by the second week.
 
 ## Recording what the API gets wrong

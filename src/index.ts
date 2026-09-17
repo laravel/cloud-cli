@@ -53,6 +53,7 @@ import DatabaseSnapshotGet from './commands/database-snapshot/get.js'
 import DatabaseSnapshotList from './commands/database-snapshot/list.js'
 import DedicatedClusterList from './commands/dedicated-cluster/list.js'
 import Deploy from './commands/deploy.js'
+import DeployMonitor from './commands/deploy/monitor.js'
 import DeploymentGet from './commands/deployment/get.js'
 import DeploymentList from './commands/deployment/list.js'
 import DomainCreate from './commands/domain/create.js'
@@ -155,6 +156,7 @@ export const COMMANDS = {
   'database:open': DatabaseOpen,
   'dedicated-cluster:list': DedicatedClusterList,
   deploy: Deploy,
+  'deploy:monitor': DeployMonitor,
   'deployment:get': DeploymentGet,
   'deployment:list': DeploymentList,
   'domain:create': DomainCreate,

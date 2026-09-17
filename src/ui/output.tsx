@@ -14,6 +14,8 @@ import { DataList } from './components/DataList.js'
 import { DateTime } from './components/DateTime.js'
 import type { DataTableAction, DataTableChoice, DataTableRow } from './components/DataTable.js'
 import { DataTable } from './components/DataTable.js'
+import type { FinishedDeployment, Poll, RunningDeployment } from './components/DeployMonitor.js'
+import { DeployMonitor } from './components/DeployMonitor.js'
 import { Gutter } from './components/Gutter.js'
 import { Intro } from './components/Intro.js'
 import type { MultiSelectOption } from './components/MultiSelect.js'
@@ -936,4 +938,72 @@ export async function spin<T>(label: string, work: () => Promise<T>): Promise<T>
   return withScreen(() => render(<Spinner label={label} />, { exitOnCtrlC: false }), work)
 }
 
-export type { DataListEntry, DataTableRow, Info, MultiSelectOption, SelectOption, TableRow }
+export type DeployMonitorOptions = {
+  poll: (watching: string | null) => Promise<Poll>
+  /** What `o` does. Omitted when there is nowhere to go. */
+  onOpen?: (() => void) | undefined
+  idleMs?: number | undefined
+  activeMs?: number | undefined
+  giveUpMs?: number | undefined
+}
+
+/**
+ * Watches an environment until there is nothing left to watch, `q` is pressed, or polling fails.
+ *
+ * Unlike `spin` and `task` this cannot run beneath another view: its promise is resolved by the
+ * component, so a call that did not own the screen would draw nothing and wait for ever. It is a
+ * command's whole body, never a step inside one, so saying so is cheaper than making it possible.
+ */
+export async function deployMonitor(options: DeployMonitorOptions): Promise<void> {
+  if (!process.stdout.isTTY) {
+    return
+  }
+
+  if (live > 0) {
+    throw new Error('Cannot watch deployments while another view is on screen.')
+  }
+
+  let signal: (error?: unknown) => void = () => {}
+
+  const watched = new Promise<void>((resolve, reject) => {
+    signal = (error) => {
+      if (error === undefined) {
+        resolve()
+
+        return
+      }
+
+      reject(error)
+    }
+  })
+
+  return withScreen(
+    () =>
+      render(
+        <DeployMonitor
+          poll={options.poll}
+          onOpen={options.onOpen ?? null}
+          onDone={signal}
+          width={columns() - GUTTER_WIDTH}
+          boxWidth={boxWidth()}
+          idleMs={options.idleMs}
+          activeMs={options.activeMs}
+          giveUpMs={options.giveUpMs}
+        />,
+        { exitOnCtrlC: false },
+      ),
+    () => watched,
+  )
+}
+
+export type {
+  DataListEntry,
+  DataTableRow,
+  FinishedDeployment,
+  Info,
+  MultiSelectOption,
+  Poll,
+  RunningDeployment,
+  SelectOption,
+  TableRow,
+}

@@ -1,5 +1,6 @@
 import { Command } from '@oclif/core'
 import { bulleted, heading, keyValue, link, numbered } from '../ui/elements.js'
+import type { Poll } from '../ui/output.js'
 
 /**
  * Scaffolding for eyeballing the UI components in each of their states — `pnpm dev
@@ -46,6 +47,7 @@ const COMPONENTS: readonly (readonly [string, string])[] = [
   ['playground:spinner', 'Spinner'],
   ['playground:slidein', 'Slide in — the ASCII announcement'],
   ['playground:task', 'Task — status, messages and a window onto its output'],
+  ['playground:monitor', 'Deploy monitor — idle, in flight, and what it leaves behind'],
 ]
 
 export class Playground extends PlaygroundCommand {
@@ -519,6 +521,59 @@ export class PlaygroundTask extends PlaygroundCommand {
   }
 }
 
+export class PlaygroundMonitor extends PlaygroundCommand {
+  static override description = 'Deploy monitor — idle, in flight, and what it leaves behind'
+
+  async run(): Promise<void> {
+    const ui = await this.start()
+
+    ui.intro('Monitoring Application Deployments')
+
+    await ui.slideIn('EYES ON THE *SKY*')
+
+    const startedAt = new Date(Date.now() - 42_000).toISOString()
+
+    const first = { id: 'depl-9f2a1c', title: 'Add the thing', author: 'joe' }
+    const second = { id: 'depl-4c81be', title: 'Bump the dependency', author: 'taylor' }
+
+    // Both endings and both idle states, in the order they happen: nothing, a deployment that
+    // succeeds, nothing again, then one that fails. Running out of script leaves it idle, so the
+    // give-up countdown is watchable too.
+    const script: readonly Poll[] = [
+      { state: 'idle' },
+      { state: 'running', deployment: { ...first, status: 'Build running', startedAt } },
+      { state: 'running', deployment: { ...first, status: 'Build succeeded!', startedAt } },
+      { state: 'running', deployment: { ...first, status: 'Deployment running', startedAt } },
+      {
+        state: 'finished',
+        deployment: { ...first, duration: '02:14', failureReason: null, failed: false },
+      },
+      { state: 'idle' },
+      { state: 'running', deployment: { ...second, status: 'Build running', startedAt } },
+      {
+        state: 'finished',
+        deployment: {
+          ...second,
+          duration: '00:37',
+          failureReason: '`npm run build` exited with code 1',
+          failed: true,
+        },
+      },
+    ]
+
+    let step = 0
+
+    await ui.deployMonitor({
+      poll: () => Promise.resolve(script[step++] ?? { state: 'idle' }),
+      // Only there so the `o` hint appears once something has landed; nothing to open with no API.
+      onOpen: () => {},
+      idleMs: 2500,
+      activeMs: 900,
+      giveUpMs: 15_000,
+    })
+  }
+}
+
 export const PLAYGROUND_COMMANDS = {
   playground: Playground,
   'playground:select': PlaygroundSelect,
@@ -538,4 +593,5 @@ export const PLAYGROUND_COMMANDS = {
   'playground:spinner': PlaygroundSpinner,
   'playground:slidein': PlaygroundSlideIn,
   'playground:task': PlaygroundTask,
+  'playground:monitor': PlaygroundMonitor,
 }

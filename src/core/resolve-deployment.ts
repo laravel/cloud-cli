@@ -46,7 +46,7 @@ async function fromIdentifier(context: ResolverContext, identifier: string): Pro
   }
 
   const deployment = await context.ui.spin('Fetching deployment...', () =>
-    fetchOne(context, identifier),
+    fetchDeployment(context, identifier),
   )
 
   return deployment === null ? null : { deployment, announced: false }
@@ -115,7 +115,11 @@ export async function fetchAll(
   )
 }
 
-async function fetchOne(context: ResolverContext, id: string): Promise<Deployment | null> {
+/** Null on a 404, so a deployment that has gone reads as absent rather than as a failure. */
+export async function fetchDeployment(
+  context: ResolverContext,
+  id: string,
+): Promise<Deployment | null> {
   const { CloudApiError } = await import('../api/errors.js')
 
   try {
