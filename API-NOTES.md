@@ -51,6 +51,28 @@ the figure Cloud's own request docblock gives as its example — rather than wit
 **Ask:** `hibernation_timeout` on the instance resource, or on the environment beside
 `uses_hibernation`.
 
+### A cache's `eviction_policy` can be written and never read
+
+`StoreCacheRequest` and `UpdateCacheRequest` both take it — the eight Valkey policies — and
+`CacheResource` carries none of it. The same shape as `hibernation_timeout` above.
+
+So `cache:update --eviction-policy` can set the policy, cannot open its prompt on the one in
+force, and cannot say what it changed _from_: the change report prints a dim dash where the old
+value goes, and `cache:get` cannot show the setting at all.
+
+**Ask:** `eviction_policy` on the cache resource.
+
+### `allowed_origins` is deprecated on both filesystem requests
+
+`StoreFilesystemRequest` and `UpdateFilesystemRequest` still take a top-level `allowed_origins`,
+annotated "deprecated and will be removed May 17th, 2026. Please use `cors_settings.allowed_origins`
+instead" — a date that has passed while the rule is still there. `bucket:create` sends
+`cors_settings.allowed_origins` now.
+
+The rest of `cors_settings` — methods, headers, expose headers, max age — is reachable by nobody:
+`bucket:create` sets origins only, `bucket:update` sets none of it, and `Bucket` publishes the
+flat `allowedOrigins` rather than the object the API keeps.
+
 ### Instance settings that belong to another instance type are dropped in silence
 
 Scale-to-zero is two different fields depending on what the instance is, and the API accepts both
