@@ -8,14 +8,10 @@ import type { ResolverContext } from './resolvers.js'
  * everything else is this.
  */
 
-/**
- * How a resource is named in each place it is named, because the wording is irregular: a bucket
- * key shows as `Key`, is fetched as `keys` and is missing as a `bucket key`. Only the departures
- * are spelled out; the rest fall out of the label.
- */
 /** A table's shape. The id is not in `row` — it leads every row and is added by whoever draws it. */
 export type Columns<T> = { headers: readonly string[]; row: (item: T) => readonly string[] }
 
+/** Only the departures a lowercased label cannot give: a capital, an irregular plural. */
 export type ResourceWords = {
   /** "Fetching {singular}..." Defaults to the label, lowercased. */
   singular?: string

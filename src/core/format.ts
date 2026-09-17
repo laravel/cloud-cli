@@ -163,17 +163,10 @@ export function timestamp(
 }
 
 /**
- * `02:14` — minutes and seconds, the way a deployment's elapsed time reads while you watch it.
- *
- * Port of `CarbonInterval::format('%I:%S')`, which is minutes-within-the-hour: a deployment that
- * somehow ran past an hour would read `03:07` rather than `63:07`. Kept, because nothing here
- * takes an hour and the two-field shape is what the monitor's column is sized for.
- */
-/**
  * Seconds from `startedAt` to `finishedAt`, or to now while whatever it is has not finished.
  *
- * Deployments and commands both carry the pair and both want the same arithmetic; having it twice
- * is how one of them ends up rounding differently from the other.
+ * Deployments and commands both carry the pair, and having the arithmetic twice is how one of them
+ * ends up rounding differently from the other.
  */
 export function elapsedSeconds(
   startedAt: string | null,
@@ -190,6 +183,11 @@ export function elapsedSeconds(
   return Number.isFinite(started) && Number.isFinite(ended) ? (ended - started) / 1000 : 0
 }
 
+/**
+ * Minutes and seconds, minutes-within-the-hour: something that somehow ran past an hour reads
+ * `03:07`, not `63:07`. Port of `CarbonInterval::format('%I:%S')`, kept because nothing here takes
+ * an hour and the monitor's column is sized for two fields.
+ */
 export function duration(seconds: number): string {
   const whole = Math.max(0, Math.floor(seconds))
 

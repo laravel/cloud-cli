@@ -231,7 +231,6 @@ function writeBlock(node: ReactNode): void {
   process.stdout.write(`${toText(node)}\n`)
 }
 
-/** Boxes share a width so they keep a rhythm down the timeline; content wraps rather than grows. */
 /**
  * A column of air at the right edge that nothing may write into.
  *
@@ -251,6 +250,7 @@ const usable = (): number => Math.max(GUTTER_WIDTH + 1, columns() - MARGIN)
 /** The columns a block has for its own content, once the rail has taken what it needs. */
 const contentColumns = (): number => usable() - GUTTER_WIDTH
 
+/** Boxes share a width so they keep a rhythm down the timeline; content wraps rather than grows. */
 const boxWidth = (): number => Math.min(BOX_WIDTH, contentColumns())
 
 /**
