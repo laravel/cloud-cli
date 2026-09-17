@@ -827,18 +827,6 @@ handler, so they cost a JSON run nothing.
 under the last. A rail line is the spacing _between blocks_ and a cap is not a block — one under
 the last block made the two ends asymmetric and read as the timeline having something more to say.
 
-**`Intro` is the one note that draws itself.** It opens a command, so it reads as a header rather
-than as a glyph and a message: `▐` in place of the rail glyph, then cyan fill the width of the
-title. It is named for what it is, not for how it currently looks — the fill is an implementation
-detail and the next treatment goes in the same place. `▐` is a right half block, filling from the cell's midpoint — exactly where `│`
-draws its line — so the rail continues into the banner and the fill meets it with no seam. `▌`
-would leave a gap. Two spaces before the title puts it in the same column as every other label on
-the timeline. `Gutter` takes `flush` for this: a one-column gutter with no connector, the third
-thing in the design that paints its own left edge.
-
-`Gutter` owns the rail. The status glyph sits in the rail's first row and the rail continues
-beneath it, so the glyph substitutes into the line rather than sitting beside it.
-
 **A note wraps to a measure, not to the terminal.** `BOX_WIDTH` clamped to the terminal, the same
 width every box takes — so a paragraph on a 200-column terminal stays readable instead of running
 the whole screen, and a run reads as one column of text whether it is drawing notes or boxes.
@@ -894,72 +882,9 @@ ui.callout(
 `elements.ts` is plain tagged data and holds no Ink, so a command imports it statically and a JSON
 run pays nothing. Backticks in any text render cyan. Four things this got wrong first:
 
-- **`⚠` in the title is dropped.** Status is the rail glyph in this design, the way `Note` does it,
-  and the border stays `RAIL_COLOR` — it is the timeline's, not the block's. The title takes the
-  color, which is what `TitledBox.titleColor` is for.
-- **A list item is a marker column beside a growing text column**, so Yoga gives the hanging indent
-  and it survives a resize. The PHP wraps every line by hand and pads the continuations.
-- **No `flexBasis={0}` on that text column.** It is load-bearing in `TitledBox`'s rule and wrong
-  here: a zero basis makes Yoga size the column from nothing and every line comes out one
-  character wide.
-- **A link that does not fit puts its URL on the next line.** The fallback for a terminal with no
-  hyperlink support is `label url`, and Ink would cut the URL wherever the label happened to end —
-  half a URL cannot be copied. Measured first, it stays on one line while it fits and takes a line
-  of its own when it does not.
-- **A link's OSC 8 goes on through `<Transform>`, never into the text.** Ink's wrapper counts
-  escape bytes as visible characters, so a hyperlink written into the string overruns its box —
-  which is what the first attempt did. `<Transform>` runs after Yoga has measured and wrapped, so
-  the escape costs nothing; it runs once per line, so a label that wraps becomes one link per line
-  rather than a broken one. `ink-link` is the cue for this, but **do not copy its fallback**: it
-  appends the URL inside the transform, which overflows for the original reason. Ours asks
-  `supports-hyperlinks` first and prints `label url` as ordinary text when the terminal cannot
-  take a link, so the extra text is still measured.
-
-`table` is the static sibling of `dataTable`. A cell may hold several lines; `subtext: true` dims
-every line after the first, which is how `usage` hangs a description under a value. Off by
-default — `cache:types` stacks a list of regions in one cell and they all carry the same weight.
-A stacked cell in the last row ends without the trailing blank line the others need, since the
-table draws no row separators.
-
-**Both tables are sized to their content and only clamped by the terminal.** Four short columns
-stretched across 200 columns read as a rule with words at one end, and that is as true of the
-interactive one as the static one — a viewport is about height, not width, and the scrollbar and
-footer sit at the right edge wherever it is.
-
-`DataTable` needs floors the static one does not, because its chrome lives in the frame: the title
-in the top border, the footer in the bottom, the search line inside. A box narrower than its own
-title reads as broken in a way a slightly-too-wide one does not. The footer floor is sized to the
-**widest footer those rows could produce**, never the one showing — the text gains `" results"`
-while you filter, and sizing to the current one would reflow the box as you type. Its column widths
-come from all rows for the same reason.
-
-Two things the static table depends on, both of which were wrong until it had no slack to hide
-them:
-
-- **The header separator row must be exactly as wide as a content row.** It closes with `┤`, so
-  the last column emits no rule of its own. One column over and Yoga pays for it by shrinking the
-  cells, which silently eats a `┼`.
-- **`computeColumnWidths` never returns more than its budget.** Prompts applies the header floor
-  _after_ the proportional shrink, so headers alone can push the total back over — which overflows
-  the box, wraps every row and drops the cell padding. Ours shaves the widest column until it
-  fits, header floors included: a truncated header beats a wrapped row.
-
-**`TitledBox` is the template for every boxed component.** Do not hand-roll borders. It gives a
-title in the top border and a right-aligned footer in the bottom border — a shape Ink's `<Box>`
-cannot produce, since a border draws as a unit and nothing can be painted over it. Anything that
-needs a frame goes through it: the answered value, the data table, and the prompts and monitors
-still to come.
-
-Pass `isBox` to `Gutter` for a boxed child. The box then drops its own left border and uses the
-rail as its left edge, joined at the bottom by `├` — one line, not two parallel ones. Always give
-`TitledBox` an explicit `width`; without one the rule blows past the terminal (see `flexBasis`).
-
-A scrollbar is **its own line, inset one column from the right border** — never the border itself,
-which is what `DataTable` did first and was wrong. Thumb `┃` in cyan on a `│` rail, then a space,
-then the border. That space is the box's padding, the way Prompts' `DrawsBoxes` pads its body.
-
-The box's bottom border is the only line under the content — `DataTable` had a second rule closing
-its columns and it read as a double border. The column dividers just meet the border.
+**`TitledBox` is the template for every boxed component.** Do not hand-roll borders — it is the
+only thing that can put a title in one, and everything that needs a frame goes through it. Its own
+header carries the rules for using it.
 
 **A textarea opens with the cursor at the start; a text input opens at the end.** That looks
 inconsistent and is not. The textarea's viewport opens at the top, so a default long enough to
@@ -968,34 +893,6 @@ up — the field appeared to jump the moment you touched it. A single-line input
 scrolls horizontally _with_ the cursor, so what you are shown and where you are typing never
 disagree. Starting at the start is also what a pre-filled field is for — the value is there to be
 read and edited, and the top is where you read from.
-
-**One function owns the screen, and `spin` and `task` both go through it.** `withScreen` claims,
-mounts, runs the work and releases however it ends. They each had their own copy and `task`'s
-forgot to release, so the first task in a run left the screen claimed for ever and every prompt
-after it was refused with "Cannot ask … while another view is on screen". `ship` found it — it
-creates the application under a `task` and then asks what to enable — and `deploy`'s failure path
-had it too, between `updateCommands` and "Re-deploy?". The counter is bookkeeping and bookkeeping
-belongs in one place, where it cannot be half written.
-
-Nothing in `test/` can reach it: `spin` and `task` return early when stdout is not a TTY, so the
-claim is never taken. `playground:task` ends on a confirm for exactly this reason — the sequence
-that broke is the one it draws.
-
-Shared across the interactive components: `ui/keys.ts` (one stdin callback is rarely one
-keypress), `ui/scroll.ts` (window and thumb maths) and `ui/truncate.ts`.
-
-**The cap is written by whatever draws first, live view or static block** — `openTimeline()`,
-called by every `render()` as well as by `writeOpener`. Leaving it to the first `writeBlock` was a
-real bug: resolving the API token is a spinner and then a picker, and it runs _before_ the intro in
-every command, so with several tokens stored the whole token prompt hung in space with no rail
-above it and the cap only appeared once the picker cleared. The settled output is the same either
-way, which is why it survived every capture — what differs is everything you watch on the way
-there.
-
-**The cursor stays hidden from the first mount until the process ends.** Ink shows it when a view
-unmounts and hides it again on the next mount, so a command that closes a spinner and opens a
-prompt blinks one at you in between. Nothing here wants the terminal's own cursor — a text prompt
-draws its own as an inverse block — so `close()` re-hides it and the exit handler restores it.
 
 **Nothing slow may sit between two mounted views.** It renders as a dead pause with no spinner
 over it, which is the most broken-looking thing the UI can do. If work has to happen between
@@ -1009,22 +906,6 @@ thought of as one:
   anything chosen from that list is fetched again whole — bare, between the picker collapsing and
   whatever the command draws next.
 - `announceOrganization`, which sits between the intro and the table in six list commands.
-
-`slideIn` hangs off the rail too, **under the intro rather than above it**. The PHP writes it as
-loose art above everything, which is two departures at once: nothing else in this design sits
-outside the rail, and art with no title over it is a riddle — the banner is what names the command,
-so it goes first and the art answers it. The rail line above the art is written before the
-animation mounts, so it arrives in its final place instead of shifting down once it settles.
-
-**`slideIn` draws nothing rather than wrapping.** `computer` is up to 9 columns a letter, so
-`EYES ON THE *SKY*` needs 87 and wrapped at the default 80 — six rows of rubble, which is what the
-PHP does too. `fontFor` returns null when the message will not fit and the art is skipped: it is
-decoration, and the command it announces reads the same without it. So `deploy` and `ship` keep
-theirs down to 72 columns and `deploy:monitor` loses its below 87.
-
-**A 3x5 fallback face was tried and dropped.** It fit the worst case in 57 columns, but three
-columns a letter is not enough to keep the glyphs readable, and unreadable art is a worse answer
-than none. Do not reach for a narrower face again.
 
 **An intro is the command, spelled out — imperative for doing, a noun for showing.** `Create
 Cache`, `Delete Domain`, `Verify Domain`, `Run Command`; then `Cache Details` for a `*:get` and a
@@ -1150,6 +1031,9 @@ said `success('Completion script written to …')`, and `dashboard` ended on `ou
 the PHP happened to use in that file, so the distinction carried no meaning and is gone. A command
 that has a last word says it with `success`.
 
+Shared across the interactive components: `ui/keys.ts` (one stdin callback is rarely one
+keypress), `ui/scroll.ts` (window and thumb maths) and `ui/truncate.ts`.
+
 **`searchable` is a request, not an instruction.** `select` and `multiselect` turn it on only from
 ten options up — below that the whole list is already on screen and `/ Search` is a line and a
 keybinding spent filtering four items. It lives in `output.tsx` so the threshold is written once
@@ -1190,30 +1074,14 @@ Converting it turned up that **`command:list` had no empty case at all** — it 
 headers and no rows where every other list says `No commands found.` There was nowhere to put that
 in `browse`, which is the point.
 
-**Picking a resource looks the same wherever you are asked.** `application:list` drew a table
-while `application:get` with no argument drew a searchable select — same task, two experiences, and
-the select was missing the columns that tell similar names apart. A `Resolvable` now carries
-`columns`, and `resolve.ts` draws the table when a resource defines them.
-
 **One column definition per resource, read by both.** `CACHE_COLUMNS` lives beside the cache
 resolver and is used by `cache:list` and by the picker. Before, each list command spelled its
 headers and rows out inline and the resolver knew nothing about them — two places to drift.
 Nine resources have them: application, cache, bucket, domain, secret, database cluster, instance,
 background process, websocket cluster.
 
-**The short nested ones stay on the select, deliberately.** An environment list is usually two
-rows, and a viewport with headers and a scrollbar for two rows is worse than a select. Resolvers
-also nest — `instance:get` resolves an environment first — so tables everywhere would open two
-full-height viewports back to back. `columns` is optional for exactly this reason.
-
 Not done, and each for its own reason: `deployment` has its own picker in `resolve-deployment.ts`,
 and `managed-queue:failed-jobs` has row actions the generic resolver has no concept of.
-
-**Errors are drawn in the timeline like everything else**, by `CloudCommand.report`. They used to
-be rethrown to oclif — ` › Error:` chrome, no rail, and a full Node stack under `pnpm dev`, since
-`bin/dev.ts` passes `development: true`. That covers every `failAndExit`, every `CloudApiError`,
-and anything unexpected. An unexpected one keeps its stack, but behind `DEBUG` — a stack trace is
-not an error report anyone can act on, and the line above it says how to get one.
 
 **Nothing announces what it is about to spell out.** A `*:list` table that opens a detail view
 does not collapse into a box, and a `*:get` does not announce the resource whose fields it is
@@ -1227,12 +1095,6 @@ do not.
 not "Unable to resolve snapshot: Provide a valid snapshot ID or name" — advice nobody can take when
 there is nothing to name. All four resolvers returned `null` for both cases, so the caller could not
 tell them apart; the empty one throws now.
-
-**And it is drawn as a warning, not an error.** `CloudError` carries a `tone`, because how a thing
-is drawn is not the same question as how it exits. Nothing went wrong — there simply are no
-snapshots — so it gets the same `▲` that `database-snapshot:list` has always used for the same
-sentence. The exit code still differs, and should: `list` found nothing and succeeded, `get` could
-not do what was asked. **The glyph follows the situation, the exit code follows the outcome.**
 
 The message is `No ${words.plural} found.`, and `plural` defaults to the singular with an `s` on it
 — which is how `background process` had been rendering as `background processs` in the spinner and
@@ -1261,11 +1123,6 @@ organizations may no longer create. `instance:create` and `instance:update` had 
 side and offered every queue size to instances that can never take one. The group is asked for by
 name now and the flat list is gone.
 
-**And say what a size is.** The tier is in `label` and the hardware in `description`, and each
-alone leaves duplicates in the picker — a Flex and a Pro of the same shape both read `1 vCPU · 1
-GiB RAM`, and both generations of managed-queue size read `256 MiB`. `sizeOption` prints all three,
-with the name last, because the name is what `--size` takes.
-
 **A model field that comes from a relationship needs that relationship in the `include`.**
 `timacdonald/json-api` serializes relationships `->only($this->requestedIncludes($request))`, so a
 resource fetched without `?include=` has no `relationships` key at all — not empty, absent. An id
@@ -1289,13 +1146,6 @@ to catch; it caught this on its first real outing.
 Memoize the scope (`src/core/memoize.ts`): the fetchers ask for it again and a parent must not be
 resolved twice, least of all asked about twice. It stays lazy — an identifier that needs no parent
 never triggers it — which is why the call sits at each spinner rather than once at the top.
-
-**The id path only resolves the parent when `idNeedsScope` says so**, which is a database and
-nothing else: there is no `/databases/{database}`, so even a known id is found by listing its
-cluster. Every other scoped resource has an endpoint that takes the id alone, and stopping to ask
-which environment first is a question with no purpose — a fatal one where nobody can answer it.
-That is how `domain:update` came to end on "Multiple environments found": it re-fetches by id,
-non-interactively, and the resolver resolved a parent the request does not take.
 
 **An empty list and an empty _filter_ are different answers.** `fromRepository` matches the
 applications against the checkout's git remote, and handing its result to `pick` made "this repo is
@@ -1347,12 +1197,10 @@ shape, with seconds, so a moment reads the same whether you are typing one or lo
 deployment picker's labels. The PHP prints `toIso8601String()`, which is a machine's format in a
 human's column, and `--json` still sends exactly that, because it is contract.
 
-**It stays in UTC and says so**, for the same reason the picker below does: Cloud runs in UTC, so
-converting what is read while leaving what is written is how you copy a time out of `command:get`
-and restore to the wrong hour. It is also built by hand rather than through `toLocaleString`, whose
-output shape moves with the runtime's ICU data. Null passes through, so the list draws its own dim
-`—` instead of a green one — `x.createdAt ?? '—'` at a call site was the wrong color as well as
-the wrong place.
+**It stays in UTC and says so**, and so does the `dateTime` prompt that writes one: Cloud runs in
+UTC, so converting what is read while leaving what is written is how you copy a time out of
+`command:get` and restore to the wrong hour. Null passes through, so the list draws its own dim `—`
+instead of a green one.
 
 **In a `dataList` it carries how long ago it was, trailing dim**: `timestamp()` rather than
 `dateTime()`, giving `2026-09-16 08:49:12 UTC 3 hours ago`. The absolute value is the fact and the
@@ -1368,12 +1216,6 @@ timestamp cannot drift apart. The picker floors both sides to the minute before 
 needs and nothing else does. `relativeTime` counts years; the picker's own table stopped at months,
 which would have read a two-year-old bucket as `24 months ago`.
 
-**`dateTime` is a bounded moment, edited a field at a time** — not a calendar grid. Browsing
-months is the wrong shape for the only thing a timestamp is ever wanted for here: restoring a
-database to just before something broke. That answer is always near now and always inside a
-retention window, so the useful control is a field you nudge with the distance from now spelled out
-in the footer.
-
 ```
 ◆  Restore to ──────────────────╮
 │  2026-09-09 13:36             │
@@ -1381,42 +1223,11 @@ in the footer.
 │  ↑↓ change · ←→ move · digits type
 ```
 
-Left and right move between the fields, up and down change the one under the cursor, digits type
-into it and carry on to the next when it fills. Every change is clamped into `[earliest, latest]`,
-so **an invalid moment cannot be submitted** — there is no validation and no error state. Stepping
-wraps within a field and never carries: nudging the hour past midnight must not silently move the
-day, which on a restore is the part you were sure about.
-
-**The hint names the direction and the bound**, because neither is visible otherwise. The prompt
-opens on `latest`, so `↑` does nothing at all from the starting position — and anyone who reads
-`↑` as "earlier", the way it works in a list, finds a control that appears broken and concludes it
-cannot go back at all. The footer says how long ago the _current_ value is and never where the
-bottom is, so the hint carries that too: `database-restore:create` names the cluster's retention,
-since that setting is what decides the window.
-
-**Floor the bounds.** They arrive from `new Date()` and carry seconds; the moments never do.
-Compared directly, a window of exactly one day measures as slightly less than one, so stepping the
-day back lands a few seconds outside it and the field grays out with a whole day of history sitting
-there — which is what `retention_days: 1` did.
-
-**A field the window cannot move through is skipped and drawn dim.** This was the first version's
-worst bug and it read as randomness: with a week of history, a step on the year or the month always
-lands outside the window and is pinned to a boundary, so `↓` on the month jumped seven days at once
-and `↑` anywhere did nothing at all, because the prompt opens on `latest`. `movable` asks whether a
-step stays inside the window; the cursor skips the fields that fail, and they render dim so the
-control shows what it can change:
-
 ```
 7 days of history    {2026-09-}16 08:49        ← braces mark dim
 400 days              2026-09-16 08:49
 6 hours              {2026-09-16 }08:49
 ```
-
-**It works in UTC, and says so.** Cloud runs in UTC, so every `created_at`, `started_at` and
-`failed_at` the API sends is UTC and the CLI prints them unconverted. A local-time picker would
-mean the one field you _type_ a timestamp into disagreed with every field you _read_ one from —
-which is how you restore to the wrong hour after copying a time out of `command:get`. The ` UTC`
-in the value is a dim label, not a field the cursor can reach.
 
 `toDate` builds with `Date.UTC`, and everything that turns a moment back into a `Date` must go
 through it. The component originally called the `Date` constructor in `onSubmit`, which reads its
@@ -1437,18 +1248,6 @@ answer.
 `earliest_restore_time` are both Dashboard-only**, so the public API says neither. Worth asking for
 on the public resource — until then this is a hard-coded rule of exactly the kind that has drifted
 twice already in this file, and the API stays the authority.
-
-`database-restore:create` is its one caller, in place of the ISO 8601 text field it used to ask
-for. The window comes from the cluster's `config.retention_days`, because **the real bound —
-`earliest_restore_time` — is on the Dashboard resource and not the public API**. That makes it an
-approximation, generous at the far end: a cluster younger than its retention has less history than
-this, and the API decides. `retention_days: 0` is a real setting rather than a missing one — the
-Neon Dev preset ships it — and means there is no history at all, so the command says so instead of
-opening a picker that cannot produce an answer the API would take.
-
-The arithmetic is in `src/ui/moment.ts` so it can be tested without a terminal, and all of it is:
-short months, leap days, wrapping, clamping and the relative phrasing. The component only moves a
-cursor and draws.
 
 `answered()` is the canonical resolved-value presentation: label in the top border, identifier in
 the bottom. A selected table row collapses into exactly this box, so a value reads the same however
@@ -1486,10 +1285,6 @@ Glyph shape carries prompt state, color carries severity — so the two stay ind
 | `✔`   | answered, or `success()`           | green  |
 | `✘`   | canceled, or `error()`             | red    |
 
-The PHP draws the pending state yellow. Here yellow already means a validation error and a
-warning, and a question nobody has answered yet is neither — so only the shape changes. Dropping
-`◆` entirely was worse than either: a cyan `•` then meant both "here is a note" and "answer me".
-
 **A link is cyan and underlined.** Cyan alone is not enough: a bare URL announces itself, but a
 label like `Deployment history` does not, and a terminal that has hung a hyperlink off it gives no
 hint of its own. Where the terminal cannot take a link the label keeps the underline and the URL
@@ -1501,12 +1296,6 @@ made `info` and `success` read as the same kind of thing.
 
 **An absent value is dim, not green.** `DataList` draws `—` for null; in the value color that
 reads as "here is a value: —".
-
-**A `dataList` value wraps with Ink, not `wrapProse`, and that is the exception.** A value is
-often machine text — command output, a connection string, a stack trace — where the spacing is
-part of what is being shown, and `wrapProse` rejoins tokens with single spaces, so it would
-silently reflow a migration listing into a paragraph. What the list does need is an explicit
-width: left to the gutter's `flexGrow` it runs to the last cell (see `MARGIN` above).
 
 **Gray is structure and nothing else.** The rail, borders, connectors and caps. Anything that is
 present but secondary — a disabled stepper arrow, a hint, a label — is `dimColor`.

@@ -20,6 +20,20 @@ import { Rule, TitledBox } from './TitledBox.js'
  * regions in one cell, and every region there carries the same weight.
  */
 
+/**
+ * Two things this depends on, both of which were wrong until the table had no slack to hide them:
+ *
+ * - **The header separator row is exactly as wide as a content row.** It closes with `┤`, so the
+ *   last column emits no rule of its own. One column over and Yoga pays for it by shrinking the
+ *   cells, which silently eats a `┼`.
+ * - **`computeColumnWidths` never returns more than its budget.** Prompts applies the header floor
+ *   *after* the proportional shrink, so headers alone can push the total back over — which
+ *   overflows the box, wraps every row and drops the cell padding. Ours shaves the widest column
+ *   until it fits, header floors included: a truncated header beats a wrapped row.
+ *
+ * A stacked cell in the last row ends without the trailing blank line the others need, since the
+ * table draws no row separators.
+ */
 export type TableRow = readonly string[]
 
 export type TableProps = {

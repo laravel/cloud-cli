@@ -23,6 +23,12 @@ const RULE = '─'.repeat(400)
  */
 export const contentWidth = (width: number): number => width - 1
 
+/**
+ * **Always pass an explicit `width`.** Without one the rule blows past the terminal — see
+ * `flexBasis` below. A boxed child of `Gutter` passes `isBox`, which drops this box's own left
+ * border and uses the rail as its left edge, joined at the bottom by `├`: one line, not two
+ * parallel ones.
+ */
 type Corners = { topLeft: string; topRight: string; bottomLeft: string; bottomRight: string }
 
 const ROUND: Corners = { topLeft: '╭', topRight: '╮', bottomLeft: '╰', bottomRight: '╯' }

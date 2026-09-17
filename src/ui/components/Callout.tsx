@@ -20,6 +20,11 @@ import { contentWidth, TitledBox } from './TitledBox.js'
  * instead, which is what `TitledBox.titleColor` exists for.
  */
 
+/**
+ * No `⚠` in the title. Status is the rail glyph, the way `Note` does it, and the border stays
+ * `RAIL_COLOR` — it belongs to the timeline, not to the block. The title carries the color
+ * instead, which is what `TitledBox.titleColor` is for.
+ */
 export type CalloutType = 'info' | 'success' | 'warning' | 'error'
 
 const BULLET = '· '
