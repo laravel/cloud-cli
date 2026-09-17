@@ -1500,3 +1500,6 @@ Not consistent:
 
 Delete FIRST_ONE from another - quotes? coloring?
 Environment variables updated - punctuation or no?
+what parts of this are php specific and should be adjusted as we move into multilang
+commands
+tinker
