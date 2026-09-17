@@ -260,25 +260,9 @@ export default class ApplicationUpdate extends CloudCommand {
     ui.success(applicationUrl(updated))
   }
 
-  /**
-   * Multipart, so the global JSON content type has to come back off — `null` removes a header in
-   * `openapi-fetch` — and `fetch` writes its own with the boundary on it.
-   */
   protected async uploadAvatar(client: CloudClient, id: string, path: string): Promise<void> {
-    const { loadAvatar } = await import('../../core/avatars.js')
-    const { bytes, extension } = await loadAvatar(path)
+    const { uploadAvatar } = await import('../../core/avatars.js')
 
-    await client.POST('/applications/{application}/avatar', {
-      params: { path: { application: id } },
-      body: { avatar: new Blob([bytes]) },
-      bodySerializer: (body) => {
-        const form = new FormData()
-
-        form.append('avatar', body.avatar, `avatar.${extension}`)
-
-        return form
-      },
-      headers: { 'Content-Type': null },
-    })
+    await uploadAvatar(client, id, path)
   }
 }

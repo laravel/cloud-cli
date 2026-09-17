@@ -135,6 +135,27 @@ timeouts are still asked for, because there is no way to tell whether they will 
 **Ask:** put the generation and the advanced-queues entitlement on something the CLI can read, and
 reject a field that does not apply instead of dropping it.
 
+### A deployment's `slug`, which is the only thing standing between the CLI and a link to it
+
+The dashboard route is
+`Route::get('deployments/{deployment:slug}/{hash}')` — so the page for one deployment is
+`{baseUrl}/{organization.slug}/{application.slug}/{environment.name}/deployments/{deployment.slug}/{short_commit_hash}`,
+and `DeploymentController::show` `abort_unless($deployment->short_commit_hash === $hash, 404)`.
+
+Every part of that is on the public API except `slug`, which is the deployment's ordinal within its
+environment (`CreateDeployment` sets it to `$environment->deployments_count`). `DeploymentResource`
+sends `commit_hash` and the rest and not that, and the public id is the `identifier` — `depl-…` —
+which the route does not accept.
+
+It cannot be worked out from this side either. Counting a page of `/environments/{environment}/deployments`
+gives the position in that page, not the ordinal, and it would drift the first time a deployment
+was removed or the ordering changed. A link that 404s is worse than no link, so `deploy` prints the
+environment's URL and nothing else.
+
+**Ask:** `slug` on the public deployment resource — or, better, the dashboard URL itself as a
+`links.dashboard`, which is what every consumer actually wants and would survive the route changing
+shape.
+
 ### `/ip`, `/cli/auth-sessions` and `/cli/auth-sessions/exchange`
 
 Three routes the CLI calls that the spec does not describe at all — the first behind

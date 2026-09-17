@@ -161,3 +161,16 @@ export function timestamp(
 
   return Number.isNaN(at.getTime()) ? [[absolute]] : [[absolute, relativeTime(at, now)]]
 }
+
+/**
+ * `02:14` — minutes and seconds, the way a deployment's elapsed time reads while you watch it.
+ *
+ * Port of `CarbonInterval::format('%I:%S')`, which is minutes-within-the-hour: a deployment that
+ * somehow ran past an hour would read `03:07` rather than `63:07`. Kept, because nothing here
+ * takes an hour and the two-field shape is what the monitor's column is sized for.
+ */
+export function duration(seconds: number): string {
+  const whole = Math.max(0, Math.floor(seconds))
+
+  return `${pad(Math.floor(whole / 60) % 60)}:${pad(whole % 60)}`
+}

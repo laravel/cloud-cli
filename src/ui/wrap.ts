@@ -104,12 +104,53 @@ const ATOMIC = String.raw`(\x60[^\x60]*\x60|(?:[a-z][a-z0-9+.-]*:\/\/|www\.)\S+)
 
 const isAtomic = (token: string): boolean => new RegExp(ATOMIC, 'i').test(token)
 
-/** Whitespace-separated words, with anything atomic kept whole. */
+/**
+ * Whitespace-separated words, with anything atomic kept whole.
+ *
+ * **Adjacency survives the split.** Splitting on the atomic pattern cuts the string either side of
+ * a match, so the punctuation that followed one started a part of its own — and rejoining with
+ * spaces turned ``run `cloud deploy`, then`` into ``run `cloud deploy` , then``. A part that does
+ * not begin with whitespace is a continuation of the token before it, not a new one.
+ */
 export function tokenize(text: string): string[] {
-  return text
-    .split(new RegExp(ATOMIC, 'gi'))
-    .flatMap((part) => (isAtomic(part) ? [part] : part.split(/\s+/)))
-    .filter((token) => token !== '')
+  const tokens: string[] = []
+  /** Whether the next token continues the last one rather than starting a new one. */
+  let joined = false
+
+  const push = (token: string, continues: boolean): void => {
+    const last = tokens.length - 1
+
+    if (continues && last >= 0) {
+      tokens[last] = `${tokens[last] ?? ''}${token}`
+
+      return
+    }
+
+    tokens.push(token)
+  }
+
+  for (const part of text.split(new RegExp(ATOMIC, 'gi'))) {
+    if (part === undefined || part === '') {
+      continue
+    }
+
+    if (isAtomic(part)) {
+      push(part, joined)
+      joined = true
+
+      continue
+    }
+
+    const words = part.split(/\s+/).filter((word) => word !== '')
+
+    for (const [index, word] of words.entries()) {
+      push(word, index === 0 && joined && !/^\s/.test(part))
+    }
+
+    joined = words.length > 0 && !/\s$/.test(part)
+  }
+
+  return tokens
 }
 
 /**
@@ -147,3 +188,17 @@ function wrapParagraph(text: string, width: number): string[] {
   // An empty paragraph is a blank line someone put there on purpose.
   return line === '' ? [''] : [...lines, line]
 }
+
+/**
+ * The width of the widest thing in `text` that cannot be broken.
+ *
+ * What a block needs if nothing in it is to be cut. Blocks share a measure so they keep a rhythm
+ * down the timeline, and that measure is the right one almost always — but a URL longer than it
+ * has to be cut to fit, and half a URL cannot be copied. A caller compares this against the width
+ * it was going to use.
+ */
+export const longestToken = (text: string): number =>
+  Math.max(
+    0,
+    ...text.split('\n').flatMap((line) => tokenize(line).map((token) => stringWidth(token))),
+  )

@@ -6,7 +6,8 @@ import type { CalloutContent, CalloutElement } from '../elements.js'
 import { glyph } from '../glyphs.js'
 import { Gutter } from './Gutter.js'
 import { Prose } from './Prose.js'
-import { TitledBox } from './TitledBox.js'
+import { longestToken } from '../wrap.js'
+import { contentWidth, TitledBox } from './TitledBox.js'
 
 /**
  * A titled block of prose, lists and links — the long-form sibling of `Note`, which is one line.
@@ -19,10 +20,15 @@ import { TitledBox } from './TitledBox.js'
  * instead, which is what `TitledBox.titleColor` exists for.
  */
 
-export type CalloutType = 'info' | 'warning' | 'error'
+export type CalloutType = 'info' | 'success' | 'warning' | 'error'
 
+const BULLET = '· '
+const BULLET_WIDTH = stringWidth(BULLET)
+
+/** The same four the glyph table gives `note`, so a box and a line mean the same thing. */
 const TYPES = {
   info: { symbol: glyph.dot, color: 'cyan' },
+  success: { symbol: glyph.success, color: 'green' },
   warning: { symbol: glyph.warning, color: 'yellow' },
   error: { symbol: glyph.failure, color: 'red' },
 } as const
@@ -50,17 +56,19 @@ function List({
   items,
   spaced,
   marker,
+  width,
 }: {
   items: readonly string[]
   spaced: boolean
   marker: (index: number) => string
+  width: number
 }) {
   return (
     <Box flexDirection="column">
       {items.map((item, index) => (
         <Box key={`item-${index}`} marginBottom={spaced && index < items.length - 1 ? 1 : 0}>
           <Item marker={marker(index)}>
-            <Prose text={item} />
+            <Prose text={item} width={width - stringWidth(marker(index))} />
           </Item>
         </Box>
       ))}
@@ -68,7 +76,7 @@ function List({
   )
 }
 
-function Element({ element }: { element: CalloutElement }) {
+function Element({ element, width }: { element: CalloutElement; width: number }) {
   if (element.kind === 'heading') {
     return (
       <Text bold wrap="wrap">
@@ -78,17 +86,18 @@ function Element({ element }: { element: CalloutElement }) {
   }
 
   if (element.kind === 'bulleted') {
-    return <List items={element.items} spaced={element.spaced} marker={() => '· '} />
+    return <List items={element.items} spaced={element.spaced} marker={() => '· '} width={width} />
   }
 
   if (element.kind === 'numbered') {
-    const width = stringWidth(`${element.items.length}.`)
+    const markerWidth = stringWidth(`${element.items.length}.`)
 
     return (
       <List
         items={element.items}
         spaced={element.spaced}
-        marker={(index) => `${`${index + 1}.`.padStart(width)} `}
+        marker={(index) => `${`${index + 1}.`.padStart(markerWidth)} `}
+        width={width}
       />
     )
   }
@@ -100,14 +109,14 @@ function Element({ element }: { element: CalloutElement }) {
       <Box flexDirection="column">
         {element.items.map(([key, value]) => (
           <Item key={key} marker={`${key.padEnd(widest)}  `}>
-            <Prose text={value} />
+            <Prose text={value} width={width - widest - 2} />
           </Item>
         ))}
       </Box>
     )
   }
 
-  return <Link url={element.url} label={element.label} />
+  return <Link url={element.url} label={element.label} width={width} />
 }
 
 /**
@@ -122,27 +131,110 @@ function Element({ element }: { element: CalloutElement }) {
  * after layout and overflows for exactly the original reason. So the choice is made out here
  * instead, where the extra text is still measured.
  */
-function Link({ url, label }: { url: string; label: string | undefined }) {
+function Link({
+  url,
+  label,
+  width,
+}: {
+  url: string
+  label?: string | undefined
+  width?: number | undefined
+}) {
+  // Underlined as well as cyan. A bare URL announces itself; a label like `Deployment history`
+  // does not, and a terminal that hangs a hyperlink off it gives no hint of its own — so the text
+  // has to say it is one.
   if (!supportsHyperlinks.stdout) {
+    // `label url` on one line only while it fits. Ink wraps at `hard: true`, so the alternative is
+    // the URL cut wherever the label happens to end — and half a URL cannot be copied. Given the
+    // whole line to itself it breaks only if it is genuinely longer than the box, which is the
+    // `breakLongWords: false` behaviour every other wrapper here already has.
+    const together = label === undefined ? url : `${label} ${url}`
+    const fits = width === undefined || stringWidth(together) <= width
+
+    if (label !== undefined && !fits) {
+      return (
+        <Box flexDirection="column">
+          <Text color="cyan" underline wrap="wrap">
+            {label}
+          </Text>
+          <Text color="cyan" dimColor wrap="wrap">
+            {url}
+          </Text>
+        </Box>
+      )
+    }
+
     return (
       <Text color="cyan" wrap="wrap">
-        {label === undefined ? null : `${label} `}
-        <Text dimColor={label !== undefined}>{url}</Text>
+        {label === undefined ? null : (
+          <>
+            <Text underline>{label}</Text>{' '}
+          </>
+        )}
+        <Text dimColor={label !== undefined} underline={label === undefined}>
+          {url}
+        </Text>
       </Text>
     )
   }
 
   return (
     <Transform transform={(line) => `\u001B]8;;${url}\u001B\\${line}\u001B]8;;\u001B\\`}>
-      <Text color="cyan" wrap="wrap">
+      <Text color="cyan" underline wrap="wrap">
         {label ?? url}
       </Text>
     </Transform>
   )
 }
 
-const Part = ({ part }: { part: CalloutContent }) =>
-  typeof part === 'string' ? <Prose text={part} /> : <Element element={part} />
+/**
+ * The content width this callout needs if nothing in it is to be cut — the widest unbreakable
+ * token, plus whatever marker sits in front of it.
+ *
+ * `output.tsx` compares it against the shared box width and grows the box when the terminal has
+ * room. A list marker and a key column are part of the requirement because they are part of the
+ * line the text has to fit on.
+ */
+export function calloutMeasure(content: readonly CalloutContent[]): number {
+  const needed = content.map((part) => {
+    if (typeof part === 'string') {
+      return longestToken(part)
+    }
+
+    if (part.kind === 'heading') {
+      return longestToken(part.text)
+    }
+
+    if (part.kind === 'bulleted') {
+      return Math.max(0, ...part.items.map((item) => longestToken(item) + BULLET_WIDTH))
+    }
+
+    if (part.kind === 'numbered') {
+      const marker = stringWidth(`${part.items.length}.`) + 1
+
+      return Math.max(0, ...part.items.map((item) => longestToken(item) + marker))
+    }
+
+    if (part.kind === 'keyValue') {
+      const keys = Math.max(0, ...part.items.map(([key]) => stringWidth(key))) + 2
+
+      return Math.max(0, ...part.items.map(([, value]) => longestToken(value) + keys))
+    }
+
+    // The URL gets a line of its own when the label will not fit beside it, so the URL alone is
+    // what has to be accommodated.
+    return stringWidth(part.url)
+  })
+
+  return Math.max(0, ...needed)
+}
+
+const Part = ({ part, width }: { part: CalloutContent; width: number }) =>
+  typeof part === 'string' ? (
+    <Prose text={part} width={width} />
+  ) : (
+    <Element element={part} width={width} />
+  )
 
 export function Callout({
   label,
@@ -168,7 +260,7 @@ export function Callout({
             flexDirection="column"
             marginBottom={index === content.length - 1 ? 0 : 1}
           >
-            <Part part={part} />
+            <Part part={part} width={contentWidth(width)} />
           </Box>
         ))}
       </TitledBox>

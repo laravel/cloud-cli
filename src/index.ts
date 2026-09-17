@@ -52,6 +52,7 @@ import DatabaseSnapshotDelete from './commands/database-snapshot/delete.js'
 import DatabaseSnapshotGet from './commands/database-snapshot/get.js'
 import DatabaseSnapshotList from './commands/database-snapshot/list.js'
 import DedicatedClusterList from './commands/dedicated-cluster/list.js'
+import Deploy from './commands/deploy.js'
 import DeploymentGet from './commands/deployment/get.js'
 import DeploymentList from './commands/deployment/list.js'
 import DomainCreate from './commands/domain/create.js'
@@ -88,6 +89,7 @@ import SecretCreate from './commands/secret/create.js'
 import SecretDelete from './commands/secret/delete.js'
 import SecretList from './commands/secret/list.js'
 import SecretUpdate from './commands/secret/update.js'
+import Ship from './commands/ship.js'
 import SkillsInstall from './commands/skills/install.js'
 import Usage from './commands/usage.js'
 import WebsocketApplicationCreate from './commands/websocket-application/create.js'
@@ -152,6 +154,7 @@ export const COMMANDS = {
   'database:list': DatabaseList,
   'database:open': DatabaseOpen,
   'dedicated-cluster:list': DedicatedClusterList,
+  deploy: Deploy,
   'deployment:get': DeploymentGet,
   'deployment:list': DeploymentList,
   'domain:create': DomainCreate,
@@ -188,6 +191,7 @@ export const COMMANDS = {
   'secret:delete': SecretDelete,
   'secret:list': SecretList,
   'secret:update': SecretUpdate,
+  ship: Ship,
   'skills:install': SkillsInstall,
   usage: Usage,
   'websocket-application:create': WebsocketApplicationCreate,

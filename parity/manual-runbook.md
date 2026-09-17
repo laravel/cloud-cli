@@ -112,7 +112,19 @@ Cloud has never opened one of ours.
 - [x] `environment-secret:attach`
 - [x] headless 422 with a wrong value: stderr JSON shows `*****`, not the secret
 
-## 10. Everything else
+## 10. Shipping and deploying
+
+Never run against a real organization. `ship -n` creates an application **and a database cluster**;
+`deploy -n` in a repository Cloud does not know hands off to `ship` and does the same.
+
+- [ ] `ship` interactively in a fresh repository, all the way to a deployed URL
+- [ ] `ship -n --name=... --database=mysql --database-preset=dev` in a throwaway organization
+- [ ] `ship` in a repository that already has an application — the picker, and `deploy` from it
+- [ ] `deploy` with a failing build command: the offer to edit and retry
+- [ ] `deploy --no-wait --json`, and `deploy --json` for the line-per-status-change stream
+- [ ] `deploy --open`
+
+## 11. Everything else
 
 - [x] `dashboard`, `browser` — and in a directory with no remote, the offer to create one
 - [x] `usage`, `ip:addresses`, `dedicated-cluster:list`, `repo:config`

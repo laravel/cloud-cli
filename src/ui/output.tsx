@@ -5,7 +5,8 @@ import type { ReactNode } from 'react'
 import { EXIT_CODES } from '../core/exit-codes.js'
 import { AutoComplete } from './components/AutoComplete.js'
 import type { CalloutType } from './components/Callout.js'
-import { Callout } from './components/Callout.js'
+import { Callout, calloutMeasure } from './components/Callout.js'
+import { longestToken } from './wrap.js'
 import { CodeBlock } from './components/CodeBlock.js'
 import { Confirm } from './components/Confirm.js'
 import type { DataListEntry } from './components/DataList.js'
@@ -139,6 +140,44 @@ const release = (): void => {
   live -= 1
 }
 
+/**
+ * Everything that has to happen around a mounted view, in one place.
+ *
+ * `spin` and `task` each had their own copy of this and `task`'s forgot to `release()` — so the
+ * first task in a run left the screen claimed for ever and every prompt after it was refused with
+ * "another view is on screen". `ship` found it: it creates the application under a `task` and then
+ * asks what to enable. `deploy`'s failure path had it too, between `updateCommands` and "Re-deploy?".
+ *
+ * The counter is bookkeeping, and bookkeeping belongs in one function where it cannot be half
+ * written. A caller that does not own the screen still runs its work, it just does not draw.
+ */
+async function withScreen<T>(
+  mount: () => Instance,
+  work: () => Promise<T>,
+  finish: () => void = () => {},
+): Promise<T> {
+  const owns = claim()
+
+  try {
+    if (!owns) {
+      return await work()
+    }
+
+    openTimeline()
+
+    const instance = mount()
+
+    try {
+      return await work()
+    } finally {
+      await close(instance)
+      finish()
+    }
+  } finally {
+    release()
+  }
+}
+
 /** `||` not `??`: a pty can report 0 columns, and a zero width collapses every box. */
 export function columns(): number {
   return process.stdout.columns || 80
@@ -191,8 +230,20 @@ function writeBlock(node: ReactNode): void {
 /** Boxes share a width so they keep a rhythm down the timeline; content wraps rather than grows. */
 const boxWidth = (): number => Math.min(BOX_WIDTH, columns() - GUTTER_WIDTH)
 
+/**
+ * The shared measure, widened for something that cannot be broken — and never past the terminal.
+ *
+ * The rhythm is worth keeping and a block sized to its content is not, which is why `boxWidth` is
+ * a constant. But a URL longer than the measure has to be cut to fit, and half a URL cannot be
+ * copied out of a terminal. So the one thing that widens a block is a token that would otherwise
+ * be broken, and only as far as the terminal allows: below that width it is cut either way, and
+ * cutting it inside a box at least keeps the frame straight.
+ */
+const measureFor = (needed: number): number =>
+  Math.min(columns() - GUTTER_WIDTH, Math.max(BOX_WIDTH, needed))
+
 export function note(message: string, type: NoteType): void {
-  writeBlock(<Note message={message} type={type} width={boxWidth()} />)
+  writeBlock(<Note message={message} type={type} width={measureFor(longestToken(message))} />)
 }
 
 /** Opens a command. Its own component, not a `note` — see `Intro`. */
@@ -216,13 +267,17 @@ export function callout(
   content: string | readonly CalloutContent[],
   options: { type?: CalloutType; info?: string } = {},
 ): void {
+  const parts = typeof content === 'string' ? [content] : content
+
   writeBlock(
     <Callout
       label={label}
-      content={typeof content === 'string' ? [content] : content}
+      content={parts}
       type={options.type}
       info={options.info}
-      width={boxWidth()}
+      // The right border, and a column of air before it: a line that runs flush into the frame
+      // reads as overflowing it, which is the opposite of what growing the box is for.
+      width={measureFor(calloutMeasure(parts) + 2)}
     />,
   )
 }
@@ -816,39 +871,30 @@ export async function task<T>(
   const limit = options.limit ?? 10
   const store = createTaskStore(limit, options.status ?? '')
 
-  if (!claim()) {
-    try {
-      return await work(store.logger)
-    } finally {
-      release()
-    }
-  }
+  return withScreen(
+    () =>
+      render(
+        <Task label={options.label} store={store} limit={limit} width={columns() - GUTTER_WIDTH} />,
+        { exitOnCtrlC: false },
+      ),
+    () => work(store.logger),
+    () => {
+      const { messages } = store.snapshot()
 
-  openTimeline()
-
-  const instance = render(
-    <Task label={options.label} store={store} limit={limit} width={columns() - GUTTER_WIDTH} />,
-    { exitOnCtrlC: false },
+      if (options.keepSummary === true && messages.length > 0) {
+        writeBlock(<TaskSummary label={options.label} messages={messages} />)
+      }
+    },
   )
-
-  try {
-    return await work(store.logger)
-  } finally {
-    await close(instance)
-
-    const { messages } = store.snapshot()
-
-    if (options.keepSummary === true && messages.length > 0) {
-      writeBlock(<TaskSummary label={options.label} messages={messages} />)
-    }
-  }
 }
 
 /**
  * Announces a command in ASCII. `*` marks the loud part of the message.
  *
- * The cap is written before the animation rather than after, so the art hangs off the rail as it
- * arrives instead of shifting down a line once it settles.
+ * It sits **under** the intro, not above it: the banner is what names the command, and art with no
+ * title over it is a riddle. The rail line above it is written before the animation mounts rather
+ * than after, so the art arrives in its final place instead of shifting down a line once it
+ * settles — which is why this goes through `writeOpener` like every other block.
  */
 export async function slideIn(message: string): Promise<void> {
   if (!process.stdout.isTTY) {
@@ -869,7 +915,7 @@ export async function slideIn(message: string): Promise<void> {
     signal = resolve
   })
 
-  openTimeline()
+  writeOpener()
 
   const instance = render(<SlideIn message={message} font={font} onDone={signal} />, {
     exitOnCtrlC: false,
@@ -887,24 +933,7 @@ export async function spin<T>(label: string, work: () => Promise<T>): Promise<T>
     return work()
   }
 
-  if (!claim()) {
-    try {
-      return await work()
-    } finally {
-      release()
-    }
-  }
-
-  openTimeline()
-
-  const instance = render(<Spinner label={label} />, { exitOnCtrlC: false })
-
-  try {
-    return await work()
-  } finally {
-    release()
-    await close(instance)
-  }
+  return withScreen(() => render(<Spinner label={label} />, { exitOnCtrlC: false }), work)
 }
 
 export type { DataListEntry, DataTableRow, Info, MultiSelectOption, SelectOption, TableRow }

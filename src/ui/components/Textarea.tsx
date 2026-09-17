@@ -72,9 +72,21 @@ export function Textarea({
   onSubmit,
   onCancel,
 }: TextareaProps) {
+  /**
+   * The cursor opens at the start, not the end of the value.
+   *
+   * The viewport opens at the top, so a default long enough to scroll put the cursor on a row
+   * nobody could see — and the first arrow key scrolled the whole box to catch up with it, which
+   * reads as the field jumping the moment you touch it. Starting at the start is also what a
+   * pre-filled field is for: the value is there to be read and edited, and the top is where you
+   * read from.
+   *
+   * `text` still opens at the end, and should: a single line scrolls horizontally *with* the
+   * cursor, so what you are shown and where you are typing never disagree.
+   */
   const [state, setState] = useState<State>({
     value: defaultValue,
-    cursor: graphemes(defaultValue).length,
+    cursor: 0,
     firstVisible: 0,
     error: '',
     validated: false,

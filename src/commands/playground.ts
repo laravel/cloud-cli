@@ -375,6 +375,19 @@ export class PlaygroundCallout extends PlaygroundCommand {
     )
 
     ui.callout(
+      'Deployed',
+      [
+        'Finished in 02:12.',
+        link('https://store-production.laravel.cloud'),
+        link(
+          'https://cloud.laravel.com/joetannenbaum/cloud-js-tinkering/production/deployments',
+          'Deployment history',
+        ),
+      ],
+      { type: 'success', info: 'depl-9f2a1c' },
+    )
+
+    ui.callout(
       'That did not work',
       'The repository could not be reached. Check the app has access.',
       {
@@ -462,9 +475,10 @@ export class PlaygroundSlideIn extends PlaygroundCommand {
   async run(): Promise<void> {
     const ui = await this.start()
 
+    ui.intro('Deploying')
+
     await ui.slideIn('TO THE *CLOUD*')
 
-    ui.intro('Deploying')
     ui.success('Done.')
   }
 }
@@ -496,6 +510,12 @@ export class PlaygroundTask extends PlaygroundCommand {
       await sleep(800)
       log.success('Deployed to production')
     })
+
+    // A prompt straight after a task, which is the sequence that caught `task` leaking its
+    // claim on the screen: every prompt after the first one was refused with "another view is
+    // on screen". `ship` hit it for real, between creating the application and asking what to
+    // enable.
+    await ui.confirm({ label: 'Ask something once the task is done?' })
   }
 }
 

@@ -13,6 +13,15 @@ import type { ReactNode } from 'react'
 
 const RULE = '─'.repeat(400)
 
+/**
+ * The columns a box of this width has for its content: everything but the right border.
+ *
+ * Exported so a caller that has to wrap text itself measures the same thing the box does. Working
+ * it out again at the call site is how the table came to shave a column off its own separator
+ * twice.
+ */
+export const contentWidth = (width: number): number => width - 1
+
 type Corners = { topLeft: string; topRight: string; bottomLeft: string; bottomRight: string }
 
 const ROUND: Corners = { topLeft: '╭', topRight: '╮', bottomLeft: '╰', bottomRight: '╯' }

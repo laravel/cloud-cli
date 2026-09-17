@@ -39,21 +39,47 @@ const looksLikeId = (identifier: string): boolean => identifier.startsWith(ID_PR
 export async function resolveApplication(
   context: ResolverContext,
   identifier?: string,
-  /** A re-fetch after a write has been announced once already; do not say it twice. */
-  options: { announce?: boolean } = {},
+  options: {
+    /** A re-fetch after a write has been announced once already; do not say it twice. */
+    announce?: boolean
+  } = {},
 ): Promise<Application> {
-  const given = identifier ?? (await localApplicationId()) ?? undefined
+  const application = await findApplicationOrNull(context, identifier, options)
 
-  const resolved =
-    (given === undefined ? null : await fromIdentifier(context, given)) ??
-    (await fromRepository(context)) ??
-    (await fromList(context, options.announce !== false))
-
-  if (resolved === null) {
+  if (application === null) {
     throw new CloudError(
       `Unable to resolve application: ${identifier ?? 'Provide a valid application ID or name.'}. Run \`cloud application:list --json\` to see available applications.`,
       { code: 'resource_not_found' },
     )
+  }
+
+  return application
+}
+
+/**
+ * The same cascade, answering null where `resolveApplication` would fail.
+ *
+ * `deploy` is the only caller and it needs the difference: a repository with no application yet is
+ * not a mistake to report, it is the thing `ship` exists for. Port of the resolver's `nullable()`,
+ * which changes only what happens at the end — the picker still runs, so an organisation with
+ * other applications is still offered them.
+ */
+export async function findApplicationOrNull(
+  context: ResolverContext,
+  identifier?: string,
+  options: { announce?: boolean } = {},
+): Promise<Application | null> {
+  const given = identifier ?? (await localApplicationId()) ?? undefined
+
+  const resolved = await emptyIsNull(
+    async () =>
+      (given === undefined ? null : await fromIdentifier(context, given)) ??
+      (await fromRepository(context)) ??
+      (await fromList(context, options.announce !== false)),
+  )
+
+  if (resolved === null) {
+    return null
   }
 
   if (resolved.announced || options.announce === false) {
@@ -63,6 +89,30 @@ export async function resolveApplication(
   context.ui.answered('Application', resolved.application.name, resolved.application.id)
 
   return resolved.application
+}
+
+/**
+ * An organisation with no applications at all is the one case the empty-list rule gets wrong here.
+ *
+ * `fromList` throws `No applications found.` rather than returning null, which is right for
+ * `application:get` — there is nothing to name. For `deploy` it is the whole point: an account
+ * with nothing in it is exactly what `ship` is for. The pair of `resource_not_found` and the
+ * warning tone is only ever the empty list, so that is what is caught.
+ */
+async function emptyIsNull(work: () => Promise<Resolved | null>): Promise<Resolved | null> {
+  try {
+    return await work()
+  } catch (error) {
+    if (
+      error instanceof CloudError &&
+      error.code === 'resource_not_found' &&
+      error.tone === 'warning'
+    ) {
+      return null
+    }
+
+    throw error
+  }
 }
 
 /** A pick from a list has already shown itself, so it is not announced a second time. */

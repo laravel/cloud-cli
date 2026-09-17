@@ -46,4 +46,31 @@ describe('prose wrapping', () => {
   it('tokenizes an unterminated backtick as ordinary words', () => {
     expect(tokenize('a `stray tick')).toEqual(['a', '`stray', 'tick'])
   })
+
+  it('keeps punctuation attached to the span it follows', () => {
+    // Splitting on the atomic pattern cuts either side of a match, so the comma started a token of
+    // its own and rejoining put a space in front of it.
+    expect(tokenize('run `cloud deploy`, then watch')).toEqual([
+      'run',
+      '`cloud deploy`,',
+      'then',
+      'watch',
+    ])
+    expect(wrapProse('run `cloud deploy`, then watch', 40)).toEqual([
+      'run `cloud deploy`, then watch',
+    ])
+  })
+
+  it('keeps a word attached in front of a span too', () => {
+    expect(tokenize('see cloud`deploy` now')).toEqual(['see', 'cloud`deploy`', 'now'])
+  })
+
+  it('keeps a trailing full stop with the URL it follows', () => {
+    expect(tokenize('watch it at https://example.com/a/b.')).toEqual([
+      'watch',
+      'it',
+      'at',
+      'https://example.com/a/b.',
+    ])
+  })
 })

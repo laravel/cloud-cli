@@ -149,9 +149,9 @@ not an error), exit codes for command outcomes, and `~/.config/cloud/config.json
 Matching it is no longer a goal in itself, the flow is being refined and smoothed, and it is
 expected to drift.
 
-Two things the PHP is still for. **Six commands are not ported yet** — `command:run`, `deploy`,
-`deploy:monitor`, `environment:logs`, `tinker` and `ship` — and for those it remains the source:
-read the PHP command before writing ours, the same as for every command that came before. And for
+Two things the PHP is still for. **Four commands are not ported yet** — `command:run`,
+`deploy:monitor`, `environment:logs` and `tinker` — and for those it remains the source: read the
+PHP command before writing ours, the same as for every command that came before. And for
 everything already here it is the best reference for _why_ something is the way it is. What it is
 not, any more, is the specification.
 
@@ -304,6 +304,55 @@ Deliberate divergences, agreed with Joe — do not "fix" them back toward the PH
 - `skills:install --json` exits 0 even when every skill was skipped, because `outputJsonIfWanted`
   exits `SUCCESS` before the failure branch. The payload names the skipped ones either way, and an
   exit code is contract.
+
+## `deploy` and `ship`
+
+They call each other, which is why they landed together: `deploy` with nothing to deploy to hands
+off to `ship`, and `ship` ends by handing off to `deploy`. Neither is finishable alone.
+
+**A nested command's ending is an ending, not an error.** `this.exit()` throws and oclif's
+`runCommand` does not catch it, so a subcommand that finished normally arrived in the caller's
+`catch` as `EEXIT: 0` and was reported as a failure. `CloudCommand.runSubcommand` translates it:
+zero returns, non-zero stops the caller with the same code. Use it for every `*:list` → `*:get`
+hand-off too.
+
+**`ship` emits its summary _before_ handing off.** `deploy` ends the process on a JSON run, so
+anything written after the hand-off is only ever seen when nobody is reading it as data.
+
+**`deploy` polls on two clocks.** The PHP loops every 900ms and calls the API every third pass, so
+both numbers fell out of one `usleep` and neither was chosen. Split, each can be the right size:
+the display is a clock showing whole seconds so it ticks at 1000ms, and a status does not move
+faster than a few seconds so it is re-read every third tick. The view redraws at the spinner's 80ms
+either way — the tick is only how often the text it draws changes. Headless it emits a line per
+status _change_, not per tick, so a CI log gets four lines rather than a thousand identical ones.
+
+**`ship -n` provisions billable infrastructure** — an application, a database cluster, and a
+WebSocket cluster if Reverb is installed. That is what the command is, and the flags are how you
+say which.
+
+**`deploy -n` does not, and that is a deliberate break from the PHP.** With no application for the
+repository the PHP runs `ship`, so a `deploy` in a CI job against a checkout Cloud does not know
+would quietly create a database cluster. Deploying and creating an application are different
+decisions and only one of them was asked for, so ours emits
+`{"status":"redirect","command":"ship"}` and exits non-zero. A script that does want the hand-off
+can read that line and take it. Interactively the question can simply be asked, so it is.
+
+The two paths through `ship` are genuinely different commands wearing one name. Interactively it
+asks what to switch on, offering Octane, Inertia SSR and WebSockets only when `composer.json` has
+the package. Headlessly it decides: scheduler on, Octane if present, a database cluster at the Dev
+preset, WebSockets if Reverb is installed. `--database` takes a word (`postgres18`, `mysql`) rather
+than a type name, because the PHP's values baked the version in and the API has since split them —
+`ALIASES` in `src/core/provision.ts` maps a word to a type and a major, and the major is a filter
+over the versions `/databases/types` actually offers, so `--database=postgres18` keeps working the
+day 19 replaces it.
+
+**Attaching a database that was created moments ago can answer "please wait a few seconds".** That
+is the cluster still settling, not a rejection, so it is retried rather than reported — there is
+nothing for anyone to do about it.
+
+`src/core/env-file.ts` subtracts Laravel's stock `.env` keys from the project's, so the multiselect
+offers what someone actually added. Pushing a local `DB_HOST` of `127.0.0.1` would be worse than
+useless.
 
 ## Commands that write
 
@@ -517,12 +566,24 @@ tokens, and two things are one token however long they are:
 - **anything that looks like a URL**, because nobody writes one meaning for it to be broken.
 
 A token wider than the measure gets a line of its own and Ink breaks it there as a last resort,
-which beats a sentence with a URL chopped through the middle of it. `wrapLines` in the same file is
+which beats a sentence with a URL chopped through the middle of it. That is `breakLongWords: false`
+in every other wrapper's vocabulary: a word is never broken to make room beside other words, only
+when it alone is longer than the line.
+
+**Adjacency survives tokenizing.** Splitting on the atomic pattern cuts the string either side of a
+match, so punctuation that followed one started a token of its own — and rejoining with spaces
+turned ``run `cloud deploy`, then`` into ``run `cloud deploy` , then``. A part that does not begin
+with whitespace continues the token before it. `wrapLines` in the same file is
 the other kind of wrapping — character-exact slices so a textarea cursor maps back onto a row and
 column — and the two must not be confused.
 
 `callout` is the long-form sibling of `note`: a titled box for a message with steps in it, where
-`note` is one line. Port of Prompts' `Callout`, which **the PHP CLI has never called** — so there
+`note` is one line. **It knows its own measure**, so its text wraps the same way a note's does —
+`contentWidth` on `TitledBox` is everything but the right border, exported so the box and anything
+that has to wrap inside it agree, and each list marker's width comes off that before its text is
+wrapped. Until it did, a URL in a callout was cut wherever the line ran out. It takes the same four types the glyph table gives a note — `info`, `success`,
+`warning`, `error` — so a box and a line mean the same thing. `deploy` ends on a `success` one:
+the URL is the part anyone came for and it deserves a frame rather than the tail of a sentence. Port of Prompts' `Callout`, which **the PHP CLI has never called** — so there
 is no flow to match here and nothing to diff against. Content is a string, or a list of parts
 built with the factories in `src/ui/elements.ts`:
 
@@ -551,6 +612,10 @@ run pays nothing. Backticks in any text render cyan. Four things this got wrong 
 - **No `flexBasis={0}` on that text column.** It is load-bearing in `TitledBox`'s rule and wrong
   here: a zero basis makes Yoga size the column from nothing and every line comes out one
   character wide.
+- **A link that does not fit puts its URL on the next line.** The fallback for a terminal with no
+  hyperlink support is `label url`, and Ink would cut the URL wherever the label happened to end —
+  half a URL cannot be copied. Measured first, it stays on one line while it fits and takes a line
+  of its own when it does not.
 - **A link's OSC 8 goes on through `<Transform>`, never into the text.** Ink's wrapper counts
   escape bytes as visible characters, so a hyperlink written into the string overruns its box —
   which is what the first attempt did. `<Transform>` runs after Yoga has measured and wrapped, so
@@ -606,6 +671,26 @@ then the border. That space is the box's padding, the way Prompts' `DrawsBoxes` 
 The box's bottom border is the only line under the content — `DataTable` had a second rule closing
 its columns and it read as a double border. The column dividers just meet the border.
 
+**A textarea opens with the cursor at the start; a text input opens at the end.** That looks
+inconsistent and is not. The textarea's viewport opens at the top, so a default long enough to
+scroll left the cursor on a row nobody could see, and the first arrow key scrolled the box to catch
+up — the field appeared to jump the moment you touched it. A single-line input has no such gap: it
+scrolls horizontally _with_ the cursor, so what you are shown and where you are typing never
+disagree. Starting at the start is also what a pre-filled field is for — the value is there to be
+read and edited, and the top is where you read from.
+
+**One function owns the screen, and `spin` and `task` both go through it.** `withScreen` claims,
+mounts, runs the work and releases however it ends. They each had their own copy and `task`'s
+forgot to release, so the first task in a run left the screen claimed for ever and every prompt
+after it was refused with "Cannot ask … while another view is on screen". `ship` found it — it
+creates the application under a `task` and then asks what to enable — and `deploy`'s failure path
+had it too, between `updateCommands` and "Re-deploy?". The counter is bookkeeping and bookkeeping
+belongs in one place, where it cannot be half written.
+
+Nothing in `test/` can reach it: `spin` and `task` return early when stdout is not a TTY, so the
+claim is never taken. `playground:task` ends on a confirm for exactly this reason — the sequence
+that broke is the one it draws.
+
 Shared across the interactive components: `ui/keys.ts` (one stdin callback is rarely one
 keypress), `ui/scroll.ts` (window and thumb maths) and `ui/truncate.ts`.
 
@@ -635,8 +720,11 @@ thought of as one:
   whatever the command draws next.
 - `announceOrganization`, which sits between the intro and the table in six list commands.
 
-`slideIn` hangs off the rail too, and opens the timeline with the cap. The PHP writes it as loose
-art above everything — nothing else in the design sits outside the rail, so neither does this.
+`slideIn` hangs off the rail too, **under the intro rather than above it**. The PHP writes it as
+loose art above everything, which is two departures at once: nothing else in this design sits
+outside the rail, and art with no title over it is a riddle — the banner is what names the command,
+so it goes first and the art answers it. The rail line above the art is written before the
+animation mounts, so it arrives in its final place instead of shifting down once it settles.
 
 **`slideIn` draws nothing rather than wrapping.** `computer` is up to 9 columns a letter, so
 `EYES ON THE *SKY*` needs 87 and wrapped at the default 80 — six rows of rubble, which is what the
@@ -939,6 +1027,11 @@ The PHP draws the pending state yellow. Here yellow already means a validation e
 warning, and a question nobody has answered yet is neither — so only the shape changes. Dropping
 `◆` entirely was worse than either: a cyan `•` then meant both "here is a note" and "answer me".
 
+**A link is cyan and underlined.** Cyan alone is not enough: a bare URL announces itself, but a
+label like `Deployment history` does not, and a terminal that has hung a hyperlink off it gives no
+hint of its own. Where the terminal cannot take a link the label keeps the underline and the URL
+follows it dim, so the underline always marks the part that is the link.
+
 **`info` has no text colour.** It carries instructions — "add this to your `~/.zshrc`" — and prose
 belongs in the reader's own foreground. It was green, which is the colour of a _value_, and that
 made `info` and `success` read as the same kind of thing.
@@ -954,6 +1047,17 @@ rather than as more border.
 
 Boxes take a fixed width (`BOX_WIDTH`, 64, clamped to the terminal) so they share a rhythm down the
 timeline; content wraps rather than widening the box.
+
+**The one thing that widens a block is something that cannot be broken.** A URL longer than the
+measure has to be cut to fit it, and half a URL cannot be copied out of a terminal — so `measureFor`
+grows the block to the widest unbreakable token, and no further than the terminal. Below that width
+it is cut either way, and cutting it inside a straight frame is the better of two bad answers. A
+grown box keeps a column of air before its right border: a line running flush into the frame reads
+as overflowing it, which is the opposite of what the growing is for.
+
+`longestToken` in `src/ui/wrap.ts` measures a string; `calloutMeasure` in `Callout.tsx` measures a
+callout's content, list markers and key columns included, because those are part of the line the
+text has to fit on.
 
 ## Ink
 

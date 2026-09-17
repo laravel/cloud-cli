@@ -275,6 +275,32 @@ export abstract class CloudCommand extends Command {
     return this.connected
   }
 
+  /**
+   * Runs another command and lets its ending be an ending.
+   *
+   * `this.exit()` throws, and oclif's `runCommand` does not catch it — so a nested command that
+   * finishes normally lands in the caller's `catch` as `EEXIT: 0` and is reported as a failure.
+   * `ship` hands off to `deploy`, `deploy` hands back to `ship`, and both did exactly that.
+   *
+   * A non-zero ending is still an ending: it stops the caller too, with the same code, because
+   * the work the caller was doing did not finish either.
+   */
+  protected async runSubcommand(id: string, argv: readonly string[] = []): Promise<void> {
+    try {
+      await this.config.runCommand(id, [...argv])
+    } catch (error) {
+      const code = exitCodeOf(error)
+
+      if (code === undefined) {
+        throw error
+      }
+
+      if (code !== 0) {
+        this.exit(code)
+      }
+    }
+  }
+
   override async catch(error: unknown): Promise<never> {
     if (error instanceof CommandExit) {
       return this.exit(error.exitCode) as never
@@ -338,4 +364,15 @@ export abstract class CloudCommand extends Command {
 
     return this.exit(exitCode) as never
   }
+}
+
+/** oclif signals an exit with `ExitError`; ours is `CommandExit`. Both carry the code. */
+function exitCodeOf(error: unknown): number | undefined {
+  if (error instanceof CommandExit) {
+    return error.exitCode
+  }
+
+  const oclif = (error as { oclif?: { exit?: number } } | null)?.oclif
+
+  return typeof oclif?.exit === 'number' ? oclif.exit : undefined
 }

@@ -1,3 +1,4 @@
+import type { CloudClient } from '../api/client.js'
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { extname, join, relative } from 'node:path'
@@ -122,4 +123,30 @@ export async function loadAvatar(path: string): Promise<Avatar> {
   }
 
   return { bytes: new Uint8Array(await response.arrayBuffer()), extension }
+}
+
+/**
+ * The avatar is a **second request** after the application is created or patched, and multipart —
+ * so the global JSON content type has to come back off (`null` removes a header in
+ * `openapi-fetch`) and `fetch` writes its own with the boundary on it.
+ */
+export async function uploadAvatar(
+  client: CloudClient,
+  applicationId: string,
+  path: string,
+): Promise<void> {
+  const { bytes, extension } = await loadAvatar(path)
+
+  await client.POST('/applications/{application}/avatar', {
+    params: { path: { application: applicationId } },
+    body: { avatar: new Blob([bytes]) },
+    bodySerializer: (body) => {
+      const form = new FormData()
+
+      form.append('avatar', body.avatar, `avatar.${extension}`)
+
+      return form
+    },
+    headers: { 'Content-Type': null },
+  })
 }

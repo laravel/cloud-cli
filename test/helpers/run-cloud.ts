@@ -64,7 +64,7 @@ process.on('exit', () => rmSync(SCRATCH, { recursive: true, force: true }))
 export async function runCloud(
   args: readonly string[],
   routes: StubRoutes = {},
-  options: { git?: boolean; tokens?: readonly string[] } = {},
+  options: { git?: boolean; repo?: string; tokens?: readonly string[] } = {},
 ): Promise<CloudRun> {
   const api = await stubApi(routes)
   const home = join(SCRATCH, String(++runs))
@@ -72,9 +72,16 @@ export async function runCloud(
 
   mkdirSync(home, { recursive: true })
 
-  // `repo:config` writes at the git root and says so when there is not one.
-  if (options.git === true) {
+  // `repo:config` writes at the git root and says so when there is not one; `deploy` and `ship`
+  // refuse to run without an origin remote, which is where the repository name comes from.
+  if (options.git === true || options.repo !== undefined) {
     execFileSync('git', ['init', '--quiet'], { cwd: home })
+  }
+
+  if (options.repo !== undefined) {
+    execFileSync('git', ['remote', 'add', 'origin', `https://github.com/${options.repo}.git`], {
+      cwd: home,
+    })
   }
 
   // `auth:token` reads the stored file rather than the environment variable, so a test about it

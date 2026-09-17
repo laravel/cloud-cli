@@ -1,0 +1,141 @@
+import { describe, expect, it } from 'vite-plus/test'
+import {
+  application,
+  environment,
+  many,
+  one,
+  ORGANIZATION,
+  organization,
+  rel,
+  rels,
+  res,
+} from '../helpers/fixtures.js'
+import { runCloud, succeeded } from '../helpers/run-cloud.js'
+
+const deployment = (status: string, extra: Record<string, unknown> = {}) =>
+  res(
+    'deployments',
+    'depl-1',
+    {
+      status,
+      branch_name: 'main',
+      php_major_version: '8.4',
+      started_at: '2026-01-02T03:04:00.000000Z',
+      finished_at:
+        status.endsWith('succeeded') || status.endsWith('failed')
+          ? '2026-01-02T03:06:12.000000Z'
+          : null,
+      ...extra,
+    },
+    { environment: rel('environments', 'env-1') },
+  )
+
+// The environment resolver reads the application's `environments` relationship before it asks the
+// API for anything, so the fixture has to carry it — as the API does, when the include was sent.
+const APPLICATION = res('applications', 'app-1', application().attributes, {
+  organization: rel('organizations', 'org-1'),
+  environments: rels('environments', ['env-1']),
+  defaultEnvironment: rel('environments', 'env-1'),
+})
+
+// Side-loaded, not just named: the resolver reads the environments themselves off the
+// application, so the relationship alone leaves it with nothing to match `production` against.
+const READ = {
+  'GET /applications': many([APPLICATION], [organization(), environment()]),
+  'GET /applications/{application}': one(APPLICATION, [organization(), environment()]),
+  'GET /applications/{application}/environments': many([environment()], [APPLICATION]),
+  'GET /environments/{environment}': one(environment(), [APPLICATION]),
+}
+
+describe('deploy --no-wait', () => {
+  it('starts the deployment and stops, without polling', async () => {
+    const run = await runCloud(
+      ['deploy', 'app-1', 'production', '--no-wait'],
+      {
+        ...ORGANIZATION,
+        ...READ,
+        'POST /environments/{environment}/deployments': one(deployment('pending')),
+      },
+      { repo: 'laravel/store' },
+    )
+
+    succeeded(run)
+    expect(run.to('POST /environments/{environment}/deployments')).toHaveLength(1)
+    expect(run.to('GET /deployments/{deployment}')).toHaveLength(0)
+    expect(run.json).toEqual([
+      { deployment_id: 'depl-1', status: 'initiated', timestamp: expect.any(Number) },
+      { deployment_id: 'depl-1', status: 'pending' },
+    ])
+  })
+})
+
+describe('deploy', () => {
+  it('emits a line per status change and a summary at the end', async () => {
+    // A deployment is the one command long enough that a script wants to know where it is, so the
+    // status goes out as it happens — but once per *change*, not once per poll.
+    const statuses = ['build.running', 'deployment.succeeded']
+    let poll = 0
+
+    const run = await runCloud(
+      ['deploy', 'app-1', 'production'],
+      {
+        ...ORGANIZATION,
+        ...READ,
+        'POST /environments/{environment}/deployments': one(deployment('pending')),
+        'GET /deployments/{deployment}': () =>
+          one(deployment(statuses[Math.min(poll++, statuses.length - 1)] ?? 'pending')),
+      },
+      { repo: 'laravel/store' },
+    )
+
+    succeeded(run)
+    expect(run.json.map((line) => (line as { status: string }).status)).toEqual([
+      'initiated',
+      'build.running',
+      'deployment.succeeded',
+      'deployment.succeeded',
+    ])
+    expect(run.json.at(-1)).toMatchObject({
+      message: 'Deployment succeeded!',
+      duration: '02:12',
+      url: 'https://store-production.laravel.cloud',
+    })
+  }, 20_000)
+
+  it('exits non-zero with the failure reason when the build fails', async () => {
+    const run = await runCloud(
+      ['deploy', 'app-1', 'production'],
+      {
+        ...ORGANIZATION,
+        ...READ,
+        'POST /environments/{environment}/deployments': one(deployment('pending')),
+        'GET /deployments/{deployment}': one(
+          deployment('build.failed', { failure_reason: 'npm run build exited 1' }),
+        ),
+      },
+      { repo: 'laravel/store' },
+    )
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.json).toContainEqual(
+      expect.objectContaining({ status: 'failed', failure_reason: 'npm run build exited 1' }),
+    )
+  })
+
+  it('points at ship when the repository has no application, and does not run it', async () => {
+    // Deploying and creating an application are different decisions, and only one of them was
+    // asked for. The PHP runs `ship` here; a CI job that typed `deploy` would then find itself
+    // paying for a database cluster.
+    const run = await runCloud(
+      ['deploy'],
+      { ...ORGANIZATION, 'GET /applications': many([]) },
+      { repo: 'laravel/store' },
+    )
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.json).toContainEqual(
+      expect.objectContaining({ status: 'redirect', command: 'ship' }),
+    )
+    expect(run.to('POST /applications')).toHaveLength(0)
+  })
+})

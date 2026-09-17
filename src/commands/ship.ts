@@ -1,0 +1,712 @@
+import { Flags } from '@oclif/core'
+import { join } from 'node:path'
+import type { CloudClient } from '../api/client.js'
+import type { RequestBody } from '../api/requests.js'
+import type { components } from '../api/schema.js'
+import { updateCommands } from '../core/build-deploy-commands.js'
+import { CloudCommand } from '../core/cloud-command.js'
+import { customKeys, readEnvFile } from '../core/env-file.js'
+import { CloudError } from '../core/errors.js'
+import {
+  createDatabaseCluster,
+  createSchema,
+  createWebsocketApplication,
+  createWebsocketCluster,
+  DATABASE_WORDS,
+  databaseWordFrom,
+  derivedName,
+  PRESET_NAMES,
+  presetFrom,
+} from '../core/provision.js'
+import { fetchRegions } from '../core/regions.js'
+import { ensureRemoteGitRepo } from '../core/remote-repo.js'
+import { resolveEnvironment } from '../core/resolve-environment.js'
+import type { ResolverContext } from '../core/resolvers.js'
+import { resolveApplication } from '../core/resolvers.js'
+import { ApplicationModel, applicationUrl } from '../models/application.js'
+import type { Application, Environment } from '../models/types.js'
+import { link } from '../ui/elements.js'
+import type { Ui } from '../ui/headless.js'
+
+/**
+ * From a checkout to a running application in one command.
+ *
+ * Two quite different runs live in here. **Interactively** it creates the application and then
+ * asks what to switch on, offering a database and a WebSocket cluster only when the project looks
+ * like it wants them. **Headlessly** it decides for you — scheduler on, Octane if the project has
+ * it, a database cluster at the Dev preset, a WebSocket cluster if Reverb is installed — because
+ * a script has nobody to ask and an application with no database is not shipped.
+ *
+ * That second path is the one to know about: `ship -n` provisions billable infrastructure. It is
+ * what the flags are for.
+ */
+
+type UpdateInstance = RequestBody<'/instances/{instance}', 'patch'>
+type UpdateEnvironment = RequestBody<'/environments/{environment}', 'patch'>
+
+/** Cloud settles the attachment asynchronously and says so; this is how long to wait it out. */
+const SETTLE_MS = 5000
+const SETTLE_TRIES = 6
+
+export default class Ship extends CloudCommand {
+  static override description = 'Ship a new application to Laravel Cloud'
+
+  static override examples = [
+    '<%= config.bin %> ship',
+    '<%= config.bin %> ship --name=store --region=us-east-2 --database=mysql --no-interaction',
+  ]
+
+  static override flags = {
+    database: Flags.string({
+      description: `Database type or alias (${DATABASE_WORDS.slice(0, 4).join(', ')}). Default: postgres18`,
+    }),
+    'database-preset': Flags.string({
+      description: `Preset tier for the database (${PRESET_NAMES.join(', ').toLowerCase()}). Default: dev`,
+    }),
+    name: Flags.string({ description: 'Application name. Default: derived from the repository' }),
+    region: Flags.string({ description: 'Region. Default: most-used, or us-east-2' }),
+    'root-directory': Flags.string({
+      description: 'Repository subdirectory containing the app (monorepos)',
+    }),
+    'source-provider': Flags.string({
+      description:
+        'Source provider (github, gitlab, gitlab_self_hosted, bitbucket). Default: detected from the origin remote',
+    }),
+  }
+
+  async run(): Promise<void> {
+    const { flags } = await this.parse(Ship)
+
+    this.parsedFlags = flags
+
+    const ui = await this.ui()
+
+    ui.intro('Shipping Application to Laravel Cloud')
+
+    await ui.slideIn('WE MUST *SHIP*')
+
+    const client = await this.client(ui)
+
+    await ensureRemoteGitRepo(ui, this.isInteractive)
+
+    const { remoteRepo } = await import('../core/git.js')
+    const repository = await remoteRepo()
+    const context = { client, ui, interactive: this.isInteractive }
+    const rootDirectory = normalizeRoot(flags['root-directory'])
+
+    const existing = await ui.spin('Checking for an existing application...', () =>
+      applicationsFor(client, repository, rootDirectory),
+    )
+
+    const chosen = await this.handleExisting(ui, existing, rootDirectory)
+
+    if (chosen !== null) {
+      await this.runSubcommand('deploy', [chosen])
+
+      return
+    }
+
+    const application = await this.createApplication(ui, context, {
+      repository,
+      rootDirectory,
+      flags,
+    })
+
+    await this.trySetAvatar(client, application.id, rootDirectory)
+
+    ui.success('Application created')
+
+    // Re-fetched so the organisation and the default environment are on it, which is what the
+    // dashboard URL is built from.
+    const whole = await resolveApplication(context, application.id, { announce: false })
+    const environment = await resolveEnvironment(context, whole.defaultEnvironmentId ?? undefined, {
+      application: whole,
+      announce: false,
+    })
+
+    if (this.isInteractive) {
+      await this.pushEnvironmentVariables(ui, client, environment, rootDirectory)
+      await this.askWhatToEnable(ui, context, whole, environment, rootDirectory)
+
+      ui.callout('Dashboard', [link(applicationUrl(whole))])
+
+      if (!(await ui.confirm({ label: 'Deploy the application?' }))) {
+        return
+      }
+
+      if (await ui.confirm({ label: 'Edit the build and deploy commands first?' })) {
+        await updateCommands(client, ui, environment)
+      }
+    } else {
+      await this.applyOpinionatedOptions(ui, context, whole, environment, rootDirectory, flags)
+    }
+
+    // Ahead of the hand-off, not after it: `deploy` ends the process on a JSON run, so a summary
+    // written afterwards would only ever appear when nobody was reading it as data.
+    this.emitJson({
+      application_id: whole.id,
+      environment_id: environment.id,
+      url: environment.url,
+    })
+
+    await this.runSubcommand('deploy', [whole.id, environment.name])
+
+    ui.success('Shipped!')
+  }
+
+  /**
+   * A repository can hold an application per root directory, so only the ones rooted at the same
+   * place are duplicates of what is about to be created.
+   */
+  protected async handleExisting(
+    ui: Ui,
+    existing: readonly Application[],
+    rootDirectory: string | null,
+  ): Promise<string | null> {
+    if (existing.length === 0) {
+      return null
+    }
+
+    const where =
+      rootDirectory === null
+        ? 'this repository'
+        : `this repository with root directory \`${rootDirectory}\``
+
+    if (!this.isInteractive) {
+      this.failAndExit(
+        `An application already exists for ${where}. Run \`cloud deploy\` to deploy it. Existing: ${existing
+          .map((application) => application.id)
+          .join(', ')}.`,
+      )
+    }
+
+    ui.note(
+      `Found ${existing.length === 1 ? 'an application' : `${existing.length} applications`} for ${where}.`,
+      'info',
+    )
+
+    const picked = await ui.select({
+      label: 'Application',
+      options: [
+        { value: 'new', label: 'Create a new application' },
+        ...existing.map((application) => ({
+          value: application.id,
+          label: `Deploy ${application.name}`,
+        })),
+      ],
+    })
+
+    return picked === 'new' ? null : picked
+  }
+
+  protected async createApplication(
+    ui: Ui,
+    context: ResolverContext,
+    input: {
+      repository: string
+      rootDirectory: string | null
+      flags: Record<string, unknown>
+    },
+  ): Promise<Application> {
+    const form = this.form(ui, { flags: input.flags })
+    const fallbackName = input.repository.split('/').at(-1) ?? ''
+
+    return form.submit(async () => {
+      const name = await form.field<string>('name', {
+        prompt: (current) =>
+          ui.text({
+            label: 'Application name',
+            defaultValue: current ?? fallbackName,
+            required: true,
+          }),
+        fallback: () => fallbackName,
+      })
+
+      const region = await form.field<string>('region', {
+        prompt: async (current) => {
+          const regions = await ui.spin('Fetching regions...', () => fetchRegions(context))
+
+          return ui.select({
+            label: 'Region',
+            options: regions,
+            defaultValue: current ?? (await this.defaultRegion(context)),
+          })
+        },
+        fallback: () => this.defaultRegion(context),
+      })
+
+      const provider = await this.sourceProvider(
+        ui,
+        input.repository,
+        asString(input.flags['source-provider']),
+      )
+
+      // Never asked for, but declared so a rejection can name the value we sent.
+      form.declare('root_directory')
+
+      return ui.task({ label: 'Creating application' }, () =>
+        create(context.client, {
+          name,
+          repository: input.repository,
+          region: region as components['schemas']['CloudRegion'],
+          source_control_provider_type:
+            provider as components['schemas']['SourceControlProviderType'],
+          ...(input.rootDirectory === null ? {} : { root_directory: input.rootDirectory }),
+        }),
+      )
+    })
+  }
+
+  /** Whichever region the organisation already uses most, since a new application belongs beside the others. */
+  protected async defaultRegion(context: ResolverContext): Promise<string> {
+    const { defaultRegion } = await import('../core/default-region.js')
+
+    return defaultRegion(context)
+  }
+
+  protected async sourceProvider(
+    ui: Ui,
+    repository: string,
+    flag: string | undefined,
+  ): Promise<string> {
+    const { detectProvider, SOURCE_PROVIDERS, SOURCE_PROVIDER_LABELS } =
+      await import('../core/source-providers.js')
+    const { oneOf } = await import('../api/requests.js')
+
+    if (flag !== undefined) {
+      const named = oneOf(Object.values(SOURCE_PROVIDERS), flag)
+
+      if (named === undefined) {
+        this.failAndExit(
+          `Unknown source provider [${flag}]. Use one of: ${Object.values(SOURCE_PROVIDERS).join(', ')}`,
+        )
+      }
+
+      return named
+    }
+
+    const { remoteRepo } = await import('../core/git.js')
+    const detected = repository === (await remoteRepo()) ? await detectProvider() : null
+
+    if (detected !== null) {
+      return detected
+    }
+
+    if (!this.isInteractive) {
+      return SOURCE_PROVIDERS.github
+    }
+
+    return ui.select({
+      label: 'Source provider',
+      options: Object.entries(SOURCE_PROVIDER_LABELS).map(([value, label]) => ({ value, label })),
+      defaultValue: SOURCE_PROVIDERS.github,
+    })
+  }
+
+  /** A nice bonus, never a reason to stop: an icon Cloud rejects leaves the application without one. */
+  protected async trySetAvatar(
+    client: CloudClient,
+    applicationId: string,
+    rootDirectory: string | null,
+  ): Promise<void> {
+    try {
+      const { avatarCandidates, uploadAvatar } = await import('../core/avatars.js')
+      const [path] = await avatarCandidates(await projectPath(rootDirectory))
+
+      if (path === undefined) {
+        return
+      }
+
+      await uploadAvatar(client, applicationId, path)
+    } catch {
+      // Nothing here is worth failing a ship over.
+    }
+  }
+
+  /**
+   * The variables someone added to their own `.env`, offered to go up with the application.
+   *
+   * A stock Laravel key is never offered: Cloud sets its own `DB_*` and the rest, and pushing a
+   * local `DB_HOST` of `127.0.0.1` would be actively wrong.
+   */
+  protected async pushEnvironmentVariables(
+    ui: Ui,
+    client: CloudClient,
+    environment: Environment,
+    rootDirectory: string | null,
+  ): Promise<void> {
+    const variables = await readEnvFile(join(await projectPath(rootDirectory), '.env'))
+    const custom = customKeys(variables)
+
+    if (custom.length === 0) {
+      return
+    }
+
+    const chosen = await ui.multiselect({
+      label: 'Add local environment variables to the Cloud environment?',
+      options: custom.map((key) => ({ value: key, label: key })),
+    })
+
+    if (chosen.length === 0) {
+      return
+    }
+
+    await ui.task({ label: 'Adding variables' }, async () => {
+      await client.POST('/environments/{environment}/variables', {
+        params: { path: { environment: environment.id } },
+        body: {
+          method: 'set',
+          variables: chosen.map((key) => ({ key, value: variables.get(key) ?? '' })),
+        },
+      })
+    })
+  }
+
+  /** The interactive half: a multiselect of what this project could use, then the ones picked. */
+  protected async askWhatToEnable(
+    ui: Ui,
+    context: ResolverContext,
+    application: Application,
+    environment: Environment,
+    rootDirectory: string | null,
+  ): Promise<void> {
+    const packages = await installedPackages(rootDirectory)
+
+    const options = [
+      { value: 'scheduler', label: 'Laravel Scheduler' },
+      { value: 'scale_to_zero', label: 'Scale to zero' },
+      { value: 'database', label: 'Database cluster' },
+      ...(packages.has('inertiajs/inertia-laravel')
+        ? [{ value: 'inertia_ssr', label: 'Inertia SSR' }]
+        : []),
+      ...(packages.has('laravel/octane') ? [{ value: 'octane', label: 'Laravel Octane' }] : []),
+      ...(packages.has('laravel/reverb')
+        ? [{ value: 'websockets', label: 'WebSocket cluster' }]
+        : []),
+    ]
+
+    const picked = await ui.multiselect({ label: 'Enable any of these?', options })
+
+    if (picked.length === 0) {
+      return
+    }
+
+    const instance: UpdateInstance = {
+      ...(picked.includes('scheduler') ? { uses_scheduler: true } : {}),
+      ...(picked.includes('octane') ? { uses_octane: true } : {}),
+      ...(picked.includes('inertia_ssr') ? { uses_inertia_ssr: true } : {}),
+    }
+
+    if (picked.includes('scale_to_zero')) {
+      instance.hibernation_timeout =
+        (await ui.number({
+          label: 'Scale to zero after',
+          hint: 'Minutes without a request before the application sleeps (1-60)',
+          defaultValue: 5,
+          min: 1,
+          max: 60,
+          required: true,
+        })) ?? 5
+    }
+
+    const environmentBody: UpdateEnvironment = {}
+
+    if (picked.includes('database')) {
+      const schemaId = await this.provisionDatabase(ui, context, application)
+
+      if (schemaId !== null) {
+        environmentBody.database_schema_id = schemaId
+      }
+    }
+
+    if (picked.includes('websockets')) {
+      const applicationId = await this.provisionWebsockets(ui, context, application)
+
+      if (applicationId !== null) {
+        environmentBody.websocket_application_id = applicationId
+      }
+    }
+
+    await this.applySettings(ui, context.client, environment, instance, environmentBody)
+  }
+
+  /** The headless half: the same decisions, made rather than asked. */
+  protected async applyOpinionatedOptions(
+    ui: Ui,
+    context: ResolverContext,
+    application: Application,
+    environment: Environment,
+    rootDirectory: string | null,
+    flags: Record<string, unknown>,
+  ): Promise<void> {
+    const packages = await installedPackages(rootDirectory)
+
+    const instance: UpdateInstance = {
+      uses_scheduler: true,
+      uses_octane: packages.has('laravel/octane'),
+    }
+
+    const environmentBody: UpdateEnvironment = {}
+    const word = databaseWordFrom(asString(flags.database))
+    const preset = presetFrom(asString(flags['database-preset']))
+
+    if (word === null) {
+      this.failAndExit(
+        `Unknown --database value "${String(flags.database)}". Use one of: ${DATABASE_WORDS.join(', ')}.`,
+      )
+    }
+
+    if (preset === null) {
+      this.failAndExit(
+        `Unknown --database-preset value "${String(flags['database-preset'])}". Use one of: ${PRESET_NAMES.join(', ')}.`,
+      )
+    }
+
+    const cluster = await ui.spin('Creating database cluster...', () =>
+      createDatabaseCluster(context, {
+        type: word.type,
+        major: word.major,
+        preset,
+        name: derivedName(application.name, 'database'),
+        region: application.region,
+      }),
+    )
+
+    const schema = await ui.spin('Creating database...', () =>
+      createSchema(context.client, cluster.id, derivedName(application.name, 'main')),
+    )
+
+    environmentBody.database_schema_id = schema.id
+
+    if (packages.has('laravel/reverb')) {
+      const websocketCluster = await ui.spin('Creating WebSocket cluster...', () =>
+        createWebsocketCluster(context.client, {
+          name: derivedName(application.name, 'websockets'),
+          region: application.region,
+          maxConnections: 100,
+        }),
+      )
+
+      const websocketApplication = await ui.spin('Creating WebSocket application...', () =>
+        createWebsocketApplication(
+          context.client,
+          websocketCluster.id,
+          derivedName(application.name, 'websockets'),
+        ),
+      )
+
+      environmentBody.websocket_application_id = websocketApplication.id
+    }
+
+    await this.applySettings(ui, context.client, environment, instance, environmentBody)
+  }
+
+  protected async provisionDatabase(
+    ui: Ui,
+    context: ResolverContext,
+    application: Application,
+  ): Promise<string | null> {
+    const { resolveDatabaseCluster } = await import('../core/resolve-database-cluster.js')
+    const { fetchDatabaseClusters } = await import('../core/resolve-database-cluster.js')
+    const clusters = await ui.spin('Fetching database clusters...', () =>
+      fetchDatabaseClusters(context),
+    )
+
+    if (clusters.length === 0) {
+      if (!(await ui.confirm({ label: 'No database clusters yet. Create one?' }))) {
+        return null
+      }
+
+      const cluster = await ui.spin('Creating database cluster...', () =>
+        createDatabaseCluster(context, {
+          type: 'neon_serverless_postgres',
+          major: '18',
+          preset: 'Dev',
+          name: derivedName(application.name, 'database'),
+          region: application.region,
+        }),
+      )
+
+      const schema = await ui.spin('Creating database...', () =>
+        createSchema(context.client, cluster.id, derivedName(application.name, 'main')),
+      )
+
+      return schema.id
+    }
+
+    const cluster = await resolveDatabaseCluster(context)
+    const schema = await ui.spin('Creating database...', () =>
+      createSchema(context.client, cluster.id, derivedName(application.name, 'main')),
+    )
+
+    return schema.id
+  }
+
+  protected async provisionWebsockets(
+    ui: Ui,
+    context: ResolverContext,
+    application: Application,
+  ): Promise<string | null> {
+    const { fetchWebsocketClusters, resolveWebsocketCluster } =
+      await import('../core/resolve-websocket.js')
+    const clusters = await ui.spin('Fetching WebSocket clusters...', () =>
+      fetchWebsocketClusters(context),
+    )
+
+    const cluster =
+      clusters.length === 0
+        ? await ui.spin('Creating WebSocket cluster...', () =>
+            createWebsocketCluster(context.client, {
+              name: derivedName(application.name, 'websockets'),
+              region: application.region,
+              maxConnections: 100,
+            }),
+          )
+        : await resolveWebsocketCluster(context)
+
+    const created = await ui.spin('Creating WebSocket application...', () =>
+      createWebsocketApplication(
+        context.client,
+        cluster.id,
+        derivedName(application.name, 'websockets'),
+      ),
+    )
+
+    return created.id
+  }
+
+  /**
+   * Attaching a database that was created moments ago can come back with "please wait a few
+   * seconds", which is a real answer rather than a rejection — the cluster is still settling. It
+   * is retried rather than reported, because there is nothing for anyone to do about it.
+   */
+  protected async applySettings(
+    ui: Ui,
+    client: CloudClient,
+    environment: Environment,
+    instance: UpdateInstance,
+    body: UpdateEnvironment,
+  ): Promise<void> {
+    const instanceId = environment.instances?.[0]
+
+    if (Object.keys(instance).length > 0 && instanceId !== undefined) {
+      await ui.spin('Updating instance...', async () => {
+        await client.PATCH('/instances/{instance}', {
+          params: { path: { instance: instanceId } },
+          body: instance,
+        })
+      })
+    }
+
+    if (Object.keys(body).length === 0) {
+      return
+    }
+
+    for (let attempt = 1; attempt <= SETTLE_TRIES; attempt += 1) {
+      try {
+        await ui.spin('Updating environment...', async () => {
+          await client.PATCH('/environments/{environment}', {
+            params: { path: { environment: environment.id } },
+            body,
+          })
+        })
+
+        return
+      } catch (error) {
+        if (attempt === SETTLE_TRIES || !isStillSettling(error)) {
+          throw error
+        }
+
+        ui.note('The database is still settling. Waiting a few seconds...', 'info')
+
+        await new Promise((resolve) => {
+          setTimeout(resolve, SETTLE_MS)
+        })
+      }
+    }
+  }
+}
+
+const asString = (value: unknown): string | undefined =>
+  typeof value === 'string' && value !== '' ? value : undefined
+
+/** The API stores the directory without a trailing slash, which is what shell completion gives you. */
+const normalizeRoot = (value: string | undefined): string | null => {
+  const trimmed = (value ?? '').replace(/\/+$/, '')
+
+  return trimmed === '' ? null : trimmed
+}
+
+/**
+ * Where the application lives on disk, which is not always where the command was run.
+ *
+ * Shipping a monorepo means running from the repository root and naming a subdirectory, so the
+ * project this command inspects for `composer.json`, `.env` and an icon is that subdirectory.
+ */
+async function projectPath(rootDirectory: string | null): Promise<string> {
+  if (rootDirectory === null) {
+    return process.cwd()
+  }
+
+  const { getRoot } = await import('../core/git.js')
+
+  return join((await getRoot()) ?? process.cwd(), rootDirectory)
+}
+
+/** Package detection is a convenience, so a project we cannot read simply has no packages. */
+async function installedPackages(rootDirectory: string | null): Promise<Set<string>> {
+  const { readFile } = await import('node:fs/promises')
+  const path = join(await projectPath(rootDirectory), 'composer.json')
+  const contents = await readFile(path, 'utf8').catch(() => null)
+
+  if (contents === null) {
+    return new Set()
+  }
+
+  try {
+    const parsed = JSON.parse(contents) as {
+      require?: Record<string, string>
+      'require-dev'?: Record<string, string>
+    }
+
+    return new Set([
+      ...Object.keys(parsed.require ?? {}),
+      ...Object.keys(parsed['require-dev'] ?? {}),
+    ])
+  } catch {
+    return new Set()
+  }
+}
+
+const isStillSettling = (error: unknown): boolean =>
+  error instanceof Error && /wait a few seconds|please wait/i.test(error.message)
+
+type CreateBody = RequestBody<'/applications', 'post'>
+
+async function create(client: CloudClient, body: CreateBody): Promise<Application> {
+  const { data } = await client.POST('/applications', { body })
+
+  if (data === undefined) {
+    throw new CloudError('Laravel Cloud did not return the created application.')
+  }
+
+  return ApplicationModel.fromResource(data.data, data.included)
+}
+
+async function applicationsFor(
+  client: CloudClient,
+  repository: string,
+  rootDirectory: string | null,
+): Promise<Application[]> {
+  const { data } = await client.GET('/applications', {
+    params: { query: { include: ['organization', 'environments'] } },
+  })
+
+  return (data?.data ?? [])
+    .map((resource) => ApplicationModel.fromResource(resource, data?.included))
+    .filter(
+      (application) =>
+        application.repositoryFullName === repository &&
+        normalizeRoot(application.rootDirectory ?? undefined) === rootDirectory,
+    )
+}

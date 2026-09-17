@@ -11,7 +11,7 @@ import { Gutter } from './Gutter.js'
  * machine and no cursor arithmetic — Ink redraws and the frame counter says where everything is.
  */
 
-const INTERVAL = 25
+const INTERVAL = 35
 
 /**
  * `*` toggles emphasis: it marks the loud part of the message.
