@@ -114,8 +114,8 @@ jobs:
             Do not add a command for a new endpoint. A separate draft pull request exists for that.
             Comment on the pull request saying what you changed and what you left alone.
 
-  # An operation that is new is a proposal: nobody has decided the CLI wants it, and there is no
-  # PHP command to port from. One draft per topic, so the question is "do we want this family?"
+  # An operation that is new is a proposal: nobody has decided the CLI wants it, and the flow would
+  # have to be designed. One draft per topic, so the question is "do we want this family?"
   # rather than "here are nine unrelated commands". Based on the branch above, so the new types
   # are already in place.
   surface:

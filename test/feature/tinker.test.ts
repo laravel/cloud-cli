@@ -41,8 +41,8 @@ describe('tinker --no-interaction', () => {
       code: 'User::count()',
     })
 
-    // `code` is filled in by the command, because the resource does not carry it — the PHP's DTO
-    // reads an attribute that is never sent, so its `code` is always empty.
+    // `code` is filled in by the command: the resource has no such attribute, so anything reading
+    // it off the response would publish an empty string.
     expect(run.json.at(-1)).toMatchObject({
       id: 'cexe-1',
       code: 'User::count()',
@@ -66,8 +66,9 @@ describe('tinker --no-interaction', () => {
   }, 20_000)
 
   it('stops once the execution is finished, even with nothing printed', async () => {
-    // The PHP waits for `output` to stop being null, and it is null until the log file exists —
-    // so a snippet that finished having printed nothing is waited on until the timeout.
+    // Waiting for `output` to stop being null would hang here: it stays null until the log file
+    // exists, so a snippet that finished having printed nothing would run to the timeout. The
+    // status is what says it is over.
     const run = await runCloud(['tinker', 'env-1', '--code=$x = 1;', '--timeout=5'], {
       ...READ,
       'POST /environments/{environment}/code-executions': one(execution()),

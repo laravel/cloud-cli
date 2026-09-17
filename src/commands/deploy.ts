@@ -23,11 +23,10 @@ import type { Ui } from '../ui/headless.js'
 /**
  * How often the elapsed time is redrawn, and how often the status is re-read.
  *
- * The PHP loops every 900ms and calls the API every third pass, so both numbers fell out of one
- * `usleep` and neither was chosen. Split, they can each be the right size: the display is a clock
- * showing whole seconds, so it ticks once a second, and a deployment's status does not move faster
- * than a few seconds, so it is asked for every third tick. The view itself redraws at the
- * spinner's 80ms regardless — this is only how often the text it draws changes.
+ * Two clocks, not one, so each can be the right size: the display is a clock showing whole
+ * seconds, so it ticks once a second; a deployment's status does not move faster than a few
+ * seconds, so it is asked for every third tick. The view itself redraws at the spinner's 80ms
+ * regardless — this is only how often the text it draws changes.
  */
 const TICK = 1000
 const POLL = TICK * 3
@@ -220,11 +219,11 @@ export default class Deploy extends CloudCommand {
   /**
    * Nothing to deploy to yet, which is what `ship` is for.
    *
-   * **Headless it says so and stops.** The PHP runs `ship` here, which creates an application and,
-   * on its opinionated path, a database cluster — so a `deploy` in a CI job against a repository
-   * Cloud does not know would quietly provision billable infrastructure. Deploying and creating an
-   * application are different decisions and only one of them was asked for. The `redirect` line is
-   * still emitted, so a script that does want the hand-off can take it itself.
+   * **Headless it says so and stops.** Handing off to `ship` would create an application and a
+   * database cluster, so a `deploy` in a CI job against a repository Cloud does not know would
+   * quietly provision billable infrastructure. Deploying and creating an application are different
+   * decisions and only one of them was asked for. The `redirect` line is still emitted, so a script
+   * that does want the hand-off can take it itself.
    *
    * Interactively the question can simply be asked, so it is.
    */

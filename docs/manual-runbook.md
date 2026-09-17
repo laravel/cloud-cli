@@ -4,7 +4,7 @@ What only a person can check: that a flow reads well, that the API accepts what 
 the thing we said we created exists. `verify` and `audit` cover the rest.
 
 Nothing here has ever been executed against a real API. Every create, update and delete was written
-against the spec and the PHP, and typechecks — which is not the same as working.
+against the spec and typechecks, which is not the same as working.
 
 ## Before starting
 
@@ -23,17 +23,13 @@ Two passes per command, and they exercise different code:
   exit codes. This is the contract agents read.
 - **no flags, interactively** — the prompt order, defaults, wording, and what gets announced.
 
-Compare against the PHP freely: `php ~/Dev/cloud-cli/cloud <same command>` reads the same config
-file, so both see the same organizations and tokens.
-
 ## 0. Auth — do this first and do it slowly
 
 `/cli/auth-sessions` and its exchange sibling are **not in the spec**. Both request and response
-shapes were transcribed from the PHP by hand and have never been sent.
+shapes are hand-written from what Cloud serves and have never been sent.
 
 - [x] `cloud auth` — browser opens, page comes back with the success HTML and not a connection
       reset, token lands in `~/.config/cloud/config.json`
-- [x] the PHP CLI can then use what we wrote: `php ~/Dev/cloud-cli/cloud application:list`
 - [x] `cloud auth:token`, `cloud auth:token --add`
 - [x] Ctrl-C while "Waiting for authentication..." is up — exits 130, no orphaned listener
 
@@ -87,7 +83,7 @@ shapes were transcribed from the PHP by hand and have never been sent.
 ## 7. Instance and what runs on it
 
 - [x] `instance:sizes`, then `instance:create`, `:get`, `:list`, `:update`, `:delete`
-- [x] `instance:update --min-replicas 3` — the PHP sends `3`, not `"3"`. Watch the request
+- [x] `instance:update --min-replicas 3` — the API wants `3`, not `"3"`. Watch the request
 - [x] `background-process:create`, `:get`, `:list`, `:update`, `:delete`
 - [x] `managed-queue:create`, `:pause`, `:resume`, `:purge`, `:set-default`
 - [ ] !!!!!!!!!`managed-queue:failed-jobs` — the only table with row actions: `r` retry, `d` delete,
@@ -95,16 +91,16 @@ shapes were transcribed from the PHP by hand and have never been sent.
 
 ## 8. WebSockets
 
-- [x] `websocket-cluster:create` — it sends a hard-coded `type: reverb` the PHP hides inside its
-      request class. A 422 here means that is wrong
+- [x] `websocket-cluster:create` — it sends a hard-coded `type: reverb`, which nothing
+      prompts for. A 422 here means that is wrong
 - [ ] `websocket-cluster:get`, `:list`, `:update`, `:delete`
 - [x] `websocket-application:create`, `:get`, `:list`, `:update`, `:delete`
 - [x] `websocket-application:get --json` — `secret` masked, **`key` not masked**
 
 ## 9. Secrets
 
-The sealed box is round-tripped against PHP's `sodium_crypto_box_seal_open` in the unit tests, but
-Cloud has never opened one of ours.
+The sealed box is round-tripped against libsodium's own `sodium_crypto_box_seal_open` in the unit
+tests, but Cloud has never opened one of ours.
 
 - [x] `secret:create`, then attach it and confirm the application can read the value back
 - [x] `secret:update`, `:list`, `:delete` — there is no `secret:get`: the API has no

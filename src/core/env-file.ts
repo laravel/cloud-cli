@@ -8,9 +8,8 @@ import { readFile } from 'node:fs/promises'
  * its own `DB_*`, `REDIS_*` and the rest, and pushing a local `DB_HOST` of `127.0.0.1` would be
  * actively wrong — so those are subtracted and what is left is what someone chose to add.
  *
- * The list is Laravel's stock `.env.example`, transcribed from the PHP CLI's `config/env.php`.
- * It dates: a key Laravel adds later will be offered until this is updated, which is a harmless
- * extra option rather than a wrong one.
+ * The list is Laravel's stock `.env.example`. It dates: a key Laravel adds later will be offered
+ * until this is updated, which is a harmless extra option rather than a wrong one.
  */
 export const LARAVEL_ENV_KEYS: ReadonlySet<string> = new Set([
   'APP_NAME',

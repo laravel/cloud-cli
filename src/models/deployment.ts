@@ -9,9 +9,9 @@ import type { Deployment, DeploymentStatus } from './types.js'
 // Annotated explicitly: these three models reference each other, and without a type here
 // TypeScript cannot infer through the cycle.
 /**
- * Port of `DeploymentStatus::label()`, which titles the enum's *case name* rather than its value:
- * `DEPLOYMENT_SUCCEEDED` reads as "Deployment succeeded". The value is dotted, so the dot is what
- * stands in for the underscore here.
+ * Both halves of the dotted status carry meaning, so the whole thing is titled rather than just
+ * the verb: `deployment.succeeded` reads "Deployment succeeded", which is what tells it apart from
+ * `build.succeeded`.
  */
 export const deploymentStatusLabel = (status: string): string => {
   const words = status.replaceAll('.', ' ').replaceAll('_', ' ').toLowerCase()
@@ -52,8 +52,8 @@ export const DeploymentModel: Model<Deployment, 'deployments'> = defineModel<Dep
     const attributes = resource.attributes
     const relationships = resource.relationships
 
-    // `Deployment::createFromResponse` prefers a nested `commit` object and falls back to the flat
-    // `commit_*` attributes. Only the flat form is in the spec, so read the object defensively.
+    // Only the flat `commit_*` attributes are in the spec. A nested `commit` object is preferred
+    // where one arrives, which is why it is typed by hand rather than through the schema.
     const commit = (attributes as { commit?: Record<string, unknown> } | undefined)?.commit
     const fromCommit = (key: string): string | null => undeclaredString(commit, key)
 
@@ -84,14 +84,11 @@ export const DeploymentModel: Model<Deployment, 'deployments'> = defineModel<Dep
   },
 })
 
-/**
- * The label a monitor shows, which is the plain one with a `!` once nothing more will happen.
- * Port of `DeploymentStatus::monitorLabel()`.
- */
+/** The label a monitor shows: the plain one, with a `!` once nothing more will happen. */
 export const deploymentMonitorLabel = (status: DeploymentStatus): string =>
   `${deploymentStatusLabel(status)}${FINISHED.has(status) ? '!' : ''}`
 
-/** Succeeded, failed or canceled — `DeploymentStatus::isFinished()`. */
+/** Succeeded, failed or canceled. Nothing else is an ending. */
 const FINISHED = new Set<DeploymentStatus>([
   'build.succeeded',
   'build.failed',
@@ -104,10 +101,10 @@ const FINISHED = new Set<DeploymentStatus>([
 /**
  * Whether the deployment has stopped moving.
  *
- * `build.succeeded` is in the set on purpose, and it is not obvious: the PHP's `isFinished()` is
- * `succeeded() || failed() || wasCancelled()`, which does **not** include it, while
- * `monitorLabel()` gives it the exclamation mark. Only the monitor's punctuation treats it as an
- * ending; the loop keeps polling, because the deployment half is still to come.
+ * `build.succeeded` is **not** an ending, which is the non-obvious part: the build finishing is
+ * only half of it, so the loop keeps polling. `deploymentMonitorLabel` gives it the exclamation
+ * mark anyway, because a person watching wants to know the build landed — the punctuation and the
+ * predicate are answering different questions.
  */
 export const deploymentIsFinished = (deployment: Deployment): boolean =>
   deployment.status === 'deployment.succeeded' ||

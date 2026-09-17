@@ -92,10 +92,10 @@ describe('database-cluster:get', () => {
 
 describe('database-cluster:create', () => {
   it('stops with the field it could not fill rather than sending a body the API will reject', async () => {
-    // **Neither CLI can create a cluster headlessly.** `config.*` is declared to the form so a 422
-    // can name it, but no flag carries it, so a script gets this far and no further. The PHP is
-    // the same, and has one flag fewer. Pinned as it stands: the shape to keep is exit 5 and a
-    // message naming the field, whatever flags arrive later.
+    // **A cluster cannot be created headlessly.** `config.*` is declared to the form so a 422 can
+    // name it, but no flag carries it, so a script gets this far and no further. Pinned as it
+    // stands: the shape to keep is exit 5 and a message naming the field, whatever flags arrive
+    // later.
     const run = await runCloud(
       [
         'database-cluster:create',

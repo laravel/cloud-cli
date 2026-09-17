@@ -38,8 +38,8 @@ export type FieldSpec<T> = {
    * still asked the first time through.
    *
    * `background-process:create` gives every worker setting a flag default — `--tries=1`,
-   * `--sleep=10` — and still wants those offered for editing. Port of
-   * `ValueResolver::shouldPromptOnce`. Only the first pass; a retry behaves like any other field.
+   * `--sleep=10` — and still wants those offered for editing. Only the first pass; a retry
+   * behaves like any other field.
    */
   flagIsDefault?: boolean
   /**
@@ -54,7 +54,7 @@ export type FieldSpec<T> = {
 export type FormErrors = {
   isEmpty: () => boolean
   has: (field: string) => boolean
-  /** Port of `ValidationErrors::messageContains` — "please wait" on the `global` field. */
+  /** Matches the message, not the field: a database still settling answers "please wait". */
   messageContains: (field: string, needle: string) => boolean
 }
 
@@ -62,9 +62,9 @@ export type Form = {
   /** Resolves one input, asking for it if that is what it takes. */
   field: <T>(key: string, spec: FieldSpec<T>) => Promise<T>
   /**
-   * What a field resolved to, or `undefined` when it was never reached. Port of `Form::get`, and
-   * only for a command that has to assemble a payload from fields it may or may not have asked
-   * about — `background-process:create`'s worker settings.
+   * What a field resolved to, or `undefined` when it was never reached. Only for a command that
+   * has to assemble a payload from fields it may or may not have asked about —
+   * `background-process:create`'s worker settings.
    */
   value: (key: string) => unknown
   /**

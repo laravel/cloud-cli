@@ -15,8 +15,8 @@ import type { Application } from './types.js'
 // Annotated explicitly: these three models reference each other, and without a type here
 // TypeScript cannot infer through the cycle.
 /**
- * Where the application lives in the dashboard. Port of `Application::url()`: the organization
- * and application slugs, then the environment — not an id-based route, which does not exist.
+ * Where the application lives in the dashboard: the organization and application slugs, then the
+ * environment. There is no id-based route, so nothing here may be built from ids.
  */
 export function applicationUrl(application: Application, environmentName?: string): string {
   const environment =

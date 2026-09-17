@@ -5,7 +5,7 @@ import { CloudError } from './errors.js'
 
 /**
  * The skills live in `laravel/agent-skills` on GitHub rather than in this repo, so they can be
- * updated without shipping a new CLI. Port of `SkillsInstall` plus its two concerns.
+ * updated without shipping a new CLI.
  */
 
 const REPO = 'laravel/agent-skills'

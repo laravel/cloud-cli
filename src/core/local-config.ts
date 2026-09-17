@@ -2,9 +2,9 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
 /**
- * `.cloud/config.json` at the git root, or the working directory when there is no repo. Port of
- * `App\LocalConfig` — what `cloud repo-config` writes, so a command run inside a project knows
- * which application it belongs to without being told.
+ * `.cloud/config.json` at the git root, or the working directory when there is no repo. This is
+ * what `cloud repo-config` writes, so a command run inside a project knows which application it
+ * belongs to without being told.
  */
 
 let cached: Record<string, unknown> | undefined

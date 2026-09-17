@@ -9,10 +9,10 @@ import { stubApi, type RecordedRequest, type StubRoutes } from './stub-api.js'
  * Runs a command the way a script would: headless, against a stub API, and reports what came back
  * on stdout together with what went out on the wire.
  *
- * Both halves matter and only one of them has ever been checked. `audit:models` compares a model's
- * keys against the DTO it was ported from; nothing has ever looked at a **request body**, which is
- * where every expensive bug in this port has been — `websocket-cluster:create` omitting a required
- * `type`, `min_replicas` going out as `"3"`, a managed queue sending a field the API prohibits.
+ * Both halves matter and only one of them used to be checked. `audit:models` compares a model's
+ * keys against the fields it publishes; nothing looked at a **request body**, which is where every
+ * expensive bug here has been — `websocket-cluster:create` omitting a required `type`,
+ * `min_replicas` going out as `"3"`, a managed queue sending a field the API prohibits.
  */
 
 export type CloudRun = {
@@ -85,7 +85,7 @@ export async function runCloud(
   }
 
   // `auth:token` reads the stored file rather than the environment variable, so a test about it
-  // has to write one — byte-compatible with the PHP CLI's, which is the point of the format.
+  // has to write one.
   if (options.tokens !== undefined) {
     // A non-default `CLOUD_BASE_URL` gets its own file keyed by host, which is how staging tokens
     // stay off production — and the stub is a non-default base URL like any other.

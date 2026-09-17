@@ -32,7 +32,6 @@
     "check": "vp check",
     "format": "vp fmt",
     "lint": "vp lint",
-    "parity": "tsx parity/run.ts",
     "check:lazy-ui": "node scripts/check-lazy-ui.mjs",
     "verify": "pnpm run build && pnpm run check:lazy-ui && vp check && pnpm run test",
     "fix": "vp lint --fix && vp fmt",

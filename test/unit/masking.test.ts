@@ -16,7 +16,7 @@ import {
  */
 
 describe('sensitive values', () => {
-  it('matches the keys the PHP matches', () => {
+  it('matches every key that names a secret', () => {
     for (const key of [
       'password',
       'SECRET',

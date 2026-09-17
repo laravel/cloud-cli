@@ -32,11 +32,10 @@ type Field = {
   /**
    * The instance types this setting exists on; absent means all of them.
    *
-   * Four settings belong to one type and are **silently dropped** on the others: `UpdateInstance`
-   * runs its whole hibernation, Octane and Inertia block inside `if ($instance->type === APP)` and
-   * unsets those attributes for everyone else, and `sleep_with_app` carries
-   * `Rule::excludeIf($this->instance->type !== SERVICE)`. Offering them regardless meant a prompt,
-   * a change report and a success line for a request the API threw away.
+   * Four settings belong to one type and are **silently dropped** on the others: the API reads
+   * hibernation, Octane and Inertia only on an app instance, and `sleep_with_app` only on a
+   * service, answering 200 with nothing changed either way. Offering them regardless meant a
+   * prompt, a change report and a success line for a request the API threw away.
    */
   types?: readonly string[]
 }

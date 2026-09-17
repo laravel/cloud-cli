@@ -42,7 +42,7 @@ const READ = {
 }
 
 describe('websocket-cluster:create', () => {
-  it('sends the type the PHP hides inside its request class', async () => {
+  it('sends the type the API requires and nothing prompts for', async () => {
     // The body omitted `type` and 422'd on every run; nothing but a look at the request found it.
     const run = await runCloud(
       [
@@ -66,7 +66,7 @@ describe('websocket-cluster:create', () => {
 describe('websocket-application:get', () => {
   it('masks the secret and leaves the key alone', async () => {
     // `key` is the public client key that belongs in front-end config. Masking it breaks
-    // `websocket-application:get --json | jq .key`, and the PHP never did.
+    // `websocket-application:get --json | jq .key`.
     const run = await runCloud(['websocket-application:get', 'wsa-1'], {
       ...ORGANIZATION,
       ...READ,
@@ -121,8 +121,8 @@ describe('websocket-application:create', () => {
 
 describe('websocket-application:update', () => {
   it('sends what it asked for, not only the name', async () => {
-    // The PHP prompts for origins, ping interval and activity timeout and then sends a body
-    // carrying only the name.
+    // A prompt whose answer never reaches the body is worse than no prompt: it reports a change
+    // that did not happen.
     const run = await runCloud(
       ['websocket-application:update', 'wsa-1', '--name=rooms', '--force'],
       {
@@ -162,7 +162,7 @@ describe('websocket-cluster:get, :list and :update', () => {
       name: 'realtime',
       type: 'reverb',
       region: 'us-east-2',
-      // A string, because the PHP DTO types it as one and `--json` is contract.
+      // A string, which is what this field has always published, and `--json` is contract.
       maxConnections: '1000',
       applicationIds: ['wsa-1'],
     })

@@ -7,8 +7,7 @@ import type { Ui } from '../../src/ui/headless.js'
 /**
  * Picking an organization is the first thing every command does, and with several tokens stored it
  * is a prompt plus one request per token. A command that runs another — opening a row in
- * `application:list` — must not pay for that twice, and must not ask the same question twice. The
- * PHP does both, which is why this is worth pinning.
+ * `application:list` — must not pay for that twice, and must not ask the same question twice.
  *
  * The module remembers the choice for the process, so these assertions run in order on purpose.
  */

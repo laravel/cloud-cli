@@ -150,8 +150,8 @@ describe('repo:config', () => {
 
 describe('auth:token --list', () => {
   it('masks each token, keeps a four-character suffix, and names its organization', async () => {
-    // The PHP labels every option with the raw token; they share a prefix and are not tellable
-    // apart. The suffix is what keeps two of them distinguishable while still masked.
+    // Stored tokens share a prefix, so labelling the picker with the raw value tells nobody which
+    // is which. The suffix is what keeps two of them distinguishable while still masked.
     const run = await runCloud(['auth:token', '--list'], ORGANIZATION, {
       tokens: ['cloud-token-aaaa', 'cloud-token-bbbb'],
     })

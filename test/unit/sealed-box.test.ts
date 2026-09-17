@@ -3,9 +3,10 @@ import { describe, expect, it } from 'vite-plus/test'
 import { sealBase64 } from '../../src/core/sealed-box.js'
 
 /**
- * A sealed box cannot be opened by whoever sealed it, so the only real check is to hand one to the
- * implementation Cloud uses. PHP generates the key pair and opens the box; a wrong nonce or a
- * wrong shared key surfaces here rather than as a secret Cloud silently cannot decrypt.
+ * A sealed box cannot be opened by whoever sealed it, so the only real check is to hand one to
+ * libsodium — the implementation Cloud opens ours with. `php -r` is just the shortest way to reach
+ * it: libsodium generates the key pair and opens the box, and a wrong nonce or a wrong shared key
+ * surfaces here rather than as a secret Cloud silently cannot decrypt.
  */
 
 const php = (script: string): string =>
@@ -25,7 +26,7 @@ describe.skipIf(!available())('sealBase64', () => {
     ['an empty value', ''],
     ['multibyte text', 'pässwörd-🔐-ünïcode'],
     ['a long value', 'x'.repeat(5000)],
-  ])('seals %s so PHP can open it', (_name, value) => {
+  ])('seals %s so libsodium can open it', (_name, value) => {
     const keypair = php('echo base64_encode(sodium_crypto_box_keypair());')
     const publicKey = php(
       `echo base64_encode(sodium_crypto_box_publickey(base64_decode("${keypair}")));`,

@@ -353,7 +353,7 @@ export abstract class CloudCommand extends Command {
     return { fields: fields.filter((field) => chosen.includes(field.key)), fromFlags: false }
   }
 
-  /** Old value then new, before anything is sent. Port of `BaseCommand::reportChange`. */
+  /** Old value then new, before anything is sent. */
   protected reportChange(ui: Ui, label: string, was: string | null, now: string): void {
     ui.dataList([[label, [[`${was ?? '—'} →`, now]]]])
   }

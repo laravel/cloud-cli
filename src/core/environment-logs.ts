@@ -5,11 +5,11 @@ import type { ResolverContext } from './resolvers.js'
 /**
  * Reading an environment's logs.
  *
- * **Tailing follows the cursor, not a moving window.** The PHP re-asks for `from`/`to` every ten
- * seconds and then sets `from = to` for the next pass, so every boundary is a chance to see a line
- * twice or miss one — the API decides what `from` and `to` are inclusive of, and nothing here
- * knows. The response already carries `meta.cursor` for exactly this, so the first call establishes
- * the window and every call after it hands the cursor back.
+ * **Tailing follows the cursor, not a moving window.** Re-asking for a whole `from`/`to` window
+ * and then setting `from = to` for the next pass makes every boundary a chance to see a line twice
+ * or miss one — the API decides what `from` and `to` are inclusive of, and nothing here knows. The
+ * response carries `meta.cursor` for exactly this, so the first call establishes the window and
+ * every call after it hands the cursor back.
  */
 
 export type LogPage = {

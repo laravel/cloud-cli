@@ -76,9 +76,9 @@ describe('deployment:get', () => {
 
 describe('command:get', () => {
   it('emits the command under `code`, the key the contract advertises', async () => {
-    // The PHP DTO reads `attributes.code`, which the API never sends, so its `code` is always
-    // empty. Ours keeps the key and puts the real value in it, and adds the dropped
-    // `failureReason`.
+    // The API sends the snippet as `command` and `code` is the key the contract advertises, so
+    // this maps one onto the other rather than publishing an empty string — and carries
+    // `failureReason` beside it.
     const run = await runCloud(['command:get', 'comm-1'], { ...ORGANIZATION, ...READ })
 
     succeeded(run)

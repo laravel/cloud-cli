@@ -18,7 +18,7 @@ import type { Environment, EnvironmentStatus } from './types.js'
 const withScheme = (domain: string): string =>
   domain.startsWith('https://') ? domain : `https://${domain}`
 
-/** Port of `EnvironmentStatus::label()` — only hibernating reads as something else. */
+/** Only hibernating reads as something other than its own value. */
 export const statusLabel = (environment: Environment): string =>
   environment.status === null
     ? '—'
@@ -105,7 +105,7 @@ export const EnvironmentModel: Model<Environment, 'environments'> = defineModel<
       createdAt: attributes?.created_at ?? null,
       updatedAt: undeclaredString(attributes, 'updated_at'),
       application: application ? ApplicationModel.fromResource(application, included) : null,
-      // Never populated by `Environment::createFromResponse` either. Kept for parity.
+      // Nothing on the environment resource carries it. Published, and permanently null.
       branchId: null,
       deploymentIds: relationshipIds(relationships?.deployments),
       currentDeploymentId: relationshipId(relationships?.currentDeployment),

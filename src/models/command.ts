@@ -33,14 +33,12 @@ export const CommandModel = defineModel<Command>()({
 })
 
 /**
- * Port of `CommandStatus::label()`, which titles the enum's *case* name.
+ * `command.success` reads as `Success` — the last dotted segment, titled.
  *
- * The case names here are bare — `SUCCESS`, `RUNNING` — while the values carry a `command.`
- * prefix, so the label is the last dotted segment and nothing else. Ours titled the whole value
- * and printed `Command success` where the PHP prints `Success`, which reads as a stutter beside a
- * row already labeled Status. `DeploymentStatus` is not the same shape and must not be given the
- * same rule: its case names carry the prefix, so `deployment.succeeded` really is
- * "Deployment succeeded".
+ * The `command.` prefix is a namespace on the wire, not part of the name: titling the whole value
+ * gives `Command success`, which stutters beside a row already labeled Status. **`DeploymentStatus`
+ * must not be given the same rule** — there the prefix is part of the name, so `deployment.succeeded`
+ * really is "Deployment succeeded" and `build.failed` really is "Build failed".
  */
 export const commandStatusLabel = (status: string): string => {
   const name = status
@@ -52,7 +50,7 @@ export const commandStatusLabel = (status: string): string => {
 }
 
 /**
- * `Command::isFinished()` — success or failure, and nothing in between.
+ * Success or failure, and nothing in between.
  *
  * Taken on the status alone as well, because a code execution has the same statuses and a
  * different shape: `CommandStatus` is shared between the two resources, the models are not.

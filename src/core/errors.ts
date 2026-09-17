@@ -57,8 +57,8 @@ export class CloudError extends Error {
 }
 
 /**
- * The body came back non-empty and non-JSON — an HTML error page from a proxy, typically.
- * Message shape matches `UnreadableResponseException::for()`.
+ * The body came back non-empty and non-JSON — an HTML error page from a proxy, typically. The
+ * message carries the start of it, because that first line is usually the only part worth reading.
  */
 export class UnreadableResponseError extends CloudError {
   constructor(status: number, method: string, url: string, body: string) {
@@ -70,7 +70,6 @@ export class UnreadableResponseError extends CloudError {
   }
 }
 
-/** Laravel's `Str::squish()` then `Str::limit()` — collapse whitespace, then ellipsize. */
 export function squishAndLimit(value: string, limit: number): string {
   const squished = value.replace(/\s+/g, ' ').trim()
 

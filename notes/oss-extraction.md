@@ -24,11 +24,11 @@ and not "compete with `@inkjs/ui`". It is: **the JS sibling of `laravel/prompts`
 Laravel developer writing a Node CLI learns nothing new. That is a stronger position than a
 generic headless hooks library, and the shape is already proven once in PHP.
 
-It also settles the theming objection. Deleting the theme layer _in this app_ was right — this app
-is the product, and mirroring the PHP's re-skinning machinery was pure overhead. But
-`laravel/prompts` has a theme seam and this CLI is a consumer of it: `AppServiceProvider` registers
-20 renderers under a `cloud` theme. At package level the seam is the correct structure, with
-Cloud's timeline as one theme on top. That is not the same decision as the one that was reversed.
+It also settles the theming objection. Having no theme layer _in this app_ is right — this app is
+the product, and re-skinning machinery it would never use is pure overhead. But `laravel/prompts`
+has a theme seam and a CLI like this one is a consumer of it: the whole timeline is a theme, twenty
+renderers deep. At package level that seam is the correct structure, with Cloud's timeline as one
+theme on top. It is not the same decision as the one taken here.
 
 ## What is coupled to this app
 
@@ -74,12 +74,11 @@ for `search` and none for `suggest`; they would come back for a package.
 
 ## The real cost
 
-Parity maintenance, and there is already evidence it bites. `cloud-cli`'s
-`app/Prompts/TaskRenderer.php` has diverged from the official one — different message indentation,
-no horizontal rule. That fork got ported here by mistake before Joe pointed at `~/Dev/prompts`. Two
-implementations of the same prompts in two languages will drift unless someone owns it, and a
-behavior difference between PHP and JS is worse than a missing feature, because nobody notices
-until it is wrong.
+Parity maintenance, and there is already evidence it bites. A forked `TaskRenderer` — different
+message indentation, no horizontal rule — was copied in here by mistake before Joe pointed at
+`~/Dev/prompts`, which is the authority. Two implementations of the same prompts in two languages
+will drift unless someone owns it, and a behavior difference between them is worse than a missing
+feature, because nobody notices until it is wrong.
 
 ## Order of work, if it ever happens
 

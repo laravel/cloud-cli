@@ -10,8 +10,7 @@ import { EXIT_CODES } from './exit-codes.js'
 import { localConfig } from './local-config.js'
 
 /**
- * Which token — and so which organization — a command runs as. Port of
- * `HasAClient::resolveApiToken`.
+ * Which token — and so which organization — a command runs as.
  *
  * One stored token per organization, so choosing a token is choosing an organization. The ladder
  * runs before anything else a command does, which is why every command opens with the

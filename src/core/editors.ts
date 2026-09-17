@@ -3,9 +3,9 @@ import { CloudError } from './errors.js'
 /**
  * Opening a file in the editor someone already uses.
  *
- * Ported from Laravel's `ResolvesDumpSource`, which `tinker` pulls the map out of. It is a table
- * of URL schemes, so opening one is `openUrl` and nothing more — no subprocess, no `$EDITOR`
- * handoff, no suspending the terminal.
+ * Every editor here registers a URL scheme, so opening one is `openUrl` and nothing more — no
+ * subprocess, no `$EDITOR` handoff, no suspending the terminal. The list is the same one Laravel's
+ * own dump handler carries, which is where anyone adding to it should look first.
  */
 
 export const EDITOR_HREFS: Record<string, string> = {

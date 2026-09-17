@@ -39,7 +39,7 @@ export const BackgroundProcessModel = defineModel<BackgroundProcess>()({
      * `config` is a free-form JSON column and the API validates it with `integer`, which accepts a
      * numeric string and stores it as one — so a worker written by either CLI, or by the
      * dashboard, can hold `"3"` as easily as `3`. Insisting on a number printed `—` for every
-     * numeric setting and emitted `null` where the PHP DTO, which casts on read, emits `3`.
+     * numeric setting where the value was perfectly readable. Coerce on the way in instead.
      */
     const number = (key: string): number | null => {
       const value = config?.[key]

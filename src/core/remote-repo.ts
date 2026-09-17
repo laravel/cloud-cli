@@ -7,8 +7,7 @@ import { repositoryUrl } from './source-providers.js'
 import type { Ui } from '../ui/headless.js'
 
 /**
- * Cloud deploys from a repository, so a command that needs one offers to create it. Port of
- * `Concerns\RequiresRemoteGitRepo`.
+ * Cloud deploys from a repository, so a command that needs one offers to create it.
  *
  * Returns quietly when a remote already exists, which is almost always. Everything below that is
  * the first-run path: init the repository, create it on GitHub or GitLab through their CLI, and

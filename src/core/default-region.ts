@@ -2,8 +2,7 @@ import type { ResolverContext } from './resolvers.js'
 
 /**
  * Whichever region the organization already uses most, falling back to the long-standing one.
- * Port of `Concerns\\DeterminesDefaultRegion`, and the reason a create command that never
- * mentions applications still fetches them.
+ * This is the reason a create command that never mentions applications still fetches them.
  */
 export async function defaultRegion(context: ResolverContext): Promise<string> {
   const { data } = await context.ui.spin('Fetching applications...', () =>

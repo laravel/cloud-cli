@@ -66,8 +66,8 @@ const dropDanglingDiscriminatorMappings = (node, path) => {
  * Left alone, `environment_variables`, a cache/database connection's `username`/`password`, and a
  * websocket app's `key`/`secret` would all be missing from the generated types. Hoist them into
  * the parent as optional — which is what they are — and drop the placeholder. Confirmed against
- * the PHP DTOs, which read them as direct siblings (e.g. WebSocketApplication reads
- * `$attributes['key']`).
+ * what the API actually serves: a websocket application sends `key` as a direct sibling of every
+ * other attribute, not nested under anything.
  */
 const flattenInlineMergeGroup = (node, path) => {
   const group = node.properties?.['']
@@ -113,8 +113,8 @@ const stripNullRequired = (node, path) => {
 
 /**
  * Three request schemas disagree with the API they describe. Each was found by the compiler
- * refusing a body the PHP CLI has been sending successfully for as long as it has shipped, so the
- * endpoint is the authority here and the schema is the thing that is wrong.
+ * refusing a body the endpoint accepts in practice, so the endpoint is the authority here and the
+ * schema is the thing that is wrong.
  */
 const fixRequestSchemas = () => {
   const schemas = spec.components?.schemas ?? {}
@@ -148,8 +148,8 @@ const fixRequestSchemas = () => {
   // refuses. Everything else still sends it.
   drop('CreateInstanceRequest', ['min_replicas'], 'prohibited for a previous-generation queue')
 
-  // `polling_interval` is on the instance resource, so the API stores it, and the PHP has always
-  // sent it on both create and update — but no request schema declares it.
+  // `polling_interval` is on the instance resource, so the API stores it, and it is accepted on
+  // both create and update — but no request schema declares it.
   const polling = schemas.InstanceResource?.properties?.attributes?.properties?.polling_interval
 
   for (const name of ['CreateInstanceRequest', 'UpdateInstanceRequest']) {

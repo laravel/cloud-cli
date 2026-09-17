@@ -80,8 +80,8 @@ export default class CommandRun extends CloudCommand {
     const succeeded = commandSucceeded(command)
     const exitCode = succeeded ? EXIT_CODES.success : EXIT_CODES.failure
 
-    // Before the emit, not after it. The PHP copies below its own `outputJsonIfWanted`, which
-    // exits — so `--copy-output` has never done anything on a headless run.
+    // Before the emit, not after it: `emitJsonAndExit` ends the process, so anything below it
+    // never runs on a headless run.
     const copied = flags['copy-output'] === true && (await copyOutput(command.output ?? ''))
 
     this.emitJsonAndExit(command, exitCode)

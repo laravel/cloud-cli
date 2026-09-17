@@ -1,7 +1,4 @@
-/**
- * Port of `Support/Formatter`, plus the two `Str` helpers the usage tables lean on — and
- * `dateTime`, which the PHP has no equivalent of.
- */
+/** Turning values into the shapes a person reads: money, timestamps, durations, truncation. */
 
 export const centsToDollars = (cents: number): string =>
   `$${(cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -30,8 +27,8 @@ const round = (value: number, places: number): string => {
 }
 
 /**
- * `Str::plural`. Only ever given these words, so the rule is "add an s" and the irregular cases
- * that a real inflector exists for never arise.
+ * Only ever given these words, so the rule is "add an s" and the irregular cases that a real
+ * inflector exists for never arise.
  */
 export const plural = (word: string, count: number, prefix = false): string => {
   const inflected = count === 1 ? word : `${word}s`
@@ -39,11 +36,11 @@ export const plural = (word: string, count: number, prefix = false): string => {
   return prefix ? `${count} ${inflected}` : inflected
 }
 
-/** `Str::limit` — cut to `max` characters, with an ellipsis when anything was cut. */
+/** The ellipsis is added on top of `max`, not fitted inside it. */
 export const limit = (value: string, max: number): string =>
   value.length <= max ? value : `${value.slice(0, max)}...`
 
-/** `wordwrap` — break on spaces so a long label stacks inside its column instead of widening it. */
+/** Breaks on spaces, so a long label stacks inside its column instead of widening it. */
 export function wrapWords(value: string, width: number): string {
   const lines: string[] = []
   let line = ''
@@ -73,10 +70,10 @@ export function wrapWords(value: string, width: number): string {
 const pad = (value: number): string => String(value).padStart(2, '0')
 
 /**
- * A timestamp as a person reads it: `2026-09-16 08:49:12 UTC`. The PHP prints
- * `toIso8601String()`, which puts a `T` and an offset in a column someone is reading.
+ * A timestamp as a person reads it: `2026-09-16 08:49:12 UTC`. ISO 8601 belongs on the wire —
+ * a `T` and an offset in a column someone is reading is a machine's format in a human's place.
  *
- * The shape is the `dateTime` picker's, with seconds: sortable, unambiguous in any locale, and the
+ * The shape is the `dateTime` prompt's, with seconds: sortable, unambiguous in any locale, and the
  * same order of fields whether you are reading a moment or typing one.
  *
  * Null passes straight through so a `dataList` draws its own dim `—` rather than a green one, and
@@ -185,8 +182,8 @@ export function elapsedSeconds(
 
 /**
  * Minutes and seconds, minutes-within-the-hour: something that somehow ran past an hour reads
- * `03:07`, not `63:07`. Port of `CarbonInterval::format('%I:%S')`, kept because nothing here takes
- * an hour and the monitor's column is sized for two fields.
+ * `03:07`, not `63:07`. Nothing here takes an hour, and the monitor's column is sized for two
+ * fields.
  */
 export function duration(seconds: number): string {
   const whole = Math.max(0, Math.floor(seconds))

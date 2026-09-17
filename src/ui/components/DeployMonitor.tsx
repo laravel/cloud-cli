@@ -13,14 +13,12 @@ import { contentWidth, TitledBox } from './TitledBox.js'
  * Watches an environment and says what is happening to it.
  *
  * The component owns the clock and the keys; the caller owns the fetching and hands it over as
- * `poll`, so nothing here knows what a deployment is beyond what it draws. That is the PHP's own
- * seam — `MonitorDeployments` takes a `getDeployment` closure — and it is what makes the
- * playground and the tests possible without an API.
+ * `poll`, so nothing here knows what a deployment is beyond what it draws. That seam is what makes
+ * the playground and the tests possible without an API behind them.
  *
  * **A finished deployment goes in `<Static>`**, so it is written above the live frame once and
- * never redrawn. The PHP repaints a single "last deployment" box every frame, which means a
- * session that sees three deployments ends with a record of one. These survive the unmount, so
- * what the monitor watched stays on the timeline after it stops.
+ * never redrawn. They survive the unmount, so a session that watched three deployments ends with
+ * three boxes on the timeline rather than a single "last deployment" that kept being repainted.
  */
 
 /** Two clocks, the way `deploy` has two: nothing is happening, or something is. */

@@ -20,10 +20,10 @@ import { FRAMES, INTERVAL } from './Spinner.js'
 /**
  * An environment's logs, printed once or tailed.
  *
- * **Dense lines, not a box per entry.** The PHP draws every log as a titled box, which for an
- * access log is a box containing nothing but its own title and footer — two lines of frame per
- * request. A log stream is the one place in this design where scanning beats framing, so an entry
- * is a header line (`timestamp LEVEL [TYPE]`) with whatever it has to say after or under it.
+ * **Dense lines, not a box per entry.** A log stream is the one place in this design where
+ * scanning beats framing: a box around an access log is two lines of frame around one request,
+ * and its title and footer would be the whole of it. So an entry is a header line
+ * (`timestamp LEVEL [TYPE]`) with whatever it has to say after or under it.
  *
  * **Wrapping is Ink's, for the reason `DataList`'s is**: a log message is machine text, often a
  * stack trace or a JSON record, where the spacing is part of what is being read. `wrapProse`
@@ -37,8 +37,8 @@ const INDENT = 2
  * `2026-09-16 08:49:12 UTC INFO [APPLICATION · orders]`.
  *
  * The channel belongs here rather than on a line of its own: it says which log this is, the way
- * the type does, and a bare `orders` hanging under the message reads as part of it. The PHP has
- * the whole box's bottom border to put it in; a dense line does not.
+ * the type does, and a bare `orders` hanging under the message reads as part of it. A dense line
+ * has nowhere else to put it.
  */
 function Header({
   log,
@@ -150,10 +150,11 @@ export type LogTailProps = {
 type Seen = { key: number; log: EnvironmentLog }
 
 /**
- * `<Static>` is the whole reason this is not the PHP's `renderDirectly()`, which rewinds three
- * lines and erases downward — a hard-coded footer height that corrupts on a resize or on any log
- * line long enough to wrap. Ink writes a static item once, above the live frame, and never touches
- * it again: the lines land in the terminal's own scrollback and the footer redraws on its own.
+ * `<Static>` is what keeps this out of cursor arithmetic. Rewinding a fixed number of lines and
+ * erasing downward is the obvious way to redraw a footer under a growing log, and it corrupts on
+ * a resize or on any line long enough to wrap. Ink writes a static item once, above the live
+ * frame, and never touches it again: the lines land in the terminal's own scrollback and the
+ * footer redraws on its own.
  */
 export function LogTail({ poll, onDone, width, everyMs }: LogTailProps) {
   const { frame } = useAnimation({ interval: INTERVAL })

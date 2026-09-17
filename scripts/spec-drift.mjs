@@ -13,14 +13,14 @@ import { join } from 'node:path'
  *
  * - An operation that **changed** is a fix. The compiler names the command and the field, and
  *   `verify` passing proves the fix — so that goes to an ordinary pull request.
- * - An operation that is **new** is a proposal. Nobody has decided the CLI wants it, there is no
- *   PHP command to port from, and the flow would have to be designed. Those group by topic and go
- *   to a draft, one per family, so the question asked is "do we want `cloud edge-network:*`" and
- *   not "here are nine unrelated commands".
+ * - An operation that is **new** is a proposal. Nobody has decided the CLI wants it and the flow
+ *   would have to be designed. Those group by topic and go to a draft, one per family, so the
+ *   question asked is "do we want `cloud edge-network:*`" and not "here are nine unrelated
+ *   commands".
  *
- * Note what this deliberately does **not** report: an endpoint that exists in the vendored spec
- * and has no command. That is the port backlog — `deploy`, `environment:logs`, `tinker` and the
- * rest — and it is tracked in CLAUDE.md, not by a bot that would re-propose it every Monday.
+ * Note what this deliberately does **not** report: an endpoint that has been in the vendored spec
+ * all along with no command behind it. That standing list lives in `API-AUDIT.md`, and a bot that
+ * re-proposed it every Monday would be muted by the second week.
  *
  *   node scripts/spec-drift.mjs            # report, exit 1 when something substantive moved
  *   node scripts/spec-drift.mjs --write    # also replace the vendored copy
@@ -136,7 +136,7 @@ function referencedPaths() {
 const before = operations(vendored)
 const after = operations(live)
 
-/** New to the spec since the vendored copy — not merely unused, which is the port backlog. */
+/** New to the spec since the vendored copy — not merely unused, which is a standing list. */
 const added = [...after].filter((operation) => !before.has(operation))
 const removed = [...before].filter((operation) => !after.has(operation))
 

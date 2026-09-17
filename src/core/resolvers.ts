@@ -8,7 +8,7 @@ import { ID_PREFIX } from './id-prefixes.js'
 import { localApplicationId } from './local-config.js'
 
 /**
- * Turning what someone typed — or did not type — into a resource. Port of `app/Resolvers`.
+ * Turning what someone typed — or did not type — into a resource.
  *
  * The cascade is the point, and the order is deliberate: an explicit argument, then the project's
  * own `.cloud/config.json`, then the application this git remote belongs to, then a list to pick
@@ -61,9 +61,8 @@ export async function resolveApplication(
  * The same cascade, answering null where `resolveApplication` would fail.
  *
  * `deploy` is the only caller and it needs the difference: a repository with no application yet is
- * not a mistake to report, it is the thing `ship` exists for. Port of the resolver's `nullable()`,
- * which changes only what happens at the end — the picker still runs, so an organization with
- * other applications is still offered them.
+ * not a mistake to report, it is the thing `ship` exists for. Only the ending differs — the
+ * picker still runs, so an organization with other applications is still offered them.
  */
 export async function findApplicationOrNull(
   context: ResolverContext,

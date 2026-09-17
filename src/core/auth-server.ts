@@ -7,7 +7,7 @@ import { FAILURE_HTML, SUCCESS_HTML } from './auth-pages.js'
  *
  * The port is not incidental: it is sent to the API to build the redirect URI, so Cloud may only
  * accept ones it knows. Keep the scan starting at 49513 rather than asking the OS for any free
- * port. Port of `Auth::findAvailablePort` and `Auth::startServer`.
+ * port.
  */
 
 const FIRST_PORT = 49513

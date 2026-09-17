@@ -30,8 +30,7 @@ jobs:
       # Build, the lazy-UI guard, format, lint, types and tests.
       - run: pnpm run verify
 
-      # The `--json` shape against the DTOs it was ported from; reads a committed file, not the
-      # PHP repo.
+      # The `--json` shape against the fields each command publishes; reads a committed file.
       - run: pnpm run audit
 
       - name: Startup budget

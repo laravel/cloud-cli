@@ -3,15 +3,12 @@ import { CloudError } from './errors.js'
 /**
  * The window `environment:logs` asks for.
  *
- * **Carbon's permissive parsing does not survive the port, and should not.** The PHP runs
- * `CarbonImmutable::parse()` over `--from`, so `yesterday`, `2 hours ago` and `last tuesday` all
- * work — and so does anything else Carbon guesses at, silently. Nothing in JS parses that, and
- * reimplementing it would mean owning a natural-language date parser to keep four spellings
- * working.
+ * **No natural-language dates.** `yesterday`, `2 hours ago` and `last tuesday` are tempting and
+ * the tail of that is owning a date-language parser, where every unrecognized spelling resolves
+ * silently to something nobody meant.
  *
  * So: an absolute moment, or a relative shorthand — `30m`, `2h`, `3d`, `1w` — which covers what
- * anyone actually typed and is unambiguous. Anything else is refused with the list, rather than
- * quietly resolving to a time nobody meant.
+ * anyone actually types and is unambiguous. Anything else is refused, with the list.
  */
 
 export type TimeWindow = { from: Date; to: Date }
@@ -44,7 +41,7 @@ function windowStart(options: WindowOptions, to: Date): Date {
     (options.hours ?? 0) * SECONDS.h +
     (options.minutes ?? 0) * SECONDS.m
 
-  // A day, which is what the PHP falls back to when none of the three was given.
+  // A day, when none of the three amounts was given.
   return new Date(to.getTime() - (back === 0 ? SECONDS.d : back) * 1000)
 }
 

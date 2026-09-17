@@ -6,9 +6,9 @@ import type { Ui } from '../ui/headless.js'
 /**
  * The two commands an environment runs, asked for together.
  *
- * Port of `UpdatesBuildDeployCommands`. `deploy` offers this after a failure and `ship` before the
- * first one, which is the whole reason it is not simply `environment:update` — the point is to
- * correct what just went wrong without leaving the run you are in.
+ * `deploy` offers this after a failure and `ship` before the first one, which is the whole reason
+ * it is not simply `environment:update` — the point is to correct what just went wrong without
+ * leaving the run you are in.
  */
 
 type Body = RequestBody<'/environments/{environment}', 'patch'>

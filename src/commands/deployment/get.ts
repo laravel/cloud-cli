@@ -69,7 +69,6 @@ export default class DeploymentGet extends CloudCommand {
   }
 }
 
-/** `%I:%S` — minutes and seconds, both padded, as `CarbonInterval::format` gives. */
 function duration(deployment: Deployment): string {
   if (deployment.startedAt === null || deployment.finishedAt === null) {
     return '—'

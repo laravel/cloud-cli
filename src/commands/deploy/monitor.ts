@@ -37,8 +37,8 @@ export default class DeployMonitor extends CloudCommand {
   )
 
   /**
-   * Not in the PHP, which always waits five minutes. A watch that runs unattended wants to say how
-   * long it is prepared to wait, and it is the one number here anybody would want to change.
+   * A watch that runs unattended wants to say how long it is prepared to wait, and this is the one
+   * number here anybody would want to change.
    */
   static override flags = {
     timeout: Flags.integer({
@@ -57,9 +57,9 @@ export default class DeployMonitor extends CloudCommand {
 
     const { context } = await this.connect(ui)
 
-    // No `ensureRemoteGitRepo`, unlike `deploy` and unlike the PHP's monitor. Watching is passive:
-    // there is nothing here that needs somewhere to push to, and offering to create a GitHub
-    // repository because you asked to look at an application is a question nobody invited.
+    // No `ensureRemoteGitRepo`, unlike `deploy`. Watching is passive: there is nothing here that
+    // needs somewhere to push to, and offering to create a GitHub repository because you asked to
+    // look at an application is a question nobody invited.
     const application = await resolveApplication(context, args.application)
     const environment = await resolveEnvironment(context, args.environment, { application })
 
@@ -79,8 +79,8 @@ export default class DeployMonitor extends CloudCommand {
 
   /**
    * One line per status *change* rather than per poll, so a CI log gets a handful of lines instead
-   * of one every three seconds. It watches a single deployment through to its end, the way the
-   * PHP does: a script that wants the next one runs the command again.
+   * of one every three seconds. It watches a single deployment through to its end; a script that
+   * wants the next one runs the command again.
    */
   protected async watchHeadlessly(
     context: ResolverContext,

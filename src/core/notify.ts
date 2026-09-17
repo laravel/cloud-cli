@@ -5,7 +5,7 @@ import { execa } from 'execa'
  *
  * Shelling out, the way the clipboard does: each platform has its own tool and none is worth a
  * native dependency. Failure is silence — a machine with no notification daemon is not something
- * a deployment should stop for, and Windows has no equivalent the PHP reaches for either.
+ * a deployment should stop for. Windows has no equivalent worth shelling out to.
  */
 
 const escape = (value: string): string =>

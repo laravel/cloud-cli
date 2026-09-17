@@ -98,9 +98,9 @@ feature flags and `environment.cluster.tenancy_type` as page props and narrows t
 anyone can pick; the CLI has none of them.
 
 **How it surfaced:** `managed-queue:create` failed with "Size: The size value is invalid." for
-every size it offered. It filtered the flat list to the `mq-pro` prefix — a rule copied from the
-PHP CLI, written before the current generation existed, and now selecting exactly the six
-deprecated sizes a v2 organization may not create. `instance:create` and `instance:update` had the
+every size it offered. It filtered the flat list to the `mq-pro` prefix — a rule written before
+the current generation existed, and by now selecting exactly the six deprecated sizes a v2
+organization may not create. `instance:create` and `instance:update` had the
 matching bug from the other side: they offered the flattened list, managed-queue sizes included, to
 instances that can never take one.
 
@@ -119,8 +119,7 @@ caches.
 is a rejection rather than a silent exclusion:
 
 - `min_replicas` is **`prohibited`** for a previous-generation queue and `sometimes` for a current
-  one. Sending `1` — which both CLIs did unconditionally — 422s on an organization without the
-  feature.
+  one. Sending `1` unconditionally, as this did, 422s on an organization without the feature.
 - `polling_interval` is `Rule::excludeIf($isManagedQueuesV2)`, so it is dropped in silence for a
   current-generation queue.
 - `visibility_timeout` and `shutdown_timeout` are dropped in silence for a current-generation queue
@@ -285,9 +284,8 @@ worker can hold both, depending on which client last wrote which field.
 
 **How it surfaced:** six of the sixteen rows in `background-process:get` printed `—`, and `--json`
 emitted `null` for every numeric worker setting. Our model required `typeof value === 'number'`.
-The PHP DTO casts on read — `(int) $config['timeout']`, `(bool) $config['force']` — which is why
-the old CLI never showed it, and it also meant our `--json` disagreed with the contract on the
-value while agreeing on the key, so `audit:models` could not see it either.
+`--json` therefore disagreed with the contract on the value while agreeing on the key, which is
+exactly the shape `audit:models` cannot see.
 
 **Worked around.** The model coerces on read, and `background-process:create` now sends each
 setting as the type it is — `background-process:update` already did, so a worker's config depended
@@ -306,8 +304,7 @@ not ask about its instance".
 in `--json`. Six models declared ids they could never populate — background process → `instance`,
 domain → `environment`, command → `environment`, websocket application → `server`, websocket
 cluster → `applications`, bucket → `keys` — and instance advertised `backgroundProcessIds` while
-asking only for `environment`. The PHP CLI has the same gap for all but `command` and the instance
-list, where its resolvers do pass includes.
+asking only for `environment`.
 
 The environment resolver was the expensive one, because two commands act on what it reads rather
 than printing it: with `application` as its only include, `environment:get` reported
@@ -338,9 +335,9 @@ reach, for one. Following it turns a meaningful 302 into a 200 carrying a login 
 
 ### `command`, not `code`
 
-`CodeExecution` sends the command under `attributes.command`. The `--json` contract advertises
-`code`, which the PHP CLI read and therefore always emitted empty. Ours emits `code` with the real
-value.
+`CodeExecution` sends the command under `attributes.command` while the `--json` contract
+advertises `code`. Reading `code` straight off the resource emits an empty string every time, so
+the model maps one onto the other.
 
 ---
 
@@ -349,8 +346,8 @@ value.
 ### A bare `/databases` family exists alongside `/databases/clusters`
 
 `GET`/`POST /databases` and `GET`/`PATCH`/`DELETE /databases/{database}` sit in the spec beside the
-`/databases/clusters` routes both CLIs use. Unclear whether they are current, deprecated, or a
-different resource wearing the same name.
+`/databases/clusters` routes every command here uses. Unclear whether they are current,
+deprecated, or a different resource wearing the same name.
 
 ## Code executions are absent from the public spec, on purpose
 
@@ -363,8 +360,9 @@ client, headers and error handling as everything else.
 That makes the request and response shapes a hard-coded rule of exactly the kind this file exists
 to track. Two details it pins:
 
-- **`CodeExecutionResource` has no `code` attribute.** The snippet is not on the resource, so the
-  PHP CLI's `CodeExecution::$code` is always the empty string. Ours fills it from what it sent.
+- **`CodeExecutionResource` has no `code` attribute.** The snippet is not on the resource at all,
+  so anything reading `code` off the response publishes an empty string. Ours fills it from what it
+  sent.
 - **Output expires.** `show` aborts 403 with "The output has expired." five minutes after the
   execution finished, or a minute after the output was last read. Nothing in the response says how
   long is left.

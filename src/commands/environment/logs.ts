@@ -13,9 +13,9 @@ import type { EnvironmentLog, Environment } from '../../models/types.js'
 /**
  * How often a tail asks for more.
  *
- * The PHP waits ten seconds, which it has to: it re-asks for a whole `from`/`to` window each time
- * and a shorter one would mean more chances to trip over a boundary. Following the cursor has no
- * boundary to trip over, so this can be as often as is useful to watch.
+ * Walking a `from`/`to` window forward has to be slow, because every boundary is a chance to
+ * duplicate or drop a line. Following the cursor has no boundary to trip over, so this can be as
+ * often as is useful to watch.
  */
 const EVERY_MS = 3000
 
@@ -69,11 +69,10 @@ export default class EnvironmentLogs extends CloudCommand {
     const found = flags.tail === undefined ? first.logs : first.logs.slice(-flags.tail)
 
     if (found.length === 0 && flags.live !== true) {
-      // Two quirks kept on purpose. The payload is `{"logs": []}` where a window with something
-      // in it is a bare array, which is inconsistent and is what a script already sees. And this
-      // exits 0: `outputJsonIfWanted` returns before the PHP reaches its own failure code, so
-      // only a human ever gets the non-zero one — which here is the better behavior anyway,
-      // since a quiet window is not a failed command.
+      // Two shapes kept for the `--json` contract. The payload is `{"logs": []}` where a window
+      // with something in it is a bare array, which is inconsistent and is what a script already
+      // reads. And this exits 0 on a JSON run: a quiet window is not a failed command, and only a
+      // human sees the non-zero code below.
       this.emitJsonAndExit({ logs: [] })
 
       ui.warning('No logs found.')
@@ -95,9 +94,9 @@ export default class EnvironmentLogs extends CloudCommand {
   /**
    * Follows `meta.cursor` rather than walking the window forward.
    *
-   * The PHP sets `from = to` after each pass, so every boundary is a chance to see a line twice or
-   * miss one — what `from` and `to` are inclusive of is the API's business and nothing here knows.
-   * The cursor is the API's own answer to "what have I already given you".
+   * Setting `from = to` after each pass makes every boundary a chance to see a line twice or miss
+   * one — what `from` and `to` are inclusive of is the API's business and nothing here knows. The
+   * cursor is the API's own answer to "what have I already given you".
    */
   protected async tail(
     context: ResolverContext,

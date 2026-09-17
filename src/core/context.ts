@@ -1,4 +1,4 @@
-/** Port of `App\Support\ContextDetector` — attribution headers, resolved once per process. */
+/** What the attribution headers say about where a request came from. Resolved once per process. */
 
 const TERMINALS: Record<string, string> = {
   ghostty: 'Ghostty',

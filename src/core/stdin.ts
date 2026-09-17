@@ -1,6 +1,6 @@
 /**
  * Piped input, so a secret can be fed in rather than typed and never reach shell history or the
- * process list. Port of `Support/Stdin`.
+ * process list.
  */
 
 /** A non-TTY stdin that is never written and never closed would otherwise block forever. */

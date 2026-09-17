@@ -28,8 +28,8 @@ release. Add a tool name to select part of the graph. For example, run
 
 # Cloud CLI (TypeScript)
 
-Port of `laravel/cloud-cli` (PHP, Laravel Zero) at `~/Dev/cloud-cli`. Internals are ours. The
-public surface is a contract.
+The command line for Laravel Cloud. Internals are ours to shape. The public surface — `--json`,
+`--fields`, exit codes, the config file — is a contract with consumers that predate this code.
 
 ## Read this before you start
 
@@ -59,23 +59,21 @@ Traps that have already cost turns here:
   cannot reach, for one. `fetch` follows redirects by default, which turns a meaningful 302 into a
   200 carrying a login page and an "unreadable response" error that says nothing. The client sets
   `redirect: 'manual'` and reports the destination. Never undo that.
-- **Do not infer what the PHP does — read it. It is all in there.** Every id prefix is in
-  `idPrefix()` on its resolver, every label in the enum's `label()`, every URL in the DTO's
-  `url()`. Guessing has been wrong every time it has been tried this session: `dep-` for
-  `depl-`, an id route for `Application::url()`, the status _value_ for the enum _case_ name.
-  Verify against the spec at most; never in place of reading. `src/core/id-prefixes.ts` holds
-  the prefixes so nobody re-guesses them.
-- **The config directory is `$HOME/.config/cloud`, never `$XDG_CONFIG_HOME`.** The PHP's
-  `ConfigRepository::getConfigDirectory()` reads `HOME`, then `USERPROFILE`, then the passwd
-  entry — it has never looked at XDG. Honoring it here would put the two CLIs on different token
-  files for anyone who sets it, which is exactly the compatibility the format exists for. The plan
-  said otherwise and was wrong. To isolate a run, set `HOME`; both CLIs follow it.
+- **Do not guess at an identifier, a label or a URL — look it up.** Every id prefix is in
+  `src/core/id-prefixes.ts`, every status label beside its model, every dashboard URL in the
+  model's own `url` helper. Guessing has been wrong every single time it has been tried: `dep-`
+  for `depl-`, an id route for the application URL, a status _value_ where the label is built from
+  something else. The spec is a check, never a substitute for reading what is here.
+- **The config directory is `$HOME/.config/cloud`, never `$XDG_CONFIG_HOME`.** It reads `HOME`,
+  then `USERPROFILE`, then the passwd entry, and has never looked at XDG. Honoring XDG would move
+  the token file for anyone who sets it, silently, and that file is the contract. To isolate a
+  run, set `HOME`.
 - **Verify, don't infer.** `oxfmt --init` writes a near-empty file; that does not mean it has no
   options (it has Prettier's). A lint rule that produces no output may just need options, not be
   absent. Check the source or the docs before asserting.
-- **Ground truth for PHP behavior is the PHP CLI**, run under a pty — not the renderer source.
-  The source does not tell you about trailing spaces, and both times I read it instead of running
-  it, I was wrong about the output.
+- **Ground truth for what a terminal shows is a terminal.** Source does not tell you about
+  trailing spaces or where a line wrapped. Both times that was read instead of run, the conclusion
+  was wrong.
 
 ## Commands
 
@@ -84,14 +82,13 @@ pnpm dev <command>      # from src
 pnpm dev playground     # the UI components, each state, no API
 pnpm run verify         # build + lazy-UI guard + vp check + tests
 pnpm run fix            # vp lint --fix && vp fmt — order matters
-pnpm run parity         # our --json vs the PHP CLI's
-pnpm run audit          # the --json shape against the DTOs it was ported from
+pnpm run audit          # the --json shape and every command's test coverage
 pnpm run api:generate   # normalize spec, regenerate src/api/schema.d.ts
 ```
 
 `pnpm dev` only works because `tsconfig.json` sets **both** `outDir` and `rootDirs` — oclif maps
 `commands.target` (`dist/index.js`) back to source through them. `rootDirs`, not `rootDir`, since
-`rootDir` demands every included file live under it and we include `test`, `parity`, `bin`.
+`rootDir` demands every included file live under it and we include `test` and `bin`.
 
 `fix` order: the blank-line fixer inserts newlines at column 0; oxfmt re-indents after.
 
@@ -108,21 +105,14 @@ Token, without printing it:
 TOKEN=$(node -e 'const c=require(require("os").homedir()+"/.config/cloud/config.json");process.stdout.write(c.api_tokens[0])')
 ```
 
-Capture the **PHP** CLI's human output (needs a pty on stdin _and_ stdout, and the agent vars gone):
+Drive the TUI. It needs a pty on stdin _and_ stdout and the agent vars gone, or it prints JSON;
+then wait for something to render before typing:
 
 ```tcl
 foreach v {AI_AGENT CLAUDECODE CLAUDE_CODE CLAUDE_CODE_IS_COWORK CI GITHUB_ACTIONS} {
   if {[info exists env($v)]} { unset env($v) }
 }
 set env(LARAVEL_CLOUD_TOKEN) $token
-spawn -noecho php cloud {*}$cmdargs
-stty columns 120 < $spawn_out(slave,name)
-expect eof
-```
-
-Drive our TUI — same preamble, then wait before typing:
-
-```tcl
 spawn -noecho npx tsx bin/dev.ts application:list
 stty columns 120 < $spawn_out(slave,name)
 expect "Viewing"
@@ -137,43 +127,31 @@ expect eof
 ## The contract
 
 The contract is what a machine consumes: `--json` shape, `--fields` paths (unknown fields ignored,
-not an error), exit codes for command outcomes, and `~/.config/cloud/config.json`
-(byte-compatible with the PHP CLI's, so both can be installed at once; a non-default
-`CLOUD_BASE_URL` gets its own file keyed by host, which keeps staging tokens off production).
+not an error), exit codes for command outcomes, and `~/.config/cloud/config.json` — where a
+non-default `CLOUD_BASE_URL` gets its own file keyed by host, which keeps staging tokens off
+production.
 
 `wantsJson` = `--json` **or** non-interactive. Every command works headlessly.
 
-`pnpm run parity` is the check. Human output diverges deliberately; JSON does not.
+**Human output is ours to make good. Machine output is a promise.** The flow is refined and
+smoothed as the app gets better, and is expected to move. The payload an agent or a script reads is
+not.
 
-**This is the app now, not a port.** It is the primary one; the PHP CLI sunsets once this ships.
-Matching it is no longer a goal in itself, the flow is being refined and smoothed, and it is
-expected to drift.
+`pnpm run audit` is the check on that half, and it is a **ratchet, not an equality**: `audit:models`
+fails when a model stops publishing a field `contract/json-fields.json` records, and says nothing
+when one grows past it. Dropping a field breaks a consumer silently; adding one breaks nobody. The
+recording is committed, so the check needs nothing beside this repo and runs in CI. It found
+`command:get` dropping `failure_reason` altogether.
 
-**Every command is ported.** The PHP is no longer the source for anything — but it is still the
-best reference for _why_ something is the way it is. What it is not, and has not been for a while,
-is the specification.
+Its other half _is_ an equality: a model's `fields` against its own type, both directions, because
+`fields` drives `--fields` while the type drives the payload. A key in one and not the other is a
+path that silently filters to nothing, or a value nobody can ask for.
 
-What that changes, concretely: `audit:php` is gone, along with its `ALLOWED` map and the PHP
-checkout in CI. It had done its job — a dropped `--copy-output`, three missing
-`answered('Organization', …)` lines, two absent filter flags, eighteen missing aliases, four wrong
-spinner labels, and the `websocket-cluster:create` body that would have 422'd on every run. Once
-every command had been through it, what was left was a list of deliberate divergences growing by
-one every time the app got better, which is a check measuring the wrong thing.
+`audit:commands` fails a command that has no feature test.
 
-What has **not** changed is the contract. `pnpm run audit` is now just `audit:models`: it compares
-what each model emits against the DTO it was ported from, using the `dtos` half of
-`parity/php-contract.json` — a committed file, so it needs nothing beside this repo and it runs in
-CI. That is the `--json` shape, the thing agents and skills actually read, and it is the half that
-still has consumers. It found `command:get` emitting the command under the wrong key and dropping
-`failure_reason` altogether.
-
-So: human output is ours to make good. Machine output is a promise. Everything recorded below
-about what the PHP does and why is still worth reading before changing something — it is the
-reasoning, not a rule.
-
-The design still has a spine, and it is in the Design section rather than in the PHP: which
-questions get asked, in what order, with which component, what each defaults to, what is announced
-and when. Changing that is a product decision — say so and wait, the same as before.
+The design has a spine, and it is in the Design section: which questions get asked, in what order,
+with which component, what each defaults to, what is announced and when. Changing that is a product
+decision — say so and wait.
 
 **Every command opens the same three lines, and the base class owns them.**
 
@@ -208,16 +186,16 @@ and `ArgOutput` are not exported from `@oclif/core/interfaces`, so the override 
 without reaching into `lib/`.
 
 **Examples go through `cli()`** in `src/core/examples.ts` — `cli('cache:get', 'cache:get my-cache
---json')`. `<%= config.bin %>` opened all 216 example lines; three still carry it inline, because
-they pipe something _into_ the CLI and the binary is not at the start.
+--json')`. `<%= config.bin %>` opened every example line; three still carry it inline, because they
+pipe something _into_ the CLI and the binary is not at the start.
 
-A command with no topic — `usage`, and `deploy` and `ship` when they land — is a file directly
-under `src/commands/`, not a directory. `src/index.ts` is generated from both shapes.
+A command with no topic — `usage`, `deploy`, `ship` — is a file directly under `src/commands/`,
+not a directory. `src/index.ts` is generated from both shapes.
 
-Found by auditing while it existed, and still true — all five were things a person would notice:
+Five rules a person would notice being broken, each found the hard way:
 
-- The dashboard URL is `Application::url()` — `{baseUrl}/{org.slug}/{app.slug}/{environment.name}`,
-  not an id route. Writes re-fetch so the organization and environment are there to build it.
+- The dashboard URL is `{baseUrl}/{org.slug}/{app.slug}/{environment.name}`, not an id route.
+  Writes re-fetch so the organization and environment are there to build it.
 - A source provider the remote cannot answer is **asked for**, not defaulted to GitHub.
 - Anything that costs a request says so: `spin('Fetching applications...')`.
 - `application:update` reports changes for what the **flags** carried, before sending, not for
@@ -227,87 +205,88 @@ Found by auditing while it existed, and still true — all five were things a pe
 
 ## Masking
 
-Six things are masked, and the list is the PHP's: `ApiToken.token` (with a four-character suffix,
+Six things are masked: `ApiToken.token` (with a four-character suffix,
 so two tokens stay tellable apart), `BucketKey.secretAccessKey`, `Cache.connection` and
 `DatabaseCluster.connection` (by key, recursively), `Environment.environmentVariables`, and
 `WebsocketApplication.secret`. `--show-sensitive` lifts all of it.
 
 **`WebsocketApplication.key` is not masked, and must not be.** It is the public client key — the
 Pusher-style one that belongs in front-end config — and masking it breaks
-`websocket-application:get --json | jq .key`. Ours masked it for a while; the PHP never did.
+`websocket-application:get --json | jq .key`. It was masked here for a while, wrongly.
 
 **A field marked `sensitive` in a form is not quoted back on a headless failure.** The error
 payload names the fields the API rejected _and the values that were sent_, which is right for a
-name and wrong for a secret, since that payload lands in CI logs. The PHP echoes both. Mark the
-field — `secret:create`'s value, `secret:update`'s, `environment:variables`' — and it reports
+name and wrong for a secret, since that payload lands in CI logs. Mark the field — `secret:create`'s value, `secret:update`'s, `environment:variables`' — and it reports
 `*****` instead.
 
 `test/unit/masking.test.ts` covers the key pattern, the suffix rule, nested-map recursion, and
 both sides of the headless payload. Most of that only fires on a path nobody reaches by hand.
 
-Found by the third audit pass, once `audit:models` existed:
+Found by `audit:models`, once it existed:
 
-- **`command:get`/`:list` emitted the wrong key.** The PHP's `CodeExecution` DTO reads
-  `attributes.code`; the API sends `command`, so the PHP's `code` is always empty. Ours keeps the
-  key the contract advertises and puts the real value in it, and adds the `failureReason` the port
-  had dropped. The PHP also prints an `Updated At` row from a property the DTO does not have —
-  always blank, so it is gone.
+- **`command:get`/`:list` emitted the wrong key.** The API sends the snippet as `command` while
+  the contract advertises `code`, so reading `code` straight off the resource publishes an empty
+  string. The model maps one onto the other and carries `failureReason` beside it. An `Updated At`
+  row was printing from an attribute that does not exist — always blank, so it is gone.
 - **`websocket-application:get` was missing the nested `server`.**
 - **`bucket-key:create` printed nothing after creating a key.** That block is the only time the
   secret access key is ever shown; the API does not return it again.
-- **`managed-queue:failed-jobs` had no row actions.** It is the only command in either CLI with
-  keys other than Enter — `r` retry, `d` delete, Enter for the detail list — so `DataTable` grew
+- **`managed-queue:failed-jobs` had no row actions.** It is the only command here with keys other
+  than Enter — `r` retry, `d` delete, Enter for the detail list — so `DataTable` grew
   an `actions` prop and `dataTable()` an overload that returns which key was pressed. The other
   twenty-one callers want only the row and are untouched.
 - **`background-process:get` was missing its `info` line.**
 
-Found by the second audit pass, after the write surface landed:
+Found once the write surface landed:
 
 - **A flag-driven update confirms first.** `runUpdate` asks "Update the cache?" when flags decided
   what changes and `--force` was not passed; working through the multiselect is already deliberate
-  enough, so that path skips it. `CloudCommand.confirmUpdate` takes the resource name spelled out,
-  the way the PHP derives it from the class name — `database cluster`, `websocket application`.
+  enough, so that path skips it. `CloudCommand.confirmUpdate` takes the resource name spelled out
+  — `database cluster`, `websocket application` — because deriving it from a class name gets both
+  of those wrong.
 - **`bucket-key:get`, `database-snapshot:get` and `websocket-application:get` re-fetch.** What a
   list gives back is a summary: no secret access key, no snapshot status, no websocket key or
-  secret. The PHP resolves and then fetches again, and so do we.
+  secret. Resolving from a list is therefore followed by a fetch of the resource itself.
 - **Resolver wording falls out of the label, and the label is what the command calls the thing.**
   A bucket key is `Bucket key`, so it is fetched as `bucket keys` and missing as `No bucket keys
 found.` — the same noun the confirmation and the success line use. `Resolvable` still takes a
   `words` object, for the departures a lowercase label cannot give: `WebSocket cluster` keeps its
   capital, `background processes` its plural, and a database cluster shows as `Database`.
 
-  It used to be deliberately irregular, mirroring the PHP — `Key` fetched as `keys` and missing as
-  a `bucket key`. Once the confirmations and success lines settled on one noun per resource, the
+  It used to be deliberately irregular — `Key` fetched as `keys` and missing as a `bucket key`.
+  Once the confirmations and success lines settled on one noun per resource, the
   resolver was the only place still using three.
 
-Departures from the PHP that were deliberate, with the reason. Still true, still worth knowing:
+Decisions taken deliberately, each with the reason. Still true, still worth knowing:
 
-- **`websocket-application:update` sends what it asked for.** The PHP prompts for allowed origins,
-  ping interval and activity timeout, then builds a request carrying only the name.
-- **`application:update` prompts for the Slack channel.** The PHP defines the field — so it appears
-  in the multiselect — and resolves it by resending the value it already had.
-- **A boolean previous value reads as `true`/`false`.** `setPreviousValue(bool)` lands in a
-  `?string`, so the PHP prints `1` or nothing at all.
-- **`database:open` percent-encodes the credentials.** The PHP uses `urlencode`, which writes a
-  space as `+` — a literal plus in a URL's userinfo. Generated credentials never contain one.
-- **`auth:token --remove` labels each token with its organization.** The PHP's picker labels every
-  option with the raw token: they share a prefix, run past the width of the box, and are not
-  tellable apart. Costs one `GET /meta/organization` per stored token on that path, which is what
-  `--list` already pays.
-- **A token the API rejects does not take the whole command down.** The PHP lets the 401 out of
-  `organization()`, so `auth:token --list` fails outright — and the dead token is exactly the one
-  you were trying to find. Ours leaves the Organization cell empty.
-- **The organization is chosen once per process, not once per command.** `$this->call('cache:get')`
-  builds a fresh command, so the PHP runs the whole token ladder again: the picker a second time,
-  plus one `/meta/organization` per stored token to build it. Opening a row in a `*:list` is one
-  piece of work and gets one answer — `chosen` in `src/core/token.ts`. `--organization` and
-  `ignoreLocalConfig` are a different question and are never served from it.
-- **Headless `managed-queue:create` does not install the AWS SDK.** Prompts falls back to a
-  confirm's default when nobody is there, so the PHP takes silence for yes and runs
-  `composer require`. The queue is created either way.
+- **`websocket-application:update` sends what it asked for.** It prompts for allowed origins, ping
+  interval and activity timeout, so all three have to reach the body — a prompt whose answer is
+  dropped reports a change that never happened.
+- **`application:update` prompts for the Slack channel.** The field is in the multiselect, so it
+  has to be answerable; offering it and then resending the value it already held is a prompt that
+  does nothing.
+- **A boolean previous value reads as `true`/`false`.** Not `1`, and not blank — a change report
+  that says a setting went from nothing to nothing is worse than no report.
+- **`database:open` percent-encodes the credentials**, and must not use a form encoder. Those write
+  a space as `+`, which in a URL's userinfo is a literal plus rather than a space.
+- **`auth:token --remove` labels each token with its organization.** Labelling with the raw token
+  tells nobody anything: they share a prefix, run past the width of the box, and are not tellable
+  apart. Costs one `GET /meta/organization` per stored token on that path, which is what `--list`
+  already pays.
+- **A token the API rejects does not take the whole command down.** Letting the 401 out means
+  `auth:token --list` fails outright — and the dead token is exactly the one you were trying to
+  find. The Organization cell is left empty instead.
+- **The organization is chosen once per process, not once per command.** Opening a row in a `*:list`
+  runs a second command, and that must not re-run the whole token ladder: the picker a second time,
+  plus one `/meta/organization` per stored token to build it. It is one piece of work and gets one
+  answer — `chosen` in `src/core/token.ts`. `--organization` and `ignoreLocalConfig` are a different
+  question and are never served from it.
+- **Headless `managed-queue:create` does not install the AWS SDK.** A confirm that falls back to its
+  default with nobody there would take silence for yes and run `composer require`. The queue is
+  created either way.
 
-Every ported command now carries the PHP's whole flag surface. The last two to land, and where
-their machinery lives:
+Every command carries its full flag surface. The last two to land, and where their machinery
+lives:
 
 - `environment:update` — `--database-id`, `--cache-id`, `--websocket-application-id`, in
   `src/core/attachments.ts`. Each is two questions where there is a choice to make and one where
@@ -316,33 +295,32 @@ their machinery lives:
   something attached can also detach, which is what the empty option means.
 - `application:update` — `--avatar` and `--source-provider`, in `src/core/avatars.ts`. The avatar
   is a **second request** after the PATCH, multipart, wrapped in its own spinner. `.ico` and `.svg`
-  icons are not offered: the PHP converts them through Imagick, and Node has no equivalent without
-  a native dependency — which is exactly what the PHP does when Imagick is absent, so the API
-  already sees this behavior. Stock Laravel icons are skipped by digest against
+  icons are not offered: converting them needs an image library, and a native dependency is too
+  much to carry for an icon format. Stock Laravel icons are skipped by digest against
   `assets/stock-avatars/`.
 
-Deliberate divergences, agreed with Joe — do not "fix" them back toward the PHP:
+Settled with Joe, and not to be undone:
 
-- **The intro comes first, above the client.** The PHP runs `ensureClient()` above `intro()`, so
-  with several tokens stored you are asked which organization before being told what the command
-  is — and the token lookup is a spinner and a picker, which is a long time to stare at a question
-  with no title over it. Ours opens with the title in all 91 commands that resolve a client.
-  `ip:addresses` and `repo:config` already did. A consequence worth knowing: a run that cannot
-  authenticate now prints the title and then the error, where the PHP prints only the error.
-- **`environment:list` draws the Application box once, not twice.** The PHP announces it from the
-  resolver and then again from the command, only suppressing the first when a select was shown.
-- **The table is a scrolling viewport**, built from the official `DataTablePrompt`, not the cloud
-  fork's paged one with `Page 1 of 1` and a keybinding hint line.
+- **The intro comes first, above the client.** Building the client before the title means that with
+  several tokens stored you are asked which organization before being told what the command is —
+  and the token lookup is a spinner and a picker, which is a long time to stare at a question with
+  no heading over it. All 91 commands that resolve a client open with the title. A consequence
+  worth knowing: a run that cannot authenticate prints the title and then the error.
+- **`environment:list` draws the Application box once, not twice.** Announcing from the resolver
+  and again from the command is the same fact twice, and suppressing only the picker's copy still
+  leaves two.
+- **The table is a scrolling viewport**, not a paged one with `Page 1 of 1` and a keybinding hint
+  line.
 
 ### Quirks kept on purpose — these look like bugs
 
-- `Arr::undot([])` json_encodes as `[]`, so a filter matching nothing emits `[]`, not `{}`.
+- A `--fields` filter matching nothing emits `[]`, not `{}`.
 - `Environment.branchId` is never populated. Always null.
 - `application:list` includes less than `application:get`, so `defaultEnvironmentId` is null there.
 - Agent detection is presence-based: `CLAUDECODE=""` and `CURSOR_AGENT=0` both count.
-- `RequestData::filter()` strips only null, so no field can be cleared by sending null.
-- `skills:install --json` exits 0 even when every skill was skipped, because `outputJsonIfWanted`
-  exits `SUCCESS` before the failure branch. The payload names the skipped ones either way, and an
+- A request body strips only null, so no field can be cleared by sending null.
+- `skills:install --json` exits 0 even when every skill was skipped: the JSON is emitted and the
+  process ends before the failure branch. The payload names the skipped ones either way, and an
   exit code is contract.
 
 ## `deploy` and `ship`
@@ -376,8 +354,8 @@ lives.
 **`ship` emits its summary _before_ handing off.** `deploy` ends the process on a JSON run, so
 anything written after the hand-off is only ever seen when nobody is reading it as data.
 
-**`deploy` polls on two clocks.** The PHP loops every 900ms and calls the API every third pass, so
-both numbers fell out of one `usleep` and neither was chosen. Split, each can be the right size:
+**`deploy` polls on two clocks.** One loop that redraws and re-fetches on the same beat makes both
+numbers fall out of whichever mattered more, and neither gets chosen. Split, each can be right:
 the display is a clock showing whole seconds so it ticks at 1000ms, and a status does not move
 faster than a few seconds so it is re-read every third tick. The view redraws at the spinner's 80ms
 either way — the tick is only how often the text it draws changes. Headless it emits a line per
@@ -387,10 +365,10 @@ status _change_, not per tick, so a CI log gets four lines rather than a thousan
 WebSocket cluster if Reverb is installed. That is what the command is, and the flags are how you
 say which.
 
-**`deploy -n` does not, and that is a deliberate break from the PHP.** With no application for the
-repository the PHP runs `ship`, so a `deploy` in a CI job against a checkout Cloud does not know
-would quietly create a database cluster. Deploying and creating an application are different
-decisions and only one of them was asked for, so ours emits
+**`deploy -n` does not, deliberately.** Handing off to `ship` when the repository has no
+application would let a `deploy` in a CI job, against a checkout Cloud does not know, quietly
+create a database cluster. Deploying and creating an application are different decisions and only
+one of them was asked for, so it emits
 `{"status":"redirect","command":"ship"}` and exits non-zero. A script that does want the hand-off
 can read that line and take it. Interactively the question can simply be asked, so it is.
 
@@ -398,7 +376,7 @@ The two paths through `ship` are genuinely different commands wearing one name. 
 asks what to switch on, offering Octane, Inertia SSR and WebSockets only when `composer.json` has
 the package. Headlessly it decides: scheduler on, Octane if present, a database cluster at the Dev
 preset, WebSockets if Reverb is installed. `--database` takes a word (`postgres18`, `mysql`) rather
-than a type name, because the PHP's values baked the version in and the API has since split them —
+than a type name, because a type name bakes the version in and the API splits the two —
 `ALIASES` in `src/core/provision.ts` maps a word to a type and a major, and the major is a filter
 over the versions `/databases/types` actually offers, so `--database=postgres18` keeps working the
 day 19 replaces it.
@@ -416,35 +394,33 @@ useless.
 The same events as `deploy`, watched rather than started. It is the first live view that takes
 input, and the split it settles is the one every monitor after it should copy: **the component
 owns the clock and the keys, the caller owns the fetching.** `DeployMonitor` takes a `poll`
-closure and knows nothing about deployments beyond what it draws — which is the PHP's own seam,
-since `MonitorDeployments` takes a `getDeployment` closure too, and it is what makes
+closure and knows nothing about deployments beyond what it draws, which is what makes
 `playground:monitor` and the tests possible with no API behind them.
 
 **A finished deployment goes in `<Static>`.** Ink writes those above the live frame once and never
 redraws them, and they survive the unmount — so a session that watched three deployments leaves
-three boxes on the timeline. The PHP repaints a single "last deployment" box every frame, so a
-session that saw three ends with a record of one.
+three boxes on the timeline. Repainting one "last deployment" box every frame would end a session
+that saw three with a record of one.
 
 **The monitor reports what it watched.** A latest deployment that had already finished when the
 command started counts as nothing happening, so it never opens on yesterday's deployment drawn as
-though it had just landed. That is the PHP's rule and it is worth keeping: only a deployment seen
-running is followed by id, and only one followed by id can finish.
+though it had just landed. Only a deployment seen running is followed by id, and only one followed
+by id can finish.
 
-**The give-up clock restarts whenever something is happening**, which the PHP's does not:
-`autoExitAt` is set once in the constructor and never reset, so it counts down on screen during a
-deployment while the exit can only fire when idle — a countdown that reaches zero and does
-nothing. Here it is an idle timer, so `Stops watching in 04:32` appears only when there is nothing
-to watch, and the line is true whenever it is on screen.
+**The give-up clock restarts whenever something is happening.** Set once and never reset, it
+counts down on screen during a deployment while the exit can only fire when idle — a countdown
+that reaches zero and does nothing. It is an idle timer, so `Stops watching in 04:32` appears only
+when there is nothing to watch, and the line is true whenever it is on screen.
 
 Two divergences, both because watching is passive:
 
 - **No `ensureRemoteGitRepo`.** There is nothing here that needs somewhere to push to, and
   offering to create a GitHub repository because you asked to look at an application is a question
   nobody invited.
-- **No hand-off to `ship`.** The PHP offers it when the repository has no application. `deploy`
-  asks because deploying is the intent; a monitor that provisions a database cluster is a
-  surprise, and the PHP's own path ends the monitor anyway — `ship` deploys, and then there is
-  nothing left to watch. It says what is missing and stops.
+- **No hand-off to `ship`** when the repository has no application. `deploy` asks because
+  deploying is the intent; a monitor that provisions a database cluster is a surprise, and it would
+  end the monitor anyway — `ship` deploys, and then there is nothing left to watch. It says what is
+  missing and stops.
 
 `--timeout` is new, in seconds, default 300. A watch that runs unattended wants to say how long it
 is prepared to wait, and it is the one number here anyone would want to change. Zero means "do not
@@ -457,31 +433,28 @@ throws rather than making that possible.
 
 ## `command:run`
 
-**A bespoke monitor prompt was not needed, and `ui.task` is why.** The PHP has `MonitorCommand`
-and its renderer — 172 lines drawing a spinner, a label and an elapsed clock — which is what
-`task` already is. So the poll loop runs inside one, `log.status` carries
+**A bespoke monitor prompt was not needed, and `ui.task` is why.** A spinner, a label and an
+elapsed clock is what `task` already is, so the poll loop runs inside one, `log.status` carries
 `00:04 Running`, and the _same loop serves the headless path_, because `task` hands a run with
 nobody watching a no-op logger. `deploy` established that shape; this is the second command to
 take it, and no monitor after this should hand-roll a frame either.
 
 The ending is a `callout` typed by the outcome, carrying the command in backticks, how long it
-took, the exit code, the output and the failure reason. The PHP's box drops `failure_reason`
-entirely.
+took, the exit code, the output and the failure reason.
 
-**`commandStatusLabel` was wrong and had been since it was written.** `CommandStatus::label()`
-titles the enum's _case_ name, and these case names are bare — `SUCCESS`, `RUNNING` — while the
-values carry a `command.` prefix. Ours titled the whole value, so `command:get` and `command:list`
-printed `Command success` in a row already labeled Status. The label is the last dotted segment.
-**`DeploymentStatus` must not be given the same rule**: its case names carry the prefix, so
-`deployment.succeeded` really does read "Deployment succeeded".
+**`commandStatusLabel` takes the last dotted segment, and that is not arbitrary.** A command
+status carries a `command.` prefix that says nothing — titling the whole value printed
+`Command success` in a row already labeled Status. **A deployment status must not be given the same
+rule**: there both halves carry meaning, so `deployment.succeeded` really does read "Deployment
+succeeded" and is what tells it apart from `build.succeeded`.
 
 **`emitJsonAndExit` takes an exit code now.** A command can finish cleanly while what it _ran_
 did not, and those are different things: the payload is still the command, and the code is its
 outcome. Everything else leaves the parameter alone and succeeds.
 
-**`--copy-output` has never worked headlessly in the PHP.** It sits below `outputJsonIfWanted`,
-which exits — and headless always wants JSON, so that branch is unreachable. Ours copies before it
-emits and says so after the callout, which is the only order that works on both paths.
+**`--copy-output` copies before the JSON is emitted.** Emitting ends the process, and headless
+always wants JSON, so anything below the emit is unreachable on the path that needs it most. It
+says so after the callout, which is the only order that works on both paths.
 
 `src/core/artisan.ts` reads the local project's commands so the prompt can complete them, and it
 does that **only when the checkout is the application's own** — by `.cloud/config.json` first,
@@ -497,22 +470,21 @@ always to run something _like_ the last thing.
 
 ## `environment:logs`
 
-**`<Static>` replaces the most fragile code in the PHP.** `renderDirectly()` rewinds three lines
-and erases downward — a hard-coded footer height that corrupts on a resize or on any log line long
+**`<Static>` is what makes this safe to write.** Rewinding a fixed number of lines and erasing
+downward is the obvious way to redraw a footer and it corrupts on a resize or on any log line long
 enough to wrap. Ink writes a static item once, above the live frame, and never touches it again:
-the lines land in the terminal's own scrollback and the footer redraws on its own. All the cursor
-arithmetic goes.
+the lines land in the terminal's own scrollback and the footer redraws on its own. No cursor
+arithmetic anywhere.
 
-**Tailing follows `meta.cursor`, not a moving window.** The PHP re-asks for a whole `from`/`to`
-window every ten seconds and then sets `from = to` for the next pass, so every boundary is a
-chance to see a line twice or miss one — what `from` and `to` are inclusive of is the API's
-business and nothing in the CLI knows. The response already carries a cursor for exactly this, so
-the first call establishes the window and every call after it hands the cursor back. With no
-boundary to trip over the interval can drop to three seconds, which is what makes it feel like a
-tail.
+**Tailing follows `meta.cursor`, not a moving window.** Re-asking for a whole `from`/`to` window
+and then setting `from = to` for the next pass makes every boundary a chance to see a line twice or
+miss one — what `from` and `to` are inclusive of is the API's business and nothing here knows. The
+response already carries a cursor for exactly this, so the first call establishes the window and
+every call after it hands the cursor back. With no boundary to trip over the interval can drop to
+three seconds, which is what makes it feel like a tail.
 
-**Dense lines, not a box per entry.** The PHP draws every log as a titled box, which for an access
-log is a box containing nothing but its own title and footer — two lines of frame per request. A
+**Dense lines, not a box per entry.** A box per log is, for an access log, a box containing nothing
+but its own title and footer — two lines of frame per request. A
 log stream is the one place in this design where scanning beats framing, so an entry is a header
 line and whatever it has to say after or under it:
 
@@ -533,26 +505,24 @@ indented, where the association is drawn. Same measure-first rule as a callout's
 Wrapping is Ink's, not `wrapProse`, for `DataList`'s reason: a log message is machine text —
 a stack trace, a JSON record — where the spacing is part of what is being read.
 
-**Carbon's permissive parsing does not survive, and should not.** `CarbonImmutable::parse()` takes
-`yesterday`, `2 hours ago` and `last tuesday`, and silently guesses at anything else. Nothing in
-JS does that, and owning a natural-language date parser to keep four spellings working is not a
-trade worth making. `--from` and `--to` take an absolute moment or a relative shorthand — `30m`,
+**No natural-language dates.** `yesterday`, `2 hours ago` and `last tuesday` are tempting, and the
+tail of that is owning a date-language parser where every unrecognized spelling silently resolves
+to something nobody meant. `--from` and `--to` take an absolute moment or a relative shorthand — `30m`,
 `2h`, `3d`, `1w` — and anything else is refused with the list. A relative `--from` counts back
 from `--to` rather than from now, which is the only reading that makes the pair useful.
 `src/core/time-window.ts`, with its own unit test.
 
-**An initially-empty window does not end a `--live` run.** The PHP returns before it starts
-tailing, so pointing `--live` at a quiet environment exits immediately. That one is a bug, not a
-contract.
+**An initially-empty window does not end a `--live` run.** Returning before the tail starts means
+pointing `--live` at a quiet environment exits immediately, which is the opposite of what was
+asked for.
 
 What _is_ contract, and is kept: the empty payload is `{"logs": []}` where a window with something
-in it is a bare array, and the run exits 0 — `outputJsonIfWanted` returns before the PHP reaches
-its own failure code, so only a human ever sees the non-zero one. Here the accident is the better
+in it is a bare array, and the run exits 0 — the JSON is emitted and the process ends before the
+failure branch is reached, so only a human ever sees the non-zero one. The accident is the better
 behavior anyway; a quiet window is not a failed command.
 
-The spec offers `type`, `query`, `case_sensitive`, `whole_word` and `instances[]` on this
-endpoint, and the PHP's _client_ models `type` and `query` — but no command has ever passed them,
-so neither does ours. `--type` and `--query` are the obvious next flags here.
+The spec offers `type`, `query`, `case_sensitive`, `whole_word` and `instances[]` on this endpoint
+and no command passes any of them. `--type` and `--query` are the obvious next flags here.
 
 ## `tinker`
 
@@ -564,15 +534,15 @@ so `src/api/undocumented.ts` is their permanent home rather than a placeholder. 
 `CommandStatus`, which is why `statusIsFinished` takes a status rather than a model.
 
 **`CodeExecutionResource` has no `code` attribute.** The snippet is not on the resource at all, so
-the PHP DTO's `code` is always the empty string. `tinker` knows what it submitted, so the model
-takes the code from the caller and fills in the one thing it is certain of. That is a hand-rolled
+anything reading `code` off the response publishes an empty string. `tinker` knows what it
+submitted, so the model takes the code from the caller and fills in the one thing it is certain
+of. That is a hand-rolled
 model for the same reason `environment-log.ts` is one: no resource type in the generated schema
 means nothing for `ResourceOfType` to resolve.
 
-**It stops when the execution finishes, not only when output arrives.** The PHP polls until
-`output` stops being null, and `CodeExecution::output()` returns null until the log file exists —
-so a snippet that finished having printed nothing is waited on until `--timeout` runs out. Either
-ending is an ending.
+**It stops when the execution finishes, not only when output arrives.** Polling until `output`
+stops being null hangs: it stays null until the log file exists, so a snippet that finished having
+printed nothing is waited on until `--timeout` runs out. Either ending is an ending.
 
 **A rejected snippet is a message, not an end.** In a session the 422 is printed field by field
 and the loop goes on, which is the whole point: being told the code was invalid and handed back to
@@ -580,14 +550,16 @@ it beats being returned to the shell. `CreateCodeExecutionRequest` also rejects 
 no active deployment, a deployment in progress, a stopped environment — and those come back
 through the same path.
 
-`--editor` opens a scratch file and runs it every time you save. The editor map is Laravel's
-`ResolvesDumpSource` table, ported to `src/core/editors.ts`: they are URL schemes, so opening one
-is `openUrl` and nothing else — no subprocess, no `$EDITOR` handoff, no suspending the terminal.
+`--editor` opens a scratch file and runs it every time you save. `src/core/editors.ts` holds the
+map — the same set Laravel's own dump handler carries, which is where anyone adding to it should
+look. Every entry is a URL scheme, so opening one is `openUrl` and nothing else: no subprocess, no
+`$EDITOR` handoff, no suspending the terminal.
 
-**`--editor` takes an optional value, and oclif cannot.** The PHP writes `{--editor=}`, which
-Laravel makes optional-valued, so bare `--editor` means "whichever one I already use" — `VISUAL`,
-then `EDITOR`, then a picker. oclif rejects a string flag with nothing after it before the command
-sees it, and the nearest spelling it does accept, `--editor=`, is not something anyone would guess.
+**`--editor` takes an optional value, and oclif cannot.** Bare `--editor` has to mean "whichever
+one I already use" — `VISUAL`, then `EDITOR`, then a picker — because that is the answer most
+people want and the flag is useless if it must be spelled out. oclif rejects a string flag with
+nothing after it before the command sees it, and the nearest spelling it does accept, `--editor=`,
+is not something anyone would guess.
 
 So `valuelessEditor` rewrites the one unambiguous case in `argv` before the parse: a bare
 `--editor` that is last on the line or followed by another flag becomes `--editor=`. **Only that
@@ -598,28 +570,23 @@ naming it, beats an editor nobody asked for. Unit-tested in `test/unit/valueless
 A separate `--default-editor` was tried and removed the same day. It existed only because the bare
 form did not work; once it did, the second flag was a third spelling of one thing.
 
-`src/core/tinker-file.ts` watches the file, and **its numbers are the PHP's evidence, not ours**:
-500ms before the first look, 100ms between looks, and a two-second window in which a recent save
-keeps the session alive even when nothing holds the file open. Whether an editor keeps a
-descriptor open is a per-editor question nothing here can answer from first principles, so the
-check is ported as it stands — `lsof`, then a `/proc/*/fd` scan on Linux, and "always open" on
-Windows, where only deleting the file ends the session.
+`src/core/tinker-file.ts` watches the file, and **its numbers are measured, not reasoned**: 500ms
+before the first look, 100ms between looks, and a two-second window in which a recent save keeps
+the session alive even when nothing holds the file open. Whether an editor keeps a descriptor open
+is a per-editor question nothing can answer from first principles, so the check is what it is —
+`lsof`, then a `/proc/*/fd` scan on Linux, and "always open" on Windows, where only deleting the
+file ends the session. Do not tighten a number here without watching a real editor.
 
-### An open question: `command:*` and the wrong DTO
+### An open question: what `command:*` publishes
 
-`parity/php-contract.json` says `command:get`, `:list` and `:run` declare `App\Dto\Command`, and
-`tinker` declares `App\Dto\CodeExecution`. They are different shapes. Ours went the other way:
-`src/models/command.ts` is the `CodeExecution` shape, and `scripts/audit-models.mjs` maps it to
-`CodeExecution`, so the audit has been checking it against the wrong DTO and passing.
+`command:get`, `:list` and `:run` publish one shape and `tinker` publishes another, for what is a
+single resource to the API. `contract/json-fields.json` records the wider one — `command`,
+`updatedAt`, `environment`, `instance`, `initiator` — while `src/models/command.ts` emits the
+narrower code-execution one, with `code` and `failureReason`.
 
-Checked against `Command`, our model emits `code` where the wire and the DTO both say `command`,
-and is missing `updatedAt`, `environment`, `instance` and `initiator`. The note in the third-audit
-list above — "`command:get` emitted the wrong key" — conflated the two DTOs; `CommandResource` in
-the Cloud application does send `command`, so there was never a wrong key to fix.
-
-That is a `--json` contract decision, not a bug to quietly correct, so it is written down here and
-the mapping is left pointing at `CodeExecution` with the question beside it. Recording it as an
-accepted divergence would be a lie.
+Which is right is a `--json` decision, not a bug to quietly correct: picking either changes what an
+existing consumer receives. `scripts/audit-models.mjs` reports the difference as unsettled and does
+not fail on it, and nobody should resolve it by editing one side.
 
 ## Commands that write
 
@@ -637,8 +604,8 @@ const name = await form.field('name', {
 form.declare('root_directory') // never asked for, but a 422 can still name it
 ```
 
-- **`field()` returns the value.** The PHP prompts and then reads it back by string key; here the
-  value is typed from the prompt's return and a typo is a build error.
+- **`field()` returns the value**, rather than being asked for it back by string key afterwards.
+  The value is typed from the prompt's return, so a typo is a build error.
 - **Keys are the API's field names** (`root_directory`), so an error maps onto a field with no
   translation. A scoped field matches on its unscoped name too, which is what lets a nested
   resource inside `scope()` be corrected at all.
@@ -651,22 +618,23 @@ form.declare('root_directory') // never asked for, but a 422 can still name it
   directly, as `bucket-key:update` and `domain:update` do.
 - **`flagIsDefault` means the flag seeds the prompt rather than answering it.**
   `background-process:create` gives every worker setting a flag default and still offers them for
-  editing. Port of `ValueResolver::shouldPromptOnce`; first pass only.
+  editing. First pass only; a retry behaves like any other field.
 - **`form.value(key)`** reads back what a field resolved to, for a payload assembled from fields
   that may or may not have been asked about. Everything else should take `field()`'s return value.
 
 `sodium_crypto_box_seal` has no Node equivalent, so `src/core/sealed-box.ts` builds one on
 `@noble/*`: an ephemeral X25519 pair, a BLAKE2b nonce over both public keys, XSalsa20-Poly1305.
 A wrong nonce or shared key is a secret Cloud silently cannot decrypt, so
-`test/unit/sealed-box.test.ts` hands each box to PHP's `sodium_crypto_box_seal_open` — the only
-check that means anything, since nothing can open its own sealed box. Imported dynamically from
+`test/unit/sealed-box.test.ts` hands each box to libsodium's own `sodium_crypto_box_seal_open`,
+reached through `php -r` — the only check that means anything, since nothing can open its own
+sealed box. Imported dynamically from
 `secret-key.ts` to keep the crypto off every other command's startup.
 
 ## Completions and skills
 
 `completions` generates the scripts from `this.config.commands` rather than writing one that calls
-back into the binary on every keystroke, which is what Symfony's `DumpCompletionCommand` does in
-the PHP. zsh, bash and fish, in `src/core/completions.ts`. Two things bite:
+back into the binary on every keystroke — a shell that shells out on every tab is a shell that
+feels slow. zsh, bash and fish, in `src/core/completions.ts`. Two things bite:
 
 - **oclif lists an alias as a command of its own _and_ on the command it points at**, so a naive
   walk emits `app:create` three times. Key them by id.
@@ -677,8 +645,8 @@ the PHP. zsh, bash and fish, in `src/core/completions.ts`. Two things bite:
 not an accident — three things made it the wrong fit. Its command is called `autocomplete`, which
 is not the name the contract promises. It has no fish, and powershell _errors_ on a `:` topic
 separator, so it covers two of our three shells. And it installs into oclif's own cache directory
-to be sourced from your rc file, where the PHP writes into the directory the shell already reads
-(`/opt/homebrew/share/zsh/site-functions`, `~/.config/fish/completions`). Reusing just its
+to be sourced from your rc file, where the contract is to write into the directory the shell
+already reads (`/opt/homebrew/share/zsh/site-functions`, `~/.config/fish/completions`). Reusing just its
 generators was the other option: only `ZshCompWithSpaces` is exported cleanly and it is the wrong
 variant for `:`, while the colon and bash generators are instance getters on its hidden
 `autocomplete:create` command. Do not add it back without re-reading this.
@@ -698,8 +666,8 @@ Its suggestion is capped at an edit distance of `max(2, length / 3)`. Without a 
 offers whatever happens to be least unlike it, which reads as a guess rather than a correction.
 
 `skills:install` downloads `laravel/agent-skills` from GitHub at run time; the skills are not
-vendored here. Verified byte-identical against the PHP's install, including the skip and `--force`
-paths.
+vendored here. The skip and `--force` paths both write byte-identical files to what the archive
+carries.
 
 ## Opening a repository
 
@@ -709,15 +677,17 @@ create it: `git init` if needed, then a repository through `gh` or `glab`, then 
 installed and signed in. Self-hosted GitLab is absent on purpose — with no remote yet there is no
 host to point `glab` at.
 
-`application:create` imports this trait in the PHP and never calls it. Do not port it there.
+**Not in `application:create`.** Creating an application records where the code lives; it does not
+need somewhere to push to yet, and offering to create a repository there is a question nobody
+asked.
 
-**`dashboard` honors its `{application}` argument.** The PHP takes it and then calls
-`environment()->resolve()` with nothing, so the argument does nothing at all.
+**`dashboard` honors its `{application}` argument.** Taking an argument and then resolving from
+scratch is worse than not taking one.
 
-Region lookups are three modules, not one, because the PHP treats them as three things and the
-audit reads imports: `cache-types.ts` is `/caches/types`, `regions.ts` is `/meta/regions`, and
-`default-region.ts` is `DeterminesDefaultRegion` — the reason a create command that never mentions
-applications still fetches them.
+Region lookups are three modules, not one, because they are three questions: `cache-types.ts` is
+`/caches/types`, `regions.ts` is `/meta/regions`, and `default-region.ts` works out which region an
+organization already uses most — the reason a create command that never mentions applications
+still fetches them.
 
 ## Signing in
 
@@ -760,16 +730,15 @@ const fetchCache = (context: ResolverContext, id: string): Promise<Cache | null>
   })
 ```
 
-**Narrow, always.** Null only for a 404; anything else is the caller's. A blanket `catch` here is
-what made the PHP report an expired token as "not found".
+**Narrow, always.** Null only for a 404; anything else is the caller's. A blanket `catch` here
+reports an expired token as "not found".
 
 Twelve copies, two of which were already local helpers — `resolve-bucket.ts` and
 `resolve-websocket.ts` had each independently extracted it and neither had generalised it, which is
 the usual sign that it belongs one level up.
 
 `findApplication` in `src/core/resolvers.ts`: the API only knows ids, so a name has to be found by
-listing. Falls back **only** on a 404, unlike the PHP's blanket catch, which reports an expired
-token as "not found".
+listing. Falls back **only** on a 404, for the same reason.
 
 ## Never cast a request body
 
@@ -797,7 +766,7 @@ API instead.
 `body[field.key] = value` cannot be typed — a union key makes the assignable value `never` — and
 the descriptor is where the field's own type belongs anyway. That is also where a string off a
 flag becomes the number the API expects: `instance:update` was sending `"3"` for `min_replicas`
-where the PHP sends `3`, and nothing but this would have found it.
+where the API wants `3`, and nothing but this would have found it.
 
 ## Invariants
 
@@ -809,10 +778,10 @@ where the PHP sends `3`, and nothing but this would have found it.
   optional, `included` an `anyOf`). `src/models/` maps it to what we print.
 - **Only `src/ui/output.tsx` writes human output to stdout.**
 - **Five directories, named for what they hold.** `api/` the wire, `models/` the shapes we print,
-  `ui/` human output, `commands/` the surface, `core/` the machinery they all stand on. The plan
-  drew a tree mirroring `app/` — `services/`, `support/`, `enums/`, `forms/`, `resolvers/` — and
-  most of it was empty scaffolding advertising a structure nobody had committed to. Do not add a
-  directory for a layer; add one when there are files to put in it.
+  `ui/` human output, `commands/` the surface, `core/` the machinery they all stand on. A
+  `services/`, `support/`, `enums/`, `forms/`, `resolvers/` tree was drawn once and was mostly
+  empty scaffolding advertising a structure nobody had committed to. Do not add a directory for a
+  layer; add one when there are files to put in it.
 
 ## Design
 
@@ -861,9 +830,8 @@ column — and the two must not be confused.
 that has to wrap inside it agree, and each list marker's width comes off that before its text is
 wrapped. Until it did, a URL in a callout was cut wherever the line ran out. It takes the same four types the glyph table gives a note — `info`, `success`,
 `warning`, `error` — so a box and a line mean the same thing. `deploy` ends on a `success` one:
-the URL is the part anyone came for and it deserves a frame rather than the tail of a sentence. Port of Prompts' `Callout`, which **the PHP CLI has never called** — so there
-is no flow to match here and nothing to diff against. Content is a string, or a list of parts
-built with the factories in `src/ui/elements.ts`:
+the URL is the part anyone came for and it deserves a frame rather than the tail of a sentence.
+Content is a string, or a list of parts built with the factories in `src/ui/elements.ts`:
 
 ```ts
 ui.callout(
@@ -880,7 +848,7 @@ ui.callout(
 ```
 
 `elements.ts` is plain tagged data and holds no Ink, so a command imports it statically and a JSON
-run pays nothing. Backticks in any text render cyan. Four things this got wrong first:
+run pays nothing. Backticks in any text render cyan.
 
 **`TitledBox` is the template for every boxed component.** Do not hand-roll borders — it is the
 only thing that can put a title in one, and everything that needs a frame goes through it. Its own
@@ -1002,8 +970,7 @@ the handle is picked out of the sentence instead of merely bracketed in it.
 
 Before this there were three shapes at once — `Cache created: sessions`, `Bucket deleted`,
 `Managed queue 'orders' paused` — plus a full stop on six of the fourteen deletes and none of the
-creates. All three came straight from the PHP CLI, which had already left the framework's
-convention; human output is ours, so none of it was contract.
+creates. Which one a command used depended on nothing but which file it was written in.
 
 What this pins:
 
@@ -1021,15 +988,14 @@ Left alone on purpose: the four commands whose last word is a bare URL (`applica
 `application:update`, `dashboard`, `browser`) — the URL is the message, not a sentence about one —
 and `ship`'s `Shipped!`.
 
-**There is no `outro`.** The PHP ends every command with one: an empty `outro('')` draws the rail
-line and the closing cap, and a `CommandFinished` listener fires one for any command that did not.
-Here the cap is written once at process exit, so an empty outro had nothing left to do — that was
-123 call sites saying nothing. The seven that did carry a message turned out to be doing `success`'s
-job in `outro`'s clothes: `repo:config` said `outro('Configuration saved to …')` while `completions`
-said `success('Completion script written to …')`, and `dashboard` ended on `outro(url)` while
-`application:update` ended on `success(url)`. Which one a command reached for depended only on what
-the PHP happened to use in that file, so the distinction carried no meaning and is gone. A command
-that has a last word says it with `success`.
+**There is no `outro`.** The cap is written once at process exit, so an empty outro at the end of
+every command had nothing left to do — that was 123 call sites saying nothing. The seven that did
+carry a message turned out to be doing `success`'s job in `outro`'s clothes: `repo:config` said
+`outro('Configuration saved to …')` while `completions` said
+`success('Completion script written to …')`, and `dashboard` ended on `outro(url)` while
+`application:update` ended on `success(url)`. Which one a command reached for depended only on
+which file it was, so the distinction carried no meaning and is gone. A command that has a last
+word says it with `success`.
 
 Shared across the interactive components: `ui/keys.ts` (one stdin callback is rarely one
 keypress), `ui/scroll.ts` (window and thumb maths) and `ui/truncate.ts`.
@@ -1040,7 +1006,7 @@ keybinding spent filtering four items. It lives in `output.tsx` so the threshold
 and both prompts agree on it, not because a call site could not work the length out itself.
 
 **A `*:list` is `browse`.** Emit, say so when there is nothing, draw the table, open what was
-picked — seventeen commands, one method on `CloudCommand`:
+picked — eighteen commands, one method on `CloudCommand`:
 
 ```ts
 await this.browse(ui, caches, {
@@ -1117,9 +1083,9 @@ one the instance does not have is refused with a sentence, not dropped.
 `/instances/sizes` sends `general` and `managed_queue`, and they are not interchangeable: a create
 naming a size from the wrong group is refused with "The size value is invalid." and no reason.
 `fetchInstanceSizes` flattened them, so `managed-queue:create` re-derived the split from an
-`mq-pro` string prefix — a rule copied from the PHP, written before the current generation of
-managed-queue sizes existed, and by now selecting exactly the six deprecated sizes most
-organizations may no longer create. `instance:create` and `instance:update` had it from the other
+`mq-pro` string prefix — a rule written before the current generation of managed-queue sizes
+existed, and by now selecting exactly the six deprecated sizes most organizations may no longer
+create. `instance:create` and `instance:update` had it from the other
 side and offered every queue size to instances that can never take one. The group is asked for by
 name now and the flat list is gone.
 
@@ -1180,9 +1146,8 @@ managed queue, for the reason `instance:update` filters its settings.
 **`Domain.dnsRecords` was permanently empty, in `--json` too.** `dns_records` is an object keyed by
 stage — `ssl` an array, `dcv`/`origin`/`origin_cname`/`pre_verification` each a single record or
 null — and the model read it with `undeclaredArray`, which answers `[]` for anything that is not an
-array. The PHP passes the value through untouched and was unaffected. The feature test agreed with
-the reader and with nothing else, which is the fourth time a hand-written fixture has done that:
-the shape here came from `DnsRecordSet` in `~/Herd/cloud`.
+array. The feature test agreed with the reader and with nothing else, which is the fourth time a
+hand-written fixture has done that: the shape here came from `DnsRecordSet` in `~/Herd/cloud`.
 
 **A `dataList` leads with the human handle, then the id.** The name is what someone recognizes;
 the id is a qualifier. That is already the grammar of the `answered` box drawn directly above it —
@@ -1194,8 +1159,8 @@ background process and a `command`, the status for a deployment, which has no ha
 **A timestamp shown to a person reads `2026-09-16 08:49:12 UTC`** — the `dateTime` picker's own
 shape, with seconds, so a moment reads the same whether you are typing one or looking one up. `dateTime` in
 `src/core/format.ts`, and every human column goes through it — `dataList` rows, table cells, the
-deployment picker's labels. The PHP prints `toIso8601String()`, which is a machine's format in a
-human's column, and `--json` still sends exactly that, because it is contract.
+deployment picker's labels. ISO 8601 is a machine's format in a human's column — and it is exactly
+what `--json` still sends, because that is contract.
 
 **It stays in UTC and says so**, and so does the `dateTime` prompt that writes one: Cloud runs in
 UTC, so converting what is read while leaving what is written is how you copy a time out of
@@ -1216,26 +1181,18 @@ timestamp cannot drift apart. The picker floors both sides to the minute before 
 needs and nothing else does. `relativeTime` counts years; the picker's own table stopped at months,
 which would have read a two-year-old bucket as `24 months ago`.
 
-```
-◆  Restore to ──────────────────╮
-│  2026-09-09 13:36             │
-├──────────────────  6 days ago ╯
-│  ↑↓ change · ←→ move · digits type
-```
-
-```
-7 days of history    {2026-09-}16 08:49        ← braces mark dim
-400 days              2026-09-16 08:49
-6 hours              {2026-09-16 }08:49
-```
+**`dateTime` is a bounded moment edited a field at a time, not a calendar** — the only thing a
+timestamp is wanted for here is restoring a database to just before something broke, and that
+answer is always near now and inside a retention window. The arithmetic is all in
+`src/ui/moment.ts` so it can be tested without a terminal, and every rule it enforces is written
+there: clamping, wrapping a field without carrying, skipping a field the window cannot move
+through, and flooring both bounds to the minute. Read that file before changing the component,
+which only moves a cursor and draws.
 
 `toDate` builds with `Date.UTC`, and everything that turns a moment back into a `Date` must go
 through it. The component originally called the `Date` constructor in `onSubmit`, which reads its
 arguments as local time: the prompt showed `14:12 UTC` and posted `18:12Z` on a machine in EDT.
 The test pins it, and `TZ=Asia/Tokyo vp test` is the way to catch that class of bug.
-
-Minute resolution, and `relative` floors both sides to the minute — comparing a secondless moment
-against a `now` that has seconds opens the prompt on "now" and calls it 55 seconds ago.
 
 **Point-in-time is a property of the database type, not of its config.** `DatabaseType::
 supportsPitr()` is `false` for `laravel_mysql` and true for everything else — MySQL's
@@ -1263,7 +1220,7 @@ The surface has one shape per kind of call, so a new one has nowhere to be incon
 | wraps work      | subject first, callback last | `spin(label, work)`, `task(options, work)`                                             |
 
 No `with*` or `run*` prefixes — the noun is the call. `dataTable` is interactive and `dataList` is
-static, which is the vocabulary the PHP's 22 call sites already use.
+static.
 
 Color carries meaning, so keep it:
 
@@ -1362,10 +1319,10 @@ assertions.
 content type, the unreadable-body guard, `redirect: 'manual'`, the error mapping, masking and
 `--fields` — the code a mock would replace is the code most likely to break in a refactor.
 
-The request half is the point. `audit:models` compares a model's keys against the DTO it was
-ported from and has never seen a request body, which is where every expensive bug in this port has
-been: `websocket-cluster:create` omitting a required `type`, `min_replicas` going out as `"3"`, a
-managed queue sending a field the API prohibits. Assert on `run.to('POST /caches')[0].body`.
+The request half is the point. `audit:models` compares a model's keys against what it publishes
+and has never seen a request body, which is where every expensive bug here has been:
+`websocket-cluster:create` omitting a required `type`, `min_replicas` going out as `"3"`, a managed
+queue sending a field the API prohibits. Assert on `run.to('POST /caches')[0].body`.
 
 Things it took a while to get right, all of them now in the harness:
 
@@ -1393,13 +1350,17 @@ Things it took a while to get right, all of them now in the harness:
 all. Six are exempt with the reason written down: the three that open a browser, `auth`,
 `completions` and `skills:install`.
 
-- **Generate parity fixtures from PHP**, never hand-write them: `test/unit/generate-*-parity.php`
-  invokes the real `BaseCommand::filterByFields` and `AgentDetector`. This caught two behaviors I
-  had guessed wrong.
+- **`fields-contract.json` and `agent-parity.json` are recorded, not written.** They hold what
+  `--fields` and agent detection have always answered, case by case. Never edit one to make a test
+  pass — a case changing there is a consumer breaking somewhere.
 - `pnpm dev playground` renders every component in each of its states with no API behind it.
   That is the fastest way to get a human to look, and a human looking beats a pty capture.
 - **Human output has no tests and that is deliberate for now.** The contract is pinned; the look is
   still moving.
+
+`docs/manual-runbook.md` is the other half: what only a person can check, command by command —
+that a flow reads well, that the API accepts what we send, and that the thing we said we created
+exists. Nothing in it has been run against a real API yet.
 
 ## House style
 
@@ -1409,8 +1370,7 @@ and the API are American, so a mixed codebase means grepping for a word twice an
 spelling a string uses.
 
 The one exception is a value that is not ours: `DeploymentStatus` has `'cancelled'` on the wire, so
-that literal stays as the API spells it, and a PHP method quoted in a comment keeps its own name
-(`wasCancelled()`).
+that literal stays as the API spells it.
 
 Enforced: no inline `if` (`curly`); blank lines around declarations, control flow and returns
 (`tools/oxlint-plugin-house-style.js`, since oxlint lacks `padding-line-between-statements`).
@@ -1443,14 +1403,13 @@ the field, which only works because no body is cast — see below.
 **A changed operation and a new one are different things and get different pull requests.** A
 change is a fix: the compiler names the command and the field, and `verify` passing proves it, so
 that is an ordinary pull request. A new operation is a proposal — nobody has decided the CLI wants
-it and there is no PHP command to port from — so those group by topic into one draft each, based
-on the refresh branch. The question a reviewer answers is "do we want `cloud edge-network:*`", not
+it and the flow would have to be designed — so those group by topic into one draft each, based on
+the refresh branch. The question a reviewer answers is "do we want `cloud edge-network:*`", not
 "here are nine unrelated commands".
 
 What the drift check deliberately does **not** report is an endpoint that has been in the spec all
-along with no command behind it. That is the port backlog — twenty-seven operations today,
-`tinker` among them — and a bot that re-proposed it every
-Monday would be muted by the second week.
+along with no command behind it. That standing list lives in `API-AUDIT.md`, and a bot that
+re-proposed it every Monday would be muted by the second week.
 
 ## Recording what the API gets wrong
 

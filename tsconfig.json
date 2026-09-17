@@ -28,9 +28,9 @@
     // oclif maps its `commands.target` (dist/index.js) back to source using these, which is what
     // lets `pnpm dev` run from src instead of the last build (see @oclif/core's ts-path, which
     // reads `rootDirs[0]` and `outDir`). `rootDirs` rather than `rootDir` because the latter
-    // requires every included file to sit under it, and we also include test, parity and bin.
+    // requires every included file to sit under it, and we also include test and bin.
     "rootDirs": ["src"],
     "outDir": "dist"
   },
-  "include": ["src", "test", "parity", "bin", "*.config.ts"]
+  "include": ["src", "test", "bin", "*.config.ts"]
 }

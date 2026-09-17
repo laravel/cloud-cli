@@ -19,7 +19,7 @@ import { CodeExecutionModel, fromResource } from '../models/code-execution.js'
 import { commandStatusLabel, statusIsFinished } from '../models/command.js'
 import type { CodeExecution, Environment } from '../models/types.js'
 
-/** How often the execution is asked about. The PHP's two seconds. */
+/** How often the execution is asked about. */
 const POLL_MS = 2000
 
 /** The clock under the label ticks every second; the API is asked every other tick. */
@@ -34,9 +34,8 @@ type EditorChoice = 'environment' | { name: string }
  * Turns a bare `--editor` into `--editor=`, so it parses as "no value" rather than as an error.
  *
  * oclif has no optional-valued flag: a string flag with nothing after it is rejected before the
- * command sees it, and with something after it swallows whatever that was. The PHP's `{--editor=}`
- * is optional-valued, and bare `--editor` is what people type — so the one unambiguous case is
- * rewritten here, and only that one. `--editor` followed by anything that is not another flag is
+ * command sees it, and with something after it swallows whatever that was. Bare `--editor` is
+ * what people type, so the one unambiguous case is rewritten here, and only that one. `--editor` followed by anything that is not another flag is
  * left alone, because `--editor code` is a value and taking it for a bare flag would silently
  * ignore what was asked for.
  */
@@ -81,8 +80,8 @@ export default class Tinker extends CloudCommand {
     const { context } = await this.begin('Tinker', flags)
     const environment = await resolveEnvironment(context, args.environment)
 
-    // `--code` takes the one-shot path even in a terminal, the way the PHP does: you asked for a
-    // snippet to be run, not for a session.
+    // `--code` takes the one-shot path even in a terminal: you asked for a snippet to be run, not
+    // for a session.
     if (!this.isInteractive || flags.code !== undefined) {
       return this.once(context, environment, flags.code, flags.timeout)
     }
@@ -252,10 +251,9 @@ export default class Tinker extends CloudCommand {
   /**
    * Polls until there is something to show.
    *
-   * **It also stops when the execution is finished**, which the PHP does not: it waits for
-   * `output` to stop being null, and `output()` is null until the log file exists — so a snippet
-   * that finished having printed nothing is waited on until the timeout runs out. Either ending
-   * is an ending.
+   * **Waiting for `output` alone is not enough.** It stays null until the log file exists, so a
+   * snippet that finished having printed nothing would be waited on until `--timeout` ran out.
+   * A finished status is an ending too.
    */
   protected async await(
     context: ResolverContext,

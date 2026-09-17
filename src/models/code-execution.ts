@@ -10,8 +10,8 @@ import type { CodeExecution } from './types.js'
  * there is nothing for `ResourceOfType` to resolve.
  *
  * **`code` comes from the caller, not the wire.** `CodeExecutionResource` has no `code` attribute
- * — the snippet is not on the resource at all — so the PHP DTO's `code` is always the empty
- * string. `tinker` knows what it submitted, so it fills in the one thing it is certain of.
+ * — the snippet is not on the resource at all — so anything reading it off the response gets an
+ * empty string. `tinker` knows what it submitted, so it fills in the one thing it is certain of.
  */
 
 const FIELDS = [

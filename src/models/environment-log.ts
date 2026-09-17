@@ -45,11 +45,10 @@ export function fromEntry(entry: {
   }
 }
 
-/** `LogLevel::color()`. Level is severity, so it takes the colors severity already has here. */
+/** Level is severity, so it takes the colors severity already carries everywhere else here. */
 export const levelColor = (level: LogLevel): string =>
   ({ info: 'green', warning: 'yellow', error: 'red', debug: 'blue' })[level]
 
-/** `LogType::color()`. */
 export const typeColor = (type: LogType): string =>
   ({ access: 'cyan', application: 'green', exception: 'red', system: 'blue' })[type]
 
@@ -77,7 +76,7 @@ export function accessSummary(log: EnvironmentLog): string {
 
   return [
     [text(log, 'method'), text(log, 'path')].filter((part) => part !== null).join(' '),
-    // A zero status is the PHP's "no status", not a real one.
+    // A zero status means the request never got one, not that it returned 0.
     status === null || status === 0 ? null : String(status),
     duration === null ? null : `${duration}ms`,
   ]
@@ -103,8 +102,8 @@ export const channelOf = (log: EnvironmentLog): string | null => text(log, 'chan
  * A message that is itself JSON, pretty-printed.
  *
  * The API hands application logs through as whatever the handler wrote, which for the JSON
- * formatter is a whole encoded record on one line. The PHP does the same and it is the difference
- * between a readable log and a 2,000-character line.
+ * formatter is a whole encoded record on one line — the difference between a readable log and a
+ * 2,000-character one.
  */
 export function readableMessage(message: string): string {
   const trimmed = message.trim()

@@ -21,8 +21,8 @@ export type CliAuthToken = { organization_name: string; token: string }
  * What `CodeExecutionResource` puts in `attributes`, read from the Cloud application rather than
  * guessed at — the spec will never carry it, since the controller is `#[ExcludeAllRoutesFromDocs]`.
  *
- * **There is no `code`.** The snippet you sent is not on the resource at all, so the PHP DTO's
- * `code` is always the empty string. `tinker` knows what it submitted and fills it in.
+ * **There is no `code`.** The snippet you sent is not on the resource at all, so it cannot be
+ * read back. `tinker` knows what it submitted and fills it in.
  */
 export type CodeExecutionAttributes = {
   output: string | null

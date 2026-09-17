@@ -2,61 +2,36 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 /**
- * Compares what each model emits against the PHP DTO it was ported from.
+ * **A published field is never removed.** That is the whole check, and it is a ratchet rather than
+ * an equality: `--json` is the half of the surface machines read, and a field that quietly stops
+ * being emitted breaks an agent or a script with no error anywhere. Adding one breaks nobody, so
+ * a model may grow past `contract/json-fields.json` freely and this says nothing.
  *
- * This is the `--json` contract — the thing agents and skills actually read — and it is invisible
- * to `audit-php.mjs`, which only ever looks at a command's chrome. It caught `command:get`
- * emitting the wrong key for the command itself, and a missing `failure_reason`.
+ * The recording is committed, so the check needs nothing beside the repo and runs in CI.
  *
- * `parity/php-contract.json` is generated from the PHP repo; regenerate it when the DTOs move.
+ * The second half is `fields` against the model's own type, and that one is an equality in both
+ * directions: `fields` drives `--fields` while the type drives the payload, so a key in one and
+ * not the other is a path that silently filters to nothing, or a value nobody can ask for.
  */
 
-const CONTRACT = 'parity/php-contract.json'
+const CONTRACT = 'contract/json-fields.json'
 
 if (!existsSync(CONTRACT)) {
   console.log(`No ${CONTRACT} — skipping.`)
   process.exit(0)
 }
 
-const { dtos } = JSON.parse(readFileSync(CONTRACT, 'utf8'))
+const { fields: published } = JSON.parse(readFileSync(CONTRACT, 'utf8'))
 
-/** Our model file → the PHP DTO it ports, and the name of our own type when it differs. */
-const MODELS = {
-  'application.ts': { dto: 'Application' },
-  'background-process.ts': { dto: 'BackgroundProcess' },
-  'bucket-key.ts': { dto: 'BucketKey' },
-  'bucket.ts': { dto: 'ObjectStorageBucket', type: 'Bucket' },
-  'cache.ts': { dto: 'Cache' },
-  // OPEN QUESTION: `command:get`/`:list`/`:run` declare `App\\Dto\\Command` in the PHP, not
-  // `CodeExecution` — see `parity/php-contract.json`'s `commands` half. Checked against `Command`
-  // this model is missing `command`, `updatedAt`, `environment`, `instance` and `initiator`, and
-  // emits `code` where the wire and the DTO both say `command`. Left pointing at `CodeExecution`
-  // until that is decided, because recording it as an accepted divergence would be a lie.
-  'command.ts': { dto: 'CodeExecution', type: 'Command' },
-  'code-execution.ts': { dto: 'CodeExecution' },
-  'database-cluster.ts': { dto: 'DatabaseCluster' },
-  'database-snapshot.ts': { dto: 'DatabaseSnapshot' },
-  'database.ts': { dto: 'Database' },
-  'dedicated-cluster.ts': { dto: 'DedicatedCluster' },
-  'deployment.ts': { dto: 'Deployment' },
-  'domain.ts': { dto: 'Domain' },
-  'environment-log.ts': { dto: 'EnvironmentLog' },
-  'environment.ts': { dto: 'Environment' },
-  'instance.ts': { dto: 'EnvironmentInstance', type: 'Instance' },
-  'managed-queue-failed-job.ts': { dto: 'ManagedQueueFailedJob' },
-  'organization.ts': { dto: 'Organization' },
-  'secret.ts': { dto: 'Secret' },
-  'websocket-application.ts': { dto: 'WebsocketApplication' },
-  'websocket-cluster.ts': { dto: 'WebsocketCluster' },
-}
-
-/** Keys we emit that the PHP does not, on purpose. */
-const ADDED = {
-  'command.ts': { environmentId: 'Saves a second call to find the environment a command ran in.' },
-  'instance.ts': {
-    environmentId: 'Saves a second call; the PHP carries the whole environment and no id.',
-    sleepWithApp: 'On the resource and settable on create and update; the DTO never read it.',
-  },
+/**
+ * A difference that is a decision nobody has taken, not a defect. Reported, never failed.
+ *
+ * `command:*` and `tinker` publish two different shapes for what is one resource to the API, and
+ * ours is `tinker`'s. Picking either one changes what an existing consumer receives, so it is a
+ * `--json` decision rather than something to quietly correct.
+ */
+const UNSETTLED = {
+  'command.ts': 'Publishes the code-execution shape, not the wider one recorded here.',
 }
 
 const types = readFileSync('src/models/types.ts', 'utf8')
@@ -80,30 +55,29 @@ function declaredFields(source) {
   return block === undefined ? [] : [...block.matchAll(/'([^']+)'/g)].map((match) => match[1])
 }
 
+const pascal = (name) => name.replace(/(^|-)(\w)/g, (_, __, letter) => letter.toUpperCase())
+
 const findings = []
+const notes = []
 
 for (const file of readdirSync('src/models').sort()) {
-  const model = MODELS[file]
+  const recorded = published[file.replace(/\.ts$/, '')]
 
-  if (model === undefined) {
+  if (recorded === undefined) {
     continue
   }
 
   const source = readFileSync(join('src/models', file), 'utf8')
   const fields = declaredFields(source)
-  const php = (dtos[model.dto] ?? []).map((property) => property.name)
-  const added = ADDED[file] ?? {}
+  const dropped = recorded.filter((key) => !fields.includes(key))
 
-  const missing = php.filter((key) => !fields.includes(key))
-  const extra = fields.filter((key) => !php.includes(key) && added[key] === undefined)
+  if (dropped.length > 0) {
+    const where = UNSETTLED[file] === undefined ? findings : notes
 
-  if (missing.length > 0 || extra.length > 0) {
-    findings.push([file, model.dto, missing, extra])
+    where.push([file, 'no longer published', dropped, []])
   }
 
-  // `fields` drives `--fields`; the type drives the payload. A key in one and not the other is a
-  // path that silently filters to nothing, or a value nobody can ask for.
-  const keys = typeKeys(model.type ?? model.dto)
+  const keys = typeKeys(pascal(file.replace(/\.ts$/, '')))
 
   if (keys !== null) {
     const unasked = keys.filter((key) => !fields.includes(key))
@@ -115,17 +89,28 @@ for (const file of readdirSync('src/models').sort()) {
   }
 }
 
-for (const [file, against, missing, extra] of findings) {
+function print([file, against, missing, extra]) {
   console.log(`${file.padEnd(30)} ${against}`)
-  console.log(`   missing here: ${JSON.stringify(missing)}`)
-  console.log(`   only here:    ${JSON.stringify(extra)}`)
+
+  if (missing.length > 0) {
+    console.log(`   missing here: ${JSON.stringify(missing)}`)
+  }
+
+  if (extra.length > 0) {
+    console.log(`   only here:    ${JSON.stringify(extra)}`)
+  }
 }
 
-const recorded = Object.values(ADDED).reduce((total, keys) => total + Object.keys(keys).length, 0)
+for (const note of notes) {
+  print(note)
+  console.log(`   unsettled:    ${UNSETTLED[note[0]]}\n`)
+}
+
+findings.forEach(print)
 
 console.log(
   findings.length === 0
-    ? `${Object.keys(MODELS).length} models match their DTO (allowing ${recorded} recorded additions).`
+    ? `${Object.keys(published).length} models still publish everything they promised (${notes.length} unsettled).`
     : `\n${findings.length} findings.`,
 )
 

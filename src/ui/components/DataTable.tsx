@@ -344,7 +344,7 @@ export function DataTable({
                   {/* The scrollbar is its own line, inset one column from the right border, never
                       the border itself — which is what this did first and was wrong. Thumb `┃` in
                       cyan on a `│` rail, then a space, then the border; that space is the box's
-                      padding, the way Prompts' `DrawsBoxes` pads its body. The box's bottom border
+                      padding. The box's bottom border
                       is the only line under the content: a second rule closing the columns read as
                       a double border. */}
                   <Text> </Text>

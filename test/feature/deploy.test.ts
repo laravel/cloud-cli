@@ -124,8 +124,8 @@ describe('deploy', () => {
 
   it('points at ship when the repository has no application, and does not run it', async () => {
     // Deploying and creating an application are different decisions, and only one of them was
-    // asked for. The PHP runs `ship` here; a CI job that typed `deploy` would then find itself
-    // paying for a database cluster.
+    // asked for. Handing off to `ship` here would mean a CI job that typed `deploy` quietly paying
+    // for a database cluster.
     const run = await runCloud(
       ['deploy'],
       { ...ORGANIZATION, 'GET /applications': many([]) },

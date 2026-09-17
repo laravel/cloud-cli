@@ -1,7 +1,9 @@
 /**
- * A public contract — agents and scripts pass field paths we have already shipped — so this
- * mirrors `BaseCommand::filterByFields` and Laravel's `Arr::dot`/`Arr::undot` rather than being
- * redesigned. Unknown fields are silently ignored, as they are today.
+ * Filtering a `--json` payload down to the paths `--fields` asked for.
+ *
+ * A public contract — agents and scripts pass paths that have already shipped — so the rules are
+ * fixed rather than designed: an unknown field is silently ignored, a numeric segment never
+ * matches, and naming a path selects everything under it.
  */
 
 export type JsonValue =
@@ -23,7 +25,7 @@ const isRecursable = (value: JsonValue): value is JsonObject | JsonValue[] =>
 const isNumericSegment = (segment: string): boolean =>
   segment !== '' && /^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/.test(segment)
 
-/** `Arr::dot`: empty arrays and objects are leaves, so a childless key survives filtering. */
+/** An empty array or object is a leaf, so a childless key survives filtering. */
 export function dot(value: JsonValue, prefix = ''): Record<string, JsonValue> {
   if (!isRecursable(value)) {
     return { [prefix]: value }
@@ -46,9 +48,9 @@ export function dot(value: JsonValue, prefix = ''): Record<string, JsonValue> {
   return flattened
 }
 
-/** `Arr::undot` then `json_encode`: keys of exactly 0..n-1 become an array, anything else stays an object. */
+/** Keys of exactly 0..n-1 become an array; anything else stays an object. */
 export function undot(flattened: Record<string, JsonValue>): JsonValue {
-  // `Arr::undot([])` json_encodes as `[]`, not `{}`, so a filter matching nothing emits `[]`.
+  // A filter that matched nothing emits `[]` rather than `{}`. Odd, and contract.
   if (Object.keys(flattened).length === 0) {
     return []
   }

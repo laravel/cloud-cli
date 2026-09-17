@@ -10,9 +10,9 @@ import { execa } from 'execa'
  * the file rather than by talking to the editor, because an editor opened through a URL scheme
  * tells us nothing afterwards.
  *
- * The PHP's windows and checks are kept as they are. Whether an editor holds an open descriptor
- * is a per-editor question nothing here can answer from first principles, so the sizes of these
- * numbers are the PHP's evidence, not ours.
+ * The windows below are tuned, not derived. Whether an editor holds an open descriptor is a
+ * per-editor question nothing here can answer from first principles, so treat the numbers as
+ * measurements rather than reasoning, and re-measure before changing them.
  */
 
 const OPENING_MS = 500

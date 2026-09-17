@@ -28,10 +28,10 @@ import type { ResolverContext } from './resolvers.js'
 /**
  * `--database` takes a word, not a type name.
  *
- * The aliases are the PHP's, translated: its values baked the version into the type
- * (`neon_serverless_postgres_18`) and the API has since split them, so a word maps to a pair. A
- * major version is matched by prefix, because `/databases/types` sends `17`/`18` for Neon and
- * `8.0`/`8.4` for MySQL and only the first field is what anyone names.
+ * A word maps to a type and a major version, because that is how people name a database and not
+ * how the API models one. The major is matched by prefix: `/databases/types` sends `17`/`18` for
+ * Neon and `8.0`/`8.4` for MySQL, and only the first field is what anyone says out loud. Keeping
+ * the version out of the type name is what lets `--database=postgres18` survive 19 replacing 18.
  */
 const ALIASES: Record<string, { type: string; major?: string }> = {
   postgres: { type: 'neon_serverless_postgres', major: '18' },
@@ -191,9 +191,9 @@ export async function createWebsocketApplication(
 /**
  * A name Cloud will take for a resource, derived from the application's.
  *
- * Snake case with dashes folded in, which is the PHP's `Str::snake()->replace('-', '_')`. An
- * application called `My Store` gives `my_store`, and a repository-derived `my-store` gives the
- * same, so the database beside an application is recognizably its.
+ * Snake case with dashes folded in. An application called `My Store` gives `my_store`, and a
+ * repository-derived `my-store` gives the same, so the database beside an application is
+ * recognizably its.
  */
 export const derivedName = (from: string | null, fallback: string): string => {
   const snake = (from ?? '')

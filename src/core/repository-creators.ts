@@ -3,8 +3,7 @@ import type { SourceProvider } from './source-providers.js'
 import { SOURCE_PROVIDER_LABELS, SOURCE_PROVIDERS } from './source-providers.js'
 
 /**
- * Creating a repository from here, which only works through a provider's own CLI. Port of
- * `SourceProviders\CreatesRepositories` and its two implementations.
+ * Creating a repository from here, which only works through a provider's own CLI.
  *
  * Self-hosted GitLab is missing on purpose: with no remote yet there is no host to point `glab`
  * at, so there is nothing to ask.
