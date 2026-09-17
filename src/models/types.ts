@@ -139,6 +139,7 @@ export type Cache = {
 export type Database = {
   id: string
   name: string
+  status: string | null
   createdAt: string | null
 }
 
@@ -212,6 +213,7 @@ export type Bucket = {
   endpoint: string | null
   url: string | null
   allowedOrigins: unknown[] | null
+  corsSettings: Record<string, unknown>
   createdAt: string | null
   keyIds: string[]
 }
@@ -299,8 +301,14 @@ export type WebsocketApplication = {
 export type DatabaseSnapshot = {
   id: string
   name: string
-  createdAt: string | null
+  description: string | null
+  type: string | null
   status: string | null
+  storageBytes: number | null
+  pitrEnabled: boolean | null
+  pitrEndsAt: string | null
+  completedAt: string | null
+  createdAt: string | null
 }
 
 export type DedicatedCluster = {
