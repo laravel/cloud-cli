@@ -16,3 +16,17 @@ export const fetchCacheTypes = async (context: ResolverContext): Promise<CacheTy
     supportsAutoUpgrade: type.supports_auto_upgrade,
   }))
 }
+
+/** Only Valkey has an eviction policy to choose; the other types ignore the field. */
+export const VALKEY = 'laravel_valkey'
+
+export const EVICTION_POLICIES = [
+  { value: 'allkeys-lru', label: 'All keys LRU' },
+  { value: 'noeviction', label: 'No eviction' },
+  { value: 'volatile-lru', label: 'Volatile LRU' },
+  { value: 'allkeys-random', label: 'All keys random' },
+  { value: 'volatile-random', label: 'Volatile random' },
+  { value: 'volatile-ttl', label: 'Volatile TTL' },
+  { value: 'allkeys-lfu', label: 'All keys LFU' },
+  { value: 'volatile-lfu', label: 'Volatile LFU' },
+]

@@ -1,7 +1,7 @@
 import { Flags } from '@oclif/core'
 import type { CloudClient } from '../../api/client.js'
 import type { components } from '../../api/schema.js'
-import { fetchCacheTypes } from '../../core/cache-types.js'
+import { EVICTION_POLICIES, VALKEY, fetchCacheTypes } from '../../core/cache-types.js'
 import { defaultRegion } from '../../core/default-region.js'
 import { fetchRegions } from '../../core/regions.js'
 import { CloudCommand } from '../../core/cloud-command.js'
@@ -11,20 +11,6 @@ import { CacheModel } from '../../models/cache.js'
 import type { Cache } from '../../models/types.js'
 
 type StoreCache = components['schemas']['StoreCacheRequest']
-
-/** Only this type has an eviction policy to choose. */
-const VALKEY = 'laravel_valkey'
-
-const EVICTION_POLICIES = [
-  { value: 'allkeys-lru', label: 'All keys LRU' },
-  { value: 'noeviction', label: 'No eviction' },
-  { value: 'volatile-lru', label: 'Volatile LRU' },
-  { value: 'allkeys-random', label: 'All keys random' },
-  { value: 'volatile-random', label: 'Volatile random' },
-  { value: 'volatile-ttl', label: 'Volatile TTL' },
-  { value: 'allkeys-lfu', label: 'All keys LFU' },
-  { value: 'volatile-lfu', label: 'Volatile LFU' },
-]
 
 const asBoolean = (raw: string): boolean => raw === 'true' || raw === '1'
 

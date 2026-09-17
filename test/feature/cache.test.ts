@@ -128,6 +128,34 @@ describe('cache:update', () => {
 
     expect(run.to('PATCH /caches/{cache}')[0]?.body).toEqual({ is_public: true })
   })
+
+  it('sends the eviction policy, which create could set and update could not', async () => {
+    const run = await runCloud(
+      ['cache:update', 'cache-1', '--eviction-policy=volatile-ttl', '--force'],
+      { ...ORGANIZATION, ...TYPES, ...READ, 'PATCH /caches/{cache}': one(CACHE) },
+    )
+
+    succeeded(run)
+    expect(run.to('PATCH /caches/{cache}')[0]?.body).toEqual({ eviction_policy: 'volatile-ttl' })
+  })
+
+  it('refuses an eviction policy on a cache type that has none', async () => {
+    const memcached = res('caches', 'cache-2', { ...CACHE.attributes, type: 'laravel_memcached' })
+
+    const run = await runCloud(
+      ['cache:update', 'cache-2', '--eviction-policy=volatile-ttl', '--force'],
+      {
+        ...ORGANIZATION,
+        ...TYPES,
+        'GET /caches': many([memcached]),
+        'GET /caches/{cache}': one(memcached),
+        'PATCH /caches/{cache}': one(memcached),
+      },
+    )
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.to('PATCH /caches/{cache}')).toHaveLength(0)
+  })
 })
 
 describe('cache:delete', () => {
