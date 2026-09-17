@@ -16,6 +16,20 @@ const clusterFor = (
     ? Promise.resolve(cluster)
     : resolveDatabaseCluster(context, cluster)
 
+/** A schema is only addressable under its cluster, so the id alone will not fetch it. */
+const fetchDatabase = (
+  context: ResolverContext,
+  clusterId: string,
+  id: string,
+): Promise<Database | null> =>
+  nullIfNotFound(async () => {
+    const { data } = await context.client.GET('/databases/clusters/{database}/databases/{schema}', {
+      params: { path: { database: clusterId, schema: id } },
+    })
+
+    return data === undefined ? null : DatabaseModel.fromResource(data.data)
+  })
+
 export const fetchDatabases = async (
   context: ResolverContext,
   clusterId: string,
@@ -42,14 +56,13 @@ export function resolveDatabase(
   return resolver<Database>({
     label: 'Database',
     scope,
-    // There is no `/databases/{database}`; even a known id is found by listing its cluster.
+    // The single-schema GET is scoped to the cluster, so an id still needs one resolved first.
     idNeedsScope: true,
     listCommand: 'database:list',
     isId: isDatabaseId,
     id: (database) => database.id,
     name: (database) => database.name,
-    fetchOne: async (inner, id) =>
-      (await fetchDatabases(inner, (await scope()).id)).find((db) => db.id === id) ?? null,
+    fetchOne: async (inner, id) => fetchDatabase(inner, (await scope()).id, id),
     fetchAll: async (inner) => fetchDatabases(inner, (await scope()).id),
   })(context, identifier, { announce: options.announce })
 }
