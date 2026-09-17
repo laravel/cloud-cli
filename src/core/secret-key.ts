@@ -2,7 +2,7 @@ import { CloudError } from './errors.js'
 import type { ResolverContext } from './resolvers.js'
 
 /**
- * The organisation's public key, and the one thing done with it. Cloud rejects a plaintext secret,
+ * The organization's public key, and the one thing done with it. Cloud rejects a plaintext secret,
  * so a value is sealed here and never leaves the machine readable.
  */
 

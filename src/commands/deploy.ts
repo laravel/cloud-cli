@@ -115,7 +115,7 @@ export default class Deploy extends CloudCommand {
     // The history rather than this deployment: the dashboard's page for one is
     // `deployments/{slug}/{short commit hash}`, and `slug` — the deployment's ordinal within its
     // environment — is on no public resource and cannot be worked out from one. See API-NOTES.
-    // The site's own URL is bare because it is the thing to copy; the dashboard link is labelled
+    // The site's own URL is bare because it is the thing to copy; the dashboard link is labeled
     // because nobody wants to read that path.
     ui.callout(
       'Deployed',
@@ -247,7 +247,7 @@ export default class Deploy extends CloudCommand {
     ui.warning('No Laravel Cloud application exists for this repository.')
 
     if (!(await ui.confirm({ label: 'Ship this application to Laravel Cloud?' }))) {
-      this.failAndExit('Cancelled.')
+      this.failAndExit('Canceled.')
     }
 
     await this.runSubcommand('ship', [])

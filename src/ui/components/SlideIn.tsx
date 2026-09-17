@@ -23,7 +23,7 @@ const INTERVAL = 35
  */
 function parse(message: string, font: Font) {
   const letters: (readonly string[])[] = []
-  const emphasised: boolean[] = []
+  const emphasized: boolean[] = []
   let loud = false
 
   for (const character of message.toUpperCase()) {
@@ -39,21 +39,21 @@ function parse(message: string, font: Font) {
     }
 
     letters.push(glyph)
-    emphasised.push(loud)
+    emphasized.push(loud)
   }
 
-  return { letters, emphasised }
+  return { letters, emphasized }
 }
 
 /** Hung off the rail like every other block, so the announcement opens the timeline. */
 function Art({
   letters,
-  emphasised,
+  emphasized,
   height,
   revealed,
 }: {
   letters: readonly (readonly string[])[]
-  emphasised: readonly boolean[]
+  emphasized: readonly boolean[]
   height: number
   /** How many of a letter's rows have arrived, counted from its top. */
   revealed: (index: number) => number
@@ -69,7 +69,7 @@ function Art({
             const text =
               row < from ? ' '.repeat(stringWidth(glyph[0] ?? '')) : (glyph[row - from] ?? '')
 
-            if (emphasised[index] === true) {
+            if (emphasized[index] === true) {
               return (
                 <Text key={`letter-${index}`} color="cyan">
                   {text}
@@ -86,12 +86,12 @@ function Art({
 }
 
 export function SlideInFrame({ message, font }: { message: string; font: Font }) {
-  const { letters, emphasised } = parse(message, font)
+  const { letters, emphasized } = parse(message, font)
 
   return (
     <Art
       letters={letters}
-      emphasised={emphasised}
+      emphasized={emphasized}
       height={font.height}
       revealed={() => font.height}
     />
@@ -108,7 +108,7 @@ export function SlideIn({
   onDone: () => void
 }) {
   const { frame } = useAnimation({ interval: INTERVAL })
-  const { letters, emphasised } = useMemo(() => parse(message, font), [message, font])
+  const { letters, emphasized } = useMemo(() => parse(message, font), [message, font])
 
   // Each letter starts one frame after the one before it, so they arrive in order.
   const done = frame >= font.height + letters.length
@@ -122,7 +122,7 @@ export function SlideIn({
   return (
     <Art
       letters={letters}
-      emphasised={emphasised}
+      emphasized={emphasized}
       height={font.height}
       revealed={(index) => Math.max(0, Math.min(font.height, frame - index))}
     />

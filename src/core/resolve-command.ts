@@ -4,7 +4,7 @@ import { ID_PREFIX } from './id-prefixes.js'
 import { resolveEnvironment } from './resolve-environment.js'
 import { resolver } from './resolve.js'
 import type { ResolverContext } from './resolvers.js'
-import { memoise } from './memoise.js'
+import { memoize } from './memoize.js'
 
 export const fetchCommands = async (
   context: ResolverContext,
@@ -51,7 +51,7 @@ export function resolveCommand(
     announce?: boolean | undefined
   } = {},
 ): Promise<Command> {
-  const scope = memoise(async (): Promise<typeof options.environment & object> =>
+  const scope = memoize(async (): Promise<typeof options.environment & object> =>
     typeof options.environment === 'object' && options.environment !== null
       ? options.environment
       : resolveEnvironment(context, options.environment),

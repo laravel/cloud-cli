@@ -10,12 +10,12 @@ import { EXIT_CODES } from './exit-codes.js'
 import { localConfig } from './local-config.js'
 
 /**
- * Which token — and so which organisation — a command runs as. Port of
+ * Which token — and so which organization — a command runs as. Port of
  * `HasAClient::resolveApiToken`.
  *
- * One stored token per organisation, so choosing a token is choosing an organisation. The ladder
+ * One stored token per organization, so choosing a token is choosing an organization. The ladder
  * runs before anything else a command does, which is why every command opens with the
- * organisation picker when more than one is stored.
+ * organization picker when more than one is stored.
  */
 
 export type TokenContext = {
@@ -29,9 +29,9 @@ export type TokenContext = {
 }
 
 /**
- * The organisation chosen for this process.
+ * The organization chosen for this process.
  *
- * Choosing a token is choosing an organisation, and that is a decision rather than a lookup — so a
+ * Choosing a token is choosing an organization, and that is a decision rather than a lookup — so a
  * command that runs another must not ask again. Opening a row in `application:list` is one piece
  * of work, and re-running the ladder for it would mean the picker a second time plus one
  * `/meta/organization` per stored token to build it. The rail closes once per process for exactly
@@ -43,7 +43,7 @@ export type TokenContext = {
 let chosen: string | undefined
 
 /**
- * The organisation this process acts as, once it has been said out loud.
+ * The organization this process acts as, once it has been said out loud.
  *
  * Only set when it was *chosen* between several — by the picker, or by the default `repo:config`
  * wrote. With one stored token nothing was decided and there is nothing to report; the list
@@ -132,7 +132,7 @@ async function selectApiToken(context: TokenContext): Promise<string> {
 
     if (token !== null) {
       // Said out loud even though nobody was asked: a stored default is still a choice between
-      // several organisations, and which one a command is about to write to is worth knowing.
+      // several organizations, and which one a command is about to write to is worth knowing.
       announced = owners.get(token)?.name
 
       if (announced !== undefined) {
@@ -194,7 +194,7 @@ async function localOrganizationId(): Promise<string | null> {
   return typeof wanted === 'string' && wanted !== '' ? wanted : null
 }
 
-/** The stored token belonging to an organisation id, or null when none of them does. */
+/** The stored token belonging to an organization id, or null when none of them does. */
 function tokenFor(owners: Map<string, Organization>, id: string): string | null {
   for (const [token, organization] of owners) {
     if (organization.id === id) {
@@ -205,7 +205,7 @@ function tokenFor(owners: Map<string, Organization>, id: string): string | null 
   return null
 }
 
-/** Keyed by token, so the choice of organisation is the choice of credential. */
+/** Keyed by token, so the choice of organization is the choice of credential. */
 async function organizationsFor(tokens: readonly string[]): Promise<Map<string, Organization>> {
   const owners = new Map<string, Organization>()
 
@@ -238,7 +238,7 @@ async function organizationFor(token: string): Promise<Organization | null> {
 }
 
 /**
- * An explicitly named organisation is an assertion, not a selector: the environment holds one
+ * An explicitly named organization is an assertion, not a selector: the environment holds one
  * token, so a mismatch means the wrong credential rather than the wrong choice.
  */
 async function assertBelongsTo(

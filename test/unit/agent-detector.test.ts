@@ -76,7 +76,7 @@ describe('presence-based detection', () => {
     expect(detectAgent()).toBe('cursor')
   })
 
-  it('honours declaration order when several agents are signalled', () => {
+  it('honors declaration order when several agents are signaled', () => {
     process.env.CLAUDECODE = '1'
     process.env.CURSOR_AGENT = '1'
     expect(detectAgent()).toBe('cursor')

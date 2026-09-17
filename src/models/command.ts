@@ -38,7 +38,7 @@ export const CommandModel = defineModel<Command>()({
  * The case names here are bare — `SUCCESS`, `RUNNING` — while the values carry a `command.`
  * prefix, so the label is the last dotted segment and nothing else. Ours titled the whole value
  * and printed `Command success` where the PHP prints `Success`, which reads as a stutter beside a
- * row already labelled Status. `DeploymentStatus` is not the same shape and must not be given the
+ * row already labeled Status. `DeploymentStatus` is not the same shape and must not be given the
  * same rule: its case names carry the prefix, so `deployment.succeeded` really is
  * "Deployment succeeded".
  */

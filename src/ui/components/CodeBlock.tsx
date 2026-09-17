@@ -9,7 +9,7 @@ import { TitledBox } from './TitledBox.js'
  * Code, or what running it produced.
  *
  * The source is wrapped and handed straight to highlight.js, which needs no opening tag to
- * recognise the language.
+ * recognize the language.
  */
 
 export type CodeBlockProps = {

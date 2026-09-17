@@ -33,7 +33,7 @@ export function configFileName(): string {
 
 /**
  * `$HOME/.config/cloud`, and deliberately **not** `$XDG_CONFIG_HOME`: the CLI this replaced does
- * not read it, so honouring it would put the two on different files for anyone who sets it — and
+ * not read it, so honoring it would put the two on different files for anyone who sets it — and
  * the whole point of the format is that both read the same one. To isolate a test, set `HOME`.
  */
 export function configDirectory(): string {

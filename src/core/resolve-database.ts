@@ -5,7 +5,7 @@ import { ID_PREFIX, isDatabaseId } from './id-prefixes.js'
 import { resolveDatabaseCluster } from './resolve-database-cluster.js'
 import { resolver } from './resolve.js'
 import type { ResolverContext } from './resolvers.js'
-import { memoise } from './memoise.js'
+import { memoize } from './memoize.js'
 
 const clusterFor = (
   context: ResolverContext,
@@ -36,7 +36,7 @@ export function resolveDatabase(
     announce?: boolean | undefined
   } = {},
 ): Promise<Database> {
-  const scope = memoise(() => clusterFor(context, options.cluster))
+  const scope = memoize(() => clusterFor(context, options.cluster))
 
   return resolver<Database>({
     label: 'Database',
@@ -73,7 +73,7 @@ export function resolveDatabaseSnapshot(
     announce?: boolean | undefined
   } = {},
 ): Promise<DatabaseSnapshot> {
-  const snapshotScope = memoise(() => clusterFor(context, options.cluster))
+  const snapshotScope = memoize(() => clusterFor(context, options.cluster))
 
   return resolver<DatabaseSnapshot>({
     label: 'Database snapshot',

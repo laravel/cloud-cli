@@ -27,7 +27,7 @@ export type FieldSpec<T> = {
   prompt: (current: T | undefined) => Promise<T>
   /**
    * Used headlessly when nothing was passed. May go and find one — the default region is whatever
-   * the organisation already uses most. Only `undefined` means "no default": `false` and `0` are
+   * the organization already uses most. Only `undefined` means "no default": `false` and `0` are
    * real answers, so this is never tested for truthiness.
    */
   fallback?: () => T | undefined | Promise<T | undefined>

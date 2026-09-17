@@ -14,7 +14,7 @@ import { toJsonPayload, writeErrorJson, writeJson } from './json-output.js'
 
 /**
  * oclif's JSON convention is inverted from ours — it emits `run()`'s return value, last,
- * pretty-printed and colourised — so `jsonEnabled` and `logJson` are overridden and commands
+ * pretty-printed and colorized — so `jsonEnabled` and `logJson` are overridden and commands
  * emit explicitly instead of returning a value.
  */
 export abstract class CloudCommand extends Command {
@@ -56,7 +56,7 @@ export abstract class CloudCommand extends Command {
     const confirmed = await ui.confirm({ label: message, defaultValue: false })
 
     if (!confirmed) {
-      ui.error('Cancelled.')
+      ui.error('Canceled.')
 
       throw new CommandExit(EXIT_CODES.failure)
     }
@@ -74,7 +74,7 @@ export abstract class CloudCommand extends Command {
     }
 
     if (!(await ui.confirm({ label: `Update the ${resource}?` }))) {
-      ui.error('Cancelled.')
+      ui.error('Canceled.')
 
       throw new CommandExit(EXIT_CODES.failure)
     }
@@ -94,7 +94,7 @@ export abstract class CloudCommand extends Command {
     return isInteractive(this.argv)
   }
 
-  /** Neutralises oclif's automatic emit and its colourised format, which breaks `jq`. */
+  /** Neutralises oclif's automatic emit and its colorized format, which breaks `jq`. */
   override logJson(json: unknown): void {
     if (json === undefined) {
       return
@@ -256,7 +256,7 @@ export abstract class CloudCommand extends Command {
   /**
    * The API client for this run, built once.
    *
-   * Choosing the token is choosing the organisation, and with several stored that means asking —
+   * Choosing the token is choosing the organization, and with several stored that means asking —
    * so this needs the UI and has to be awaited. Pass the `ui` the command already has; later
    * calls reuse what the first one resolved.
    */

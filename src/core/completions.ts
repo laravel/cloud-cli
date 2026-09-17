@@ -25,10 +25,10 @@ export function completionScript(shell: Shell, bin: string, commands: Completion
 }
 
 /** Quoting rules differ per shell, but every one of them wants the first line only. */
-const summarise = (summary: string): string => summary.split('\n')[0] ?? ''
+const summarize = (summary: string): string => summary.split('\n')[0] ?? ''
 
 const escapeZsh = (value: string): string =>
-  summarise(value)
+  summarize(value)
     .replaceAll("'", "'\\''")
     .replaceAll(':', '\\:')
     .replaceAll('[', '\\[')
@@ -117,7 +117,7 @@ complete -o default -F _${bin}_autocomplete ${bin}
 `
 }
 
-const escapeFish = (value: string): string => summarise(value).replaceAll("'", "\\'")
+const escapeFish = (value: string): string => summarize(value).replaceAll("'", "\\'")
 
 function fishScript(bin: string, commands: CompletionCommand[]): string {
   const lines = [`complete -c ${bin} -f`]

@@ -2,7 +2,7 @@ import type { JsonValue } from './fields.js'
 import { filterByFields } from './fields.js'
 
 /**
- * Compact, uncoloured, newline-terminated — not oclif's pretty-printed and colourised default,
+ * Compact, uncolored, newline-terminated — not oclif's pretty-printed and colorized default,
  * which breaks `jq`.
  */
 export function writeJson(data: unknown, fields?: string): void {

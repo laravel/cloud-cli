@@ -61,7 +61,7 @@ export async function resolveApplication(
  *
  * `deploy` is the only caller and it needs the difference: a repository with no application yet is
  * not a mistake to report, it is the thing `ship` exists for. Port of the resolver's `nullable()`,
- * which changes only what happens at the end — the picker still runs, so an organisation with
+ * which changes only what happens at the end — the picker still runs, so an organization with
  * other applications is still offered them.
  */
 export async function findApplicationOrNull(
@@ -92,7 +92,7 @@ export async function findApplicationOrNull(
 }
 
 /**
- * An organisation with no applications at all is the one case the empty-list rule gets wrong here.
+ * An organization with no applications at all is the one case the empty-list rule gets wrong here.
  *
  * `fromList` throws `No applications found.` rather than returning null, which is right for
  * `application:get` — there is nothing to name. For `deploy` it is the whole point: an account
@@ -222,7 +222,7 @@ function pick(
 
 let listed: Application[] | undefined
 
-/** Memoised per process: resolving an application and then its environment lists twice otherwise. */
+/** Memoized per process: resolving an application and then its environment lists twice otherwise. */
 async function fetchAll(context: ResolverContext): Promise<Application[]> {
   if (listed !== undefined) {
     return listed
@@ -275,12 +275,12 @@ export const APPLICATION_COLUMNS = {
     [application.name, application.region, application.repositoryFullName ?? '—'] as const,
 }
 
-/** Caches, secrets and clusters belong to the organisation, so the lists name it up front. */
+/** Caches, secrets and clusters belong to the organization, so the lists name it up front. */
 export async function announceOrganization(context: ResolverContext): Promise<void> {
   const { announcedOrganization } = await import('./token.js')
 
   // Resolving the token already said it, and said it for a reason — a choice was made between
-  // several organisations. Saying it twice is what this used to do, along with a second request
+  // several organizations. Saying it twice is what this used to do, along with a second request
   // for a name already in hand.
   if (announcedOrganization() !== undefined) {
     return

@@ -13,7 +13,7 @@ import { Prose } from './Prose.js'
 export type NoteType = 'success' | 'info' | 'warning' | 'error'
 
 const NOTES = {
-  // No colour on the text: `info` carries instructions — "add this to your ~/.zshrc" — and prose
+  // No color on the text: `info` carries instructions — "add this to your ~/.zshrc" — and prose
   // belongs in the reader's own foreground. Green is for values, and it was making `info` and
   // `success` read as the same kind of thing.
   info: { symbol: glyph.dot, color: undefined },

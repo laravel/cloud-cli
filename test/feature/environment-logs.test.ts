@@ -110,7 +110,7 @@ describe('environment:logs --no-interaction', () => {
     // it is a bare array — inconsistent, and what a script reading this command already sees.
     // And the exit code is 0: `outputJsonIfWanted` exits successfully before the PHP reaches its
     // own failure return, so only a human ever sees the non-zero one. `skills:install` has the
-    // same shape for the same reason, and here the accident is the better behaviour — a quiet
+    // same shape for the same reason, and here the accident is the better behavior — a quiet
     // window is not a failed command.
     const run = await runCloud(LOGS, {
       ...READ,

@@ -4,7 +4,7 @@ import openapiTS, { astToString, COMMENT_HEADER } from 'openapi-typescript'
 import ts from 'typescript'
 
 /**
- * Generates `src/api/schema.d.ts` from the normalised spec.
+ * Generates `src/api/schema.d.ts` from the normalized spec.
  *
  * The CLI would do this in one line, but it has no way to reach the `transform` hook, and without
  * it `format: binary` lands as `string` — so the avatar upload's body would type as text and the

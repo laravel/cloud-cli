@@ -60,7 +60,7 @@ type InputKey = NavigationKey & {
 }
 
 /**
- * Cyan is the colour of what you have taken, so a selected box stays cyan wherever the cursor is.
+ * Cyan is the color of what you have taken, so a selected box stays cyan wherever the cursor is.
  * An unselected box is plain under the cursor and dim at rest.
  */
 function Mark({ selected, highlighted }: { selected: boolean; highlighted: boolean }) {

@@ -36,8 +36,8 @@ export type TitledBoxProps = {
   /** The title is excluded on purpose: it renders dim, so it reads as a label not more border. */
   color?: string | undefined
   /**
-   * Colours the title only. State belongs here rather than on `color`, because the frame's left
-   * edge is the shared timeline rail — recolouring part of a continuous line reads as a glitch.
+   * Colors the title only. State belongs here rather than on `color`, because the frame's left
+   * edge is the shared timeline rail — recoloring part of a continuous line reads as a glitch.
    */
   titleColor?: string | undefined
   children: ReactNode

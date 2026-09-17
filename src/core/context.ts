@@ -74,7 +74,7 @@ export function isAgent(): boolean {
   return agent() !== null
 }
 
-/** Test seam: detection is memoised for the process. */
+/** Test seam: detection is memoized for the process. */
 export function flushContext(): void {
   terminalResolved = false
   resolvedTerminal = null

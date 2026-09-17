@@ -55,7 +55,7 @@ Traps that have already cost turns here:
   the whole script runs as a single event. Always `expect` a rendered string before sending keys.
 - **The agent env vars are set in this session.** Any capture of the CLI will print JSON unless the
   expect script unsets `CLAUDECODE` and friends. Not a bug — that is `wantsJson` working.
-- **The API answers some requests with a 302 to the web app** — a repository the organisation
+- **The API answers some requests with a 302 to the web app** — a repository the organization
   cannot reach, for one. `fetch` follows redirects by default, which turns a meaningful 302 into a
   200 carrying a login page and an "unreadable response" error that says nothing. The client sets
   `redirect: 'manual'` and reports the destination. Never undo that.
@@ -67,13 +67,13 @@ Traps that have already cost turns here:
   the prefixes so nobody re-guesses them.
 - **The config directory is `$HOME/.config/cloud`, never `$XDG_CONFIG_HOME`.** The PHP's
   `ConfigRepository::getConfigDirectory()` reads `HOME`, then `USERPROFILE`, then the passwd
-  entry — it has never looked at XDG. Honouring it here would put the two CLIs on different token
+  entry — it has never looked at XDG. Honoring it here would put the two CLIs on different token
   files for anyone who sets it, which is exactly the compatibility the format exists for. The plan
   said otherwise and was wrong. To isolate a run, set `HOME`; both CLIs follow it.
 - **Verify, don't infer.** `oxfmt --init` writes a near-empty file; that does not mean it has no
   options (it has Prettier's). A lint rule that produces no output may just need options, not be
   absent. Check the source or the docs before asserting.
-- **Ground truth for PHP behaviour is the PHP CLI**, run under a pty — not the renderer source.
+- **Ground truth for PHP behavior is the PHP CLI**, run under a pty — not the renderer source.
   The source does not tell you about trailing spaces, and both times I read it instead of running
   it, I was wrong about the output.
 
@@ -86,7 +86,7 @@ pnpm run verify         # build + lazy-UI guard + vp check + tests
 pnpm run fix            # vp lint --fix && vp fmt — order matters
 pnpm run parity         # our --json vs the PHP CLI's
 pnpm run audit          # the --json shape against the DTOs it was ported from
-pnpm run api:generate   # normalise spec, regenerate src/api/schema.d.ts
+pnpm run api:generate   # normalize spec, regenerate src/api/schema.d.ts
 ```
 
 `pnpm dev` only works because `tsconfig.json` sets **both** `outDir` and `rootDirs` — oclif maps
@@ -181,7 +181,7 @@ under `src/commands/`, not a directory. `src/index.ts` is generated from both sh
 Found by auditing while it existed, and still true — all five were things a person would notice:
 
 - The dashboard URL is `Application::url()` — `{baseUrl}/{org.slug}/{app.slug}/{environment.name}`,
-  not an id route. Writes re-fetch so the organisation and environment are there to build it.
+  not an id route. Writes re-fetch so the organization and environment are there to build it.
 - A source provider the remote cannot answer is **asked for**, not defaulted to GitHub.
 - Anything that costs a request says so: `spin('Fetching applications...')`.
 - `application:update` reports changes for what the **flags** carried, before sending, not for
@@ -254,14 +254,14 @@ Departures from the PHP that were deliberate, with the reason. Still true, still
   `?string`, so the PHP prints `1` or nothing at all.
 - **`database:open` percent-encodes the credentials.** The PHP uses `urlencode`, which writes a
   space as `+` — a literal plus in a URL's userinfo. Generated credentials never contain one.
-- **`auth:token --remove` labels each token with its organisation.** The PHP's picker labels every
+- **`auth:token --remove` labels each token with its organization.** The PHP's picker labels every
   option with the raw token: they share a prefix, run past the width of the box, and are not
   tellable apart. Costs one `GET /meta/organization` per stored token on that path, which is what
   `--list` already pays.
 - **A token the API rejects does not take the whole command down.** The PHP lets the 401 out of
   `organization()`, so `auth:token --list` fails outright — and the dead token is exactly the one
   you were trying to find. Ours leaves the Organization cell empty.
-- **The organisation is chosen once per process, not once per command.** `$this->call('cache:get')`
+- **The organization is chosen once per process, not once per command.** `$this->call('cache:get')`
   builds a fresh command, so the PHP runs the whole token ladder again: the picker a second time,
   plus one `/meta/organization` per stored token to build it. Opening a row in a `*:list` is one
   piece of work and gets one answer — `chosen` in `src/core/token.ts`. `--organization` and
@@ -282,13 +282,13 @@ their machinery lives:
   is a **second request** after the PATCH, multipart, wrapped in its own spinner. `.ico` and `.svg`
   icons are not offered: the PHP converts them through Imagick, and Node has no equivalent without
   a native dependency — which is exactly what the PHP does when Imagick is absent, so the API
-  already sees this behaviour. Stock Laravel icons are skipped by digest against
+  already sees this behavior. Stock Laravel icons are skipped by digest against
   `assets/stock-avatars/`.
 
 Deliberate divergences, agreed with Joe — do not "fix" them back toward the PHP:
 
 - **The intro comes first, above the client.** The PHP runs `ensureClient()` above `intro()`, so
-  with several tokens stored you are asked which organisation before being told what the command
+  with several tokens stored you are asked which organization before being told what the command
   is — and the token lookup is a spinner and a picker, which is a long time to stare at a question
   with no title over it. Ours opens with the title in all 91 commands that resolve a client.
   `ip:addresses` and `repo:config` already did. A consequence worth knowing: a run that cannot
@@ -418,7 +418,7 @@ entirely.
 **`commandStatusLabel` was wrong and had been since it was written.** `CommandStatus::label()`
 titles the enum's _case_ name, and these case names are bare — `SUCCESS`, `RUNNING` — while the
 values carry a `command.` prefix. Ours titled the whole value, so `command:get` and `command:list`
-printed `Command success` in a row already labelled Status. The label is the last dotted segment.
+printed `Command success` in a row already labeled Status. The label is the last dotted segment.
 **`DeploymentStatus` must not be given the same rule**: its case names carry the prefix, so
 `deployment.succeeded` really does read "Deployment succeeded".
 
@@ -495,7 +495,7 @@ contract.
 What _is_ contract, and is kept: the empty payload is `{"logs": []}` where a window with something
 in it is a bare array, and the run exits 0 — `outputJsonIfWanted` returns before the PHP reaches
 its own failure code, so only a human ever sees the non-zero one. Here the accident is the better
-behaviour anyway; a quiet window is not a failed command.
+behavior anyway; a quiet window is not a failed command.
 
 The spec offers `type`, `query`, `case_sensitive`, `whole_word` and `instances[]` on this
 endpoint, and the PHP's _client_ models `type` and `query` — but no command has ever passed them,
@@ -658,7 +658,7 @@ host to point `glab` at.
 
 `application:create` imports this trait in the PHP and never calls it. Do not port it there.
 
-**`dashboard` honours its `{application}` argument.** The PHP takes it and then calls
+**`dashboard` honors its `{application}` argument.** The PHP takes it and then calls
 `environment()->resolve()` with nothing, so the argument does nothing at all.
 
 Region lookups are three modules, not one, because the PHP treats them as three things and the
@@ -669,7 +669,7 @@ applications still fetches them.
 ## Signing in
 
 `auth` serves one page on localhost and waits for Cloud to redirect the browser back to it with a
-one-shot code, which is exchanged for one API token per organisation.
+one-shot code, which is exchanged for one API token per organization.
 
 - **The port is not incidental.** `findAvailablePort` scans upward from 49513 rather than asking
   the OS for any free port: the number is sent to the API to build the redirect URI, and Cloud may
@@ -677,18 +677,18 @@ one-shot code, which is exchanged for one API token per organisation.
 - **The success page answers with `Connection: close`** and the server waits for the response to
   finish before closing. Tearing the socket down as soon as the code arrives is a connection reset
   where a success page should be — `test/unit/auth-server.test.ts` caught exactly that.
-- Tokens are stored keyed by organisation, so signing in again replaces that organisation's token
+- Tokens are stored keyed by organization, so signing in again replaces that organization's token
   rather than stacking a second one beside it, and a stored token the API no longer accepts is
   dropped on the way past.
 - `writeWarningJson` puts `{"warning":true,…}` on stderr — a warning is not a failure, and
   `auth:token --add` uses it to say the environment variable outranks what was just saved.
 
-**The organisation is announced whenever it was chosen, and only then.** A stored token per
-organisation means picking a token is picking an organisation — so the picker says which one, and
+**The organization is announced whenever it was chosen, and only then.** A stored token per
+organization means picking a token is picking an organization — so the picker says which one, and
 so does the default `repo:config` wrote, even though nobody was asked. With a single token nothing
 was decided and there is nothing to report. `announcedOrganization()` in `src/core/token.ts` records
 it, and `announceOrganization` skips when it is already set: the five list commands that name the
-organisation up front used to draw the box a second time, and pay for a second
+organization up front used to draw the box a second time, and pay for a second
 `/meta/organization` to do it.
 
 `findApplication` in `src/core/resolvers.ts`: the API only knows ids, so a name has to be found by
@@ -820,7 +820,7 @@ run pays nothing. Backticks in any text render cyan. Four things this got wrong 
 
 - **`⚠` in the title is dropped.** Status is the rail glyph in this design, the way `Note` does it,
   and the border stays `RAIL_COLOR` — it is the timeline's, not the block's. The title takes the
-  colour, which is what `TitledBox.titleColor` is for.
+  color, which is what `TitledBox.titleColor` is for.
 - **A list item is a marker column beside a growing text column**, so Yoga gives the hanging indent
   and it survives a resize. The PHP wraps every line by hand and pads the continuations.
 - **No `flexBasis={0}` on that text column.** It is load-bearing in `TitledBox`'s rule and wrong
@@ -1161,7 +1161,7 @@ the resolver wraps in `spin` — so `database:get` opened the cluster picker und
 That is the one thing the UI genuinely cannot do, and it is what the nested-prompt guard was built
 to catch; it caught this on its first real outing.
 
-Memoise the scope (`src/core/memoise.ts`): the fetchers ask for it again and a parent must not be
+Memoize the scope (`src/core/memoize.ts`): the fetchers ask for it again and a parent must not be
 resolved twice, least of all asked about twice. It stays lazy — an identifier that needs no parent
 never triggers it — which is why the call sits at each spinner rather than once at the top.
 
@@ -1185,7 +1185,7 @@ command that opened a picker did nothing at all — `environment:get` draws the 
 `dataList` a line later and had no way to stop saying them twice. `select` and `dataTable` take
 `announce` now, and every resolver threads it through.
 
-**A `dataList` leads with the human handle, then the id.** The name is what someone recognises;
+**A `dataList` leads with the human handle, then the id.** The name is what someone recognizes;
 the id is a qualifier. That is already the grammar of the `answered` box drawn directly above it —
 value in the box, identifier trailing dim in the bottom border — and of every table's `describe`,
 which reads `{ value: row[1], info: row[0] }`. Opening with `ID` contradicted both. The three
@@ -1202,7 +1202,7 @@ human's column, and `--json` still sends exactly that, because it is contract.
 converting what is read while leaving what is written is how you copy a time out of `command:get`
 and restore to the wrong hour. It is also built by hand rather than through `toLocaleString`, whose
 output shape moves with the runtime's ICU data. Null passes through, so the list draws its own dim
-`—` instead of a green one — `x.createdAt ?? '—'` at a call site was the wrong colour as well as
+`—` instead of a green one — `x.createdAt ?? '—'` at a call site was the wrong color as well as
 the wrong place.
 
 **In a `dataList` it carries how long ago it was, trailing dim**: `timestamp()` rather than
@@ -1247,7 +1247,7 @@ since that setting is what decides the window.
 
 **Floor the bounds.** They arrive from `new Date()` and carry seconds; the moments never do.
 Compared directly, a window of exactly one day measures as slightly less than one, so stepping the
-day back lands a few seconds outside it and the field greys out with a whole day of history sitting
+day back lands a few seconds outside it and the field grays out with a whole day of history sitting
 there — which is what `retention_days: 1` did.
 
 **A field the window cannot move through is skipped and drawn dim.** This was the first version's
@@ -1317,9 +1317,9 @@ The surface has one shape per kind of call, so a new one has nowhere to be incon
 No `with*` or `run*` prefixes — the noun is the call. `dataTable` is interactive and `dataList` is
 static, which is the vocabulary the PHP's 22 call sites already use.
 
-Colour carries meaning, so keep it:
+Color carries meaning, so keep it:
 
-| role                                | colour                             |
+| role                                | color                              |
 | ----------------------------------- | ---------------------------------- |
 | rail, box borders, connectors, caps | `RAIL_COLOR` (gray / `90`)         |
 | labels, box titles, trailing ids    | dim (`2`)                          |
@@ -1327,15 +1327,15 @@ Colour carries meaning, so keep it:
 | intro and active/search state       | cyan                               |
 | status glyphs                       | per `glyph` in `src/ui/glyphs.tsx` |
 
-Glyph shape carries prompt state, colour carries severity — so the two stay independent:
+Glyph shape carries prompt state, color carries severity — so the two stay independent:
 
-| glyph | means                              | colour |
+| glyph | means                              | color  |
 | ----- | ---------------------------------- | ------ |
 | `•`   | a note, nothing is being asked     | cyan   |
 | `◆`   | a prompt waiting on an answer      | cyan   |
 | `▲`   | a validation error, or `warning()` | yellow |
 | `✔`   | answered, or `success()`           | green  |
-| `✘`   | cancelled, or `error()`            | red    |
+| `✘`   | canceled, or `error()`             | red    |
 
 The PHP draws the pending state yellow. Here yellow already means a validation error and a
 warning, and a question nobody has answered yet is neither — so only the shape changes. Dropping
@@ -1346,11 +1346,11 @@ label like `Deployment history` does not, and a terminal that has hung a hyperli
 hint of its own. Where the terminal cannot take a link the label keeps the underline and the URL
 follows it dim, so the underline always marks the part that is the link.
 
-**`info` has no text colour.** It carries instructions — "add this to your `~/.zshrc`" — and prose
-belongs in the reader's own foreground. It was green, which is the colour of a _value_, and that
+**`info` has no text color.** It carries instructions — "add this to your `~/.zshrc`" — and prose
+belongs in the reader's own foreground. It was green, which is the color of a _value_, and that
 made `info` and `success` read as the same kind of thing.
 
-**An absent value is dim, not green.** `DataList` draws `—` for null; in the value colour that
+**An absent value is dim, not green.** `DataList` draws `—` for null; in the value color that
 reads as "here is a value: —".
 
 **A `dataList` value wraps with Ink, not `wrapProse`, and that is the exception.** A value is
@@ -1405,7 +1405,7 @@ text has to fit on.
 - **Nested `<Text>` is inline, not a block.** Ink concatenates Text children into one string, so
   pre-wrapped lines handed to a `<Text>` parent come back joined — and joined without the spaces
   the breaks consumed. Lines are a `<Box flexDirection="column">` of `<Text>`, which is why
-  `Prose` puts the colour on each line rather than on a wrapper around them.
+  `Prose` puts the color on each line rather than on a wrapper around them.
 - `<Transform>` is Text-level, cannot wrap a `<Box>`. `minWidth` is border-box. A live view must
   carry its own leading blank line inside its tree so clearing removes it.
 - **`<Transform>` is the only safe place to put a non-SGR escape.** It runs after layout, once per
@@ -1456,7 +1456,7 @@ all. Six are exempt with the reason written down: the three that open a browser,
 `completions` and `skills:install`.
 
 - **Generate parity fixtures from PHP**, never hand-write them: `test/unit/generate-*-parity.php`
-  invokes the real `BaseCommand::filterByFields` and `AgentDetector`. This caught two behaviours I
+  invokes the real `BaseCommand::filterByFields` and `AgentDetector`. This caught two behaviors I
   had guessed wrong.
 - `pnpm dev playground` renders every component in each of its states with no API behind it.
   That is the fastest way to get a human to look, and a human looking beats a pty capture.
@@ -1464,6 +1464,15 @@ all. Six are exempt with the reason written down: the three that open a browser,
   still moving.
 
 ## House style
+
+**American spellings everywhere — copy, comments, identifiers, this file.** `color` not `colour`,
+`organization` not `organisation`, `memoize` not `memoise`, `canceled` not `cancelled`. The product
+and the API are American, so a mixed codebase means grepping for a word twice and guessing which
+spelling a string uses.
+
+The one exception is a value that is not ours: `DeploymentStatus` has `'cancelled'` on the wire, so
+that literal stays as the API spells it, and a PHP method quoted in a comment keeps its own name
+(`wasCancelled()`).
 
 Enforced: no inline `if` (`curly`); blank lines around declarations, control flow and returns
 (`tools/oxlint-plugin-house-style.js`, since oxlint lacks `padding-line-between-statements`).
@@ -1483,10 +1492,10 @@ and commented. Run it from the Actions tab against a real change before letting 
 The agent steps are inert until `ANTHROPIC_API_KEY` is set, so everything up to the pull request
 works without one.
 
-**Do not compare the files.** The API re-serialised the document at some point and produced a
+**Do not compare the files.** The API re-serialized the document at some point and produced a
 32,000-line diff whose entire content was one sentence of prose reworded — a bot fed that would
-open a pull request a week and be muted inside a month. Both sides are canonicalised (keys sorted,
-formatting gone) and every remaining leaf is bucketed by whether it can change behaviour;
+open a pull request a week and be muted inside a month. Both sides are canonicalized (keys sorted,
+formatting gone) and every remaining leaf is bucketed by whether it can change behavior;
 `description`, `summary`, `title` and `example` are reported and otherwise ignored.
 
 The useful half of that workflow is the step after the refresh: regenerate the types, then run
@@ -1508,7 +1517,7 @@ Monday would be muted by the second week.
 ## Recording what the API gets wrong
 
 **`API-NOTES.md` is the running list**, and every gap goes in it: a spec that disagrees with the
-API, a field the dashboard has and the public resource does not, behaviour the CLI relies on that
+API, a field the dashboard has and the public resource does not, behavior the CLI relies on that
 nothing promises. Add the entry when you find it, with what it broke and what the CLI does instead
 — the point is that the list can be handed to the API team rather than rediscovered one bug at a
 time.
@@ -1532,7 +1541,7 @@ wrong. It answered in minutes what the spec could not:
 - `app/ValueObjects/Database/Config/*Config.php` — the config schema each preset has to satisfy,
   with the bounds and enums.
 
-Read it before guessing at API behaviour. The spec is generated from it and is sometimes wrong;
+Read it before guessing at API behavior. The spec is generated from it and is sometimes wrong;
 this is not.
 
 **But do not hard-code what the API already sends.** Almost everything above arrives at run time —
@@ -1561,7 +1570,7 @@ with a number. `toConfigField` is exported for that reason.
 `generate-database-schemas.php` dumps what `/databases/types` serves, straight from the config
 classes. The first version of that test transcribed the bounds instead and passed while every
 MySQL preset named a size the API had retired — `db-flex.m-1vcpu-512mb` where it now wants
-`mysql-flex-512mb`. Those legacy names are converted server-side, but only for an organisation
+`mysql-flex-512mb`. Those legacy names are converted server-side, but only for an organization
 with the hibernation feature, so the presets worked for some accounts and failed for others. This
 is the third time a hand-written fixture has agreed with the code and disagreed with reality.
 

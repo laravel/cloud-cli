@@ -67,7 +67,7 @@ export default class RepoConfig extends CloudCommand {
 
   /**
    * With one stored token there is nothing to choose between, so `--organization` has been ignored
-   * up to here. Check it against the organisation the token actually belongs to.
+   * up to here. Check it against the organization the token actually belongs to.
    */
   private async resolveOrganization(
     ui: Ui,

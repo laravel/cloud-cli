@@ -193,7 +193,7 @@ export async function createWebsocketApplication(
  *
  * Snake case with dashes folded in, which is the PHP's `Str::snake()->replace('-', '_')`. An
  * application called `My Store` gives `my_store`, and a repository-derived `my-store` gives the
- * same, so the database beside an application is recognisably its.
+ * same, so the database beside an application is recognizably its.
  */
 export const derivedName = (from: string | null, fallback: string): string => {
   const snake = (from ?? '')

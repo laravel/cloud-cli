@@ -43,7 +43,7 @@ export type Resolvable<T> = {
    * instance belongs to — resolved before the list is fetched.
    *
    * It has to happen out here because resolving a parent can ask a question, and a prompt cannot
-   * open inside the spinner that `fetchOne` and `fetchAll` run under. Memoise it, so the lookup
+   * open inside the spinner that `fetchOne` and `fetchAll` run under. Memoize it, so the lookup
    * the fetches do afterwards is free.
    */
   scope?: (context: ResolverContext) => Promise<unknown>
@@ -228,7 +228,7 @@ async function fetchAll<T>(
   words: Words,
 ): Promise<T[]> {
   // Same reason as above: the parent is resolved out here, so the spinner only ever covers a
-  // request. `scope` is memoised, so asking twice costs nothing.
+  // request. `scope` is memoized, so asking twice costs nothing.
   await resource.scope?.(context)
 
   return context.ui.spin(`Fetching ${words.plural}...`, () => resource.fetchAll(context))

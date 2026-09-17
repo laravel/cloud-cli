@@ -36,7 +36,7 @@ Roughly 70% generic logic in 30% Laravel Cloud identity. The chrome sits in thre
 component touches all three:
 
 - `Gutter` — the timeline rail. A product decision, not a component.
-- `glyphs.tsx` — `RAIL_COLOR`, the glyph set, the colour table (cyan active, green value).
+- `glyphs.tsx` — `RAIL_COLOR`, the glyph set, the color table (cyan active, green value).
 - `output.tsx` — `writeBlock`, the `╭`/`╰` caps, `scheduleClose`, the `answered()` collapse.
 
 Every prompt opens with `{glyph.bar}` and wraps itself in `<Gutter isBox>` + `<TitledBox>`.
@@ -78,7 +78,7 @@ Parity maintenance, and there is already evidence it bites. `cloud-cli`'s
 `app/Prompts/TaskRenderer.php` has diverged from the official one — different message indentation,
 no horizontal rule. That fork got ported here by mistake before Joe pointed at `~/Dev/prompts`. Two
 implementations of the same prompts in two languages will drift unless someone owns it, and a
-behaviour difference between PHP and JS is worse than a missing feature, because nobody notices
+behavior difference between PHP and JS is worse than a missing feature, because nobody notices
 until it is wrong.
 
 ## Order of work, if it ever happens

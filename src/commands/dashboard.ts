@@ -37,7 +37,7 @@ export default class Dashboard extends CloudCommand {
     })
 
     // What an environment carries is a summary of its application, and the dashboard URL needs
-    // the organisation slug — which only the full resource has.
+    // the organization slug — which only the full resource has.
     const application = await fetchApplication(client, environment.application?.id ?? '')
 
     if (application === null) {

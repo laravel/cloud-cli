@@ -113,7 +113,7 @@ describe('usage', () => {
 })
 
 describe('repo:config', () => {
-  it('writes the organisation and application into the checkout’s own config', async () => {
+  it('writes the organization and application into the checkout’s own config', async () => {
     // It emits no JSON — the file is the outcome — so the assertion is the file. The run happens
     // in a throwaway directory, which is why this cannot land in the repo.
     const run = await runCloud(
@@ -135,7 +135,7 @@ describe('repo:config', () => {
 })
 
 describe('auth:token --list', () => {
-  it('masks each token, keeps a four-character suffix, and names its organisation', async () => {
+  it('masks each token, keeps a four-character suffix, and names its organization', async () => {
     // The PHP labels every option with the raw token; they share a prefix and are not tellable
     // apart. The suffix is what keeps two of them distinguishable while still masked.
     const run = await runCloud(['auth:token', '--list'], ORGANIZATION, {
@@ -149,7 +149,7 @@ describe('auth:token --list', () => {
     ])
   })
 
-  it('leaves the organisation blank for a token the API rejects, rather than failing outright', async () => {
+  it('leaves the organization blank for a token the API rejects, rather than failing outright', async () => {
     // The dead token is exactly the one you were trying to find.
     const run = await runCloud(
       ['auth:token', '--list'],

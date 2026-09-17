@@ -1,7 +1,7 @@
 /**
  * Parity harness: runs a command through both CLIs and diffs the result.
  *
- * Both honour `LARAVEL_CLOUD_TOKEN` and `CLOUD_BASE_URL`, so this needs no changes on the PHP
+ * Both honor `LARAVEL_CLOUD_TOKEN` and `CLOUD_BASE_URL`, so this needs no changes on the PHP
  * side. Run it against a staging organization:
  *
  *   LARAVEL_CLOUD_TOKEN=… npx tsx parity/run.ts

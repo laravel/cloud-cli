@@ -6,7 +6,7 @@
  * looked up from more than one place once it is needed, and resolving it may ask a question. Twice
  * is one question too many.
  */
-export function memoise<T>(work: () => Promise<T>): () => Promise<T> {
+export function memoize<T>(work: () => Promise<T>): () => Promise<T> {
   let pending: Promise<T> | undefined
 
   return () => {

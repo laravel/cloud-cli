@@ -12,7 +12,7 @@ let cached: Record<string, unknown> | undefined
 export async function localConfigPath(): Promise<string> {
   // Lazily imported: it shells out through execa, which a JSON run should not pay to load.
   // `getRoot` alone, not `isRepo` first — `--show-toplevel` already fails outside a repo, and
-  // each of these is a subprocess spawn on the path to the organisation picker.
+  // each of these is a subprocess spawn on the path to the organization picker.
   const { getRoot } = await import('./git.js')
   const root = await getRoot()
 

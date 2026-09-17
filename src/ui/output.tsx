@@ -364,16 +364,16 @@ export type DataTableOptions = {
  * The interactive table, the way `dataList` is the static list. On selection it collapses into
  * the box `answered()` draws, so a resolved value reads the same however it was chosen.
  */
-type PromptHandlers<Submitted, Cancelled> = {
+type PromptHandlers<Submitted, Canceled> = {
   width: number
   onSubmit: (value: Submitted) => void
-  onCancel: (value: Cancelled) => void
+  onCancel: (value: Canceled) => void
 }
 
-type PromptSpec<Submitted, Cancelled> = {
-  /** The title of the box, and of the answered and cancelled blocks that replace it. */
+type PromptSpec<Submitted, Canceled> = {
+  /** The title of the box, and of the answered and canceled blocks that replace it. */
   label: string
-  element: (handlers: PromptHandlers<Submitted, Cancelled>) => ReactElement
+  element: (handlers: PromptHandlers<Submitted, Canceled>) => ReactElement
   /**
    * How the answer reads once the prompt collapses. `null` leaves no block behind, and `label`
    * overrides the prompt's own — a chosen table row names itself.
@@ -381,8 +381,8 @@ type PromptSpec<Submitted, Cancelled> = {
   describe: (
     value: Submitted,
   ) => { value: string; info?: string | undefined; label?: string | undefined } | null
-  /** How the abandoned answer reads in the cancelled block. */
-  cancelled: (value: Cancelled) => string
+  /** How the abandoned answer reads in the canceled block. */
+  canceled: (value: Canceled) => string
 }
 
 /**
@@ -391,8 +391,8 @@ type PromptSpec<Submitted, Cancelled> = {
  * Every prompt does exactly this and used to do it in its own copy, which is how a race in
  * `close()` came to need fixing fourteen times.
  */
-async function runPrompt<Submitted, Cancelled>(
-  spec: PromptSpec<Submitted, Cancelled>,
+async function runPrompt<Submitted, Canceled>(
+  spec: PromptSpec<Submitted, Canceled>,
 ): Promise<Submitted> {
   if (!claim()) {
     release()
@@ -413,7 +413,7 @@ async function runPrompt<Submitted, Cancelled>(
             void close(instance).then(() => resolve(value))
           },
           onCancel: (value) => {
-            void close(instance).then(() => cancel(spec.label, spec.cancelled(value)))
+            void close(instance).then(() => cancel(spec.label, spec.canceled(value)))
           },
         }),
         { exitOnCtrlC: false },
@@ -477,7 +477,7 @@ export async function dataTable(
 
       return { value, info, label: title }
     },
-    cancelled: () => '',
+    canceled: () => '',
   })
 
   if (options.actions !== undefined) {
@@ -488,7 +488,7 @@ export async function dataTable(
 }
 
 /**
- * Renders the cancelled block and stops the program.
+ * Renders the canceled block and stops the program.
  *
  * Ctrl-C is not a value a command has to handle, it ends the run. The frame stays gray — the
  * glyph, title and message carry the state, as everywhere else.
@@ -504,7 +504,7 @@ export function cancel(label: string, value: string): never {
         </TitledBox>
       </Gutter>
       <Gutter>
-        <Text color="red">Cancelled.</Text>
+        <Text color="red">Canceled.</Text>
       </Gutter>
     </>,
   )
@@ -527,7 +527,7 @@ export type TextOptions = {
 
 /**
  * Both text prompts, since they differ only in whether the value is shown. The masked value is
- * what reaches `answered()` and the cancelled block — the real one is only ever returned.
+ * what reaches `answered()` and the canceled block — the real one is only ever returned.
  */
 async function runTextInput(options: TextOptions, masked: boolean): Promise<string> {
   const display = (value: string): string =>
@@ -555,7 +555,7 @@ async function runTextInput(options: TextOptions, masked: boolean): Promise<stri
       )
     },
     describe: (value) => ({ value: display(value) }),
-    cancelled: display,
+    canceled: display,
   })
 }
 
@@ -598,7 +598,7 @@ export async function number(options: NumberOptions): Promise<number | null> {
       />
     ),
     describe: (value) => ({ value }),
-    cancelled: (value) => value,
+    canceled: (value) => value,
   })
 
   return entered.trim() === '' ? null : Number(entered)
@@ -662,7 +662,7 @@ export async function select(options: SelectOptions): Promise<string> {
             value: chosen(value)?.label ?? value,
             info: infoText(options.info, chosen(value)),
           },
-    cancelled: (label) => label,
+    canceled: (label) => label,
   })
 }
 
@@ -693,7 +693,7 @@ export async function dateTime(options: DateTimeOptions): Promise<Date> {
       />
     ),
     describe: (value) => ({ value: stamp(value), info: relative(toMoment(value), new Date()) }),
-    cancelled: (value) => stamp(value),
+    canceled: (value) => stamp(value),
   })
 }
 
@@ -737,7 +737,7 @@ export async function confirm(options: ConfirmOptions): Promise<boolean> {
       />
     ),
     describe: (value) => ({ value: value ? yes : no, info: infoText(options.info, value) }),
-    cancelled: (chosen) => chosen,
+    canceled: (chosen) => chosen,
   })
 }
 
@@ -785,7 +785,7 @@ export async function multiselect(options: MultiSelectOptions): Promise<readonly
               .join('\n'),
       info: infoText(options.info, picked(values)) ?? `${values.length} selected`,
     }),
-    cancelled: (labels) => labels.join(', '),
+    canceled: (labels) => labels.join(', '),
   })
 }
 
@@ -820,7 +820,7 @@ export async function autocomplete(options: AutoCompleteOptions): Promise<string
       />
     ),
     describe: (value) => ({ value }),
-    cancelled: (value) => value,
+    canceled: (value) => value,
   })
 }
 
@@ -855,7 +855,7 @@ export async function textarea(options: TextareaOptions): Promise<string> {
       />
     ),
     describe: (value) => ({ value }),
-    cancelled: (value) => value,
+    canceled: (value) => value,
   })
 }
 

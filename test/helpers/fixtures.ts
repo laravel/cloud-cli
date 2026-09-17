@@ -55,7 +55,7 @@ export const organization = (attributes: Record<string, unknown> = {}): Resource
   res('organizations', 'org-1', { name: 'Laravel', slug: 'laravel', ...attributes })
 
 /**
- * Resolving the token asks who the organisation is, and several commands announce it. Spread this
+ * Resolving the token asks who the organization is, and several commands announce it. Spread this
  * into a route table rather than repeating it — a missing one fails the command outright, which
  * reads as a bug in the command.
  */

@@ -8,7 +8,7 @@ against the spec and the PHP, and typechecks — which is not the same as workin
 
 ## Before starting
 
-Pick a throwaway organisation. Several steps cost money (a database cluster, a dedicated cluster,
+Pick a throwaway organization. Several steps cost money (a database cluster, a dedicated cluster,
 an instance) and several are slow to provision. Work top to bottom: each section needs the one
 above it.
 
@@ -24,7 +24,7 @@ Two passes per command, and they exercise different code:
 - **no flags, interactively** — the prompt order, defaults, wording, and what gets announced.
 
 Compare against the PHP freely: `php ~/Dev/cloud-cli/cloud <same command>` reads the same config
-file, so both see the same organisations and tokens.
+file, so both see the same organizations and tokens.
 
 ## 0. Auth — do this first and do it slowly
 

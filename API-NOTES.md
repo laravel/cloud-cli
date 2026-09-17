@@ -37,7 +37,7 @@ generous at the far end, since a cluster younger than its retention has less his
 
 `UpdateInstanceRequest` takes it — null to switch scale-to-zero off, 1–60 for the minutes of quiet
 before it starts — and Cloud marks the older `uses_sleep_mode` + `sleep_timeout` pair `@deprecated`
-in its favour. No public resource sends the value back: `InstanceResource` has neither, and
+in its favor. No public resource sends the value back: `InstanceResource` has neither, and
 `EnvironmentResource` carries only the `uses_hibernation` boolean and
 `hibernation_wake_up_interval`. The column itself lives on the environment.
 
@@ -256,7 +256,7 @@ per-type ones (`valkey-flex-250mb`, `valkey-pro.5gb`), and every Elasticache nod
 the schema says which of them a given cache may actually be set to.
 
 The real answer is three rules the API applies and never states: the size must be one the
-organisation's plan includes (`CacheSizes::make($organization)->included()`), the cache's type must
+organization's plan includes (`CacheSizes::make($organization)->included()`), the cache's type must
 support it (`CacheType::supportsSize()`), and the cache's own current size is always allowed so a
 no-op update goes through. `/caches/types` answers the first two together, per type.
 
@@ -331,7 +331,7 @@ costs one foreign key that is already loaded.
 
 ### A 302 to the web app in place of an error
 
-Some requests answer with a redirect rather than a status — a repository the organisation cannot
+Some requests answer with a redirect rather than a status — a repository the organization cannot
 reach, for one. Following it turns a meaningful 302 into a 200 carrying a login page.
 
 **Worked around.** The client sets `redirect: 'manual'` and reports the destination.

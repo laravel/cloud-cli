@@ -79,7 +79,7 @@ export default class EnvironmentLogs extends CloudCommand {
       // Two quirks kept on purpose. The payload is `{"logs": []}` where a window with something
       // in it is a bare array, which is inconsistent and is what a script already sees. And this
       // exits 0: `outputJsonIfWanted` returns before the PHP reaches its own failure code, so
-      // only a human ever gets the non-zero one — which here is the better behaviour anyway,
+      // only a human ever gets the non-zero one — which here is the better behavior anyway,
       // since a quiet window is not a failed command.
       this.emitJsonAndExit({ logs: [] })
 

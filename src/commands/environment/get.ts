@@ -40,7 +40,7 @@ export default class EnvironmentGet extends CloudCommand {
     this.emitJsonAndExit(environment)
 
     // Re-fetched whole for the dashboard URL: what the environment carries is a summary, and the
-    // URL needs the organisation slug.
+    // URL needs the organization slug.
     const application = await resolveApplication(
       context,
       environment.application?.id ?? undefined,

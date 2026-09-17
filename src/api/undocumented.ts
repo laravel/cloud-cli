@@ -14,7 +14,7 @@ type Empty = { query?: never; header?: never; path?: never; cookie?: never }
 /** Keyed by region: `{"us-east-2": {ipv4: [...], ipv6: [...]}}`. */
 export type IpAddressesByRegion = Record<string, { ipv4: string[]; ipv6: string[] }>
 
-/** What the exchange hands back: one token per organisation the account can reach. */
+/** What the exchange hands back: one token per organization the account can reach. */
 export type CliAuthToken = { organization_name: string; token: string }
 
 /**

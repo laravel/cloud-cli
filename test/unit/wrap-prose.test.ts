@@ -30,11 +30,11 @@ describe('prose wrapping', () => {
   })
 
   it('puts an atomic span on a line of its own only when it has to', () => {
-    // It still packs with its neighbours when there is room; atomic is about breaking, not layout.
+    // It still packs with its neighbors when there is room; atomic is about breaking, not layout.
     expect(wrapProse('see `cloud auth` first', 30)).toEqual(['see `cloud auth` first'])
   })
 
-  it('honours a newline someone put there', () => {
+  it('honors a newline someone put there', () => {
     expect(wrapProse('first\n\nsecond', 40)).toEqual(['first', '', 'second'])
   })
 

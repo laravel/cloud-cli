@@ -116,7 +116,7 @@ export default class Ship extends CloudCommand {
 
     ui.success(`Application \`${application.name}\` created.`)
 
-    // Re-fetched so the organisation and the default environment are on it, which is what the
+    // Re-fetched so the organization and the default environment are on it, which is what the
     // dashboard URL is built from.
     const whole = await resolveApplication(context, application.id, { announce: false })
     const environment = await resolveEnvironment(context, whole.defaultEnvironmentId ?? undefined, {
@@ -257,7 +257,7 @@ export default class Ship extends CloudCommand {
     })
   }
 
-  /** Whichever region the organisation already uses most, since a new application belongs beside the others. */
+  /** Whichever region the organization already uses most, since a new application belongs beside the others. */
   protected async defaultRegion(context: ResolverContext): Promise<string> {
     const { defaultRegion } = await import('../core/default-region.js')
 

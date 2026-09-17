@@ -158,7 +158,7 @@ export function tokenize(text: string): string[] {
  *
  * A token wider than the whole line still gets its own line: Ink breaks it there as a last
  * resort, which beats a sentence with a URL chopped through the middle of it. Explicit newlines
- * are honoured — each paragraph is wrapped on its own.
+ * are honored — each paragraph is wrapped on its own.
  */
 export function wrapProse(text: string, width: number): string[] {
   return text.split('\n').flatMap((paragraph) => wrapParagraph(paragraph, width))

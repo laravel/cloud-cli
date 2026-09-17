@@ -249,7 +249,7 @@ export default class ApplicationUpdate extends CloudCommand {
         }
       })
 
-      // Re-fetched so the URL below has the organisation and default environment on it.
+      // Re-fetched so the URL below has the organization and default environment on it.
       return resolveApplication({ client, ui, interactive: false }, application.id, {
         announce: false,
       })

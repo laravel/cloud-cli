@@ -52,7 +52,7 @@ const failOnUnreadableBody: Middleware = {
 
 /**
  * A redirect from an API is never something to follow. Cloud answers some requests with a 302 to
- * the web app — a repository the organisation cannot reach, for one — and following it turns a
+ * the web app — a repository the organization cannot reach, for one — and following it turns a
  * meaningful 302 into a 200 carrying a login page. Reported with the destination, which is the
  * only part that says anything.
  */

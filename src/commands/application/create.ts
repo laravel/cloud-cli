@@ -117,7 +117,7 @@ export default class ApplicationCreate extends CloudCommand {
   /**
    * The flag wins, then the origin remote — but only when it is the same repository. Failing
    * both it is asked for rather than assumed, since guessing wrong points the application at a
-   * host the organisation cannot reach.
+   * host the organization cannot reach.
    */
   protected async resolveProvider(
     ui: Ui,
@@ -158,7 +158,7 @@ export default class ApplicationCreate extends CloudCommand {
   }
 
   /**
-   * Whichever region the organisation already uses most, since a new application almost always
+   * Whichever region the organization already uses most, since a new application almost always
    * belongs beside the others. Falls back to `us-east-1`.
    */
   protected async defaultRegion(ui: Ui, client: CloudClient): Promise<string> {
@@ -187,7 +187,7 @@ export default class ApplicationCreate extends CloudCommand {
 
   private chosenRegion: string | undefined
 
-  /** Re-fetched so the URL has the organisation and default environment on it. */
+  /** Re-fetched so the URL has the organization and default environment on it. */
   protected async refetch(ui: Ui, id: string): Promise<Application> {
     return resolveApplication({ client: await this.client(ui), ui, interactive: false }, id, {
       announce: false,

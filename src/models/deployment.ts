@@ -91,7 +91,7 @@ export const DeploymentModel: Model<Deployment, 'deployments'> = defineModel<Dep
 export const deploymentMonitorLabel = (status: DeploymentStatus): string =>
   `${deploymentStatusLabel(status)}${FINISHED.has(status) ? '!' : ''}`
 
-/** Succeeded, failed or cancelled — `DeploymentStatus::isFinished()`. */
+/** Succeeded, failed or canceled — `DeploymentStatus::isFinished()`. */
 const FINISHED = new Set<DeploymentStatus>([
   'build.succeeded',
   'build.failed',

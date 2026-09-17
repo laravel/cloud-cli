@@ -159,7 +159,7 @@ export const FAILURE_HTML = `<!DOCTYPE html>
             </svg>
         </div>
         <h1>Authentication Failed</h1>
-        <p>Invalid request or authentication was cancelled. Please try again from the terminal.</p>
+        <p>Invalid request or authentication was canceled. Please try again from the terminal.</p>
     </div>
 </body>
 </html>`

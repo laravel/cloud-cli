@@ -34,7 +34,7 @@ export default class BucketList extends CloudCommand {
 
     const context = { client, ui, interactive: this.isInteractive }
 
-    // Buckets belong to the organisation rather than an application, so it is named up front.
+    // Buckets belong to the organization rather than an application, so it is named up front.
     await announceOrganization(context)
 
     const items = await ui.spin('Fetching buckets...', () =>

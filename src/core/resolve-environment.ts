@@ -1,7 +1,7 @@
 import { EnvironmentModel } from '../models/environment.js'
 import type { Application, Environment } from '../models/types.js'
 import { CloudError } from './errors.js'
-import { memoise } from './memoise.js'
+import { memoize } from './memoize.js'
 import { ID_PREFIX } from './id-prefixes.js'
 import { localEnvironmentId } from './local-config.js'
 import type { ResolverContext } from './resolvers.js'
@@ -60,7 +60,7 @@ export async function resolveEnvironment(
 ): Promise<Environment> {
   // Resolved only when something actually needs it: given an `env-` id, the application is never
   // looked up at all, and so never announced.
-  const application = memoise(() => applicationFor(context, options.application))
+  const application = memoize(() => applicationFor(context, options.application))
   const given = identifier ?? (await localEnvironmentId()) ?? undefined
 
   const found =

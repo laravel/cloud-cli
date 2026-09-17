@@ -12,7 +12,7 @@ import type { Ui } from '../ui/headless.js'
 
 /**
  * Sign in through the browser. Cloud redirects back to a page served on localhost carrying a
- * one-shot code, which is exchanged for one API token per organisation the account can reach.
+ * one-shot code, which is exchanged for one API token per organization the account can reach.
  *
  * Needs no token of its own, so it never asks for a client the way every other command does.
  */
@@ -66,7 +66,7 @@ export default class Auth extends CloudCommand {
     const code = await waitForExchangeCode(port)
 
     if (code === null) {
-      return this.stop(ui, 'Authentication cancelled or timed out.')
+      return this.stop(ui, 'Authentication canceled or timed out.')
     }
 
     const exchanged = await attempt(
@@ -100,7 +100,7 @@ export default class Auth extends CloudCommand {
   }
 
   /**
-   * Keyed by organisation so re-authenticating replaces that organisation's token rather than
+   * Keyed by organization so re-authenticating replaces that organization's token rather than
    * stacking a second one beside it. A stored token the API no longer accepts is dropped.
    */
   private async save(ui: Ui, tokens: readonly CliAuthToken[]): Promise<void> {

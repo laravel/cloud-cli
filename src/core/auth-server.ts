@@ -39,7 +39,7 @@ function isFree(port: number): Promise<boolean> {
 
 /**
  * Serves until the browser comes back with a code, or until it gives up waiting. Resolves with
- * `null` on a timeout, which is what "cancelled" looks like from here.
+ * `null` on a timeout, which is what "canceled" looks like from here.
  */
 export function waitForExchangeCode(port: number): Promise<string | null> {
   return new Promise((resolve) => {

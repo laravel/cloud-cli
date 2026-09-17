@@ -127,7 +127,7 @@ async function json(command: readonly string[]): Promise<unknown> {
   }
 }
 
-/** The signed-in account first, then every organisation or group it can create under. */
+/** The signed-in account first, then every organization or group it can create under. */
 function names(user: unknown, group: unknown, userKey: string, groupKey = userKey): string[] {
   const self = stringAt(user, userKey)
   const rest = Array.isArray(group)

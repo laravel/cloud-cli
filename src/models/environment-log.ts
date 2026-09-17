@@ -34,7 +34,7 @@ export function fromEntry(entry: {
   return {
     message: entry.message ?? '',
     // The enums are closed and the API is the one filling them, but a value outside the set would
-    // otherwise reach a colour table keyed on it and render as `undefined`.
+    // otherwise reach a color table keyed on it and render as `undefined`.
     level: LEVELS.has(entry.level ?? '') ? (entry.level as LogLevel) : 'info',
     type: TYPES.has(entry.type ?? '') ? (entry.type as LogType) : 'application',
     loggedAt: entry.logged_at ?? '',
@@ -45,7 +45,7 @@ export function fromEntry(entry: {
   }
 }
 
-/** `LogLevel::color()`. Level is severity, so it takes the colours severity already has here. */
+/** `LogLevel::color()`. Level is severity, so it takes the colors severity already has here. */
 export const levelColor = (level: LogLevel): string =>
   ({ info: 'green', warning: 'yellow', error: 'red', debug: 'blue' })[level]
 

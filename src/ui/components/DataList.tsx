@@ -30,7 +30,7 @@ const isPairList = (value: DataListValue): value is readonly (readonly [string, 
   Array.isArray(value) && Array.isArray(value[0])
 
 function Value({ value }: { value: DataListValue }) {
-  // Dim, not green: green is the colour of a value and this is the absence of one.
+  // Dim, not green: green is the color of a value and this is the absence of one.
   if (value === null || (typeof value === 'string' && value.trim() === '')) {
     return <Text dimColor>{EM_DASH}</Text>
   }

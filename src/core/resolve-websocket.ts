@@ -4,7 +4,7 @@ import type { WebsocketApplication, WebsocketCluster } from '../models/types.js'
 import { ID_PREFIX } from './id-prefixes.js'
 import { resolver } from './resolve.js'
 import type { ResolverContext } from './resolvers.js'
-import { memoise } from './memoise.js'
+import { memoize } from './memoize.js'
 
 const notFound = async <T>(work: () => Promise<T | null>): Promise<T | null> => {
   const { CloudApiError } = await import('../api/errors.js')
@@ -77,7 +77,7 @@ export function resolveWebsocketApplication(
     announce?: boolean | undefined
   } = {},
 ): Promise<WebsocketApplication> {
-  const scope = memoise(async (): Promise<WebsocketCluster> =>
+  const scope = memoize(async (): Promise<WebsocketCluster> =>
     typeof options.cluster === 'object' && options.cluster !== null
       ? options.cluster
       : resolveWebsocketCluster(context, options.cluster),

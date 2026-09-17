@@ -79,7 +79,7 @@ export default class Completions extends CloudCommand {
 
     if (!existsSync(directory)) {
       if (!(await ui.confirm({ label: `Create completions directory at \`${directory}\`?` }))) {
-        ui.error('Cancelled.')
+        ui.error('Canceled.')
 
         return
       }
@@ -92,7 +92,7 @@ export default class Completions extends CloudCommand {
       : `Write completion script to ${file}?`
 
     if (!(await ui.confirm({ label }))) {
-      ui.error('Cancelled.')
+      ui.error('Canceled.')
 
       return
     }

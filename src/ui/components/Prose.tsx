@@ -10,7 +10,7 @@ import { CodeSpans } from './Code.js'
  *
  * **A column of `<Text>`, never a `<Text>` of `<Text>`.** Nested Text is inline: Ink concatenates
  * the children into one string, so pre-wrapped lines come back joined, and joined without the
- * spaces the breaks consumed. That is why the colour sits on each line rather than on a wrapper
+ * spaces the breaks consumed. That is why the color sits on each line rather than on a wrapper
  * around them.
  */
 
@@ -18,7 +18,7 @@ import { CodeSpans } from './Code.js'
  * `width` is the measure to break at. Without one the text is handed to Ink whole and wrapped to
  * whatever box it is in — which is what a callout wants, since its content already sits inside a
  * fixed-width frame and working the inner width back out here would mean replicating `Gutter` and
- * `TitledBox`'s arithmetic in a third place. Only the backtick colouring is shared then.
+ * `TitledBox`'s arithmetic in a third place. Only the backtick coloring is shared then.
  */
 export function Prose({
   text,

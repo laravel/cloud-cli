@@ -16,7 +16,7 @@ import { contentWidth, TitledBox } from './TitledBox.js'
  * indent, and it stays right when the terminal resizes.
  *
  * No `⚠` in the title. Status lives in the rail glyph — that is how `Note` reads — and the border
- * stays `RAIL_COLOR` because it is the timeline's, not the block's. The title carries the colour
+ * stays `RAIL_COLOR` because it is the timeline's, not the block's. The title carries the color
  * instead, which is what `TitledBox.titleColor` exists for.
  */
 
@@ -147,7 +147,7 @@ function Link({
     // `label url` on one line only while it fits. Ink wraps at `hard: true`, so the alternative is
     // the URL cut wherever the label happens to end — and half a URL cannot be copied. Given the
     // whole line to itself it breaks only if it is genuinely longer than the box, which is the
-    // `breakLongWords: false` behaviour every other wrapper here already has.
+    // `breakLongWords: false` behavior every other wrapper here already has.
     const together = label === undefined ? url : `${label} ${url}`
     const fits = width === undefined || stringWidth(together) <= width
 

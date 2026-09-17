@@ -2,7 +2,7 @@
  * The arithmetic behind the date/time prompt, kept out of the component so it can be tested
  * without a terminal.
  *
- * **UTC, and labelled as such.** Every timestamp this CLI prints is UTC — Cloud runs in it, so
+ * **UTC, and labeled as such.** Every timestamp this CLI prints is UTC — Cloud runs in it, so
  * that is what `created_at`, `started_at` and `failed_at` all arrive as, and they are printed
  * unconverted. Showing local time here would mean the one field you *type* a timestamp into
  * disagreed with every field you *read* one from, which is how you restore to the wrong hour after

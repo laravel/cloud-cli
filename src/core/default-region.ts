@@ -1,7 +1,7 @@
 import type { ResolverContext } from './resolvers.js'
 
 /**
- * Whichever region the organisation already uses most, falling back to the long-standing one.
+ * Whichever region the organization already uses most, falling back to the long-standing one.
  * Port of `Concerns\\DeterminesDefaultRegion`, and the reason a create command that never
  * mentions applications still fetches them.
  */

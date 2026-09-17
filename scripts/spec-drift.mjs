@@ -4,10 +4,10 @@ import { join } from 'node:path'
 /**
  * Compares the vendored spec against the live one and says whether anything we care about moved.
  *
- * A plain `git diff` is useless here: the API re-serialised the document once and produced a
+ * A plain `git diff` is useless here: the API re-serialized the document once and produced a
  * 32,000-line diff whose entire content was one sentence of prose reworded. So both sides are
- * canonicalised — keys sorted, formatting gone — and every remaining leaf difference is bucketed
- * by whether it can change behaviour. Prose moving is not a reason to open a pull request.
+ * canonicalized — keys sorted, formatting gone — and every remaining leaf difference is bucketed
+ * by whether it can change behavior. Prose moving is not a reason to open a pull request.
  *
  * Two kinds of change come out of it, and they want different handling:
  *

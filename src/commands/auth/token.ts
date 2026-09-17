@@ -226,7 +226,7 @@ async function organizationName(token: string): Promise<string> {
 }
 
 /**
- * The organisation a token belongs to, so a list of them can be told apart. Raw tokens cannot be:
+ * The organization a token belongs to, so a list of them can be told apart. Raw tokens cannot be:
  * they share a prefix and run past the width of the box.
  */
 async function tokenLabel(token: string): Promise<string> {

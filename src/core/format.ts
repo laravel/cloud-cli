@@ -82,7 +82,7 @@ const pad = (value: number): string => String(value).padStart(2, '0')
  * Null passes straight through so a `dataList` draws its own dim `—` rather than a green one, and
  * an unparseable value is shown as it arrived rather than swallowed.
  *
- * **UTC, unconverted, and labelled.** Cloud runs in UTC and every timestamp it sends is UTC. The
+ * **UTC, unconverted, and labeled.** Cloud runs in UTC and every timestamp it sends is UTC. The
  * one field anyone ever types a moment into — the picker behind `database-restore:create` — works
  * in UTC for that reason, and converting what is read while leaving what is written puts the two
  * out of step: you copy a time out of `command:get` and restore to the wrong hour.
