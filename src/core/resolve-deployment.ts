@@ -1,3 +1,4 @@
+import { nullIfNotFound } from '../api/errors.js'
 import { DeploymentModel } from '../models/deployment.js'
 import type { Deployment, Environment } from '../models/types.js'
 import { CloudError } from './errors.js'
@@ -120,19 +121,11 @@ export async function fetchDeployment(
   context: ResolverContext,
   id: string,
 ): Promise<Deployment | null> {
-  const { CloudApiError } = await import('../api/errors.js')
-
-  try {
+  return nullIfNotFound(async () => {
     const { data } = await context.client.GET('/deployments/{deployment}', {
       params: { path: { deployment: id }, query: { include: ['environment', 'initiator'] } },
     })
 
     return data === undefined ? null : DeploymentModel.fromResource(data.data, data.included)
-  } catch (error) {
-    if (error instanceof CloudApiError && error.isNotFound) {
-      return null
-    }
-
-    throw error
-  }
+  })
 }

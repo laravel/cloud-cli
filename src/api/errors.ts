@@ -35,6 +35,24 @@ export class CloudApiError extends CloudError {
   }
 }
 
+/**
+ * A fetch by id, where "no such thing" is an answer rather than a failure.
+ *
+ * Every resolver's `fetchOne` wants this and each had written it out: a try, a 404 check, a
+ * rethrow. `resolve-bucket.ts` had already extracted it locally, which is the usual sign.
+ */
+export async function nullIfNotFound<T>(work: () => Promise<T | null>): Promise<T | null> {
+  try {
+    return await work()
+  } catch (error) {
+    if (error instanceof CloudApiError && error.isNotFound) {
+      return null
+    }
+
+    throw error
+  }
+}
+
 export function validationFields(body: unknown): ValidationFields | undefined {
   if (typeof body !== 'object' || body === null) {
     return undefined

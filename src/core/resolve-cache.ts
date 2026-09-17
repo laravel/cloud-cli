@@ -1,3 +1,4 @@
+import { nullIfNotFound } from '../api/errors.js'
 import { CacheModel } from '../models/cache.js'
 import type { Cache } from '../models/types.js'
 import { ID_PREFIX } from './id-prefixes.js'
@@ -12,23 +13,14 @@ export const fetchCaches = async (context: ResolverContext): Promise<Cache[]> =>
   return (data?.data ?? []).map((resource) => CacheModel.fromResource(resource))
 }
 
-const fetchCache = async (context: ResolverContext, id: string): Promise<Cache | null> => {
-  const { CloudApiError } = await import('../api/errors.js')
-
-  try {
+const fetchCache = (context: ResolverContext, id: string): Promise<Cache | null> =>
+  nullIfNotFound(async () => {
     const { data } = await context.client.GET('/caches/{cache}', {
       params: { path: { cache: id } },
     })
 
     return data === undefined ? null : CacheModel.fromResource(data.data)
-  } catch (error) {
-    if (error instanceof CloudApiError && error.isNotFound) {
-      return null
-    }
-
-    throw error
-  }
-}
+  })
 
 /** How a cache reads in a table — the list command and the picker share it. */
 export const CACHE_COLUMNS = {

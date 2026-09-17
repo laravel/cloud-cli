@@ -1,3 +1,4 @@
+import { nullIfNotFound } from '../api/errors.js'
 import { sameResource } from '../api/jsonapi.js'
 import { BucketKeyModel } from '../models/bucket-key.js'
 import { BucketModel } from '../models/bucket.js'
@@ -5,20 +6,6 @@ import type { Bucket, BucketKey } from '../models/types.js'
 import { ID_PREFIX } from './id-prefixes.js'
 import { resolver } from './resolve.js'
 import type { ResolverContext } from './resolvers.js'
-
-const notFound = async <T>(work: () => Promise<T | null>): Promise<T | null> => {
-  const { CloudApiError } = await import('../api/errors.js')
-
-  try {
-    return await work()
-  } catch (error) {
-    if (error instanceof CloudApiError && error.isNotFound) {
-      return null
-    }
-
-    throw error
-  }
-}
 
 export type BucketFilters = {
   type?: string | undefined
@@ -58,7 +45,7 @@ export const resolveBucket = resolver<Bucket>({
   id: (bucket) => bucket.id,
   name: (bucket) => bucket.name,
   fetchOne: (context, id) =>
-    notFound(async () => {
+    nullIfNotFound(async () => {
       const { data } = await context.client.GET('/buckets/{filesystem}', {
         params: { path: { filesystem: id }, query: { include: ['keys'] } },
       })
@@ -103,7 +90,7 @@ export function resolveBucketKey(
 
 /** What a bucket key lists as is a summary; the secret access key only comes back from here. */
 export const fetchBucketKey = (context: ResolverContext, id: string): Promise<BucketKey | null> =>
-  notFound(async () => {
+  nullIfNotFound(async () => {
     const { data } = await context.client.GET('/bucket-keys/{filesystemKey}', {
       params: { path: { filesystemKey: id } },
     })

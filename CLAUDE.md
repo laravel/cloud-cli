@@ -744,6 +744,29 @@ it, and `announceOrganization` skips when it is already set: the five list comma
 organization up front used to draw the box a second time, and pay for a second
 `/meta/organization` to do it.
 
+**A fetch by id goes through `nullIfNotFound`.** "No such thing" is an answer, not a failure, and
+every resolver's `fetchOne` wanted the same try/404/rethrow. It lives in `src/api/errors.ts`, next
+to the error it recognises — which is also why it needs no dynamic import, where each hand-written
+copy had one for no reason.
+
+```ts
+const fetchCache = (context: ResolverContext, id: string): Promise<Cache | null> =>
+  nullIfNotFound(async () => {
+    const { data } = await context.client.GET('/caches/{cache}', {
+      params: { path: { cache: id } },
+    })
+
+    return data === undefined ? null : CacheModel.fromResource(data.data)
+  })
+```
+
+**Narrow, always.** Null only for a 404; anything else is the caller's. A blanket `catch` here is
+what made the PHP report an expired token as "not found".
+
+Twelve copies, two of which were already local helpers — `resolve-bucket.ts` and
+`resolve-websocket.ts` had each independently extracted it and neither had generalised it, which is
+the usual sign that it belongs one level up.
+
 `findApplication` in `src/core/resolvers.ts`: the API only knows ids, so a name has to be found by
 listing. Falls back **only** on a 404, unlike the PHP's blanket catch, which reports an expired
 token as "not found".

@@ -1,3 +1,4 @@
+import { nullIfNotFound } from '../api/errors.js'
 import { DatabaseModel } from '../models/database.js'
 import { DatabaseSnapshotModel } from '../models/database-snapshot.js'
 import type { Database, DatabaseCluster, DatabaseSnapshot } from '../models/types.js'
@@ -92,19 +93,11 @@ export async function fetchSnapshot(
   context: ResolverContext,
   id: string,
 ): Promise<DatabaseSnapshot | null> {
-  const { CloudApiError } = await import('../api/errors.js')
-
-  try {
+  return nullIfNotFound(async () => {
     const { data } = await context.client.GET('/database-snapshots/{databaseSnapshot}', {
       params: { path: { databaseSnapshot: id } },
     })
 
     return data === undefined ? null : DatabaseSnapshotModel.fromResource(data.data)
-  } catch (error) {
-    if (error instanceof CloudApiError && error.isNotFound) {
-      return null
-    }
-
-    throw error
-  }
+  })
 }

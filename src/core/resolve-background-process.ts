@@ -1,3 +1,4 @@
+import { nullIfNotFound } from '../api/errors.js'
 import { BackgroundProcessModel } from '../models/background-process.js'
 import type { BackgroundProcess, Environment, Instance } from '../models/types.js'
 import { ID_PREFIX } from './id-prefixes.js'
@@ -58,21 +59,13 @@ export function resolveBackgroundProcess(
     // They have no name of their own, so the command they run stands in for one.
     name: (process) => process.command,
     fetchOne: async (inner, id) => {
-      const { CloudApiError } = await import('../api/errors.js')
-
-      try {
+      return nullIfNotFound(async () => {
         const { data } = await inner.client.GET('/background-processes/{backgroundProcess}', {
           params: { path: { backgroundProcess: id }, query: { include: ['instance'] } },
         })
 
         return data === undefined ? null : BackgroundProcessModel.fromResource(data.data)
-      } catch (error) {
-        if (error instanceof CloudApiError && error.isNotFound) {
-          return null
-        }
-
-        throw error
-      }
+      })
     },
     scope,
     fetchAll: async (inner) => {

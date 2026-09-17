@@ -1,3 +1,4 @@
+import { nullIfNotFound } from '../api/errors.js'
 import type { CloudClient } from '../api/client.js'
 import { ApplicationModel } from '../models/application.js'
 import type { Application } from '../models/types.js'
@@ -242,23 +243,15 @@ async function fetchAll(context: ResolverContext): Promise<Application[]> {
 }
 
 async function fetchOne(client: CloudClient, id: string): Promise<Application | null> {
-  const { CloudApiError } = await import('../api/errors.js')
-
-  try {
+  // Null only for a 404 — see `nullIfNotFound`. Anything else is a real failure and belongs to the
+  // caller: catching everything here would report an expired token as "not found".
+  return nullIfNotFound(async () => {
     const { data } = await client.GET('/applications/{application}', {
       params: { path: { application: id }, query: { include: [...DEFAULT_INCLUDES] } },
     })
 
     return data === undefined ? null : ApplicationModel.fromResource(data.data, data.included)
-  } catch (error) {
-    // Null only for a 404. Anything else is a real failure and belongs to the caller: catching
-    // everything here would report an expired token as "not found".
-    if (error instanceof CloudApiError && error.isNotFound) {
-      return null
-    }
-
-    throw error
-  }
+  })
 }
 
 /**

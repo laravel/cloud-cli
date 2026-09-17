@@ -1,3 +1,4 @@
+import { nullIfNotFound } from '../api/errors.js'
 import { DatabaseClusterModel } from '../models/database-cluster.js'
 import type { DatabaseCluster } from '../models/types.js'
 import { ID_PREFIX } from './id-prefixes.js'
@@ -16,23 +17,14 @@ export const fetchDatabaseClusters = async (
   )
 }
 
-const fetchOne = async (context: ResolverContext, id: string): Promise<DatabaseCluster | null> => {
-  const { CloudApiError } = await import('../api/errors.js')
-
-  try {
+const fetchOne = (context: ResolverContext, id: string): Promise<DatabaseCluster | null> =>
+  nullIfNotFound(async () => {
     const { data } = await context.client.GET('/databases/clusters/{database}', {
       params: { path: { database: id }, query: { include: ['databases'] } },
     })
 
     return data === undefined ? null : DatabaseClusterModel.fromResource(data.data, data.included)
-  } catch (error) {
-    if (error instanceof CloudApiError && error.isNotFound) {
-      return null
-    }
-
-    throw error
-  }
-}
+  })
 
 /** How a databasecluster reads in a table — the list command and the picker share it. */
 export const DATABASE_CLUSTER_COLUMNS = {

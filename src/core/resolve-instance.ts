@@ -1,3 +1,4 @@
+import { nullIfNotFound } from '../api/errors.js'
 import { InstanceModel } from '../models/instance.js'
 import type { Environment, Instance } from '../models/types.js'
 import { ID_PREFIX } from './id-prefixes.js'
@@ -21,10 +22,8 @@ export const fetchInstances = async (
   return (data?.data ?? []).map((resource) => InstanceModel.fromResource(resource, data?.included))
 }
 
-const fetchOne = async (context: ResolverContext, id: string): Promise<Instance | null> => {
-  const { CloudApiError } = await import('../api/errors.js')
-
-  try {
+const fetchOne = (context: ResolverContext, id: string): Promise<Instance | null> =>
+  nullIfNotFound(async () => {
     // `instance:update` reads Octane and scale-to-zero off the environment, so it is side-loaded.
     const { data } = await context.client.GET('/instances/{instance}', {
       params: {
@@ -34,14 +33,7 @@ const fetchOne = async (context: ResolverContext, id: string): Promise<Instance 
     })
 
     return data === undefined ? null : InstanceModel.fromResource(data.data, data.included)
-  } catch (error) {
-    if (error instanceof CloudApiError && error.isNotFound) {
-      return null
-    }
-
-    throw error
-  }
-}
+  })
 
 /** How a instance reads in a table — the list command and the picker share it. */
 export const INSTANCE_COLUMNS = {

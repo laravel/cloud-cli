@@ -1,3 +1,4 @@
+import { nullIfNotFound } from '../api/errors.js'
 import { WebsocketApplicationModel } from '../models/websocket-application.js'
 import { WebsocketClusterModel } from '../models/websocket-cluster.js'
 import type { WebsocketApplication, WebsocketCluster } from '../models/types.js'
@@ -5,20 +6,6 @@ import { ID_PREFIX } from './id-prefixes.js'
 import { resolver } from './resolve.js'
 import type { ResolverContext } from './resolvers.js'
 import { memoize } from './memoize.js'
-
-const notFound = async <T>(work: () => Promise<T | null>): Promise<T | null> => {
-  const { CloudApiError } = await import('../api/errors.js')
-
-  try {
-    return await work()
-  } catch (error) {
-    if (error instanceof CloudApiError && error.isNotFound) {
-      return null
-    }
-
-    throw error
-  }
-}
 
 export const fetchWebsocketClusters = async (
   context: ResolverContext,
@@ -44,7 +31,7 @@ export const resolveWebsocketCluster = resolver<WebsocketCluster>({
   id: (cluster) => cluster.id,
   name: (cluster) => cluster.name,
   fetchOne: (context, id) =>
-    notFound(async () => {
+    nullIfNotFound(async () => {
       const { data } = await context.client.GET('/websocket-servers/{websocketServer}', {
         params: { path: { websocketServer: id }, query: { include: ['applications'] } },
       })
@@ -101,7 +88,7 @@ export const fetchWebsocketApplication = (
   context: ResolverContext,
   id: string,
 ): Promise<WebsocketApplication | null> =>
-  notFound(async () => {
+  nullIfNotFound(async () => {
     const { data } = await context.client.GET('/websocket-applications/{websocketApplication}', {
       params: { path: { websocketApplication: id }, query: { include: ['server'] } },
     })

@@ -1,3 +1,4 @@
+import { nullIfNotFound } from '../api/errors.js'
 import { CommandModel } from '../models/command.js'
 import type { Command, Environment } from '../models/types.js'
 import { ID_PREFIX } from './id-prefixes.js'
@@ -22,9 +23,7 @@ export const fetchCommands = async (
 
 /** Null on a 404, so a command that has gone reads as absent rather than as a failure. */
 export async function fetchCommand(context: ResolverContext, id: string): Promise<Command | null> {
-  const { CloudApiError } = await import('../api/errors.js')
-
-  try {
+  return nullIfNotFound(async () => {
     const { data } = await context.client.GET('/commands/{command}', {
       params: {
         path: { command: id },
@@ -33,13 +32,7 @@ export async function fetchCommand(context: ResolverContext, id: string): Promis
     })
 
     return data === undefined ? null : CommandModel.fromResource(data.data)
-  } catch (error) {
-    if (error instanceof CloudApiError && error.isNotFound) {
-      return null
-    }
-
-    throw error
-  }
+  })
 }
 
 export function resolveCommand(

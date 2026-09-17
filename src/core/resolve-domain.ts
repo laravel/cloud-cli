@@ -1,3 +1,4 @@
+import { nullIfNotFound } from '../api/errors.js'
 import { DomainModel } from '../models/domain.js'
 import type { Domain, Environment } from '../models/types.js'
 import { ID_PREFIX } from './id-prefixes.js'
@@ -18,23 +19,14 @@ export const fetchDomains = async (
   return (data?.data ?? []).map((resource) => DomainModel.fromResource(resource))
 }
 
-const fetchOne = async (context: ResolverContext, id: string): Promise<Domain | null> => {
-  const { CloudApiError } = await import('../api/errors.js')
-
-  try {
+const fetchOne = (context: ResolverContext, id: string): Promise<Domain | null> =>
+  nullIfNotFound(async () => {
     const { data } = await context.client.GET('/domains/{domain}', {
       params: { path: { domain: id }, query: { include: ['environment'] } },
     })
 
     return data === undefined ? null : DomainModel.fromResource(data.data)
-  } catch (error) {
-    if (error instanceof CloudApiError && error.isNotFound) {
-      return null
-    }
-
-    throw error
-  }
-}
+  })
 
 /** How a domain reads in a table — the list command and the picker share it. */
 export const DOMAIN_COLUMNS = {
