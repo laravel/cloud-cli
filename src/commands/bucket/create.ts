@@ -1,14 +1,22 @@
 import { Flags } from '@oclif/core'
 import type { CloudClient } from '../../api/client.js'
 import { sameResource } from '../../api/jsonapi.js'
-import type { components } from '../../api/schema.js'
+import type {
+  BucketJurisdiction,
+  BucketKeyPermission,
+  BucketVisibility,
+  RequestBody,
+} from '../../api/requests.js'
+import { oneOf } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '../../core/examples.js'
 import { CloudError } from '../../core/errors.js'
 import { BucketModel } from '../../models/bucket.js'
 import type { Bucket } from '../../models/types.js'
 
-type StoreFilesystem = components['schemas']['StoreFilesystemRequest']
+type StoreFilesystem = RequestBody<'/buckets', 'post'>
+
+const VISIBILITIES: BucketVisibility[] = ['private', 'public']
 
 const VISIBILITY = [
   { value: 'private', label: 'Private' },
@@ -20,6 +28,17 @@ const PERMISSIONS = [
   { value: 'read_write', label: 'Read and write' },
 ]
 
+const KEY_PERMISSIONS: BucketKeyPermission[] = ['read_only', 'read_write']
+
+/** The labels the dashboard gives them; `default` lets Cloud place the bucket. */
+const JURISDICTIONS = [
+  { value: 'default', label: 'Automatic' },
+  { value: 'eu', label: 'European Union' },
+  { value: 'us', label: 'United States' },
+]
+
+const JURISDICTION_VALUES: BucketJurisdiction[] = ['default', 'eu', 'us']
+
 export default class BucketCreate extends CloudCommand {
   static override description = 'Create an object storage bucket'
 
@@ -29,7 +48,7 @@ export default class BucketCreate extends CloudCommand {
     name: Flags.string({ description: 'Bucket name' }),
     region: Flags.string({ description: 'Region' }),
     visibility: Flags.string({ description: 'Visibility (private or public)' }),
-    jurisdiction: Flags.string({ description: 'Jurisdiction (eu or default)' }),
+    jurisdiction: Flags.string({ description: 'Jurisdiction (default, eu, or us)' }),
     'key-name': Flags.string({ description: 'Key name (required for S3 compatible buckets)' }),
     'key-permission': Flags.string({ description: 'Key permission (read_only or read_write)' }),
     'allowed-origins': Flags.string({ description: 'Allowed origins (comma-separated list)' }),
@@ -65,15 +84,13 @@ export default class BucketCreate extends CloudCommand {
         fallback: () => 'private',
       })
 
-      // Asked as a yes/no, stored as the jurisdiction the API wants.
       const jurisdiction = await form.field<string>('jurisdiction', {
-        prompt: async (current) =>
-          (await ui.confirm({
-            label: 'Store data in the EU?',
-            defaultValue: current === 'eu',
-          }))
-            ? 'eu'
-            : 'default',
+        prompt: (current) =>
+          ui.select({
+            label: 'Jurisdiction',
+            options: JURISDICTIONS,
+            defaultValue: current ?? 'default',
+          }),
         fallback: () => 'default',
       })
 
@@ -114,18 +131,36 @@ export default class BucketCreate extends CloudCommand {
       return ui.spin('Creating bucket...', () =>
         this.createBucket(client, {
           name,
-          visibility,
-          jurisdiction,
+          visibility: this.narrow('visibility', VISIBILITIES, visibility),
+          jurisdiction: this.narrow('jurisdiction', JURISDICTION_VALUES, jurisdiction),
           key_name: keyName,
-          key_permission: keyPermission,
-          ...(allowedOrigins === '' ? {} : { allowed_origins: allowedOrigins.split(',') }),
-        } as StoreFilesystem),
+          key_permission: this.narrow('key permission', KEY_PERMISSIONS, keyPermission),
+          // `allowed_origins` at the top level is deprecated in favor of this.
+          ...(allowedOrigins === ''
+            ? {}
+            : {
+                cors_settings: {
+                  allowed_origins: allowedOrigins.split(',').map((origin) => origin.trim()),
+                },
+              }),
+        }),
       )
     })
 
     this.emitJsonAndExit(bucket)
 
     ui.success(`Bucket \`${bucket.name}\` created.`)
+  }
+
+  /** A flag or a prompt hands back a string; the API takes one of a fixed list. */
+  private narrow<T extends string>(label: string, allowed: readonly T[], value: string): T {
+    const narrowed = oneOf(allowed, value)
+
+    if (narrowed === undefined) {
+      this.failAndExit(`Unknown ${label} [${value}]. Use one of: ${allowed.join(', ')}.`)
+    }
+
+    return narrowed
   }
 
   protected async createBucket(client: CloudClient, body: StoreFilesystem): Promise<Bucket> {
