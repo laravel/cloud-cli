@@ -34,8 +34,12 @@ export default class DatabaseList extends CloudCommand {
       empty: 'No databases found.',
       id: (database) => database.id,
       columns: {
-        headers: ['ID', 'Name', 'Created At'],
-        row: (database) => [database.name, dateTime(database.createdAt) ?? '—'],
+        headers: ['ID', 'Name', 'Status', 'Created At'],
+        row: (database) => [
+          database.name,
+          database.status ?? '—',
+          dateTime(database.createdAt) ?? '—',
+        ],
       },
       opens: 'database:get',
       scope: [cluster.id],
