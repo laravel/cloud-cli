@@ -1581,10 +1581,6 @@ which never will: its controller is `#[ExcludeAllRoutesFromDocs]`.
 
 # Joe Notes
 
-Not consistent:
-
-Delete FIRST_ONE from another - quotes? coloring? ← confirmations, still open
-~~Environment variables updated - punctuation or no?~~ ← settled; see the last-word rule in Design
 what parts of this are php specific and should be adjusted as we move into multilang
 commands
 tinker
