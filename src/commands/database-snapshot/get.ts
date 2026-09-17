@@ -3,7 +3,7 @@ import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '../../core/examples.js'
 import { fetchSnapshot, resolveDatabaseSnapshot } from '../../core/resolve-database.js'
 import { DatabaseSnapshotModel } from '../../models/database-snapshot.js'
-import { timestamp } from '../../core/format.js'
+import { bytes, timestamp } from '../../core/format.js'
 
 export default class DatabaseSnapshotGet extends CloudCommand {
   static override description = 'Get database snapshot details'
@@ -40,8 +40,21 @@ export default class DatabaseSnapshotGet extends CloudCommand {
     ui.dataList([
       ['Name', snapshot.name],
       ['ID', snapshot.id],
+      ['Description', snapshot.description],
+      ['Type', snapshot.type],
+      ['Status', snapshot.status],
+      ['Size', snapshot.storageBytes === null ? null : bytes(snapshot.storageBytes)],
+      ['Point-in-time Recovery', pointInTime(snapshot.pitrEnabled)],
+      // The window a point-in-time restore may land in runs from this snapshot to here, so it
+      // says nothing on a snapshot that keeps no window.
+      ...(snapshot.pitrEnabled === true
+        ? ([['Recoverable Until', timestamp(snapshot.pitrEndsAt)]] as const)
+        : []),
+      ['Completed At', timestamp(snapshot.completedAt)],
       ['Created At', timestamp(snapshot.createdAt)],
-      ['Status', snapshot.status ?? '—'],
     ])
   }
 }
+
+const pointInTime = (enabled: boolean | null): string | null =>
+  enabled === null ? null : enabled ? 'Enabled' : 'Disabled'
