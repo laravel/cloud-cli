@@ -14,17 +14,26 @@ const CLUSTER = res(
     connection: { host: 'db.internal', username: 'forge', password: 'hunter2' },
     created_at: '2026-01-02T03:04:05.000000Z',
   },
-  { databases: rels('databaseSchemas', ['dbs-1']) },
+  { databases: rels('databaseSchemas', ['4021']) },
 )
 
-const SCHEMA = res('databaseSchemas', 'dbs-1', {
+// A schema id is numeric, not prefixed — a made-up `dbs-1` resolves by listing the cluster and
+// never reaches the id path this covers.
+const SCHEMA = res('databaseSchemas', '4021', {
   name: 'store',
+  status: 'available',
   created_at: '2026-01-02T03:04:05.000000Z',
 })
 
 const SNAPSHOT = res('databaseSnapshots', 'snap-1', {
   name: 'nightly',
+  description: 'Before the migration',
+  type: 'manual',
   status: 'available',
+  storage_bytes: 1_048_576,
+  pitr_enabled: true,
+  pitr_ends_at: '2026-01-09T03:04:05.000000Z',
+  completed_at: '2026-01-02T03:14:05.000000Z',
   created_at: '2026-01-02T03:04:05.000000Z',
 })
 
@@ -70,6 +79,7 @@ const READ = {
   'GET /databases/clusters': many([CLUSTER]),
   'GET /databases/clusters/{database}': one(CLUSTER),
   'GET /databases/clusters/{database}/databases': many([SCHEMA]),
+  'GET /databases/clusters/{database}/databases/{schema}': one(SCHEMA),
   'GET /databases/clusters/{database}/snapshots': many([SNAPSHOT]),
   'GET /database-snapshots/{databaseSnapshot}': one(SNAPSHOT),
 }
@@ -145,12 +155,13 @@ describe('database:create and :list', () => {
     })
   })
 
-  it('finds a schema by id through its cluster, since there is no endpoint for one', async () => {
-    const run = await runCloud(['database:get', 'dbs-1'], { ...ORGANIZATION, ...READ })
+  it('fetches a schema by id under its cluster, rather than listing the cluster', async () => {
+    const run = await runCloud(['database:get', 'db-1', '4021'], { ...ORGANIZATION, ...READ })
 
     succeeded(run)
-    expect(run.payload).toMatchObject({ id: 'dbs-1', name: 'store' })
-    expect(run.to('GET /databases/clusters/{database}/databases')).toHaveLength(1)
+    expect(run.payload).toMatchObject({ id: '4021', name: 'store', status: 'available' })
+    expect(run.to('GET /databases/clusters/{database}/databases/{schema}')).toHaveLength(1)
+    expect(run.to('GET /databases/clusters/{database}/databases')).toHaveLength(0)
   })
 })
 
@@ -176,7 +187,16 @@ describe('database-snapshot:create and :get', () => {
 
     succeeded(run)
     expect(run.to('GET /database-snapshots/{databaseSnapshot}')).not.toHaveLength(0)
-    expect(run.payload).toMatchObject({ id: 'snap-1', status: 'available' })
+    expect(run.payload).toMatchObject({
+      id: 'snap-1',
+      status: 'available',
+      description: 'Before the migration',
+      type: 'manual',
+      storageBytes: 1_048_576,
+      pitrEnabled: true,
+      pitrEndsAt: '2026-01-09T03:04:05.000000Z',
+      completedAt: '2026-01-02T03:14:05.000000Z',
+    })
   })
 })
 
@@ -212,12 +232,12 @@ describe('the database list and delete siblings', () => {
     succeeded(schemas)
     succeeded(snapshots)
     expect(clusters.payload).toMatchObject([{ id: 'db-1' }])
-    expect(schemas.payload).toMatchObject([{ id: 'dbs-1', name: 'store' }])
+    expect(schemas.payload).toMatchObject([{ id: '4021', name: 'store', status: 'available' }])
     expect(snapshots.payload).toMatchObject([{ id: 'snap-1', name: 'nightly' }])
   })
 
   it('deletes a schema through its cluster, and a snapshot directly', async () => {
-    const schema = await runCloud(['database:delete', 'db-1', 'dbs-1', '--force'], {
+    const schema = await runCloud(['database:delete', 'db-1', '4021', '--force'], {
       ...ORGANIZATION,
       ...READ,
       'DELETE /databases/clusters/{database}/databases/{schema}': { status: 204 },
@@ -246,6 +266,6 @@ describe('the database list and delete siblings', () => {
     succeeded(run)
     expect(
       run.requests.filter((request) => request.method === 'DELETE').map((request) => request.path),
-    ).toEqual(['/databases/clusters/db-1/databases/dbs-1', '/databases/clusters/db-1'])
+    ).toEqual(['/databases/clusters/db-1/databases/4021', '/databases/clusters/db-1'])
   })
 })

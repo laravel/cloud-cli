@@ -33,6 +33,7 @@ export default class DatabaseGet extends CloudCommand {
     ui.dataList([
       ['Name', database.name],
       ['ID', database.id],
+      ['Status', database.status],
       ['Created At', timestamp(database.createdAt)],
     ])
   }
