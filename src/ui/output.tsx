@@ -9,6 +9,7 @@ import { Callout, calloutMeasure } from './components/Callout.js'
 import { longestToken } from './wrap.js'
 import { CodeBlock } from './components/CodeBlock.js'
 import { Confirm } from './components/Confirm.js'
+import type { EnvironmentLog } from '../models/types.js'
 import type { DataListEntry } from './components/DataList.js'
 import { DataList } from './components/DataList.js'
 import { DateTime } from './components/DateTime.js'
@@ -18,6 +19,7 @@ import type { FinishedDeployment, Poll, RunningDeployment } from './components/D
 import { DeployMonitor } from './components/DeployMonitor.js'
 import { Gutter } from './components/Gutter.js'
 import { Intro } from './components/Intro.js'
+import { LogLines, LogTail } from './components/LogView.js'
 import type { MultiSelectOption } from './components/MultiSelect.js'
 import { MultiSelect } from './components/MultiSelect.js'
 import { NumberInput } from './components/NumberInput.js'
@@ -954,6 +956,56 @@ export async function spin<T>(label: string, work: () => Promise<T>): Promise<T>
   }
 
   return withScreen(() => render(<Spinner label={label} />, { exitOnCtrlC: false }), work)
+}
+
+/** Everything that was already in the window, as one block. */
+export function logs(entries: readonly EnvironmentLog[]): void {
+  writeBlock(<LogLines entries={entries} width={contentColumns()} />)
+}
+
+export type LogTailOptions = {
+  /** Everything since the last call. The caller owns the cursor. */
+  poll: () => Promise<readonly EnvironmentLog[]>
+  everyMs: number
+}
+
+/** Tails until `q`, Ctrl-C, or a failed fetch. Cannot nest, for `deployMonitor`'s reason. */
+export async function logTail(options: LogTailOptions): Promise<void> {
+  if (!process.stdout.isTTY) {
+    return
+  }
+
+  if (live > 0) {
+    throw new Error('Cannot tail logs while another view is on screen.')
+  }
+
+  let signal: (error?: unknown) => void = () => {}
+
+  const watched = new Promise<void>((resolve, reject) => {
+    signal = (error) => {
+      if (error === undefined) {
+        resolve()
+
+        return
+      }
+
+      reject(error)
+    }
+  })
+
+  return withScreen(
+    () =>
+      render(
+        <LogTail
+          poll={options.poll}
+          onDone={signal}
+          width={contentColumns()}
+          everyMs={options.everyMs}
+        />,
+        { exitOnCtrlC: false },
+      ),
+    () => watched,
+  )
 }
 
 export type DeployMonitorOptions = {

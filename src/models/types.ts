@@ -327,3 +327,17 @@ export type CacheType = {
   sizes: CacheTypeSize[]
   supportsAutoUpgrade: boolean
 }
+
+export type LogLevel = 'info' | 'warning' | 'error' | 'debug'
+
+export type LogType = 'access' | 'application' | 'exception' | 'system'
+
+export type EnvironmentLog = {
+  message: string
+  level: LogLevel
+  type: LogType
+  /** ISO 8601, straight from the wire — the same treatment every other timestamp here gets. */
+  loggedAt: string
+  /** Shaped by `type`, and passed through untouched: it is what the reader came for. */
+  data: Record<string, unknown> | null
+}

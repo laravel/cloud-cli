@@ -149,8 +149,8 @@ not an error), exit codes for command outcomes, and `~/.config/cloud/config.json
 Matching it is no longer a goal in itself, the flow is being refined and smoothed, and it is
 expected to drift.
 
-Two things the PHP is still for. **Two commands are not ported yet** — `environment:logs` and
-`tinker` — and for those it remains the source: read the
+Two things the PHP is still for. **One command is not ported yet** — `tinker` — and for it the
+PHP remains the source: read the
 PHP command before writing ours, the same as for every command that came before. And for
 everything already here it is the best reference for _why_ something is the way it is. What it is
 not, any more, is the specification.
@@ -437,6 +437,65 @@ same reason it runs under a spinner rather than in the gap before one.
 **`--history` seeds the prompt, it does not answer it.** The pick is a list of what has been run
 here before and the autocomplete opens on it, because the reason to reach for history is almost
 always to run something _like_ the last thing.
+
+## `environment:logs`
+
+**`<Static>` replaces the most fragile code in the PHP.** `renderDirectly()` rewinds three lines
+and erases downward — a hard-coded footer height that corrupts on a resize or on any log line long
+enough to wrap. Ink writes a static item once, above the live frame, and never touches it again:
+the lines land in the terminal's own scrollback and the footer redraws on its own. All the cursor
+arithmetic goes.
+
+**Tailing follows `meta.cursor`, not a moving window.** The PHP re-asks for a whole `from`/`to`
+window every ten seconds and then sets `from = to` for the next pass, so every boundary is a
+chance to see a line twice or miss one — what `from` and `to` are inclusive of is the API's
+business and nothing in the CLI knows. The response already carries a cursor for exactly this, so
+the first call establishes the window and every call after it hands the cursor back. With no
+boundary to trip over the interval can drop to three seconds, which is what makes it feel like a
+tail.
+
+**Dense lines, not a box per entry.** The PHP draws every log as a titled box, which for an access
+log is a box containing nothing but its own title and footer — two lines of frame per request. A
+log stream is the one place in this design where scanning beats framing, so an entry is a header
+line and whatever it has to say after or under it:
+
+```
+2026-09-16 08:49:12 UTC INFO [ACCESS] GET /checkout · 200 · 12ms
+2026-09-16 08:49:15 UTC INFO [APPLICATION · production] User logged in
+2026-09-16 08:49:17 UTC ERROR [EXCEPTION]
+  Call to a member function format() on null
+  RuntimeException (500)
+```
+
+The channel sits in the bracket beside the type because it says which log this is, the way the
+type does — a bare `orders` hanging under the message reads as part of it. The message sits beside
+the header **only while it fits there**: wrapped, a trailing message continues at the left margin
+and stops looking like it belongs to the line above, so anything that would wrap goes underneath,
+indented, where the association is drawn. Same measure-first rule as a callout's `Link`.
+
+Wrapping is Ink's, not `wrapProse`, for `DataList`'s reason: a log message is machine text —
+a stack trace, a JSON record — where the spacing is part of what is being read.
+
+**Carbon's permissive parsing does not survive, and should not.** `CarbonImmutable::parse()` takes
+`yesterday`, `2 hours ago` and `last tuesday`, and silently guesses at anything else. Nothing in
+JS does that, and owning a natural-language date parser to keep four spellings working is not a
+trade worth making. `--from` and `--to` take an absolute moment or a relative shorthand — `30m`,
+`2h`, `3d`, `1w` — and anything else is refused with the list. A relative `--from` counts back
+from `--to` rather than from now, which is the only reading that makes the pair useful.
+`src/core/time-window.ts`, with its own unit test.
+
+**An initially-empty window does not end a `--live` run.** The PHP returns before it starts
+tailing, so pointing `--live` at a quiet environment exits immediately. That one is a bug, not a
+contract.
+
+What _is_ contract, and is kept: the empty payload is `{"logs": []}` where a window with something
+in it is a bare array, and the run exits 0 — `outputJsonIfWanted` returns before the PHP reaches
+its own failure code, so only a human ever sees the non-zero one. Here the accident is the better
+behaviour anyway; a quiet window is not a failed command.
+
+The spec offers `type`, `query`, `case_sensitive`, `whole_word` and `instances[]` on this
+endpoint, and the PHP's _client_ models `type` and `query` — but no command has ever passed them,
+so neither does ours. `--type` and `--query` are the obvious next flags here.
 
 ## Commands that write
 
@@ -1272,7 +1331,7 @@ on the refresh branch. The question a reviewer answers is "do we want `cloud edg
 
 What the drift check deliberately does **not** report is an endpoint that has been in the spec all
 along with no command behind it. That is the port backlog — twenty-seven operations today,
-`environment:logs` and `tinker` among them — and a bot that re-proposed it every
+`tinker` among them — and a bot that re-proposed it every
 Monday would be muted by the second week.
 
 ## Recording what the API gets wrong

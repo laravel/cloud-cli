@@ -34,6 +34,7 @@ const MODELS = {
   'dedicated-cluster.ts': { dto: 'DedicatedCluster' },
   'deployment.ts': { dto: 'Deployment' },
   'domain.ts': { dto: 'Domain' },
+  'environment-log.ts': { dto: 'EnvironmentLog' },
   'environment.ts': { dto: 'Environment' },
   'instance.ts': { dto: 'EnvironmentInstance', type: 'Instance' },
   'managed-queue-failed-job.ts': { dto: 'ManagedQueueFailedJob' },

@@ -66,6 +66,7 @@ import DomainVerify from './commands/domain/verify.js'
 import EnvironmentCreate from './commands/environment/create.js'
 import EnvironmentDelete from './commands/environment/delete.js'
 import EnvironmentGet from './commands/environment/get.js'
+import EnvironmentLogs from './commands/environment/logs.js'
 import EnvironmentList from './commands/environment/list.js'
 import EnvironmentSecretAttach from './commands/environment-secret/attach.js'
 import EnvironmentSecretList from './commands/environment-secret/list.js'
@@ -173,6 +174,7 @@ export const COMMANDS = {
   'environment:delete': EnvironmentDelete,
   'environment:get': EnvironmentGet,
   'environment:list': EnvironmentList,
+  'environment:logs': EnvironmentLogs,
   'environment:update': EnvironmentUpdate,
   'environment:variables': EnvironmentVariables,
   'instance:create': InstanceCreate,

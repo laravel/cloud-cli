@@ -46,6 +46,8 @@ export const headlessUi: Ui = {
   // A headless run has the loop in the command instead: it emits a line per status change,
   // which is the same events without a thousand identical ones in a CI log.
   deployMonitor: () => Promise.resolve(),
+  logs: () => {},
+  logTail: () => Promise.resolve(),
 
   task: (_options, work) => work(headlessLogger),
   spin: (_label, work) => work(),

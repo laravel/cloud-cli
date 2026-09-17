@@ -139,6 +139,10 @@ Never run against a real organization. `ship -n` creates an application **and a 
 - [ ] `command:run --history`, then editing what it filled in
 - [ ] `command:run --cmd="php artisan migrate --force"` and one that fails: the exit code
 - [ ] `command:run --no-monitor`, and `--copy-output` on both paths
+- [ ] `environment:logs` on a busy environment — all four kinds of entry
+- [ ] `environment:logs --live`, including against a quiet environment (it must not exit)
+- [ ] `environment:logs --from=2h`, `--from=2026-09-16T08:00:00Z --to=30m`, and a bad `--from`
+- [ ] `environment:logs --tail=20 --json`, and an empty window
 - [ ] `skills:install`, `--force`, and the skip path
 - [ ] **`completions`** — never actually tab-completed. Install for zsh, bash and fish and press
       Tab on `cloud app<TAB>` and `cloud application:update --<TAB>`

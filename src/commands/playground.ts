@@ -1,5 +1,6 @@
 import { Command } from '@oclif/core'
 import { bulleted, heading, keyValue, link, numbered } from '../ui/elements.js'
+import type { EnvironmentLog } from '../models/types.js'
 import type { Poll } from '../ui/output.js'
 
 /**
@@ -48,6 +49,7 @@ const COMPONENTS: readonly (readonly [string, string])[] = [
   ['playground:slidein', 'Slide in — the ASCII announcement'],
   ['playground:task', 'Task — status, messages and a window onto its output'],
   ['playground:monitor', 'Deploy monitor — idle, in flight, and what it leaves behind'],
+  ['playground:logs', 'Log view — the four kinds of entry, printed and then tailed'],
 ]
 
 export class Playground extends PlaygroundCommand {
@@ -574,6 +576,84 @@ export class PlaygroundMonitor extends PlaygroundCommand {
   }
 }
 
+const LOG_ENTRIES: readonly EnvironmentLog[] = [
+  {
+    message: '',
+    level: 'info',
+    type: 'access',
+    loggedAt: '2026-09-16T08:49:12.000000Z',
+    data: { status: 200, method: 'GET', path: '/checkout', duration_ms: 12 },
+  },
+  {
+    message: '',
+    level: 'warning',
+    type: 'access',
+    loggedAt: '2026-09-16T08:49:14.000000Z',
+    data: { status: 404, method: 'GET', path: '/favicon.ico', duration_ms: 3 },
+  },
+  {
+    message: 'User logged in',
+    level: 'info',
+    type: 'application',
+    loggedAt: '2026-09-16T08:49:15.000000Z',
+    data: { channel: 'production', context: null, extra: null },
+  },
+  {
+    message: JSON.stringify({ message: 'Order placed', order: 4821, total: '129.00' }),
+    level: 'info',
+    type: 'application',
+    loggedAt: '2026-09-16T08:49:16.000000Z',
+    data: { channel: 'orders', context: null, extra: null },
+  },
+  {
+    message: 'Call to a member function format() on null',
+    level: 'error',
+    type: 'exception',
+    loggedAt: '2026-09-16T08:49:17.000000Z',
+    data: {
+      class: 'RuntimeException',
+      code: 500,
+      file: 'app/Http/Controllers/OrderController.php',
+    },
+  },
+  {
+    message: 'Scaling web from 2 to 4 instances',
+    level: 'debug',
+    type: 'system',
+    loggedAt: '2026-09-16T08:49:20.000000Z',
+    data: null,
+  },
+]
+
+export class PlaygroundLogs extends PlaygroundCommand {
+  static override description = 'Log view — the four kinds of entry, printed and then tailed'
+
+  async run(): Promise<void> {
+    const ui = await this.start()
+
+    ui.intro('Environment Logs')
+    ui.info('Fetching logs since 2026-09-16 07:49:12 UTC')
+    ui.logs(LOG_ENTRIES)
+
+    let step = 0
+
+    // Two arrive, then nothing, then two more — so the footer's countdown is watchable and the
+    // static lines can be seen landing above it.
+    await ui.logTail({
+      everyMs: 2500,
+      poll: () => {
+        step += 1
+
+        if (step === 1) {
+          return Promise.resolve([])
+        }
+
+        return Promise.resolve(step % 2 === 0 ? LOG_ENTRIES.slice(0, 2) : [])
+      },
+    })
+  }
+}
+
 export const PLAYGROUND_COMMANDS = {
   playground: Playground,
   'playground:select': PlaygroundSelect,
@@ -594,4 +674,5 @@ export const PLAYGROUND_COMMANDS = {
   'playground:slidein': PlaygroundSlideIn,
   'playground:task': PlaygroundTask,
   'playground:monitor': PlaygroundMonitor,
+  'playground:logs': PlaygroundLogs,
 }
