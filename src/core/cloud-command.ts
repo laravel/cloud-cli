@@ -1,4 +1,5 @@
 import { Command, Flags } from '@oclif/core'
+import { ExitError } from '@oclif/core/errors'
 import type { CloudClient } from '../api/client.js'
 import { createCloudClient } from '../api/client.js'
 import type { AnyModel } from '../models/define-model.js'
@@ -359,6 +360,15 @@ export abstract class CloudCommand extends Command {
   override async catch(error: unknown): Promise<never> {
     if (error instanceof CommandExit) {
       return this.exit(error.exitCode) as never
+    }
+
+    // `this.exit()` throws oclif's `ExitError`, and a command that ended itself has already said
+    // whatever it had to say — oclif's own renderer prints nothing for it, which is the tell.
+    // Reporting it drew `✘ EEXIT: 1` *underneath* the real message, plus an offer of a stack trace
+    // for something that is not a bug. Narrow on the class, not on `oclif.exit`: every `CLIError`
+    // carries that, defaulted to 2, so a genuine one would vanish instead.
+    if (error instanceof ExitError) {
+      return this.exit(error.oclif.exit ?? EXIT_CODES.failure) as never
     }
 
     if (error instanceof CloudError) {

@@ -350,11 +350,28 @@ Deliberate divergences, agreed with Joe — do not "fix" them back toward the PH
 They call each other, which is why they landed together: `deploy` with nothing to deploy to hands
 off to `ship`, and `ship` ends by handing off to `deploy`. Neither is finishable alone.
 
-**A nested command's ending is an ending, not an error.** `this.exit()` throws and oclif's
-`runCommand` does not catch it, so a subcommand that finished normally arrived in the caller's
-`catch` as `EEXIT: 0` and was reported as a failure. `CloudCommand.runSubcommand` translates it:
-zero returns, non-zero stops the caller with the same code. Use it for every `*:list` → `*:get`
-hand-off too.
+**An ending is an ending, not an error — and that is two fixes, not one.**
+
+`this.exit()` throws oclif's `ExitError`. `CloudCommand.runSubcommand` catches it around a nested
+command so a subcommand that finished normally does not arrive in the caller's `catch`: zero
+returns, non-zero stops the caller with the same code. **Every `*:list` → `*:get` hand-off uses it**
+— sixteen of them went on calling `this.config.runCommand` directly for a while, which is what the
+rule was written about.
+
+That alone was not enough. `catch` itself did not recognise an `ExitError`, so **any** `this.exit()`
+from a command body — the seven direct call sites, and `runSubcommand`'s own — fell through to the
+unexpected-error branch and drew `✘ EEXIT: 1` _underneath_ the message the command had already
+printed, with an offer of a stack trace for something that is not a bug. On a `--json` run it
+appended `{"error":true,"message":"EEXIT: 1","code":"command_failed"}` to stderr.
+
+Narrow on the class, never on the exit code: every `CLIError` carries `oclif.exit`, defaulted to 2,
+so matching on that would swallow real errors instead. oclif's own renderer returns `''` for an
+`ExitError`, which is the tell that it means "already handled".
+
+Reproducing it needs a terminal — `dataTable` returns null when stdout is not a TTY, so the
+hand-off never runs headlessly and no feature test could reach it. `ip:addresses --region=nowhere`
+is the one path that reaches a bare `this.exit()` without a TTY, which is where the regression test
+lives.
 
 **`ship` emits its summary _before_ handing off.** `deploy` ends the process on a JSON run, so
 anything written after the hand-off is only ever seen when nobody is reading it as data.

@@ -57,7 +57,7 @@ export default class DeploymentList extends CloudCommand {
       const deployment = deployments[chosen]
 
       if (deployment !== undefined) {
-        await this.config.runCommand('deployment:get', [deployment.id])
+        await this.runSubcommand('deployment:get', [deployment.id])
       }
     }
   }

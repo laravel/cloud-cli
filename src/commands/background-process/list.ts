@@ -51,7 +51,7 @@ export default class BackgroundProcessList extends CloudCommand {
       const process = processes[chosen]
 
       if (process !== undefined) {
-        await this.config.runCommand('background-process:get', [process.id])
+        await this.runSubcommand('background-process:get', [process.id])
       }
     }
   }

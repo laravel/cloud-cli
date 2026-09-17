@@ -58,7 +58,7 @@ export default class ApplicationList extends CloudCommand {
       const application = applications[chosen]
 
       if (application !== undefined) {
-        await this.config.runCommand('application:get', [application.id])
+        await this.runSubcommand('application:get', [application.id])
       }
     }
   }

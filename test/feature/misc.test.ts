@@ -14,6 +14,20 @@ describe('ip:addresses', () => {
     succeeded(run)
     expect(run.payload).toEqual({ 'us-east-2': { ipv4: ['3.1.2.3'], ipv6: ['2600::1'] } })
   })
+
+  it('ends the run without reporting the ending as a failure', async () => {
+    // `this.exit()` throws oclif's `ExitError`, and a command that ended itself has already said
+    // what it had to. Before `catch` recognised it, this drew `EEXIT: 1` under the real message —
+    // and on a `--json` run it appended an error payload naming the exit code as the problem.
+    const run = await runCloud(['ip:addresses', '--region=nowhere'], {
+      ...ORGANIZATION,
+      'GET /ip': { 'us-east-2': { ipv4: ['3.1.2.3'], ipv6: ['2600::1'] } },
+    })
+
+    expect(run.exitCode).toBe(1)
+    expect(run.error).toBeUndefined()
+    expect(run.json).toEqual([[]])
+  })
 })
 
 describe('dedicated-cluster:list', () => {

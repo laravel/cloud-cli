@@ -44,7 +44,7 @@ export default class WebsocketClusterList extends CloudCommand {
       const cluster = clusters[chosen]
 
       if (cluster !== undefined) {
-        await this.config.runCommand('websocket-cluster:get', [cluster.id])
+        await this.runSubcommand('websocket-cluster:get', [cluster.id])
       }
     }
   }

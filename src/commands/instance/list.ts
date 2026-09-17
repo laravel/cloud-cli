@@ -46,7 +46,7 @@ export default class InstanceList extends CloudCommand {
       const instance = instances[chosen]
 
       if (instance !== undefined) {
-        await this.config.runCommand('instance:get', [instance.id])
+        await this.runSubcommand('instance:get', [instance.id])
       }
     }
   }

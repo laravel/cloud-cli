@@ -54,7 +54,7 @@ export default class DatabaseSnapshotList extends CloudCommand {
       const snapshot = snapshots[chosen]
 
       if (snapshot !== undefined) {
-        await this.config.runCommand('database-snapshot:get', [cluster.id, snapshot.id])
+        await this.runSubcommand('database-snapshot:get', [cluster.id, snapshot.id])
       }
     }
   }

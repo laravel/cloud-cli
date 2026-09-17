@@ -46,7 +46,7 @@ export default class DomainList extends CloudCommand {
       const domain = domains[chosen]
 
       if (domain !== undefined) {
-        await this.config.runCommand('domain:get', [domain.id])
+        await this.runSubcommand('domain:get', [domain.id])
       }
     }
   }

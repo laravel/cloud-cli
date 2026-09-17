@@ -53,7 +53,7 @@ export default class DatabaseList extends CloudCommand {
       const database = databases[chosen]
 
       if (database !== undefined) {
-        await this.config.runCommand('database:get', [cluster.id, database.id])
+        await this.runSubcommand('database:get', [cluster.id, database.id])
       }
     }
   }

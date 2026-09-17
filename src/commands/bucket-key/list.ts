@@ -44,7 +44,7 @@ export default class BucketKeyList extends CloudCommand {
       const key = keys[chosen]
 
       if (key !== undefined) {
-        await this.config.runCommand('bucket-key:get', [bucket.id, key.id])
+        await this.runSubcommand('bucket-key:get', [bucket.id, key.id])
       }
     }
   }

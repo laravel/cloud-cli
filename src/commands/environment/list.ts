@@ -58,7 +58,7 @@ export default class EnvironmentList extends CloudCommand {
       const environment = environments[chosen]
 
       if (environment !== undefined) {
-        await this.config.runCommand('environment:get', [environment.id])
+        await this.runSubcommand('environment:get', [environment.id])
       }
     }
   }

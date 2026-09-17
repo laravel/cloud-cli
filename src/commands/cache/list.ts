@@ -40,7 +40,7 @@ export default class CacheList extends CloudCommand {
       const cache = caches[chosen]
 
       if (cache !== undefined) {
-        await this.config.runCommand('cache:get', [cache.id])
+        await this.runSubcommand('cache:get', [cache.id])
       }
     }
   }

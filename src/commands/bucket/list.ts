@@ -54,7 +54,7 @@ export default class BucketList extends CloudCommand {
       const item = items[chosen]
 
       if (item !== undefined) {
-        await this.config.runCommand('bucket:get', [item.id])
+        await this.runSubcommand('bucket:get', [item.id])
       }
     }
   }

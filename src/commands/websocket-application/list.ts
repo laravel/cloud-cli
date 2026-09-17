@@ -57,7 +57,7 @@ export default class WebsocketApplicationList extends CloudCommand {
       const application = applications[chosen]
 
       if (application !== undefined) {
-        await this.config.runCommand('websocket-application:get', [application.id])
+        await this.runSubcommand('websocket-application:get', [application.id])
       }
     }
   }

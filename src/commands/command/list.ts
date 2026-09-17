@@ -49,7 +49,7 @@ export default class CommandList extends CloudCommand {
       const command = commands[chosen]
 
       if (command !== undefined) {
-        await this.config.runCommand('command:get', [command.id])
+        await this.runSubcommand('command:get', [command.id])
       }
     }
   }

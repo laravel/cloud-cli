@@ -75,13 +75,13 @@ export default class ManagedQueueFailedJobList extends CloudCommand {
 
     // The table has to come down before anything else draws, which `dataTable` has already done.
     if (chosen.action === 'r') {
-      await this.config.runCommand('managed-queue:retry-failed-job', [instance.id, job.id])
+      await this.runSubcommand('managed-queue:retry-failed-job', [instance.id, job.id])
 
       return
     }
 
     if (chosen.action === 'd') {
-      await this.config.runCommand('managed-queue:delete-failed-job', [instance.id, job.id])
+      await this.runSubcommand('managed-queue:delete-failed-job', [instance.id, job.id])
 
       return
     }

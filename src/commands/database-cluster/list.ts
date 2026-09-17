@@ -45,7 +45,7 @@ export default class DatabaseClusterList extends CloudCommand {
       const cluster = clusters[chosen]
 
       if (cluster !== undefined) {
-        await this.config.runCommand('database-cluster:get', [cluster.id])
+        await this.runSubcommand('database-cluster:get', [cluster.id])
       }
     }
   }
