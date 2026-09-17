@@ -1123,6 +1123,12 @@ made `info` and `success` read as the same kind of thing.
 **An absent value is dim, not green.** `DataList` draws `—` for null; in the value colour that
 reads as "here is a value: —".
 
+**A `dataList` value wraps with Ink, not `wrapProse`, and that is the exception.** A value is
+often machine text — command output, a connection string, a stack trace — where the spacing is
+part of what is being shown, and `wrapProse` rejoins tokens with single spaces, so it would
+silently reflow a migration listing into a paragraph. What the list does need is an explicit
+width: left to the gutter's `flexGrow` it runs to the last cell (see `MARGIN` above).
+
 **Gray is structure and nothing else.** The rail, borders, connectors and caps. Anything that is
 present but secondary — a disabled stepper arrow, a hint, a label — is `dimColor`.
 
@@ -1131,6 +1137,16 @@ rather than as more border.
 
 Boxes take a fixed width (`BOX_WIDTH`, 64, clamped to the terminal) so they share a rhythm down the
 timeline; content wraps rather than widening the box.
+
+**Nothing writes into the terminal's last cell.** Every clamp goes through `usable()` in
+`output.tsx`, which is the terminal less a one-column `MARGIN`, and `contentColumns()` takes the
+rail off that — so a block's right edge is in the same place whatever drew it. A block sized to
+exactly the terminal puts its last character in the last cell and the wrap then arrives a
+character before the layout expected it: the remainder lands on the line below, indented back
+under the rail, where it reads as a new value rather than the rest of the one above. `command:get`
+showed it worst, because machine output is full of lines within a character or two of the width.
+The tables clamp through the same function; they fill the width on purpose and had the same
+problem waiting.
 
 **The one thing that widens a block is something that cannot be broken.** A URL longer than the
 measure has to be cut to fit it, and half a URL cannot be copied out of a terminal — so `measureFor`

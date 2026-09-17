@@ -230,7 +230,26 @@ function writeBlock(node: ReactNode): void {
 }
 
 /** Boxes share a width so they keep a rhythm down the timeline; content wraps rather than grows. */
-const boxWidth = (): number => Math.min(BOX_WIDTH, columns() - GUTTER_WIDTH)
+/**
+ * A column of air at the right edge that nothing may write into.
+ *
+ * A block sized to exactly the terminal puts its last character in the terminal's last cell, and
+ * the wrap then arrives a character earlier than the layout expected — the remainder lands on the
+ * line below, indented back under the rail, where it reads as a new value rather than the rest of
+ * the one above. `command:get`'s output column is where that looks worst, since machine output is
+ * full of lines within a character or two of the width.
+ *
+ * Keeping a column back costs one character and makes the right edge the same everywhere.
+ */
+const MARGIN = 1
+
+/** The columns a block may draw into, rail included. */
+const usable = (): number => Math.max(GUTTER_WIDTH + 1, columns() - MARGIN)
+
+/** The columns a block has for its own content, once the rail has taken what it needs. */
+const contentColumns = (): number => usable() - GUTTER_WIDTH
+
+const boxWidth = (): number => Math.min(BOX_WIDTH, contentColumns())
 
 /**
  * The shared measure, widened for something that cannot be broken — and never past the terminal.
@@ -242,7 +261,7 @@ const boxWidth = (): number => Math.min(BOX_WIDTH, columns() - GUTTER_WIDTH)
  * cutting it inside a box at least keeps the frame straight.
  */
 const measureFor = (needed: number): number =>
-  Math.min(columns() - GUTTER_WIDTH, Math.max(BOX_WIDTH, needed))
+  Math.min(contentColumns(), Math.max(BOX_WIDTH, needed))
 
 export function note(message: string, type: NoteType): void {
   writeBlock(<Note message={message} type={type} width={measureFor(longestToken(message))} />)
@@ -305,7 +324,7 @@ export function table(options: {
     <Table
       headers={options.headers}
       rows={options.rows}
-      columns={columns()}
+      columns={usable()}
       subtext={options.subtext}
     />,
   )
@@ -317,7 +336,7 @@ export function codeBlock(code: string, language = 'php'): void {
 }
 
 export function dataList(entries: readonly DataListEntry[]): void {
-  writeBlock(<DataList entries={entries} />)
+  writeBlock(<DataList entries={entries} width={contentColumns()} />)
 }
 
 export type DataTableOptions = {
@@ -440,7 +459,7 @@ export async function dataTable(
         rows={options.rows}
         scroll={options.scroll ?? 10}
         actions={options.actions}
-        columns={columns()}
+        columns={usable()}
         onSubmit={onSubmit}
         onCancel={() => onCancel()}
       />
@@ -853,7 +872,7 @@ function TaskSummary({ label, messages }: { label: string; messages: readonly Ta
   return (
     <Gutter symbol={glyph.dot}>
       <Text>{label}</Text>
-      <TaskMessages messages={messages} width={columns() - GUTTER_WIDTH} />
+      <TaskMessages messages={messages} width={contentColumns()} />
     </Gutter>
   )
 }
@@ -875,10 +894,9 @@ export async function task<T>(
 
   return withScreen(
     () =>
-      render(
-        <Task label={options.label} store={store} limit={limit} width={columns() - GUTTER_WIDTH} />,
-        { exitOnCtrlC: false },
-      ),
+      render(<Task label={options.label} store={store} limit={limit} width={contentColumns()} />, {
+        exitOnCtrlC: false,
+      }),
     () => work(store.logger),
     () => {
       const { messages } = store.snapshot()
@@ -904,7 +922,7 @@ export async function slideIn(message: string): Promise<void> {
   }
 
   const { fontFor } = await import('./font.js')
-  const font = fontFor(message, columns() - GUTTER_WIDTH)
+  const font = fontFor(message, contentColumns())
 
   // Too narrow for even the smallest face. See `fontFor`.
   if (font === null) {
@@ -984,7 +1002,7 @@ export async function deployMonitor(options: DeployMonitorOptions): Promise<void
           poll={options.poll}
           onOpen={options.onOpen ?? null}
           onDone={signal}
-          width={columns() - GUTTER_WIDTH}
+          width={contentColumns()}
           boxWidth={boxWidth()}
           idleMs={options.idleMs}
           activeMs={options.activeMs}

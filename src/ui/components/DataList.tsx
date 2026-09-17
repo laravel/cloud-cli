@@ -6,8 +6,14 @@ import { Gutter } from './Gutter.js'
  * Label/value pairs down the timeline.
  *
  * A value may be a string, a list of strings, or `[value, suffix]` pairs — the suffix renders dim
- * after the value, which is how ids trail their names. Wrapping is Ink's (`<Text wrap="wrap">`),
- * so long values break correctly for wide characters without any measuring here.
+ * after the value, which is how ids trail their names.
+ *
+ * Wrapping is Ink's (`<Text wrap="wrap">`), which is right here and not in a note: a value is
+ * often machine text — command output, a connection string, a stack trace — where the spacing is
+ * part of what is being shown. `wrapProse` rejoins tokens with single spaces, so it would
+ * silently reflow a migration listing into a paragraph. What this does need is a **width**: left
+ * to the gutter's `flexGrow` the value runs to the terminal's last cell, and the line below then
+ * carries the remainder indented back under the rail, reading as a new value.
  */
 
 export type DataListValue =
@@ -71,10 +77,10 @@ function Value({ value }: { value: DataListValue }) {
   )
 }
 
-export function DataList({ entries }: { entries: readonly DataListEntry[] }) {
+export function DataList({ entries, width }: { entries: readonly DataListEntry[]; width: number }) {
   return (
     <Gutter symbol={glyph.dot}>
-      <Box flexDirection="column">
+      <Box flexDirection="column" width={width}>
         {entries.map(([label, value], index) => (
           <Box
             key={label}
