@@ -1,5 +1,6 @@
 import { Args, Flags } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { duration } from '../../core/format.js'
 import { notify } from '../../core/notify.js'
 import { fetchAll, fetchDeployment } from '../../core/resolve-deployment.js'
@@ -29,11 +30,11 @@ export default class DeployMonitor extends CloudCommand {
     environment: Args.string({ description: 'The name of the environment to monitor' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> deploy:monitor',
-    '<%= config.bin %> deploy:monitor my-app production',
-    '<%= config.bin %> deploy:monitor --timeout=60',
-  ]
+  static override examples = cli(
+    'deploy:monitor',
+    'deploy:monitor my-app production',
+    'deploy:monitor --timeout=60',
+  )
 
   /**
    * Not in the PHP, which always waits five minutes. A watch that runs unattended wants to say how
@@ -49,18 +50,12 @@ export default class DeployMonitor extends CloudCommand {
   async run(): Promise<void> {
     const { args, flags } = await this.parse(DeployMonitor)
 
-    this.parsedFlags = flags
-
     const giveUpMs = flags.timeout * 1000
-
-    const ui = await this.ui()
-
-    ui.intro('Monitor Application Deployments')
+    const ui = await this.open('Monitor Application Deployments', flags)
 
     await ui.slideIn('EYES ON THE *SKY*')
 
-    const client = await this.client(ui)
-    const context: ResolverContext = { client, ui, interactive: this.isInteractive }
+    const { context } = await this.connect(ui)
 
     // No `ensureRemoteGitRepo`, unlike `deploy` and unlike the PHP's monitor. Watching is passive:
     // there is nothing here that needs somewhere to push to, and offering to create a GitHub

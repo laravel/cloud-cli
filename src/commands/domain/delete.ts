@@ -1,5 +1,6 @@
 import { Args, Flags } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { resolveDomain } from '../../core/resolve-domain.js'
 
 export default class DomainDelete extends CloudCommand {
@@ -9,10 +10,7 @@ export default class DomainDelete extends CloudCommand {
     domain: Args.string({ description: 'The domain ID' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> domain:delete',
-    '<%= config.bin %> domain:delete --force',
-  ]
+  static override examples = cli('domain:delete', 'domain:delete --force')
 
   static override flags = {
     force: Flags.boolean({ description: 'Skip confirmation' }),
@@ -20,16 +18,7 @@ export default class DomainDelete extends CloudCommand {
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(DomainDelete)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Delete Domain')
-
-    const client = await this.client(ui)
-
-    const context = { client, ui, interactive: this.isInteractive }
+    const { ui, client, context } = await this.begin('Delete Domain', flags)
 
     const domain = await resolveDomain(context, args.domain)
 

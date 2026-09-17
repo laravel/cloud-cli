@@ -1,6 +1,7 @@
 import { Flags } from '@oclif/core'
 import type { CloudClient } from '../../api/client.js'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { CloudError } from '../../core/errors.js'
 import { fetchPublicKey } from '../../core/secret-key.js'
 import { readPipedInput } from '../../core/stdin.js'
@@ -13,11 +14,11 @@ const MAX_NOTES = 500
 export default class SecretCreate extends CloudCommand {
   static override description = 'Create a new secret'
 
-  static override examples = [
-    '<%= config.bin %> secret:create',
-    '<%= config.bin %> secret:create --name=STRIPE_KEY --value=sk_live_...',
+  static override examples = cli(
+    'secret:create',
+    'secret:create --name=STRIPE_KEY --value=sk_live_...',
     'cat key.pem | <%= config.bin %> secret:create --name=SIGNING_KEY',
-  ]
+  )
 
   static override flags = {
     name: Flags.string({ description: 'The secret name, e.g. STRIPE_KEY' }),
@@ -29,21 +30,13 @@ export default class SecretCreate extends CloudCommand {
 
   async run(): Promise<void> {
     const { flags } = await this.parse(SecretCreate)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Create Secret')
-
-    const client = await this.client(ui)
+    const { ui, client, context } = await this.begin('Create Secret', flags)
 
     // Piped in rather than typed, so the value never lands in shell history or the process list.
     const given = { ...flags }
 
     given.value ??= (await readPipedInput()) ?? undefined
 
-    const context = { client, ui, interactive: this.isInteractive }
     const form = this.form(ui, { flags: given })
     const publicKey = await ui.spin('Fetching public key...', () => fetchPublicKey(context))
 

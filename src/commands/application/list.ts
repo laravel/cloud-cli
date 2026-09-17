@@ -1,5 +1,6 @@
 import type { CloudClient } from '../../api/client.js'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { APPLICATION_COLUMNS } from '../../core/resolvers.js'
 import { ApplicationModel } from '../../models/application.js'
 import type { Application } from '../../models/types.js'
@@ -9,10 +10,10 @@ export default class ApplicationList extends CloudCommand {
 
   static override aliases = ['app:list']
 
-  static override examples = [
-    '<%= config.bin %> application:list',
-    '<%= config.bin %> application:list --json --fields=id,name,region',
-  ]
+  static override examples = cli(
+    'application:list',
+    'application:list --json --fields=id,name,region',
+  )
 
   static override jsonModel = ApplicationModel
   static override jsonModelIsCollection = true
@@ -26,14 +27,7 @@ export default class ApplicationList extends CloudCommand {
 
   async run(): Promise<void> {
     const { flags } = await this.parse(ApplicationList)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Applications')
-
-    const client = await this.client(ui)
+    const { ui, client } = await this.begin('Applications', flags)
 
     const applications = await ui.spin('Fetching applications...', () =>
       this.fetchApplications(client),

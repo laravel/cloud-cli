@@ -1,5 +1,6 @@
 import { Args, Flags } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { resolveInstance } from '../../core/resolve-instance.js'
 
 export default class InstanceDelete extends CloudCommand {
@@ -9,10 +10,7 @@ export default class InstanceDelete extends CloudCommand {
     instance: Args.string({ description: 'The instance ID' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> instance:delete',
-    '<%= config.bin %> instance:delete --force',
-  ]
+  static override examples = cli('instance:delete', 'instance:delete --force')
 
   static override flags = {
     force: Flags.boolean({ description: 'Skip confirmation' }),
@@ -20,16 +18,7 @@ export default class InstanceDelete extends CloudCommand {
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(InstanceDelete)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Delete Instance')
-
-    const client = await this.client(ui)
-
-    const context = { client, ui, interactive: this.isInteractive }
+    const { ui, client, context } = await this.begin('Delete Instance', flags)
 
     const instance = await resolveInstance(context, args.instance)
 

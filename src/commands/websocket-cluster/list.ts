@@ -1,4 +1,5 @@
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { fetchWebsocketClusters, WEBSOCKET_CLUSTER_COLUMNS } from '../../core/resolve-websocket.js'
 import { announceOrganization } from '../../core/resolvers.js'
 import { WebsocketClusterModel } from '../../models/websocket-cluster.js'
@@ -8,26 +9,14 @@ export default class WebsocketClusterList extends CloudCommand {
 
   static override aliases = ['ws-cluster:list']
 
-  static override examples = [
-    '<%= config.bin %> websocket-cluster:list',
-    '<%= config.bin %> websocket-cluster:list --json',
-  ]
+  static override examples = cli('websocket-cluster:list', 'websocket-cluster:list --json')
 
   static override jsonModel = WebsocketClusterModel
   static override jsonModelIsCollection = true
 
   async run(): Promise<void> {
     const { flags } = await this.parse(WebsocketClusterList)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('WebSocket Clusters')
-
-    const client = await this.client(ui)
-
-    const context = { client, ui, interactive: this.isInteractive }
+    const { ui, context } = await this.begin('WebSocket Clusters', flags)
 
     await announceOrganization(context)
 

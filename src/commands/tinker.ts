@@ -2,6 +2,7 @@ import { Args, Flags } from '@oclif/core'
 import { CloudApiError } from '../api/errors.js'
 import type { CloudClient } from '../api/client.js'
 import { CloudCommand } from '../core/cloud-command.js'
+import { cli } from '../core/examples.js'
 import {
   canonicalEditor,
   EDITOR_NAMES,
@@ -55,12 +56,12 @@ export default class Tinker extends CloudCommand {
     environment: Args.string({ description: 'The environment ID or name' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> tinker',
-    '<%= config.bin %> tinker --editor',
-    '<%= config.bin %> tinker --editor=phpstorm',
-    '<%= config.bin %> tinker --code="User::count()" --json',
-  ]
+  static override examples = cli(
+    'tinker',
+    'tinker --editor',
+    'tinker --editor=phpstorm',
+    'tinker --code="User::count()" --json',
+  )
 
   static override flags = {
     code: Flags.string({ description: 'The code to execute' }),
@@ -77,15 +78,7 @@ export default class Tinker extends CloudCommand {
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(Tinker, valuelessEditor(this.argv))
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Tinker')
-
-    const client = await this.client(ui)
-    const context: ResolverContext = { client, ui, interactive: this.isInteractive }
+    const { context } = await this.begin('Tinker', flags)
     const environment = await resolveEnvironment(context, args.environment)
 
     // `--code` takes the one-shot path even in a terminal, the way the PHP does: you asked for a

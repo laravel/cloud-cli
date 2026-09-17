@@ -1,4 +1,5 @@
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import {
   DATABASE_CLUSTER_COLUMNS,
   fetchDatabaseClusters,
@@ -10,28 +11,19 @@ export default class DatabaseClusterList extends CloudCommand {
 
   static override aliases = ['db-cluster:list']
 
-  static override examples = [
-    '<%= config.bin %> database-cluster:list',
-    '<%= config.bin %> database-cluster:list --json --fields=id,name,region',
-  ]
+  static override examples = cli(
+    'database-cluster:list',
+    'database-cluster:list --json --fields=id,name,region',
+  )
 
   static override jsonModel = DatabaseClusterModel
   static override jsonModelIsCollection = true
 
   async run(): Promise<void> {
     const { flags } = await this.parse(DatabaseClusterList)
+    const { ui, context } = await this.begin('Database Clusters', flags)
 
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Database Clusters')
-
-    const client = await this.client(ui)
-
-    const clusters = await ui.spin('Fetching databases...', () =>
-      fetchDatabaseClusters({ client, ui, interactive: this.isInteractive }),
-    )
+    const clusters = await ui.spin('Fetching databases...', () => fetchDatabaseClusters(context))
 
     this.emitJsonAndExit(clusters)
 

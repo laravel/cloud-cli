@@ -10,16 +10,14 @@ import {
   isGloballyInstalled,
 } from '../../core/agent-skills.js'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import type { Ui } from '../../ui/headless.js'
 
 export default class SkillsInstall extends CloudCommand {
   static override description =
     'Install Laravel Cloud CLI agent skills for all supported coding agents'
 
-  static override examples = [
-    '<%= config.bin %> skills:install',
-    '<%= config.bin %> skills:install --global --agent=claude --force',
-  ]
+  static override examples = cli('skills:install', 'skills:install --global --agent=claude --force')
 
   static override flags = {
     global: Flags.boolean({ description: 'Install skills globally' }),
@@ -33,12 +31,7 @@ export default class SkillsInstall extends CloudCommand {
 
   async run(): Promise<void> {
     const { flags } = await this.parse(SkillsInstall)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Install Agent Skills')
+    const ui = await this.open('Install Agent Skills', flags)
 
     const skills = await ui.spin('Fetching skills from GitHub...', () => fetchSkills())
 

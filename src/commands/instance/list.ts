@@ -1,5 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 import { INSTANCE_COLUMNS, fetchInstances } from '../../core/resolve-instance.js'
 import { InstanceModel } from '../../models/instance.js'
@@ -11,26 +12,14 @@ export default class InstanceList extends CloudCommand {
     environment: Args.string({ description: 'The environment ID or name' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> instance:list',
-    '<%= config.bin %> instance:list --json --fields=id,name,size',
-  ]
+  static override examples = cli('instance:list', 'instance:list --json --fields=id,name,size')
 
   static override jsonModel = InstanceModel
   static override jsonModelIsCollection = true
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(InstanceList)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Instances')
-
-    const client = await this.client(ui)
-
-    const context = { client, ui, interactive: this.isInteractive }
+    const { ui, context } = await this.begin('Instances', flags)
     const environment = await resolveEnvironment(context, args.environment)
 
     const instances = await ui.spin('Fetching instances...', () =>

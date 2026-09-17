@@ -2,6 +2,7 @@ import { Flags } from '@oclif/core'
 import ansis from 'ansis'
 import type { CloudClient } from '../api/client.js'
 import { CloudCommand } from '../core/cloud-command.js'
+import { cli } from '../core/examples.js'
 import {
   bytes,
   centsToDollars,
@@ -43,10 +44,7 @@ const totalWithSubText = (cents: number | null, subText: string): string =>
 export default class UsageCommand extends CloudCommand {
   static override description = 'View billing and usage for the current organization'
 
-  static override examples = [
-    '<%= config.bin %> usage',
-    '<%= config.bin %> usage --period=previous --detailed',
-  ]
+  static override examples = cli('usage', 'usage --period=previous --detailed')
 
   static override flags = {
     period: Flags.string({
@@ -61,18 +59,9 @@ export default class UsageCommand extends CloudCommand {
 
   async run(): Promise<void> {
     const { flags } = await this.parse(UsageCommand)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Usage')
-
-    const client = await this.client(ui)
+    const { ui, client, context } = await this.begin('Usage', flags)
 
     const period = this.resolvePeriod(flags.period)
-    const context = { client, ui, interactive: this.isInteractive }
-
     const environmentId =
       flags.environment === undefined
         ? null

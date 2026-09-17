@@ -1,5 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { resolveDomain } from '../../core/resolve-domain.js'
 import { DomainModel, domainStatus, isPrimaryDomain } from '../../models/domain.js'
 import { timestamp } from '../../core/format.js'
@@ -11,29 +12,15 @@ export default class DomainGet extends CloudCommand {
     domain: Args.string({ description: 'The domain ID or name' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> domain:get',
-    '<%= config.bin %> domain:get example.com --json',
-  ]
+  static override examples = cli('domain:get', 'domain:get example.com --json')
 
   static override jsonModel = DomainModel
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(DomainGet)
+    const { ui, context } = await this.begin('Domain Details', flags)
 
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Domain Details')
-
-    const client = await this.client(ui)
-
-    const domain = await resolveDomain(
-      { client, ui, interactive: this.isInteractive },
-      args.domain,
-      { announce: false },
-    )
+    const domain = await resolveDomain(context, args.domain, { announce: false })
 
     this.emitJsonAndExit(domain)
 

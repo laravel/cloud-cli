@@ -2,6 +2,7 @@ import { Args, Flags } from '@oclif/core'
 import ansis from 'ansis'
 import type { CloudClient } from '../../api/client.js'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { getRoot, isRepo } from '../../core/git.js'
 import { localApplicationId, setLocalConfig } from '../../core/local-config.js'
 import { ApplicationModel } from '../../models/application.js'
@@ -20,10 +21,7 @@ export default class RepoConfig extends CloudCommand {
     application: Args.string({ description: 'The application ID or name to use as the default' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> repo:config',
-    '<%= config.bin %> repo:config my-app --organization=acme',
-  ]
+  static override examples = cli('repo:config', 'repo:config my-app --organization=acme')
 
   static override flags = {
     organization: Flags.string({
@@ -33,12 +31,7 @@ export default class RepoConfig extends CloudCommand {
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(RepoConfig)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Configure Repository Defaults')
+    const ui = await this.open('Configure Repository Defaults', flags)
 
     if (!(await isRepo())) {
       this.failAndExit('This directory is not a Git repository.')
@@ -49,7 +42,7 @@ export default class RepoConfig extends CloudCommand {
     }
 
     // The stored default is what this command is about to rewrite, so it is not consulted.
-    const client = await this.client(ui, {
+    const { client } = await this.connect(ui, {
       organization: flags.organization,
       ignoreLocalConfig: true,
     })

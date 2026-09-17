@@ -1,5 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { DOMAIN_COLUMNS, fetchDomains } from '../../core/resolve-domain.js'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 import { DomainModel } from '../../models/domain.js'
@@ -11,26 +12,14 @@ export default class DomainList extends CloudCommand {
     environment: Args.string({ description: 'The environment ID' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> domain:list',
-    '<%= config.bin %> domain:list --json --fields=id,name',
-  ]
+  static override examples = cli('domain:list', 'domain:list --json --fields=id,name')
 
   static override jsonModel = DomainModel
   static override jsonModelIsCollection = true
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(DomainList)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Domains')
-
-    const client = await this.client(ui)
-
-    const context = { client, ui, interactive: this.isInteractive }
+    const { ui, context } = await this.begin('Domains', flags)
     const environment = await resolveEnvironment(context, args.environment)
 
     const domains = await ui.spin('Fetching domains...', () =>

@@ -1,5 +1,6 @@
 import { Flags } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { BUCKET_COLUMNS, fetchBuckets } from '../../core/resolve-bucket.js'
 import { announceOrganization } from '../../core/resolvers.js'
 import { BucketModel } from '../../models/bucket.js'
@@ -7,10 +8,7 @@ import { BucketModel } from '../../models/bucket.js'
 export default class BucketList extends CloudCommand {
   static override description = 'List object storage buckets'
 
-  static override examples = [
-    '<%= config.bin %> bucket:list',
-    '<%= config.bin %> bucket:list --visibility=public --json',
-  ]
+  static override examples = cli('bucket:list', 'bucket:list --visibility=public --json')
 
   static override flags = {
     type: Flags.string({ description: 'Filter by type' }),
@@ -23,16 +21,7 @@ export default class BucketList extends CloudCommand {
 
   async run(): Promise<void> {
     const { flags } = await this.parse(BucketList)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Buckets')
-
-    const client = await this.client(ui)
-
-    const context = { client, ui, interactive: this.isInteractive }
+    const { ui, context } = await this.begin('Buckets', flags)
 
     // Buckets belong to the organization rather than an application, so it is named up front.
     await announceOrganization(context)

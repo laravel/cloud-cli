@@ -5,6 +5,7 @@ import { fetchCacheTypes } from '../../core/cache-types.js'
 import { defaultRegion } from '../../core/default-region.js'
 import { fetchRegions } from '../../core/regions.js'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { CloudError } from '../../core/errors.js'
 import { CacheModel } from '../../models/cache.js'
 import type { Cache } from '../../models/types.js'
@@ -30,10 +31,10 @@ const asBoolean = (raw: string): boolean => raw === 'true' || raw === '1'
 export default class CacheCreate extends CloudCommand {
   static override description = 'Create a new cache'
 
-  static override examples = [
-    '<%= config.bin %> cache:create',
-    '<%= config.bin %> cache:create --name=main --type=laravel_valkey --size=1gb',
-  ]
+  static override examples = cli(
+    'cache:create',
+    'cache:create --name=main --type=laravel_valkey --size=1gb',
+  )
 
   static override flags = {
     name: Flags.string({ description: 'Cache name' }),
@@ -49,16 +50,7 @@ export default class CacheCreate extends CloudCommand {
 
   async run(): Promise<void> {
     const { flags } = await this.parse(CacheCreate)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Create Cache')
-
-    const client = await this.client(ui)
-
-    const context = { client, ui, interactive: this.isInteractive }
+    const { ui, client, context } = await this.begin('Create Cache', flags)
     const form = this.form(ui, { flags })
 
     const cache = await form.submit(async () => {

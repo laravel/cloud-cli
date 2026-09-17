@@ -3,6 +3,7 @@ import type { CloudClient } from '../api/client.js'
 import { createCloudClient } from '../api/client.js'
 import type { AnyModel } from '../models/define-model.js'
 import type { Form } from './form.js'
+import type { ResolverContext } from './resolvers.js'
 import { createForm } from './form.js'
 import { resolveApiToken } from './token.js'
 import type { Ui } from '../ui/headless.js'
@@ -129,6 +130,54 @@ export abstract class CloudCommand extends Command {
 
     writeJson(payload, typeof data === 'string' ? undefined : fields)
     throw new CommandExit(exitCode)
+  }
+
+  /**
+   * How every command opens: record the flags, build the surface, draw the title.
+   *
+   * `parsedFlags` is set here rather than by hand on the line after `parse`, because `--fields`,
+   * `--show-sensitive` and `--force` all reach the JSON emitter and the masker through it — and a
+   * command that forgot the assignment ignored them silently.
+   *
+   * The order is the point. The intro comes *above* the client because resolving a token is a
+   * spinner and a picker, and being asked which organization before being told what the command is
+   * reads as a question with no heading. Holding that by hand in 103 commands is how it drifts.
+   */
+  protected async open(intro: string, flags: Record<string, unknown>): Promise<Ui> {
+    this.parsedFlags = flags as NonNullable<typeof this.parsedFlags>
+
+    const ui = await this.ui()
+
+    ui.intro(intro)
+
+    return ui
+  }
+
+  /**
+   * The client and the context every resolver takes, for a `ui` that is already open.
+   *
+   * `deploy`, `ship` and `deploy:monitor` need this because their slide-in belongs between the
+   * title and the client: the art answers the banner, and resolving a token is a spinner and a
+   * picker that would otherwise land in the middle of it.
+   */
+  protected async connect(
+    ui: Ui,
+    options: { organization?: string | undefined; ignoreLocalConfig?: boolean } = {},
+  ): Promise<{ client: CloudClient; context: ResolverContext }> {
+    const client = await this.client(ui, options)
+
+    return { client, context: { client, ui, interactive: this.isInteractive } }
+  }
+
+  /** `open`, then `connect`. What every command that is not announcing itself in ASCII does. */
+  protected async begin(
+    intro: string,
+    flags: Record<string, unknown>,
+    options: { organization?: string | undefined; ignoreLocalConfig?: boolean } = {},
+  ): Promise<{ ui: Ui; client: CloudClient; context: ResolverContext }> {
+    const ui = await this.open(intro, flags)
+
+    return { ui, ...(await this.connect(ui, options)) }
   }
 
   /** Masking is a parameter, never global state — see `src/core/sensitive.ts`. */

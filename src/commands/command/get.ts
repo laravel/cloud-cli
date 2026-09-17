@@ -1,5 +1,6 @@
 import { Args, Flags } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { resolveCommand } from '../../core/resolve-command.js'
 import { CommandModel, commandStatusLabel } from '../../models/command.js'
 import { timestamp } from '../../core/format.js'
@@ -13,10 +14,7 @@ export default class CommandGet extends CloudCommand {
     commandId: Args.string({ description: 'The command ID' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> command:get',
-    '<%= config.bin %> command:get comm-… --json',
-  ]
+  static override examples = cli('command:get', 'command:get comm-… --json')
 
   static override flags = {
     'copy-output': Flags.boolean({ description: 'Copy the output to the clipboard' }),
@@ -26,20 +24,9 @@ export default class CommandGet extends CloudCommand {
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(CommandGet)
+    const { ui, context } = await this.begin('Command Details', flags)
 
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Command Details')
-
-    const client = await this.client(ui)
-
-    const command = await resolveCommand(
-      { client, ui, interactive: this.isInteractive },
-      args.commandId,
-      { announce: false },
-    )
+    const command = await resolveCommand(context, args.commandId, { announce: false })
 
     this.emitJsonAndExit(command)
 

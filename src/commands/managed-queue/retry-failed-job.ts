@@ -1,6 +1,7 @@
 import { Args } from '@oclif/core'
 import type { CloudClient } from '../../api/client.js'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { resolveInstance } from '../../core/resolve-instance.js'
 import { failedJobFromResource } from '../../models/managed-queue-failed-job.js'
 import type { ManagedQueueFailedJob } from '../../models/types.js'
@@ -17,23 +18,14 @@ export default class ManagedQueueFailedJobRetry extends CloudCommand {
     job: Args.string({ description: 'The failed job ID' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> managed-queue:retry-failed-job',
-    '<%= config.bin %> managed-queue:retry-failed-job inst-… job-…',
-  ]
+  static override examples = cli(
+    'managed-queue:retry-failed-job',
+    'managed-queue:retry-failed-job inst-… job-…',
+  )
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(ManagedQueueFailedJobRetry)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Retry Failed Job')
-
-    const client = await this.client(ui)
-
-    const context = { client, ui, interactive: this.isInteractive }
+    const { ui, client, context } = await this.begin('Retry Failed Job', flags)
     const instance = await resolveInstance(context, args.instance, { type: 'managed_queue' })
 
     const jobIds =

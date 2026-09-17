@@ -1,6 +1,7 @@
 import { Args, Flags } from '@oclif/core'
 import type { CloudClient } from '../api/client.js'
 import { CloudCommand } from '../core/cloud-command.js'
+import { cli } from '../core/examples.js'
 import { applicationUrl } from '../models/application.js'
 import { link } from '../ui/elements.js'
 import { CloudError } from '../core/errors.js'
@@ -39,11 +40,11 @@ export default class Deploy extends CloudCommand {
     environment: Args.string({ description: 'The name of the environment to deploy' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> deploy',
-    '<%= config.bin %> deploy my-app production --open',
-    '<%= config.bin %> deploy --no-wait --json',
-  ]
+  static override examples = cli(
+    'deploy',
+    'deploy my-app production --open',
+    'deploy --no-wait --json',
+  )
 
   static override flags = {
     open: Flags.boolean({
@@ -54,20 +55,14 @@ export default class Deploy extends CloudCommand {
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(Deploy)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Deploy Application to Laravel Cloud')
+    const ui = await this.open('Deploy Application to Laravel Cloud', flags)
 
     await ui.slideIn('TO THE *CLOUD*')
 
-    const client = await this.client(ui)
+    const { client, context } = await this.connect(ui)
 
     await ensureRemoteGitRepo(ui, this.isInteractive)
 
-    const context = { client, ui, interactive: this.isInteractive }
     const application = await findApplicationOrNull(context, args.application)
 
     if (application === null) {

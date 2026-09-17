@@ -3,6 +3,7 @@ import { defaultRegion } from '../../core/default-region.js'
 import { fetchRegions } from '../../core/regions.js'
 import { oneOf } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { CloudError } from '../../core/errors.js'
 import { WebsocketClusterModel } from '../../models/websocket-cluster.js'
 
@@ -13,10 +14,10 @@ export default class WebsocketClusterCreate extends CloudCommand {
 
   static override aliases = ['ws-cluster:create']
 
-  static override examples = [
-    '<%= config.bin %> websocket-cluster:create',
-    '<%= config.bin %> websocket-cluster:create --name=main --max-connections=500',
-  ]
+  static override examples = cli(
+    'websocket-cluster:create',
+    'websocket-cluster:create --name=main --max-connections=500',
+  )
 
   static override flags = {
     name: Flags.string({ description: 'Cluster name' }),
@@ -28,16 +29,7 @@ export default class WebsocketClusterCreate extends CloudCommand {
 
   async run(): Promise<void> {
     const { flags } = await this.parse(WebsocketClusterCreate)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Create WebSocket Cluster')
-
-    const client = await this.client(ui)
-
-    const context = { client, ui, interactive: this.isInteractive }
+    const { ui, client, context } = await this.begin('Create WebSocket Cluster', flags)
     const form = this.form(ui, { flags })
 
     const cluster = await form.submit(async () => {

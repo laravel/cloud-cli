@@ -1,5 +1,6 @@
 import { Args, Flags } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { resolveWebsocketApplication } from '../../core/resolve-websocket.js'
 
 export default class WebsocketApplicationDelete extends CloudCommand {
@@ -11,10 +12,10 @@ export default class WebsocketApplicationDelete extends CloudCommand {
     application: Args.string({ description: 'The application ID or name' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> websocket-application:delete',
-    '<%= config.bin %> websocket-application:delete --force',
-  ]
+  static override examples = cli(
+    'websocket-application:delete',
+    'websocket-application:delete --force',
+  )
 
   static override flags = {
     force: Flags.boolean({ description: 'Skip confirmation' }),
@@ -22,16 +23,7 @@ export default class WebsocketApplicationDelete extends CloudCommand {
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(WebsocketApplicationDelete)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Delete WebSocket Application')
-
-    const client = await this.client(ui)
-
-    const context = { client, ui, interactive: this.isInteractive }
+    const { ui, client, context } = await this.begin('Delete WebSocket Application', flags)
 
     const application = await resolveWebsocketApplication(context, args.application)
 

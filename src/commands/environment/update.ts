@@ -2,6 +2,7 @@ import { Args, Flags } from '@oclif/core'
 import type { CloudClient } from '../../api/client.js'
 import type { components } from '../../api/schema.js'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { selectCache, selectDatabase, selectWebsocketApplication } from '../../core/attachments.js'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 import type { ResolverContext } from '../../core/resolvers.js'
@@ -111,10 +112,10 @@ export default class EnvironmentUpdate extends CloudCommand {
     environment: Args.string({ description: 'The environment ID or name' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> environment:update staging --branch=develop',
-    '<%= config.bin %> environment:update --build-command="npm ci && npm run build"',
-  ]
+  static override examples = cli(
+    'environment:update staging --branch=develop',
+    'environment:update --build-command="npm ci && npm run build"',
+  )
 
   static override flags = {
     branch: Flags.string({ description: 'Git branch' }),
@@ -132,19 +133,11 @@ export default class EnvironmentUpdate extends CloudCommand {
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(EnvironmentUpdate)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Update Environment')
-
-    const client = await this.client(ui)
+    const { ui, client, context } = await this.begin('Update Environment', flags)
 
     const form = this.form(ui, { flags, args })
     const given = flags as Record<string, unknown>
 
-    const context = { client, ui, interactive: this.isInteractive }
     const environment = await resolveEnvironment(context, args.environment)
 
     const { fields: changing, fromFlags } = await this.fieldsToChange(

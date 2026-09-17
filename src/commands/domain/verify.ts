@@ -1,6 +1,7 @@
 import { Args } from '@oclif/core'
 import { CloudApiError } from '../../api/errors.js'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { CommandExit } from '../../core/errors.js'
 import { EXIT_CODES } from '../../core/exit-codes.js'
 import { resolveDomain } from '../../core/resolve-domain.js'
@@ -13,25 +14,13 @@ export default class DomainVerify extends CloudCommand {
     domain: Args.string({ description: 'The domain ID' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> domain:verify',
-    '<%= config.bin %> domain:verify example.com',
-  ]
+  static override examples = cli('domain:verify', 'domain:verify example.com')
 
   static override jsonModel = DomainModel
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(DomainVerify)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Verify Domain')
-
-    const client = await this.client(ui)
-
-    const context = { client, ui, interactive: this.isInteractive }
+    const { ui, client, context } = await this.begin('Verify Domain', flags)
     const domain = await resolveDomain(context, args.domain)
 
     try {

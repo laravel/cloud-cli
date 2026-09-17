@@ -1,5 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { openUrl } from '../../core/open.js'
 import { resolveDatabaseCluster } from '../../core/resolve-database-cluster.js'
 import { resolveDatabase } from '../../core/resolve-database.js'
@@ -19,23 +20,11 @@ export default class DatabaseOpen extends CloudCommand {
     database: Args.string({ description: 'The database ID or name' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> database:open',
-    '<%= config.bin %> database:open main app',
-  ]
+  static override examples = cli('database:open', 'database:open main app')
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(DatabaseOpen)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Open Database Locally')
-
-    const client = await this.client(ui)
-
-    const context = { client, ui, interactive: this.isInteractive }
+    const { ui, context } = await this.begin('Open Database Locally', flags)
     const cluster = await resolveDatabaseCluster(context, args.cluster)
     const database = await resolveDatabase(context, args.database, { cluster })
 

@@ -1,5 +1,6 @@
 import { Args, Flags } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { resolveBackgroundProcess } from '../../core/resolve-background-process.js'
 
 export default class BackgroundProcessDelete extends CloudCommand {
@@ -11,10 +12,7 @@ export default class BackgroundProcessDelete extends CloudCommand {
     process: Args.string({ description: 'The background process ID' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> background-process:delete',
-    '<%= config.bin %> background-process:delete --force',
-  ]
+  static override examples = cli('background-process:delete', 'background-process:delete --force')
 
   static override flags = {
     force: Flags.boolean({ description: 'Skip confirmation' }),
@@ -22,16 +20,7 @@ export default class BackgroundProcessDelete extends CloudCommand {
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(BackgroundProcessDelete)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Delete Background Process')
-
-    const client = await this.client(ui)
-
-    const context = { client, ui, interactive: this.isInteractive }
+    const { ui, client, context } = await this.begin('Delete Background Process', flags)
 
     const process = await resolveBackgroundProcess(context, args.process)
 

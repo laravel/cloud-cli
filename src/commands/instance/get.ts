@@ -1,5 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { resolveInstance } from '../../core/resolve-instance.js'
 import { InstanceModel, replicaRange } from '../../models/instance.js'
 
@@ -10,29 +11,15 @@ export default class InstanceGet extends CloudCommand {
     instance: Args.string({ description: 'The instance ID or name' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> instance:get',
-    '<%= config.bin %> instance:get web --json',
-  ]
+  static override examples = cli('instance:get', 'instance:get web --json')
 
   static override jsonModel = InstanceModel
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(InstanceGet)
+    const { ui, context } = await this.begin('Instance Details', flags)
 
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Instance Details')
-
-    const client = await this.client(ui)
-
-    const instance = await resolveInstance(
-      { client, ui, interactive: this.isInteractive },
-      args.instance,
-      { announce: false },
-    )
+    const instance = await resolveInstance(context, args.instance, { announce: false })
 
     this.emitJsonAndExit(instance)
 

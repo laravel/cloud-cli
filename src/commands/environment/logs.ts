@@ -1,5 +1,6 @@
 import { Args, Flags } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { fetchLogs } from '../../core/environment-logs.js'
 import { dateTime } from '../../core/format.js'
 import { resolveApplication } from '../../core/resolvers.js'
@@ -28,12 +29,12 @@ export default class EnvironmentLogs extends CloudCommand {
     environment: Args.string({ description: 'The name or ID of the environment' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> environment:logs',
-    '<%= config.bin %> environment:logs my-app production --hours=2',
-    '<%= config.bin %> environment:logs --from=30m --live',
-    '<%= config.bin %> environment:logs --tail=50 --json',
-  ]
+  static override examples = cli(
+    'environment:logs',
+    'environment:logs my-app production --hours=2',
+    'environment:logs --from=30m --live',
+    'environment:logs --tail=50 --json',
+  )
 
   static override flags = {
     from: Flags.string({ description: 'Start of the window: a timestamp, or how far back (2h)' }),
@@ -49,15 +50,7 @@ export default class EnvironmentLogs extends CloudCommand {
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(EnvironmentLogs)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Environment Logs')
-
-    const client = await this.client(ui)
-    const context: ResolverContext = { client, ui, interactive: this.isInteractive }
+    const { ui, context } = await this.begin('Environment Logs', flags)
     const application = await resolveApplication(context, args.application)
     const environment = await resolveEnvironment(context, args.environment, { application })
 

@@ -1,6 +1,7 @@
 import { Args, Flags } from '@oclif/core'
 import type { CloudClient } from '../../api/client.js'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { CloudError } from '../../core/errors.js'
 import { resolveDatabaseCluster } from '../../core/resolve-database-cluster.js'
 import { supportsPointInTime } from '../../core/database-types.js'
@@ -23,10 +24,10 @@ export default class DatabaseRestoreCreate extends CloudCommand {
     name: Args.string({ description: 'The name of the restore' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> database-restore:create',
-    '<%= config.bin %> database-restore:create my-cluster restored --snapshot=snap-123',
-  ]
+  static override examples = cli(
+    'database-restore:create',
+    'database-restore:create my-cluster restored --snapshot=snap-123',
+  )
 
   static override flags = {
     snapshot: Flags.string({ description: 'Snapshot ID to restore from' }),
@@ -37,16 +38,7 @@ export default class DatabaseRestoreCreate extends CloudCommand {
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(DatabaseRestoreCreate)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Create Database Restore')
-
-    const client = await this.client(ui)
-
-    const context = { client, ui, interactive: this.isInteractive }
+    const { ui, client, context } = await this.begin('Create Database Restore', flags)
     const form = this.form(ui, { flags, args })
 
     const cluster = await resolveDatabaseCluster(context, args.cluster)

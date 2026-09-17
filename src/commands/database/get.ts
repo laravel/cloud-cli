@@ -1,5 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { resolveDatabase } from '../../core/resolve-database.js'
 import { DatabaseModel } from '../../models/database.js'
 import { timestamp } from '../../core/format.js'
@@ -14,29 +15,18 @@ export default class DatabaseGet extends CloudCommand {
     database: Args.string({ description: 'The database schema ID or name' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> database:get',
-    '<%= config.bin %> database:get my-cluster main --json',
-  ]
+  static override examples = cli('database:get', 'database:get my-cluster main --json')
 
   static override jsonModel = DatabaseModel
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(DatabaseGet)
+    const { ui, context } = await this.begin('Database Details', flags)
 
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Database Details')
-
-    const client = await this.client(ui)
-
-    const database = await resolveDatabase(
-      { client, ui, interactive: this.isInteractive },
-      args.database,
-      { cluster: args.cluster, announce: false },
-    )
+    const database = await resolveDatabase(context, args.database, {
+      cluster: args.cluster,
+      announce: false,
+    })
 
     this.emitJsonAndExit(database)
 

@@ -1,6 +1,7 @@
 import { Args } from '@oclif/core'
 import type { CloudClient } from '../api/client.js'
 import { CloudCommand } from '../core/cloud-command.js'
+import { cli } from '../core/examples.js'
 import { openUrl } from '../core/open.js'
 import { ensureRemoteGitRepo } from '../core/remote-repo.js'
 import { resolveEnvironment } from '../core/resolve-environment.js'
@@ -14,22 +15,13 @@ export default class Dashboard extends CloudCommand {
     application: Args.string({ description: 'The application ID or name' }),
   }
 
-  static override examples = ['<%= config.bin %> dashboard', '<%= config.bin %> dashboard my-app']
+  static override examples = cli('dashboard', 'dashboard my-app')
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(Dashboard)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Open Dashboard')
-
-    const client = await this.client(ui)
+    const { ui, client, context } = await this.begin('Open Dashboard', flags)
 
     await ensureRemoteGitRepo(ui, this.isInteractive)
-
-    const context = { client, ui, interactive: this.isInteractive }
 
     // `dashboard my-app` opens that application, which is what the help text promises.
     const environment = await resolveEnvironment(context, undefined, {

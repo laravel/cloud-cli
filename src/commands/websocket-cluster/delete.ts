@@ -1,5 +1,6 @@
 import { Args, Flags } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { resolveWebsocketCluster } from '../../core/resolve-websocket.js'
 
 export default class WebsocketClusterDelete extends CloudCommand {
@@ -11,10 +12,7 @@ export default class WebsocketClusterDelete extends CloudCommand {
     cluster: Args.string({ description: 'The cluster ID or name' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> websocket-cluster:delete',
-    '<%= config.bin %> websocket-cluster:delete --force',
-  ]
+  static override examples = cli('websocket-cluster:delete', 'websocket-cluster:delete --force')
 
   static override flags = {
     force: Flags.boolean({ description: 'Skip confirmation' }),
@@ -22,16 +20,7 @@ export default class WebsocketClusterDelete extends CloudCommand {
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(WebsocketClusterDelete)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Delete WebSocket Cluster')
-
-    const client = await this.client(ui)
-
-    const context = { client, ui, interactive: this.isInteractive }
+    const { ui, client, context } = await this.begin('Delete WebSocket Cluster', flags)
 
     const cluster = await resolveWebsocketCluster(context, args.cluster)
 

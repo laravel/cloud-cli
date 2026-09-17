@@ -1,5 +1,6 @@
 import { Args, Flags } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { CloudError } from '../../core/errors.js'
 import { resolveWebsocketCluster } from '../../core/resolve-websocket.js'
 import { WebsocketApplicationModel } from '../../models/websocket-application.js'
@@ -13,10 +14,10 @@ export default class WebsocketApplicationCreate extends CloudCommand {
     cluster: Args.string({ description: 'The WebSocket cluster ID or name' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> websocket-application:create',
-    '<%= config.bin %> websocket-application:create main --name=chat',
-  ]
+  static override examples = cli(
+    'websocket-application:create',
+    'websocket-application:create main --name=chat',
+  )
 
   static override flags = {
     name: Flags.string({ description: 'Application name' }),
@@ -29,21 +30,11 @@ export default class WebsocketApplicationCreate extends CloudCommand {
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(WebsocketApplicationCreate)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Create WebSocket Application')
-
-    const client = await this.client(ui)
+    const { ui, client, context } = await this.begin('Create WebSocket Application', flags)
 
     const form = this.form(ui, { flags, args })
 
-    const cluster = await resolveWebsocketCluster(
-      { client, ui, interactive: this.isInteractive },
-      args.cluster,
-    )
+    const cluster = await resolveWebsocketCluster(context, args.cluster)
 
     const application = await form.submit(async () => {
       const name = await form.field<string>('name', {

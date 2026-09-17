@@ -2,6 +2,7 @@ import { Args, Flags } from '@oclif/core'
 import type { DomainVerificationMethod } from '../../api/requests.js'
 import { oneOf } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { resolveDomain } from '../../core/resolve-domain.js'
 import { DomainModel } from '../../models/domain.js'
 
@@ -20,10 +21,10 @@ export default class DomainUpdate extends CloudCommand {
     domain: Args.string({ description: 'The domain ID or name' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> domain:update',
-    '<%= config.bin %> domain:update example.com --verification-method=real_time',
-  ]
+  static override examples = cli(
+    'domain:update',
+    'domain:update example.com --verification-method=real_time',
+  )
 
   static override flags = {
     'verification-method': Flags.string({
@@ -36,19 +37,12 @@ export default class DomainUpdate extends CloudCommand {
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(DomainUpdate)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Update Domain')
-
-    const client = await this.client(ui)
+    const { ui, client, context } = await this.begin('Update Domain', flags)
 
     const form = this.form(ui, { flags, args })
     const given = flags as Record<string, unknown>
 
-    const domain = await resolveDomain({ client, ui, interactive: this.isInteractive }, args.domain)
+    const domain = await resolveDomain(context, args.domain)
 
     const passed = given['verification-method']
 

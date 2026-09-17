@@ -5,6 +5,7 @@ import type { RequestBody } from '../api/requests.js'
 import type { components } from '../api/schema.js'
 import { updateCommands } from '../core/build-deploy-commands.js'
 import { CloudCommand } from '../core/cloud-command.js'
+import { cli } from '../core/examples.js'
 import { customKeys, readEnvFile } from '../core/env-file.js'
 import { CloudError } from '../core/errors.js'
 import {
@@ -51,10 +52,10 @@ const SETTLE_TRIES = 6
 export default class Ship extends CloudCommand {
   static override description = 'Ship a new application to Laravel Cloud'
 
-  static override examples = [
-    '<%= config.bin %> ship',
-    '<%= config.bin %> ship --name=store --region=us-east-2 --database=mysql --no-interaction',
-  ]
+  static override examples = cli(
+    'ship',
+    'ship --name=store --region=us-east-2 --database=mysql --no-interaction',
+  )
 
   static override flags = {
     database: Flags.string({
@@ -76,22 +77,16 @@ export default class Ship extends CloudCommand {
 
   async run(): Promise<void> {
     const { flags } = await this.parse(Ship)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Ship Application to Laravel Cloud')
+    const ui = await this.open('Ship Application to Laravel Cloud', flags)
 
     await ui.slideIn('WE MUST *SHIP*')
 
-    const client = await this.client(ui)
+    const { client, context } = await this.connect(ui)
 
     await ensureRemoteGitRepo(ui, this.isInteractive)
 
     const { remoteRepo } = await import('../core/git.js')
     const repository = await remoteRepo()
-    const context = { client, ui, interactive: this.isInteractive }
     const rootDirectory = normalizeRoot(flags['root-directory'])
 
     const existing = await ui.spin('Checking for an existing application...', () =>

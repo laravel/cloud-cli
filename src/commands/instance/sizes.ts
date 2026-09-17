@@ -1,23 +1,15 @@
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { fetchInstanceSizeCategories } from '../../core/instance-sizes.js'
 
 export default class InstanceSizes extends CloudCommand {
   static override description = 'List available instance sizes'
 
-  static override examples = ['<%= config.bin %> instance:sizes']
+  static override examples = cli('instance:sizes')
 
   async run(): Promise<void> {
     const { flags } = await this.parse(InstanceSizes)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Instance Sizes')
-
-    const client = await this.client(ui)
-
-    const context = { client, ui, interactive: this.isInteractive }
+    const { ui, context } = await this.begin('Instance Sizes', flags)
 
     // The JSON keeps the API's groups; the table wants one list.
     const sizes = await ui.spin('Fetching instance sizes...', () =>

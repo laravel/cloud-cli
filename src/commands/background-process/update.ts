@@ -1,6 +1,7 @@
 import { Args, Flags } from '@oclif/core'
 import type { RequestBody } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { resolveBackgroundProcess } from '../../core/resolve-background-process.js'
 import type { ResolverContext } from '../../core/resolvers.js'
 import { BackgroundProcessModel } from '../../models/background-process.js'
@@ -95,10 +96,10 @@ export default class BackgroundProcessUpdate extends CloudCommand {
     process: Args.string({ description: 'The background process ID' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> background-process:update',
-    '<%= config.bin %> background-process:update --processes=3',
-  ]
+  static override examples = cli(
+    'background-process:update',
+    'background-process:update --processes=3',
+  )
 
   static override flags = {
     type: Flags.string({ description: 'Process type (worker|custom)' }),
@@ -119,16 +120,7 @@ export default class BackgroundProcessUpdate extends CloudCommand {
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(BackgroundProcessUpdate)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Update Background Process')
-
-    const client = await this.client(ui)
-
-    const context = { client, ui, interactive: this.isInteractive }
+    const { ui, context } = await this.begin('Update Background Process', flags)
     const form = this.form(ui, { flags, args })
     const given = flags as Record<string, unknown>
 

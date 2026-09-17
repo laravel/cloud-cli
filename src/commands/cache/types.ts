@@ -1,4 +1,5 @@
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { fetchCacheTypes } from '../../core/cache-types.js'
 
 /**
@@ -11,20 +12,11 @@ const stack = (values: readonly string[], isLast: boolean): string =>
 export default class CacheTypes extends CloudCommand {
   static override description = 'List available cache types'
 
-  static override examples = ['<%= config.bin %> cache:types']
+  static override examples = cli('cache:types')
 
   async run(): Promise<void> {
     const { flags } = await this.parse(CacheTypes)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Cache Types')
-
-    const client = await this.client(ui)
-
-    const context = { client, ui, interactive: this.isInteractive }
+    const { ui, context } = await this.begin('Cache Types', flags)
     const types = await ui.spin('Fetching cache types...', () => fetchCacheTypes(context))
 
     this.emitJsonAndExit(types)

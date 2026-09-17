@@ -2,6 +2,7 @@ import { Args, Flags } from '@oclif/core'
 import type { CloudClient } from '../../api/client.js'
 import { asClusterConfig } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { askConfigField, updateKind } from '../../core/database-config.js'
 import type { DatabaseConfigField } from '../../core/database-types.js'
 import {
@@ -28,10 +29,10 @@ export default class DatabaseClusterUpdate extends CloudCommand {
     cluster: Args.string({ description: 'The cluster ID or name' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> database-cluster:update',
-    '<%= config.bin %> database-cluster:update my-cluster --storage=50',
-  ]
+  static override examples = cli(
+    'database-cluster:update',
+    'database-cluster:update my-cluster --storage=50',
+  )
 
   static override flags = {
     size: Flags.string({ description: 'Instance size' }),
@@ -54,16 +55,7 @@ export default class DatabaseClusterUpdate extends CloudCommand {
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(DatabaseClusterUpdate)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Update Database Cluster')
-
-    const client = await this.client(ui)
-
-    const context = { client, ui, interactive: this.isInteractive }
+    const { ui, client, context } = await this.begin('Update Database Cluster', flags)
     const form = this.form(ui, { flags, args })
     const given = flags as Record<string, unknown>
 

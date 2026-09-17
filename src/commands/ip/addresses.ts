@@ -1,6 +1,7 @@
 import { Flags } from '@oclif/core'
 import type { IpAddressesByRegion } from '../../api/undocumented.js'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import type { Ui } from '../../ui/headless.js'
 
 type Addresses = { region: string; ipv4: string[]; ipv6: string[] }
@@ -8,10 +9,7 @@ type Addresses = { region: string; ipv4: string[]; ipv6: string[] }
 export default class IpAddresses extends CloudCommand {
   static override description = 'Get Laravel Cloud IP addresses by region'
 
-  static override examples = [
-    '<%= config.bin %> ip:addresses',
-    '<%= config.bin %> ip:addresses --region=us-east --copy',
-  ]
+  static override examples = cli('ip:addresses', 'ip:addresses --region=us-east --copy')
 
   static override flags = {
     copy: Flags.boolean({ description: 'Copy to clipboard' }),
@@ -20,14 +18,7 @@ export default class IpAddresses extends CloudCommand {
 
   async run(): Promise<void> {
     const { flags } = await this.parse(IpAddresses)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('IP Addresses')
-
-    const client = await this.client(ui)
+    const { ui, client } = await this.begin('IP Addresses', flags)
 
     const { data } = await ui.spin('Fetching IP addresses...', () => client.GET('/ip'))
     const all = regionsFrom(data ?? {})

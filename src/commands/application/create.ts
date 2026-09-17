@@ -3,6 +3,7 @@ import type { CloudClient } from '../../api/client.js'
 import type { components } from '../../api/schema.js'
 import { oneOf } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { fetchRegions } from '../../core/regions.js'
 import { CloudError } from '../../core/errors.js'
 import { ApplicationModel, applicationUrl } from '../../models/application.js'
@@ -18,10 +19,10 @@ export default class ApplicationCreate extends CloudCommand {
 
   static override aliases = ['app:create']
 
-  static override examples = [
-    '<%= config.bin %> application:create',
-    '<%= config.bin %> application:create --name=my-app --repository=owner/repo --region=us-east-2',
-  ]
+  static override examples = cli(
+    'application:create',
+    'application:create --name=my-app --repository=owner/repo --region=us-east-2',
+  )
 
   static override flags = {
     name: Flags.string({ description: 'Application name' }),
@@ -40,14 +41,7 @@ export default class ApplicationCreate extends CloudCommand {
 
   async run(): Promise<void> {
     const { flags } = await this.parse(ApplicationCreate)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Create Application')
-
-    const client = await this.client(ui)
+    const { ui, client, context } = await this.begin('Create Application', flags)
     const form = this.form(ui, { flags })
 
     const application = await form.submit(async () => {
@@ -75,9 +69,7 @@ export default class ApplicationCreate extends CloudCommand {
         repository,
         detected,
       )
-      const regions = await ui.spin('Fetching regions...', () =>
-        fetchRegions({ client, ui, interactive: this.isInteractive }),
-      )
+      const regions = await ui.spin('Fetching regions...', () => fetchRegions(context))
 
       const region = await form.field('region', {
         prompt: async (current) =>

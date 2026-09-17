@@ -1,6 +1,7 @@
 import { Args, Flags } from '@oclif/core'
 import type { RequestBody } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import type { Form } from '../../core/form.js'
 import { resolveWebsocketApplication } from '../../core/resolve-websocket.js'
 import type { ResolverContext } from '../../core/resolvers.js'
@@ -32,10 +33,10 @@ export default class WebsocketApplicationUpdate extends CloudCommand {
     application: Args.string({ description: 'The application ID or name' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> websocket-application:update',
-    '<%= config.bin %> websocket-application:update --name=new-name',
-  ]
+  static override examples = cli(
+    'websocket-application:update',
+    'websocket-application:update --name=new-name',
+  )
 
   static override flags = {
     name: Flags.string({ description: 'Application name' }),
@@ -46,16 +47,7 @@ export default class WebsocketApplicationUpdate extends CloudCommand {
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(WebsocketApplicationUpdate)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Update WebSocket Application')
-
-    const client = await this.client(ui)
-
-    const context = { client, ui, interactive: this.isInteractive }
+    const { ui, context } = await this.begin('Update WebSocket Application', flags)
     const form = this.form(ui, { flags, args })
     const given = flags as Record<string, unknown>
 

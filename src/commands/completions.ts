@@ -3,6 +3,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { Args, Flags } from '@oclif/core'
 import { CloudCommand } from '../core/cloud-command.js'
+import { cli } from '../core/examples.js'
 import type { CompletionCommand, Shell } from '../core/completions.js'
 import {
   completionFilename,
@@ -21,10 +22,7 @@ export default class Completions extends CloudCommand {
     shell: Args.string({ description: 'The shell type (bash, zsh, fish)' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> completions',
-    '<%= config.bin %> completions zsh --print',
-  ]
+  static override examples = cli('completions', 'completions zsh --print')
 
   static override flags = {
     print: Flags.boolean({ description: 'Print the completion script to stdout' }),
@@ -33,13 +31,9 @@ export default class Completions extends CloudCommand {
   async run(): Promise<void> {
     const { args, flags } = await this.parse(Completions)
 
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
+    const ui = await this.open('Install Shell Completions', flags)
     const detected = detectShell()
     const given = asShell(args.shell)
-
-    ui.intro('Install Shell Completions')
 
     // Printing is the headless path: no prompts, nothing written, straight to stdout.
     if (flags.print === true) {

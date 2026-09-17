@@ -3,6 +3,7 @@ import type { CloudClient } from '../../api/client.js'
 import type { RequestBody } from '../../api/requests.js'
 import { artisanSuggestions, localArtisanCommands } from '../../core/artisan.js'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { CloudError } from '../../core/errors.js'
 import { EXIT_CODES } from '../../core/exit-codes.js'
 import { duration } from '../../core/format.js'
@@ -42,11 +43,11 @@ export default class CommandRun extends CloudCommand {
     environment: Args.string({ description: 'The environment ID' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> command:run',
-    '<%= config.bin %> command:run --cmd="php artisan migrate --force"',
-    '<%= config.bin %> command:run --history',
-  ]
+  static override examples = cli(
+    'command:run',
+    'command:run --cmd="php artisan migrate --force"',
+    'command:run --history',
+  )
 
   static override flags = {
     cmd: Flags.string({ description: 'The command to run' }),
@@ -59,15 +60,7 @@ export default class CommandRun extends CloudCommand {
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(CommandRun)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Run Command')
-
-    const client = await this.client(ui)
-    const context: ResolverContext = { client, ui, interactive: this.isInteractive }
+    const { ui, context } = await this.begin('Run Command', flags)
     const environment = await resolveEnvironment(context, args.environment)
     const form = this.form(ui, { flags, args })
 

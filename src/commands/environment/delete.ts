@@ -1,6 +1,7 @@
 import { Args, Flags } from '@oclif/core'
 import type { CloudClient } from '../../api/client.js'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 
 export default class EnvironmentDelete extends CloudCommand {
@@ -12,10 +13,10 @@ export default class EnvironmentDelete extends CloudCommand {
     environment: Args.string({ description: 'The environment ID' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> environment:delete staging',
-    '<%= config.bin %> environment:delete env-9f02f903-… --force',
-  ]
+  static override examples = cli(
+    'environment:delete staging',
+    'environment:delete env-9f02f903-… --force',
+  )
 
   static override flags = {
     force: Flags.boolean({ description: 'Skip confirmation' }),
@@ -23,19 +24,9 @@ export default class EnvironmentDelete extends CloudCommand {
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(EnvironmentDelete)
+    const { ui, client, context } = await this.begin('Delete Environment', flags)
 
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Delete Environment')
-
-    const client = await this.client(ui)
-
-    const environment = await resolveEnvironment(
-      { client, ui, interactive: this.isInteractive },
-      args.environment,
-    )
+    const environment = await resolveEnvironment(context, args.environment)
 
     await this.confirmDestructive(ui, `Delete environment \`${environment.name}\`?`)
 

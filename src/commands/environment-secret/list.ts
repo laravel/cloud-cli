@@ -1,5 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 import { SecretModel } from '../../models/secret.js'
 import { dateTime } from '../../core/format.js'
@@ -11,26 +12,14 @@ export default class EnvironmentSecretList extends CloudCommand {
     environment: Args.string({ description: 'The environment ID or name' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> environment-secret:list',
-    '<%= config.bin %> environment-secret:list --json',
-  ]
+  static override examples = cli('environment-secret:list', 'environment-secret:list --json')
 
   static override jsonModel = SecretModel
   static override jsonModelIsCollection = true
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(EnvironmentSecretList)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Environment Secrets')
-
-    const client = await this.client(ui)
-
-    const context = { client, ui, interactive: this.isInteractive }
+    const { ui, client, context } = await this.begin('Environment Secrets', flags)
     const environment = await resolveEnvironment(context, args.environment)
 
     // The environment carries its secrets as an include; there is no endpoint of their own.

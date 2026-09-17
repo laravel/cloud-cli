@@ -1,5 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { CloudError } from '../../core/errors.js'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 import { fetchSecrets } from '../../core/resolve-secret.js'
@@ -18,10 +19,10 @@ export default class EnvironmentSecretAttach extends CloudCommand {
     secrets: Args.string({ description: 'The secret IDs to attach' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> environment-secret:attach',
-    '<%= config.bin %> environment-secret:attach production sec-… sec-…',
-  ]
+  static override examples = cli(
+    'environment-secret:attach',
+    'environment-secret:attach production sec-… sec-…',
+  )
 
   static override jsonModel = EnvironmentModel
 
@@ -29,16 +30,7 @@ export default class EnvironmentSecretAttach extends CloudCommand {
 
   async run(): Promise<void> {
     const { argv, args, flags } = await this.parse(EnvironmentSecretAttach)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Attach Secrets')
-
-    const client = await this.client(ui)
-
-    const context = { client, ui, interactive: this.isInteractive }
+    const { ui, context } = await this.begin('Attach Secrets', flags)
     const environment = await resolveEnvironment(context, args.environment)
 
     // Everything after the environment, since `strict = false` puts every positional in `argv`.

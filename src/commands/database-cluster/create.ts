@@ -4,6 +4,7 @@ import type { RequestBody } from '../../api/requests.js'
 import { asClusterConfig, oneOf } from '../../api/requests.js'
 import { fetchRegions } from '../../core/regions.js'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { askConfigField, createKind } from '../../core/database-config.js'
 import {
   describePreset,
@@ -36,10 +37,10 @@ export default class DatabaseClusterCreate extends CloudCommand {
 
   static override aliases = ['db-cluster:create']
 
-  static override examples = [
-    '<%= config.bin %> database-cluster:create',
-    '<%= config.bin %> database-cluster:create --name=main --type=laravel_mysql --db-version=8.4',
-  ]
+  static override examples = cli(
+    'database-cluster:create',
+    'database-cluster:create --name=main --type=laravel_mysql --db-version=8.4',
+  )
 
   static override flags = {
     name: Flags.string({ description: 'Database cluster name' }),
@@ -53,16 +54,7 @@ export default class DatabaseClusterCreate extends CloudCommand {
 
   async run(): Promise<void> {
     const { flags } = await this.parse(DatabaseClusterCreate)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Create Database Cluster')
-
-    const client = await this.client(ui)
-
-    const context = { client, ui, interactive: this.isInteractive }
+    const { ui, client, context } = await this.begin('Create Database Cluster', flags)
     const form = this.form(ui, { flags })
 
     const cluster = await form.submit(async () => {

@@ -1,6 +1,7 @@
 import { Flags } from '@oclif/core'
 import { createCloudClient } from '../../api/client.js'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { API_TOKEN_ENV_VAR, apiTokenFromEnvironment } from '../../core/cloud.js'
 import { writeWarningJson } from '../../core/json-output.js'
 import { revealFile } from '../../core/open.js'
@@ -16,11 +17,11 @@ type Source = { token: string; source: string }
 export default class AuthToken extends CloudCommand {
   static override description = 'Manage Laravel Cloud API tokens'
 
-  static override examples = [
-    '<%= config.bin %> auth:token --list',
-    '<%= config.bin %> auth:token --add --token=…',
+  static override examples = cli(
+    'auth:token --list',
+    'auth:token --add --token=…',
     'pbpaste | <%= config.bin %> auth:token --add',
-  ]
+  )
 
   static override flags = {
     add: Flags.boolean({ description: 'Add a new API token' }),
@@ -36,12 +37,8 @@ export default class AuthToken extends CloudCommand {
   async run(): Promise<void> {
     const { flags } = await this.parse(AuthToken)
 
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
+    const ui = await this.open('API Tokens', flags)
     const tokens = this.configStore.apiTokens()
-
-    ui.intro('API Tokens')
 
     if (flags.reveal === true) {
       await revealFile(this.configStore.path)

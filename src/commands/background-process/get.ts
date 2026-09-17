@@ -1,5 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { resolveBackgroundProcess } from '../../core/resolve-background-process.js'
 import { BackgroundProcessModel } from '../../models/background-process.js'
 import { timestamp } from '../../core/format.js'
@@ -15,29 +16,18 @@ export default class BackgroundProcessGet extends CloudCommand {
     process: Args.string({ description: 'The background process ID' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> background-process:get',
-    '<%= config.bin %> background-process:get process-9f02f903-… --json',
-  ]
+  static override examples = cli(
+    'background-process:get',
+    'background-process:get process-9f02f903-… --json',
+  )
 
   static override jsonModel = BackgroundProcessModel
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(BackgroundProcessGet)
+    const { ui, context } = await this.begin('Background Process Details', flags)
 
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Background Process Details')
-
-    const client = await this.client(ui)
-
-    const process = await resolveBackgroundProcess(
-      { client, ui, interactive: this.isInteractive },
-      args.process,
-      { announce: false },
-    )
+    const process = await resolveBackgroundProcess(context, args.process, { announce: false })
 
     this.emitJsonAndExit(process)
 

@@ -1,5 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { fetchSnapshot, resolveDatabaseSnapshot } from '../../core/resolve-database.js'
 import { DatabaseSnapshotModel } from '../../models/database-snapshot.js'
 import { timestamp } from '../../core/format.js'
@@ -14,25 +15,16 @@ export default class DatabaseSnapshotGet extends CloudCommand {
     snapshot: Args.string({ description: 'The snapshot ID or name' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> database-snapshot:get',
-    '<%= config.bin %> database-snapshot:get my-cluster nightly --json',
-  ]
+  static override examples = cli(
+    'database-snapshot:get',
+    'database-snapshot:get my-cluster nightly --json',
+  )
 
   static override jsonModel = DatabaseSnapshotModel
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(DatabaseSnapshotGet)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Database Snapshot Details')
-
-    const client = await this.client(ui)
-
-    const context = { client, ui, interactive: this.isInteractive }
+    const { ui, context } = await this.begin('Database Snapshot Details', flags)
 
     const resolved = await resolveDatabaseSnapshot(context, args.snapshot, {
       cluster: args.cluster,

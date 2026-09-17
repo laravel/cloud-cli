@@ -1,4 +1,5 @@
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { CACHE_COLUMNS, fetchCaches } from '../../core/resolve-cache.js'
 import { CacheModel } from '../../models/cache.js'
 import { announceOrganization } from '../../core/resolvers.js'
@@ -6,26 +7,14 @@ import { announceOrganization } from '../../core/resolvers.js'
 export default class CacheList extends CloudCommand {
   static override description = 'List all caches'
 
-  static override examples = [
-    '<%= config.bin %> cache:list',
-    '<%= config.bin %> cache:list --json --fields=id,name,region',
-  ]
+  static override examples = cli('cache:list', 'cache:list --json --fields=id,name,region')
 
   static override jsonModel = CacheModel
   static override jsonModelIsCollection = true
 
   async run(): Promise<void> {
     const { flags } = await this.parse(CacheList)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Caches')
-
-    const client = await this.client(ui)
-
-    const context = { client, ui, interactive: this.isInteractive }
+    const { ui, context } = await this.begin('Caches', flags)
 
     await announceOrganization(context)
 

@@ -1,5 +1,6 @@
 import { Args, Flags } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { resolveSecret } from '../../core/resolve-secret.js'
 
 export default class SecretDelete extends CloudCommand {
@@ -9,10 +10,7 @@ export default class SecretDelete extends CloudCommand {
     secret: Args.string({ description: 'The secret ID' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> secret:delete',
-    '<%= config.bin %> secret:delete --force',
-  ]
+  static override examples = cli('secret:delete', 'secret:delete --force')
 
   static override flags = {
     force: Flags.boolean({ description: 'Skip confirmation' }),
@@ -20,16 +18,7 @@ export default class SecretDelete extends CloudCommand {
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(SecretDelete)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Delete Secret')
-
-    const client = await this.client(ui)
-
-    const context = { client, ui, interactive: this.isInteractive }
+    const { ui, client, context } = await this.begin('Delete Secret', flags)
 
     const secret = await resolveSecret(context, args.secret)
 

@@ -1,5 +1,6 @@
 import { Args, Flags } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { resolveCache } from '../../core/resolve-cache.js'
 
 export default class CacheDelete extends CloudCommand {
@@ -9,10 +10,7 @@ export default class CacheDelete extends CloudCommand {
     cache: Args.string({ description: 'The cache ID or name' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> cache:delete',
-    '<%= config.bin %> cache:delete --force',
-  ]
+  static override examples = cli('cache:delete', 'cache:delete --force')
 
   static override flags = {
     force: Flags.boolean({ description: 'Skip confirmation' }),
@@ -20,16 +18,7 @@ export default class CacheDelete extends CloudCommand {
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(CacheDelete)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Delete Cache')
-
-    const client = await this.client(ui)
-
-    const context = { client, ui, interactive: this.isInteractive }
+    const { ui, client, context } = await this.begin('Delete Cache', flags)
 
     const cache = await resolveCache(context, args.cache)
 

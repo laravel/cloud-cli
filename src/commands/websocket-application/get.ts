@@ -1,5 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import {
   fetchWebsocketApplication,
   resolveWebsocketApplication,
@@ -16,25 +17,16 @@ export default class WebsocketApplicationGet extends CloudCommand {
     application: Args.string({ description: 'The application ID or name' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> websocket-application:get',
-    '<%= config.bin %> websocket-application:get my-app --json',
-  ]
+  static override examples = cli(
+    'websocket-application:get',
+    'websocket-application:get my-app --json',
+  )
 
   static override jsonModel = WebsocketApplicationModel
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(WebsocketApplicationGet)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('WebSocket Application Details')
-
-    const client = await this.client(ui)
-
-    const context = { client, ui, interactive: this.isInteractive }
+    const { ui, context } = await this.begin('WebSocket Application Details', flags)
     const resolved = await resolveWebsocketApplication(context, args.application, {
       announce: false,
     })

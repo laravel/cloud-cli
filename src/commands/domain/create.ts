@@ -2,6 +2,7 @@ import { Args, Flags } from '@oclif/core'
 import type { CloudClient } from '../../api/client.js'
 import type { components } from '../../api/schema.js'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { CloudError } from '../../core/errors.js'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 import { DomainModel } from '../../models/domain.js'
@@ -42,10 +43,7 @@ export default class DomainCreate extends CloudCommand {
     environment: Args.string({ description: 'The environment ID or name' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> domain:create',
-    '<%= config.bin %> domain:create --name=example.com',
-  ]
+  static override examples = cli('domain:create', 'domain:create --name=example.com')
 
   static override flags = {
     name: Flags.string({ description: 'The domain name' }),
@@ -66,16 +64,7 @@ export default class DomainCreate extends CloudCommand {
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(DomainCreate)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Create Domain')
-
-    const client = await this.client(ui)
-
-    const context = { client, ui, interactive: this.isInteractive }
+    const { ui, client, context } = await this.begin('Create Domain', flags)
     const form = this.form(ui, { flags, args })
 
     const environment = await resolveEnvironment(context, args.environment)

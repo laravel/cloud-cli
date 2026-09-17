@@ -2,6 +2,7 @@ import { Args, Flags } from '@oclif/core'
 import type { RequestBody, WebsocketServerMaxConnection } from '../../api/requests.js'
 import { oneOf } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { resolveWebsocketCluster } from '../../core/resolve-websocket.js'
 import type { ResolverContext } from '../../core/resolvers.js'
 import { WebsocketClusterModel } from '../../models/websocket-cluster.js'
@@ -32,10 +33,10 @@ export default class WebsocketClusterUpdate extends CloudCommand {
     cluster: Args.string({ description: 'The cluster ID or name' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> websocket-cluster:update',
-    '<%= config.bin %> websocket-cluster:update --name=new-name',
-  ]
+  static override examples = cli(
+    'websocket-cluster:update',
+    'websocket-cluster:update --name=new-name',
+  )
 
   static override flags = {
     name: Flags.string({ description: 'Cluster name' }),
@@ -46,16 +47,7 @@ export default class WebsocketClusterUpdate extends CloudCommand {
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(WebsocketClusterUpdate)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Update WebSocket Cluster')
-
-    const client = await this.client(ui)
-
-    const context = { client, ui, interactive: this.isInteractive }
+    const { ui, context } = await this.begin('Update WebSocket Cluster', flags)
     const form = this.form(ui, { flags, args })
     const given = flags as Record<string, unknown>
 

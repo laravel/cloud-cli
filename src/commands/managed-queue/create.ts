@@ -3,6 +3,7 @@ import type { CloudClient } from '../../api/client.js'
 import type { RequestBody } from '../../api/requests.js'
 import { asInstanceSize } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { hasPackage, requirePackage } from '../../core/composer.js'
 import { CloudError } from '../../core/errors.js'
 import type { Form } from '../../core/form.js'
@@ -44,10 +45,10 @@ export default class ManagedQueueCreate extends CloudCommand {
     environment: Args.string({ description: 'The environment ID or name' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> managed-queue:create',
-    '<%= config.bin %> managed-queue:create --name=emails --max-workers=5',
-  ]
+  static override examples = cli(
+    'managed-queue:create',
+    'managed-queue:create --name=emails --max-workers=5',
+  )
 
   static override flags = {
     name: Flags.string({ description: 'Queue name' }),
@@ -64,18 +65,10 @@ export default class ManagedQueueCreate extends CloudCommand {
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(ManagedQueueCreate)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Create Managed Queue')
-
-    const client = await this.client(ui)
+    const { ui, client, context } = await this.begin('Create Managed Queue', flags)
 
     await offerToInstallSdk(ui)
 
-    const context = { client, ui, interactive: this.isInteractive }
     const form = this.form(ui, { flags, args })
 
     const environment = await resolveEnvironment(context, args.environment)

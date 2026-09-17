@@ -1,5 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { resolveDeployment } from '../../core/resolve-deployment.js'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 import { DeploymentModel, deploymentStatusLabel } from '../../models/deployment.js'
@@ -14,25 +15,13 @@ export default class DeploymentGet extends CloudCommand {
     deployment: Args.string({ description: 'The deployment ID' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> deployment:get',
-    '<%= config.bin %> deployment:get dep-9f02f903-… --json',
-  ]
+  static override examples = cli('deployment:get', 'deployment:get dep-9f02f903-… --json')
 
   static override jsonModel = DeploymentModel
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(DeploymentGet)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Deployment Details')
-
-    const client = await this.client(ui)
-
-    const context = { client, ui, interactive: this.isInteractive }
+    const { ui, context } = await this.begin('Deployment Details', flags)
 
     const deployment = await resolveDeployment(context, args.deployment)
 

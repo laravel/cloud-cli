@@ -1,5 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import {
   fetchWebsocketApplications,
   resolveWebsocketCluster,
@@ -16,26 +17,14 @@ export default class WebsocketApplicationList extends CloudCommand {
     cluster: Args.string({ description: 'The WebSocket cluster ID or name' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> websocket-application:list',
-    '<%= config.bin %> websocket-application:list --json',
-  ]
+  static override examples = cli('websocket-application:list', 'websocket-application:list --json')
 
   static override jsonModel = WebsocketApplicationModel
   static override jsonModelIsCollection = true
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(WebsocketApplicationList)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('WebSocket Applications')
-
-    const client = await this.client(ui)
-
-    const context = { client, ui, interactive: this.isInteractive }
+    const { ui, context } = await this.begin('WebSocket Applications', flags)
     const cluster = await resolveWebsocketCluster(context, args.cluster)
 
     const applications = await ui.spin('Fetching WebSocket applications...', () =>

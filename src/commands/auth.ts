@@ -4,6 +4,7 @@ import type { CliAuthToken } from '../api/undocumented.js'
 import { findAvailablePort, waitForExchangeCode } from '../core/auth-server.js'
 import { API_TOKEN_ENV_VAR, apiTokenFromEnvironment } from '../core/cloud.js'
 import { CloudCommand } from '../core/cloud-command.js'
+import { cli } from '../core/examples.js'
 import { CommandExit } from '../core/errors.js'
 import { EXIT_CODES } from '../core/exit-codes.js'
 import { openUrl } from '../core/open.js'
@@ -21,16 +22,11 @@ export default class Auth extends CloudCommand {
 
   static override aliases = ['login']
 
-  static override examples = ['<%= config.bin %> auth']
+  static override examples = cli('auth')
 
   async run(): Promise<void> {
     const { flags } = await this.parse(Auth)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Authentication')
+    const ui = await this.open('Authentication', flags)
 
     const port = await findAvailablePort()
 

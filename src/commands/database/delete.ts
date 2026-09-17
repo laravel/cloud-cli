@@ -1,5 +1,6 @@
 import { Args, Flags } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { resolveDatabase } from '../../core/resolve-database.js'
 import { resolveDatabaseCluster } from '../../core/resolve-database-cluster.js'
 
@@ -13,10 +14,7 @@ export default class DatabaseDelete extends CloudCommand {
     database: Args.string({ description: 'The database (schema) ID or name' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> database:delete',
-    '<%= config.bin %> database:delete my-cluster main --force',
-  ]
+  static override examples = cli('database:delete', 'database:delete my-cluster main --force')
 
   static override flags = {
     force: Flags.boolean({ description: 'Skip confirmation' }),
@@ -24,16 +22,7 @@ export default class DatabaseDelete extends CloudCommand {
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(DatabaseDelete)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Delete Database')
-
-    const client = await this.client(ui)
-
-    const context = { client, ui, interactive: this.isInteractive }
+    const { ui, client, context } = await this.begin('Delete Database', flags)
 
     const cluster = await resolveDatabaseCluster(context, args.cluster)
     const database = await resolveDatabase(context, args.database, { cluster })

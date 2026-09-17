@@ -1,5 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { resolveInstance } from '../../core/resolve-instance.js'
 import {
   failedJobFromResource,
@@ -18,26 +19,14 @@ export default class ManagedQueueFailedJobList extends CloudCommand {
     instance: Args.string({ description: 'The instance ID' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> managed-queue:failed-jobs',
-    '<%= config.bin %> managed-queue:failed-jobs --json',
-  ]
+  static override examples = cli('managed-queue:failed-jobs', 'managed-queue:failed-jobs --json')
 
   static override jsonModel = ManagedQueueFailedJobModel
   static override jsonModelIsCollection = true
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(ManagedQueueFailedJobList)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Failed Jobs')
-
-    const client = await this.client(ui)
-
-    const context = { client, ui, interactive: this.isInteractive }
+    const { ui, client, context } = await this.begin('Failed Jobs', flags)
     const instance = await resolveInstance(context, args.instance, { type: 'managed_queue' })
 
     const jobs = await ui.spin(

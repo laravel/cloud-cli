@@ -1,5 +1,6 @@
 import { Args, Flags } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { resolveInstance } from '../../core/resolve-instance.js'
 import { failedJobFromResource } from '../../models/managed-queue-failed-job.js'
 import type { ManagedQueueFailedJob } from '../../models/types.js'
@@ -17,10 +18,10 @@ export default class ManagedQueueFailedJobDelete extends CloudCommand {
     job: Args.string({ description: 'The failed job ID' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> managed-queue:delete-failed-job',
-    '<%= config.bin %> managed-queue:delete-failed-job inst-… job-… --force',
-  ]
+  static override examples = cli(
+    'managed-queue:delete-failed-job',
+    'managed-queue:delete-failed-job inst-… job-… --force',
+  )
 
   static override flags = {
     force: Flags.boolean({ description: 'Skip confirmation' }),
@@ -28,16 +29,7 @@ export default class ManagedQueueFailedJobDelete extends CloudCommand {
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(ManagedQueueFailedJobDelete)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Delete Failed Job')
-
-    const client = await this.client(ui)
-
-    const context = { client, ui, interactive: this.isInteractive }
+    const { ui, client, context } = await this.begin('Delete Failed Job', flags)
 
     const instance = await resolveInstance(context, args.instance, { type: 'managed_queue' })
 

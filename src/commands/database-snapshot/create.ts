@@ -1,5 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { CloudError } from '../../core/errors.js'
 import { resolveDatabaseCluster } from '../../core/resolve-database-cluster.js'
 import { DatabaseSnapshotModel } from '../../models/database-snapshot.js'
@@ -13,30 +14,17 @@ export default class DatabaseSnapshotCreate extends CloudCommand {
     cluster: Args.string({ description: 'The database cluster ID or name' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> database-snapshot:create',
-    '<%= config.bin %> database-snapshot:create my-cluster',
-  ]
+  static override examples = cli('database-snapshot:create', 'database-snapshot:create my-cluster')
 
   static override jsonModel = DatabaseSnapshotModel
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(DatabaseSnapshotCreate)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Create Database Snapshot')
-
-    const client = await this.client(ui)
+    const { ui, client, context } = await this.begin('Create Database Snapshot', flags)
 
     const form = this.form(ui, { flags, args })
 
-    const cluster = await resolveDatabaseCluster(
-      { client, ui, interactive: this.isInteractive },
-      args.cluster,
-    )
+    const cluster = await resolveDatabaseCluster(context, args.cluster)
 
     const snapshot = await form.submit(async () => {
       const name = await form.field<string>('name', {

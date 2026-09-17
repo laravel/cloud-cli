@@ -1,5 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { resolveApplication } from '../../core/resolvers.js'
 import { ApplicationModel } from '../../models/application.js'
 import type { Application } from '../../models/types.js'
@@ -13,10 +14,10 @@ export default class ApplicationGet extends CloudCommand {
     application: Args.string({ description: 'The application ID or name' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> application:get app-9d78d34d-d879-4f95-a912-c4242d79dc01',
-    '<%= config.bin %> application:get my-app --json --fields=id,name,region',
-  ]
+  static override examples = cli(
+    'application:get app-9d78d34d-d879-4f95-a912-c4242d79dc01',
+    'application:get my-app --json --fields=id,name,region',
+  )
 
   static override jsonModel = ApplicationModel
 
@@ -24,20 +25,9 @@ export default class ApplicationGet extends CloudCommand {
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(ApplicationGet)
+    const { ui, context } = await this.begin('Application Details', flags)
 
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Application Details')
-
-    const client = await this.client(ui)
-
-    const application = await resolveApplication(
-      { client, ui, interactive: this.isInteractive },
-      args.application,
-      { announce: false },
-    )
+    const application = await resolveApplication(context, args.application, { announce: false })
 
     this.emitJsonAndExit(application)
 

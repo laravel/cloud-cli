@@ -175,6 +175,42 @@ The design still has a spine, and it is in the Design section rather than in the
 questions get asked, in what order, with which component, what each defaults to, what is announced
 and when. Changing that is a product decision — say so and wait, the same as before.
 
+**Every command opens the same three lines, and the base class owns them.**
+
+```ts
+const { args, flags } = await this.parse(CacheGet)
+const { ui, context } = await this.begin('Cache Details', flags)
+```
+
+`begin` is `open` then `connect`: `open(intro, flags)` records `parsedFlags` and draws the title,
+`connect(ui)` builds the client and the `ResolverContext` every resolver takes. Destructure only
+what the body uses. It replaced twelve lines in each of 103 commands, but the reason to keep it is
+that it makes two conventions unforgettable rather than merely written down:
+
+- **The intro comes above the client.** Resolving a token is a spinner and a picker, so being asked
+  which organization before being told what the command is reads as a question with no heading.
+  That was held by hand in 103 files.
+- **`parsedFlags` cannot be missed.** `--fields`, `--show-sensitive` and `--force` reach the JSON
+  emitter and the masker through it, and a command that forgot the assignment ignored them in
+  silence. You cannot get a `ui` without handing the flags over.
+
+Three commands call `open` and `connect` separately — `deploy`, `ship` and `deploy:monitor` — because
+their slide-in belongs between the title and the client. Five never connect at all (`auth`,
+`auth:token`, `completions`, `repo:config`, `skills:install`) and use `open` alone. Two more build
+the client late on purpose: `instance:create` validates `--type` before anything is fetched, and
+`repo:config` needs the Git root first and passes `ignoreLocalConfig`.
+
+**`parse` stays at the call site**, and that is deliberate. It needs the concrete class to type its
+own flags; a generic version in the base turns `flags.timeout` from `number` into `unknown` across
+every command, which is the check that caught `min_replicas` going out as `"3"`. Overriding
+`parse` to set `parsedFlags` was tried and abandoned for the same family of reasons — `FlagOutput`
+and `ArgOutput` are not exported from `@oclif/core/interfaces`, so the override cannot be typed
+without reaching into `lib/`.
+
+**Examples go through `cli()`** in `src/core/examples.ts` — `cli('cache:get', 'cache:get my-cache
+--json')`. `<%= config.bin %>` opened all 216 example lines; three still carry it inline, because
+they pipe something _into_ the CLI and the binary is not at the start.
+
 A command with no topic — `usage`, and `deploy` and `ship` when they land — is a file directly
 under `src/commands/`, not a directory. `src/index.ts` is generated from both shapes.
 

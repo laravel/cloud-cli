@@ -3,6 +3,7 @@ import type { CloudClient } from '../../api/client.js'
 import type { InstanceScalingType, RequestBody } from '../../api/requests.js'
 import { asInstanceSize, oneOf } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { CloudError } from '../../core/errors.js'
 import type { Form } from '../../core/form.js'
 import { fetchInstanceSizes, sizeOption } from '../../core/instance-sizes.js'
@@ -24,10 +25,7 @@ export default class InstanceCreate extends CloudCommand {
     environment: Args.string({ description: 'The environment ID' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> instance:create',
-    '<%= config.bin %> instance:create --name=web --size=c-1vcpu-1gb',
-  ]
+  static override examples = cli('instance:create', 'instance:create --name=web --size=c-1vcpu-1gb')
 
   static override flags = {
     name: Flags.string({ description: 'Instance name' }),
@@ -55,20 +53,13 @@ export default class InstanceCreate extends CloudCommand {
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(InstanceCreate)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Create Instance')
+    const ui = await this.open('Create Instance', flags)
 
     // Ahead of the client and the environment: nothing should be fetched or asked for a run that
     // cannot produce the instance being asked for.
     const type = instanceTypeFrom(flags.type)
 
-    const client = await this.client(ui)
-
-    const context = { client, ui, interactive: this.isInteractive }
+    const { client, context } = await this.connect(ui)
     const form = this.form(ui, { flags, args })
 
     const environment = await resolveEnvironment(context, args.environment)

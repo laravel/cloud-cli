@@ -1,5 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../core/cloud-command.js'
+import { cli } from '../core/examples.js'
 import { openUrl } from '../core/open.js'
 import { ensureRemoteGitRepo } from '../core/remote-repo.js'
 import { resolveEnvironment } from '../core/resolve-environment.js'
@@ -13,25 +14,14 @@ export default class Browser extends CloudCommand {
     environment: Args.string({ description: 'The name of the environment to deploy' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> browser',
-    '<%= config.bin %> browser my-app production',
-  ]
+  static override examples = cli('browser', 'browser my-app production')
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(Browser)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Open Site in Browser')
-
-    const client = await this.client(ui)
+    const { ui, context } = await this.begin('Open Site in Browser', flags)
 
     await ensureRemoteGitRepo(ui, this.isInteractive)
 
-    const context = { client, ui, interactive: this.isInteractive }
     const application = await resolveApplication(context, args.application)
     const environment = await resolveEnvironment(context, args.environment, { application })
 

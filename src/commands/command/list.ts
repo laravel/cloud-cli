@@ -1,5 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { fetchCommands } from '../../core/resolve-command.js'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 import { CommandModel, commandStatusLabel } from '../../models/command.js'
@@ -14,26 +15,14 @@ export default class CommandList extends CloudCommand {
     environment: Args.string({ description: 'The environment ID' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> command:list',
-    '<%= config.bin %> command:list --json',
-  ]
+  static override examples = cli('command:list', 'command:list --json')
 
   static override jsonModel = CommandModel
   static override jsonModelIsCollection = true
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(CommandList)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Commands')
-
-    const client = await this.client(ui)
-
-    const context = { client, ui, interactive: this.isInteractive }
+    const { ui, context } = await this.begin('Commands', flags)
     const environment = await resolveEnvironment(context, args.environment)
 
     // No spinner, and the table is drawn even when empty — the only list command written this

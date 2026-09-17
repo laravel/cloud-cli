@@ -2,6 +2,7 @@ import { Args, Flags } from '@oclif/core'
 import type { InstanceScalingType, RequestBody } from '../../api/requests.js'
 import { asInstanceSize, oneOf } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { CloudError } from '../../core/errors.js'
 import {
   categoryForInstanceType,
@@ -61,10 +62,7 @@ export default class InstanceUpdate extends CloudCommand {
     instance: Args.string({ description: 'The instance ID or name' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> instance:update',
-    '<%= config.bin %> instance:update web --max-replicas=4',
-  ]
+  static override examples = cli('instance:update', 'instance:update web --max-replicas=4')
 
   static override flags = {
     size: Flags.string({ description: 'Instance size' }),
@@ -96,16 +94,7 @@ export default class InstanceUpdate extends CloudCommand {
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(InstanceUpdate)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Update Instance')
-
-    const client = await this.client(ui)
-
-    const context = { client, ui, interactive: this.isInteractive }
+    const { ui, context } = await this.begin('Update Instance', flags)
     const given = foldScaleToZero(withDeprecatedFlags(flags as Record<string, unknown>))
     const form = this.form(ui, { flags: given, args })
 

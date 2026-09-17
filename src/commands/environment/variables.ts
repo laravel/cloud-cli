@@ -2,6 +2,7 @@ import { Args, Flags } from '@oclif/core'
 import type { CloudClient } from '../../api/client.js'
 import type { VariablesInsertMethod } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import type { Form } from '../../core/form.js'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 import type { Environment } from '../../models/types.js'
@@ -26,11 +27,11 @@ export default class EnvironmentVariables extends CloudCommand {
     environment: Args.string({ description: 'The environment ID or name' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> environment:variables',
-    '<%= config.bin %> environment:variables --action=set --key=APP_ENV --value=production',
-    '<%= config.bin %> environment:variables --action=delete --key=OLD_KEY,OTHER_KEY',
-  ]
+  static override examples = cli(
+    'environment:variables',
+    'environment:variables --action=set --key=APP_ENV --value=production',
+    'environment:variables --action=delete --key=OLD_KEY,OTHER_KEY',
+  )
 
   static override flags = {
     action: Flags.string({ description: 'append, set, or delete' }),
@@ -41,16 +42,7 @@ export default class EnvironmentVariables extends CloudCommand {
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(EnvironmentVariables)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Update Environment Variables')
-
-    const client = await this.client(ui)
-
-    const context = { client, ui, interactive: this.isInteractive }
+    const { ui, client, context } = await this.begin('Update Environment Variables', flags)
     const form = this.form(ui, { flags, args })
 
     const environment = await resolveEnvironment(context, args.environment)

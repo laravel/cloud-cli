@@ -3,6 +3,7 @@ import type { CloudClient } from '../../api/client.js'
 import { oneOf } from '../../api/requests.js'
 import type { components } from '../../api/schema.js'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { resolveApplication } from '../../core/resolvers.js'
 import { SOURCE_PROVIDER_LABELS, SOURCE_PROVIDERS } from '../../core/source-providers.js'
 import { ApplicationModel, applicationUrl } from '../../models/application.js'
@@ -155,10 +156,10 @@ export default class ApplicationUpdate extends CloudCommand {
     application: Args.string({ description: 'The application ID or name' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> application:update my-app --name="New name"',
-    '<%= config.bin %> application:update my-app --default-environment=production',
-  ]
+  static override examples = cli(
+    'application:update my-app --name="New name"',
+    'application:update my-app --default-environment=production',
+  )
 
   static override flags = {
     name: Flags.string({ description: 'Application name' }),
@@ -179,21 +180,11 @@ export default class ApplicationUpdate extends CloudCommand {
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(ApplicationUpdate)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Update Application')
-
-    const client = await this.client(ui)
+    const { ui, client, context } = await this.begin('Update Application', flags)
     const form = this.form(ui, { flags, args })
     const given = flags as Record<string, unknown>
 
-    const application = await resolveApplication(
-      { client, ui, interactive: this.isInteractive },
-      args.application,
-    )
+    const application = await resolveApplication(context, args.application)
     const { fields: changing, fromFlags } = await this.fieldsToChange(
       ui,
       given,

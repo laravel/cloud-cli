@@ -1,4 +1,5 @@
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { announceOrganization } from '../../core/resolvers.js'
 import { DedicatedClusterModel } from '../../models/dedicated-cluster.js'
 import type { DedicatedCluster } from '../../models/types.js'
@@ -6,26 +7,14 @@ import type { DedicatedCluster } from '../../models/types.js'
 export default class DedicatedClusterList extends CloudCommand {
   static override description = 'List dedicated clusters'
 
-  static override examples = [
-    '<%= config.bin %> dedicated-cluster:list',
-    '<%= config.bin %> dedicated-cluster:list --json',
-  ]
+  static override examples = cli('dedicated-cluster:list', 'dedicated-cluster:list --json')
 
   static override jsonModel = DedicatedClusterModel
   static override jsonModelIsCollection = true
 
   async run(): Promise<void> {
     const { flags } = await this.parse(DedicatedClusterList)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Dedicated Clusters')
-
-    const client = await this.client(ui)
-
-    const context = { client, ui, interactive: this.isInteractive }
+    const { ui, client, context } = await this.begin('Dedicated Clusters', flags)
 
     await announceOrganization(context)
 

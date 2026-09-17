@@ -2,6 +2,7 @@ import { Args, Flags } from '@oclif/core'
 import type { BucketVisibility, RequestBody } from '../../api/requests.js'
 import { oneOf } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { resolveBucket } from '../../core/resolve-bucket.js'
 import { BucketModel } from '../../models/bucket.js'
 import type { Bucket } from '../../models/types.js'
@@ -51,10 +52,7 @@ export default class BucketUpdate extends CloudCommand {
     bucket: Args.string({ description: 'The bucket ID or name' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> bucket:update',
-    '<%= config.bin %> bucket:update assets --visibility=public',
-  ]
+  static override examples = cli('bucket:update', 'bucket:update assets --visibility=public')
 
   static override flags = {
     name: Flags.string({ description: 'Bucket name' }),
@@ -66,19 +64,12 @@ export default class BucketUpdate extends CloudCommand {
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(BucketUpdate)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Update Bucket')
-
-    const client = await this.client(ui)
+    const { ui, client, context } = await this.begin('Update Bucket', flags)
 
     const form = this.form(ui, { flags, args })
     const given = flags as Record<string, unknown>
 
-    const bucket = await resolveBucket({ client, ui, interactive: this.isInteractive }, args.bucket)
+    const bucket = await resolveBucket(context, args.bucket)
 
     const { fields: changing, fromFlags } = await this.fieldsToChange(
       ui,

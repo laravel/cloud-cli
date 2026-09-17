@@ -1,5 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 import { resolveApplication } from '../../core/resolvers.js'
 import { applicationUrl } from '../../models/application.js'
@@ -15,25 +16,16 @@ export default class EnvironmentGet extends CloudCommand {
     environment: Args.string({ description: 'The environment ID or name' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> environment:get',
-    '<%= config.bin %> environment:get production --json --fields=id,name,url',
-  ]
+  static override examples = cli(
+    'environment:get',
+    'environment:get production --json --fields=id,name,url',
+  )
 
   static override jsonModel = EnvironmentModel
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(EnvironmentGet)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Environment Details')
-
-    const client = await this.client(ui)
-
-    const context = { client, ui, interactive: this.isInteractive }
+    const { ui, context } = await this.begin('Environment Details', flags)
 
     const environment = await resolveEnvironment(context, args.environment, { announce: false })
 

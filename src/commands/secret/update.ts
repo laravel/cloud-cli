@@ -1,6 +1,7 @@
 import { Args, Flags } from '@oclif/core'
 import type { CloudClient } from '../../api/client.js'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { CloudError } from '../../core/errors.js'
 import { resolveSecret } from '../../core/resolve-secret.js'
 import { fetchPublicKey } from '../../core/secret-key.js'
@@ -27,11 +28,11 @@ export default class SecretUpdate extends CloudCommand {
     secret: Args.string({ description: 'The secret ID' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> secret:update',
-    '<%= config.bin %> secret:update --notes="Rotated on release"',
+  static override examples = cli(
+    'secret:update',
+    'secret:update --notes="Rotated on release"',
     'cat key.pem | <%= config.bin %> secret:update SIGNING_KEY',
-  ]
+  )
 
   static override flags = {
     name: Flags.string({ description: 'The secret name, e.g. STRIPE_KEY' }),
@@ -44,20 +45,12 @@ export default class SecretUpdate extends CloudCommand {
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(SecretUpdate)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Update Secret')
-
-    const client = await this.client(ui)
+    const { ui, client, context } = await this.begin('Update Secret', flags)
 
     const given = { ...flags }
 
     given.value ??= (await readPipedInput()) ?? undefined
 
-    const context = { client, ui, interactive: this.isInteractive }
     const form = this.form(ui, { flags: given, args })
 
     const secret = await resolveSecret(context, args.secret)

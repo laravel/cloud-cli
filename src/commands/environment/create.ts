@@ -1,6 +1,7 @@
 import { Args, Flags } from '@oclif/core'
 import type { CloudClient } from '../../api/client.js'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { CloudError } from '../../core/errors.js'
 import { resolveApplication } from '../../core/resolvers.js'
 import { applicationUrl } from '../../models/application.js'
@@ -16,10 +17,10 @@ export default class EnvironmentCreate extends CloudCommand {
     application: Args.string({ description: 'The application ID' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> environment:create',
-    '<%= config.bin %> environment:create my-app --name=staging --branch=develop',
-  ]
+  static override examples = cli(
+    'environment:create',
+    'environment:create my-app --name=staging --branch=develop',
+  )
 
   static override flags = {
     name: Flags.string({ description: 'Environment name' }),
@@ -30,21 +31,11 @@ export default class EnvironmentCreate extends CloudCommand {
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(EnvironmentCreate)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Create Environment')
-
-    const client = await this.client(ui)
+    const { ui, client, context } = await this.begin('Create Environment', flags)
 
     const form = this.form(ui, { flags, args })
 
-    const application = await resolveApplication(
-      { client, ui, interactive: this.isInteractive },
-      args.application,
-    )
+    const application = await resolveApplication(context, args.application)
 
     const environment = await form.submit(async () => {
       const branch = await this.currentBranch()

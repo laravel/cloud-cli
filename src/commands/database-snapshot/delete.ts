@@ -1,5 +1,6 @@
 import { Args, Flags } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { resolveDatabaseSnapshot } from '../../core/resolve-database.js'
 import { resolveDatabaseCluster } from '../../core/resolve-database-cluster.js'
 
@@ -13,10 +14,10 @@ export default class DatabaseSnapshotDelete extends CloudCommand {
     snapshot: Args.string({ description: 'The snapshot ID or name' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> database-snapshot:delete',
-    '<%= config.bin %> database-snapshot:delete my-cluster nightly --force',
-  ]
+  static override examples = cli(
+    'database-snapshot:delete',
+    'database-snapshot:delete my-cluster nightly --force',
+  )
 
   static override flags = {
     force: Flags.boolean({ description: 'Skip confirmation' }),
@@ -24,16 +25,7 @@ export default class DatabaseSnapshotDelete extends CloudCommand {
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(DatabaseSnapshotDelete)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Delete Database Snapshot')
-
-    const client = await this.client(ui)
-
-    const context = { client, ui, interactive: this.isInteractive }
+    const { ui, client, context } = await this.begin('Delete Database Snapshot', flags)
 
     const cluster = await resolveDatabaseCluster(context, args.cluster)
     const snapshot = await resolveDatabaseSnapshot(context, args.snapshot, { cluster })

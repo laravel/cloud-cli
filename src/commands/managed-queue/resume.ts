@@ -1,5 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { actOnQueue } from '../../core/queue-action.js'
 import { resolveInstance } from '../../core/resolve-instance.js'
 import { InstanceModel } from '../../models/instance.js'
@@ -13,25 +14,13 @@ export default class ManagedQueueResume extends CloudCommand {
     instance: Args.string({ description: 'The instance ID' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> managed-queue:resume',
-    '<%= config.bin %> managed-queue:resume inst-…',
-  ]
+  static override examples = cli('managed-queue:resume', 'managed-queue:resume inst-…')
 
   static override jsonModel = InstanceModel
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(ManagedQueueResume)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Resume Managed Queue')
-
-    const client = await this.client(ui)
-
-    const context = { client, ui, interactive: this.isInteractive }
+    const { ui, client, context } = await this.begin('Resume Managed Queue', flags)
     const instance = await resolveInstance(context, args.instance, { type: 'managed_queue' })
 
     const updated = await ui.spin('Resuming managed queue...', () =>

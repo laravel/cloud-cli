@@ -3,6 +3,7 @@ import type { CloudClient } from '../../api/client.js'
 import type { RequestBody } from '../../api/requests.js'
 import { oneOf } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
 import { CloudError } from '../../core/errors.js'
 import type { Form, FormErrors } from '../../core/form.js'
 import { resolveInstance } from '../../core/resolve-instance.js'
@@ -104,10 +105,10 @@ export default class BackgroundProcessCreate extends CloudCommand {
     instance: Args.string({ description: 'The instance ID' }),
   }
 
-  static override examples = [
-    '<%= config.bin %> background-process:create',
-    '<%= config.bin %> background-process:create --type=worker --queue=emails',
-  ]
+  static override examples = cli(
+    'background-process:create',
+    'background-process:create --type=worker --queue=emails',
+  )
 
   static override flags = {
     type: Flags.string({ description: 'Process type (worker|custom)' }),
@@ -130,16 +131,7 @@ export default class BackgroundProcessCreate extends CloudCommand {
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(BackgroundProcessCreate)
-
-    this.parsedFlags = flags
-
-    const ui = await this.ui()
-
-    ui.intro('Create Background Process')
-
-    const client = await this.client(ui)
-
-    const context = { client, ui, interactive: this.isInteractive }
+    const { ui, client, context } = await this.begin('Create Background Process', flags)
     const form = this.form(ui, { flags, args })
     const given: Flags = {
       connection: flags.connection,
