@@ -968,6 +968,35 @@ Cloud` and `Ship Application to Laravel Cloud`, where it names the destination r
 product. Everywhere else the banner is already the Laravel Cloud CLI, so it was padding on the
 longest titles in the set: `auth`, `auth:token`, `ip:addresses` and `dashboard` dropped it.
 
+**Backticks are read wherever a person is shown a string they might type back** — prose, a
+callout, a note, a box title, a spinner label, a task label. `CodeSpans` in
+`src/ui/components/Code.tsx` is the one implementation; `Prose` used to own a private copy of the
+pattern, and a confirm's label rendered the backticks as literal characters because a label is a
+`TitledBox` title, not prose.
+
+**It styles the text _around_ the spans, not a wrapper over them.** Chalk nests, so a cyan span
+inside a `dimColor` parent comes out dim cyan — which in a box title is barely a tint. Passing
+`dim`/`color` down to the plain parts leaves the name at full strength inside a title that stays a
+label:
+
+```
+◆  Delete cache `sessions`? ──────────────────────╮
+   └ dim ────┘ └ cyan ────┘└ dim
+```
+
+So the same name reads the same in the question and in the answer:
+
+```
+◆  Delete cache `sessions`?
+✔  Cache `sessions` deleted.
+```
+
+That replaced three quoting styles in one class of string: `'name'` in most confirmations,
+`"name"` in `bucket:delete`'s spinner, and nothing at all in `environment:variables`'
+`Delete FIRST_ONE, SECOND from production?`. Confirmations also name the resource the way the
+success line does now — `Delete bucket key …` where it used to say "key", `Delete database
+snapshot …` where it used to say "snapshot".
+
 **A command's last word has one shape: ``Noun `name` verbed.``** Noun first, the handle in
 backticks, the verb as a past participle, a full stop. ``Cache `sessions` created.``,
 ``Domain `example.com` deleted.``, ``Managed queue `orders` paused.``

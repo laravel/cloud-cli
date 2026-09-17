@@ -121,6 +121,16 @@ export class PlaygroundConfirm extends PlaygroundCommand {
       info: (value) => (value ? 'will deploy' : 'will stop'),
     })
 
+    // A backticked name in a box title: dim everywhere but the name, which stays full cyan. Chalk
+    // nests, so this only works because `CodeSpans` styles the text *around* the span.
+    await ui.confirm({
+      label: 'Delete cache `sessions` and detach from associated environments?',
+      defaultValue: false,
+      yes: 'Delete it',
+      no: 'Keep it',
+      hint: 'The name reads the same here as it does in the success line afterwards.',
+    })
+
     await ui.confirm({
       label: 'Delete this application?',
       defaultValue: false,

@@ -37,7 +37,7 @@ export default class ApplicationDelete extends CloudCommand {
       args.application,
     )
 
-    await this.confirmDestructive(ui, `Delete application '${application.name}'?`)
+    await this.confirmDestructive(ui, `Delete application \`${application.name}\`?`)
 
     await ui.spin('Deleting application...', () => this.deleteApplication(client, application.id))
 

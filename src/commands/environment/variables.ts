@@ -132,7 +132,10 @@ export default class EnvironmentVariables extends CloudCommand {
       this.failAndExit('No variable keys given. Pass --key=NAME, or a comma-separated list.')
     }
 
-    await this.confirmDestructive(ui, `Delete ${keys.join(', ')} from ${environment.name}?`)
+    await this.confirmDestructive(
+      ui,
+      `Delete ${keys.map((key) => `\`${key}\``).join(', ')} from \`${environment.name}\`?`,
+    )
 
     await ui.spin('Deleting variables...', async () => {
       await client.POST('/environments/{environment}/variables/delete', {
@@ -180,7 +183,7 @@ export default class EnvironmentVariables extends CloudCommand {
       // Changing one variable should not mean retyping the one next to it.
       const keep =
         existing !== '' &&
-        (await ui.confirm({ label: `Keep existing value for ${key}?`, defaultValue: true }))
+        (await ui.confirm({ label: `Keep existing value for \`${key}\`?`, defaultValue: true }))
 
       const value = keep
         ? existing

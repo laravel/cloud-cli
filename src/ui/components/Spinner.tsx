@@ -1,5 +1,6 @@
 import { Box, Text, useAnimation } from 'ink'
 import { glyph } from '../glyphs.js'
+import { CodeSpans } from './Code.js'
 import { Gutter } from './Gutter.js'
 
 export const FRAMES = [
@@ -28,7 +29,9 @@ export function Spinner({ label }: { label: string }) {
     <Box flexDirection="column">
       {glyph.bar}
       <Gutter symbol={<Text color="cyan">{frameGlyph}</Text>}>
-        <Text wrap="wrap">{label}</Text>
+        <Text wrap="wrap">
+          <CodeSpans text={label} />
+        </Text>
       </Gutter>
     </Box>
   )

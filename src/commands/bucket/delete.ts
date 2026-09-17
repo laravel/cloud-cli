@@ -33,13 +33,13 @@ export default class BucketDelete extends CloudCommand {
 
     const bucket = await resolveBucket(context, args.bucket)
 
-    await this.confirmDestructive(ui, `Delete bucket '${bucket.name}' and keys?`)
+    await this.confirmDestructive(ui, `Delete bucket \`${bucket.name}\` and keys?`)
 
     // The bucket cannot go while its keys exist, so they go first, one spinner each.
     const keys = await ui.spin('Fetching keys...', () => fetchBucketKeys(context, bucket.id))
 
     for (const key of keys) {
-      await ui.spin(`Deleting key "${key.name}"...`, async () => {
+      await ui.spin(`Deleting bucket key \`${key.name}\`...`, async () => {
         await client.DELETE('/bucket-keys/{filesystemKey}', {
           params: { path: { filesystemKey: key.id } },
         })

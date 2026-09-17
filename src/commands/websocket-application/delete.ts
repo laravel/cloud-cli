@@ -38,7 +38,7 @@ export default class WebsocketApplicationDelete extends CloudCommand {
     await this.destroy(
       ui,
       {
-        confirm: `Delete WebSocket application '${application.name}'?`,
+        confirm: `Delete WebSocket application \`${application.name}\`?`,
         spinner: 'Deleting WebSocket application...',
         json: 'WebSocket application deleted.',
         done: `WebSocket application \`${application.name}\` deleted.`,

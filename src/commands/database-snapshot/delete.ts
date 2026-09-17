@@ -41,7 +41,7 @@ export default class DatabaseSnapshotDelete extends CloudCommand {
     await this.destroy(
       ui,
       {
-        confirm: `Delete snapshot '${snapshot.name}'?`,
+        confirm: `Delete database snapshot \`${snapshot.name}\`?`,
         spinner: 'Deleting snapshot...',
         json: 'Snapshot deleted.',
         done: `Database snapshot \`${snapshot.name}\` deleted.`,

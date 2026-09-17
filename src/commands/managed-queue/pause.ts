@@ -38,7 +38,7 @@ export default class ManagedQueuePause extends CloudCommand {
     const context = { client, ui, interactive: this.isInteractive }
     const instance = await resolveInstance(context, args.instance, { type: 'managed_queue' })
 
-    await this.confirmDestructive(ui, `Pause managed queue '${instance.name}'?`)
+    await this.confirmDestructive(ui, `Pause managed queue \`${instance.name}\`?`)
 
     const updated = await ui.spin('Pausing managed queue...', () =>
       actOnQueue(client, '/instances/{instance}/pause', instance.id),

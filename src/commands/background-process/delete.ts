@@ -38,7 +38,7 @@ export default class BackgroundProcessDelete extends CloudCommand {
     await this.destroy(
       ui,
       {
-        confirm: 'Delete background process?',
+        confirm: `Delete background process \`${process.command}\`?`,
         spinner: 'Deleting background process...',
         json: 'Background process deleted.',
         done: `Background process \`${process.command}\` deleted.`,

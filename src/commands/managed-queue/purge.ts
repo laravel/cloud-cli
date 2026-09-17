@@ -38,7 +38,7 @@ export default class ManagedQueuePurge extends CloudCommand {
     const context = { client, ui, interactive: this.isInteractive }
     const instance = await resolveInstance(context, args.instance, { type: 'managed_queue' })
 
-    await this.confirmDestructive(ui, `Purge all messages from queue '${instance.name}'?`)
+    await this.confirmDestructive(ui, `Purge all messages from managed queue \`${instance.name}\`?`)
 
     const updated = await ui.spin('Purging managed queue...', () =>
       actOnQueue(client, '/instances/{instance}/purge', instance.id),

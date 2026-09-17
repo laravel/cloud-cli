@@ -38,7 +38,7 @@ export default class WebsocketClusterDelete extends CloudCommand {
     await this.destroy(
       ui,
       {
-        confirm: `Delete WebSocket cluster '${cluster.name}'?`,
+        confirm: `Delete WebSocket cluster \`${cluster.name}\`?`,
         spinner: 'Deleting WebSocket cluster...',
         json: 'WebSocket cluster deleted.',
         done: `WebSocket cluster \`${cluster.name}\` deleted.`,

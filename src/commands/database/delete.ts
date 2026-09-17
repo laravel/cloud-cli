@@ -41,7 +41,7 @@ export default class DatabaseDelete extends CloudCommand {
     await this.destroy(
       ui,
       {
-        confirm: `Delete database '${database.name}' and detach from associated environments?`,
+        confirm: `Delete database \`${database.name}\` and detach from associated environments?`,
         spinner: 'Deleting database...',
         json: 'Database deleted.',
         done: `Database \`${database.name}\` deleted.`,

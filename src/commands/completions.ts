@@ -78,7 +78,7 @@ export default class Completions extends CloudCommand {
     const file = join(directory, completionFilename(shell, this.config.bin))
 
     if (!existsSync(directory)) {
-      if (!(await ui.confirm({ label: `Create completions directory at ${directory}?` }))) {
+      if (!(await ui.confirm({ label: `Create completions directory at \`${directory}\`?` }))) {
         ui.error('Cancelled')
 
         return

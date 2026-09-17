@@ -1,5 +1,6 @@
 import { Box, Text } from 'ink'
 import { wrapProse } from '../wrap.js'
+import { CodeSpans } from './Code.js'
 
 /**
  * Text broken for reading: wrapped on tokens rather than characters, with backticks cyan.
@@ -12,9 +13,6 @@ import { wrapProse } from '../wrap.js'
  * spaces the breaks consumed. That is why the colour sits on each line rather than on a wrapper
  * around them.
  */
-
-/** A backtick pair renders cyan, backticks included. */
-const CODE = /(`[^`]*`)/
 
 /**
  * `width` is the measure to break at. Without one the text is handed to Ink whole and wrapped to
@@ -42,18 +40,8 @@ export function Prose({
           // oxlint-disable-next-line no-array-index-key
           key={`line-${index}`}
           wrap="wrap"
-          {...(color === undefined ? {} : { color })}
         >
-          {line.split(CODE).map((part, part_index) =>
-            CODE.test(part) ? (
-              // oxlint-disable-next-line no-array-index-key
-              <Text key={`part-${part_index}`} color="cyan">
-                {part}
-              </Text>
-            ) : (
-              part
-            ),
-          )}
+          <CodeSpans text={line} color={color} />
         </Text>
       ))}
     </Box>

@@ -50,7 +50,7 @@ export default class DatabaseClusterDelete extends CloudCommand {
 
     await this.confirmDestructive(
       ui,
-      `Delete database cluster${schemas.length > 0 ? ' and schemas' : ''}?`,
+      `Delete database cluster \`${cluster.name}\`${schemas.length > 0 ? ' and schemas' : ''}?`,
     )
 
     // Every schema goes first, then the cluster. Each is its own retry loop: the API answers
@@ -67,7 +67,7 @@ export default class DatabaseClusterDelete extends CloudCommand {
             await new Promise((resolve) => setTimeout(resolve, PAUSE_MS))
           }
 
-          await ui.spin(`Deleting schema ${schema.name}...`, async () => {
+          await ui.spin(`Deleting schema \`${schema.name}\`...`, async () => {
             await client.DELETE('/databases/clusters/{database}/databases/{schema}', {
               params: { path: { database: cluster.id, schema: schema.id } },
             })

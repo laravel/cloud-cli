@@ -37,7 +37,7 @@ export default class EnvironmentDelete extends CloudCommand {
       args.environment,
     )
 
-    await this.confirmDestructive(ui, `Delete environment '${environment.name}'?`)
+    await this.confirmDestructive(ui, `Delete environment \`${environment.name}\`?`)
 
     await ui.spin('Deleting environment...', () => this.deleteEnvironment(client, environment.id))
 

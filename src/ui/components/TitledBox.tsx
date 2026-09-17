@@ -1,5 +1,6 @@
 import { Box, Text } from 'ink'
 import type { ReactNode } from 'react'
+import { CodeSpans } from './Code.js'
 
 /**
  * A box whose borders carry a title and footer — a shape Ink's `<Box>` can't produce, since a
@@ -85,11 +86,12 @@ export function TitledBox({
       <Box>
         {hasTitle ? (
           <Box flexShrink={0}>
-            <Text
-              dimColor={titleColor === undefined}
-              {...(titleColor === undefined ? {} : { color: titleColor })}
-            >
-              {title}
+            <Text>
+              <CodeSpans
+                text={title}
+                dim={titleColor === undefined}
+                {...(titleColor === undefined ? {} : { color: titleColor })}
+              />
             </Text>
           </Box>
         ) : null}

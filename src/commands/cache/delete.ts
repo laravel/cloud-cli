@@ -36,7 +36,7 @@ export default class CacheDelete extends CloudCommand {
     await this.destroy(
       ui,
       {
-        confirm: `Delete cache '${cache.name}'?`,
+        confirm: `Delete cache \`${cache.name}\`?`,
         spinner: 'Deleting cache...',
         json: 'Cache deleted.',
         done: `Cache \`${cache.name}\` deleted.`,

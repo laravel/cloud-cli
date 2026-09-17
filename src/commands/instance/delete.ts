@@ -36,7 +36,7 @@ export default class InstanceDelete extends CloudCommand {
     await this.destroy(
       ui,
       {
-        confirm: `Delete instance '${instance.name}'?`,
+        confirm: `Delete instance \`${instance.name}\`?`,
         spinner: 'Deleting instance...',
         json: 'Instance deleted.',
         done: `Instance \`${instance.name}\` deleted.`,

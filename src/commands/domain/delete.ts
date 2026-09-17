@@ -36,7 +36,7 @@ export default class DomainDelete extends CloudCommand {
     await this.destroy(
       ui,
       {
-        confirm: `Delete domain '${domain.name}'?`,
+        confirm: `Delete domain \`${domain.name}\`?`,
         spinner: 'Deleting domain...',
         json: 'Domain deleted.',
         done: `Domain \`${domain.name}\` deleted.`,

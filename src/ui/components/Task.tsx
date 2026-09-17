@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react'
 import { glyph, RAIL_COLOR } from '../glyphs.js'
 import type { TaskMessageType, TaskStore } from '../task-log.js'
 import { truncate } from '../truncate.js'
+import { CodeSpans } from './Code.js'
 import { Gutter } from './Gutter.js'
 import { FRAMES, INTERVAL } from './Spinner.js'
 import { Rule } from './TitledBox.js'
@@ -63,7 +64,7 @@ export function Task({ label, store, limit, width }: TaskProps) {
       {glyph.bar}
       <Gutter symbol={<Text color="cyan">{FRAMES[frame % FRAMES.length]}</Text>}>
         <Text wrap="wrap">
-          {truncate(label, width)}
+          <CodeSpans text={truncate(label, width)} />
           <Text dimColor>{ellipsis}</Text>
         </Text>
         {status === '' ? null : <Text dimColor>{truncate(status, width - MESSAGE_INDENT)}</Text>}

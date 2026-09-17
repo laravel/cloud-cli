@@ -38,7 +38,7 @@ export default class BucketKeyDelete extends CloudCommand {
     await this.destroy(
       ui,
       {
-        confirm: `Delete key '${key.name}'?`,
+        confirm: `Delete bucket key \`${key.name}\`?`,
         spinner: 'Deleting key...',
         json: 'Bucket key deleted.',
         done: `Bucket key \`${key.name}\` deleted.`,
