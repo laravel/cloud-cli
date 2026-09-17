@@ -6,6 +6,8 @@ import { resolveApplication } from '../../core/resolvers.js'
 import { applicationUrl } from '../../models/application.js'
 import { EnvironmentModel, statusLabel } from '../../models/environment.js'
 import type { DataListEntry } from '../../ui/components/DataList.js'
+import type { Environment } from '../../models/types.js'
+import { maskEnvironmentVariables } from '../../core/sensitive.js'
 
 export default class EnvironmentGet extends CloudCommand {
   static override description = 'Get environment details'
@@ -39,12 +41,13 @@ export default class EnvironmentGet extends CloudCommand {
       { announce: false },
     )
 
-    ui.dataList(this.describe(environment, application))
+    ui.dataList(this.describe(environment, application, flags['show-sensitive'] === true))
   }
 
   protected describe(
-    environment: Parameters<typeof statusLabel>[0],
+    environment: Environment,
     application: Parameters<typeof applicationUrl>[0],
+    reveal: boolean,
   ): DataListEntry[] {
     return [
       ['Name', environment.name],
@@ -54,7 +57,19 @@ export default class EnvironmentGet extends CloudCommand {
       ['Web URL', environment.url],
       ['Dashboard URL', applicationUrl(application, environment.name)],
       ['PHP Version', environment.phpMajorVersion],
+      ['Node Version', environment.nodeVersion],
+      // `deploy`'s failure hint sends you here to check these two, and they were not on the list.
+      ['Build Command', environment.buildCommand],
+      ['Deploy Command', environment.deployCommand],
       ['Instances', String((environment.instances ?? []).length)],
+      // `environment:variables` can add, change and delete them; nothing could show them.
+      ['Environment Variables', variableLines(environment, reveal)],
     ]
   }
 }
+
+/** `KEY  value` lines, masked by default — the only place the variables can be read. */
+const variableLines = (environment: Environment, reveal: boolean): string[] =>
+  maskEnvironmentVariables(environment.environmentVariables, reveal).map(
+    (variable) => `${variable.key}  ${variable.value}`,
+  )

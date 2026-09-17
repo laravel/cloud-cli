@@ -2,7 +2,7 @@ import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '../../core/examples.js'
 import { resolveDomain } from '../../core/resolve-domain.js'
-import { DomainModel, domainStatus, isPrimaryDomain } from '../../models/domain.js'
+import { dnsRecordLines, DomainModel, isPrimaryDomain } from '../../models/domain.js'
 import { timestamp } from '../../core/format.js'
 
 export default class DomainGet extends CloudCommand {
@@ -28,9 +28,12 @@ export default class DomainGet extends CloudCommand {
       ['Name', domain.name],
       ['ID', domain.id],
       ['Type', domain.type],
-      ['Status', domainStatus(domain)],
+      ['Status', domain.hostnameStatus],
+      ['SSL', domain.sslStatus],
+      ['Origin', domain.originStatus],
       ['Primary', isPrimaryDomain(domain) ? 'Yes' : 'No'],
-      ['Verification', domainStatus(domain)],
+      ['Redirect', domain.redirect],
+      ['DNS Records', dnsRecordLines(domain)],
       ['Created At', timestamp(domain.createdAt)],
       ['Last Verified At', timestamp(domain.lastVerifiedAt)],
     ])

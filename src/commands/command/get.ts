@@ -35,6 +35,7 @@ export default class CommandGet extends CloudCommand {
       ['ID', command.id],
       ['Status', commandStatusLabel(command.status)],
       ['Exit Code', command.exitCode === null ? '—' : String(command.exitCode)],
+      ['Failure Reason', command.failureReason],
       ['Output', command.output ?? '—'],
       ['Started At', timestamp(command.startedAt)],
       ['Finished At', timestamp(command.finishedAt)],

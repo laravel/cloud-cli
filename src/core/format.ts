@@ -195,3 +195,12 @@ export function duration(seconds: number): string {
 
   return `${pad(Math.floor(whole / 60) % 60)}:${pad(whole % 60)}`
 }
+
+/**
+ * A passed-through record as `key  value` lines, for a `dataList` row that has to show one.
+ *
+ * `cache:get`, `database-cluster:get` and `websocket-application:get` all carry a connection or a
+ * secret that is masked *so that it can be shown* — mask by key first, then format.
+ */
+export const recordLines = (record: Record<string, unknown>): string[] =>
+  Object.entries(record).map(([key, value]) => `${key}  ${String(value)}`)

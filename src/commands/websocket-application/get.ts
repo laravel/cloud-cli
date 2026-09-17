@@ -7,6 +7,7 @@ import {
 } from '../../core/resolve-websocket.js'
 import { WebsocketApplicationModel } from '../../models/websocket-application.js'
 import { timestamp } from '../../core/format.js'
+import { mask } from '../../core/sensitive.js'
 
 export default class WebsocketApplicationGet extends CloudCommand {
   static override description = 'Get WebSocket application details'
@@ -37,6 +38,8 @@ export default class WebsocketApplicationGet extends CloudCommand {
         fetchWebsocketApplication(context, resolved.id),
       )) ?? resolved
 
+    const reveal = flags['show-sensitive'] === true
+
     this.emitJsonAndExit(application)
 
     ui.dataList([
@@ -44,6 +47,8 @@ export default class WebsocketApplicationGet extends CloudCommand {
       ['ID', application.id],
       ['App ID', application.appId],
       ['Key', application.key],
+      // Masked so it can be shown; it was masked and then never shown.
+      ['Secret', mask(application.secret, reveal)],
       ['Max Connections', String(application.maxConnections)],
       ['Ping Interval', String(application.pingInterval)],
       ['Activity Timeout', String(application.activityTimeout)],

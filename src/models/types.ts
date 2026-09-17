@@ -163,7 +163,12 @@ export type Domain = {
   sslStatus: string
   originStatus: string
   redirect: string | null
-  dnsRecords: unknown[]
+  /**
+   * Groups of records to add — `ssl`, `origin`, `pre_verification` and friends, each an array of
+   * `{type, name, value}`. Read as an array until now, which `undeclaredArray` turns into `[]`, so
+   * it was permanently empty in `--json` too.
+   */
+  dnsRecords: Record<string, unknown>
   wildcard: Record<string, unknown> | null
   www: Record<string, unknown> | null
   lastVerifiedAt: string | null

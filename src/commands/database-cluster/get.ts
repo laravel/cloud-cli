@@ -3,6 +3,8 @@ import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '../../core/examples.js'
 import { resolveDatabaseCluster } from '../../core/resolve-database-cluster.js'
 import { DatabaseClusterModel } from '../../models/database-cluster.js'
+import { recordLines } from '../../core/format.js'
+import { maskSensitiveKeys } from '../../core/sensitive.js'
 
 export default class DatabaseClusterGet extends CloudCommand {
   static override description = 'Get database cluster details'
@@ -22,6 +24,7 @@ export default class DatabaseClusterGet extends CloudCommand {
     const { ui, context } = await this.begin('Database Cluster Details', flags)
 
     const cluster = await resolveDatabaseCluster(context, args.cluster, { announce: false })
+    const reveal = flags['show-sensitive'] === true
 
     this.emitJsonAndExit(cluster)
 
@@ -32,6 +35,7 @@ export default class DatabaseClusterGet extends CloudCommand {
       ['Status', cluster.status],
       ['Region', cluster.region],
       ['Schemas', cluster.schemas.map((schema) => schema.name)],
+      ['Connection', recordLines(maskSensitiveKeys(cluster.connection, reveal))],
     ])
   }
 }

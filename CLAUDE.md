@@ -1310,6 +1310,30 @@ command that opened a picker did nothing at all — `environment:get` draws the 
 `dataList` a line later and had no way to stop saying them twice. `select` and `dataTable` take
 `announce` now, and every resolver threads it through.
 
+**A masked field is masked so it can be shown.** `bucket-key:get` masks the secret access key and
+then prints it, which is the pattern; `cache:get`, `database-cluster:get` and
+`websocket-application:get` masked a connection or a secret and then never put it on screen, so the
+masking only ever affected `--json`. All three show it now, `recordLines` in `format.ts` turning a
+passed-through record into `key  value` lines after `maskSensitiveKeys` has been over it.
+
+**A detail view has to carry what another command points at.** `deploy`'s failure hint says to
+check the build and deploy commands with `environment:get`, and `environment:get` did not list
+them. Same shape elsewhere: `command:get` read `failureReason` and never showed it, so a failed
+command gave you a status and an exit code and no reason; `managed-queue:pause` could pause a queue
+and `instance:get` would not say it was paused; and `environment:variables` could add, change and
+delete variables that nothing could display. When a command tells someone to go and look
+somewhere, check that the something is actually there.
+
+Type-specific rows are filtered, not always drawn — `instance:get` adds the queue state only for a
+managed queue, for the reason `instance:update` filters its settings.
+
+**`Domain.dnsRecords` was permanently empty, in `--json` too.** `dns_records` is an object keyed by
+stage — `ssl` an array, `dcv`/`origin`/`origin_cname`/`pre_verification` each a single record or
+null — and the model read it with `undeclaredArray`, which answers `[]` for anything that is not an
+array. The PHP passes the value through untouched and was unaffected. The feature test agreed with
+the reader and with nothing else, which is the fourth time a hand-written fixture has done that:
+the shape here came from `DnsRecordSet` in `~/Herd/cloud`.
+
 **A `dataList` leads with the human handle, then the id.** The name is what someone recognizes;
 the id is a qualifier. That is already the grammar of the `answered` box drawn directly above it —
 value in the box, identifier trailing dim in the bottom border — and of every table's `describe`,

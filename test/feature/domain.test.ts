@@ -21,7 +21,16 @@ const DOMAIN = res(
     ssl_status: 'active',
     origin_status: 'active',
     redirect: null,
-    dns_records: [{ type: 'CNAME', name: 'store', value: 'cname.laravel.cloud' }],
+    // An object keyed by stage, read from `DnsRecordSet` in the Cloud application: `ssl` is an
+    // array, the rest are a single record or null. The fixture used to be a bare array, which
+    // agreed with our reader and with nothing else.
+    dns_records: {
+      ssl: [{ type: 'CNAME', name: 'store', value: 'cname.laravel.cloud' }],
+      origin: { type: 'A', name: 'store', value: '1.2.3.4' },
+      origin_cname: null,
+      pre_verification: null,
+      dcv: null,
+    },
     last_verified_at: '2026-01-02T03:04:05.000000Z',
     created_at: '2026-01-01T00:00:00.000000Z',
   },
@@ -47,7 +56,13 @@ describe('domain:get and :list', () => {
       name: 'store.example.com',
       hostnameStatus: 'active',
       environmentId: 'env-1',
-      dnsRecords: [{ type: 'CNAME', name: 'store', value: 'cname.laravel.cloud' }],
+      dnsRecords: {
+        ssl: [{ type: 'CNAME', name: 'store', value: 'cname.laravel.cloud' }],
+        origin: { type: 'A', name: 'store', value: '1.2.3.4' },
+        origin_cname: null,
+        pre_verification: null,
+        dcv: null,
+      },
     })
   })
 

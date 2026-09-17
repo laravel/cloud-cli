@@ -3,7 +3,8 @@ import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '../../core/examples.js'
 import { resolveCache } from '../../core/resolve-cache.js'
 import { CacheModel } from '../../models/cache.js'
-import { timestamp } from '../../core/format.js'
+import { recordLines, timestamp } from '../../core/format.js'
+import { maskSensitiveKeys } from '../../core/sensitive.js'
 
 export default class CacheGet extends CloudCommand {
   static override description = 'Get cache details'
@@ -21,6 +22,7 @@ export default class CacheGet extends CloudCommand {
     const { ui, context } = await this.begin('Cache Details', flags)
 
     const cache = await resolveCache(context, args.cache, { announce: false })
+    const reveal = flags['show-sensitive'] === true
 
     this.emitJsonAndExit(cache)
 
@@ -33,6 +35,7 @@ export default class CacheGet extends CloudCommand {
       ['Size', cache.size],
       ['Auto Upgrade', cache.autoUpgradeEnabled ? 'Yes' : 'No'],
       ['Public', cache.isPublic ? 'Yes' : 'No'],
+      ['Connection', recordLines(maskSensitiveKeys(cache.connection, reveal))],
       ['Created At', timestamp(cache.createdAt)],
     ])
   }
