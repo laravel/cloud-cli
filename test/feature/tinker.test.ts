@@ -1,0 +1,90 @@
+import { describe, expect, it } from 'vite-plus/test'
+import { application, environment, many, one, ORGANIZATION, res } from '../helpers/fixtures.js'
+import { runCloud, succeeded } from '../helpers/run-cloud.js'
+
+/**
+ * A code execution is not a command: separate resource, separate endpoints, and neither is in the
+ * spec — the controller is `#[ExcludeAllRoutesFromDocs]`, so `src/api/undocumented.ts` declares
+ * them by hand. The shape here is the Cloud application's `CodeExecutionResource`, which notably
+ * carries **no `code`**.
+ */
+const execution = (attributes: Record<string, unknown> = {}) =>
+  res('code_executions', 'cexe-1', {
+    output: null,
+    status: 'command.running',
+    exit_code: null,
+    failure_reason: null,
+    started_at: '2026-01-02T03:04:00.000000Z',
+    finished_at: null,
+    created_at: '2026-01-02T03:04:00.000000Z',
+    ...attributes,
+  })
+
+const READ = {
+  ...ORGANIZATION,
+  'GET /applications': many([application()]),
+  'GET /environments/{environment}': one(environment(), [application()]),
+}
+
+describe('tinker --no-interaction', () => {
+  it('sends the snippet and reports what it printed', async () => {
+    const run = await runCloud(['tinker', 'env-1', '--code=User::count()'], {
+      ...READ,
+      'POST /environments/{environment}/code-executions': one(execution()),
+      'GET /code-executions/{codeExecution}': one(
+        execution({ output: '= 42', status: 'command.success', exit_code: 0 }),
+      ),
+    })
+
+    succeeded(run)
+    expect(run.to('POST /environments/{environment}/code-executions')[0]?.body).toEqual({
+      code: 'User::count()',
+    })
+
+    // `code` is filled in by the command, because the resource does not carry it — the PHP's DTO
+    // reads an attribute that is never sent, so its `code` is always empty.
+    expect(run.json.at(-1)).toMatchObject({
+      id: 'cexe-1',
+      code: 'User::count()',
+      status: 'command.success',
+      output: '= 42',
+      exitCode: 0,
+    })
+  }, 20_000)
+
+  it('exits non-zero when the snippet did', async () => {
+    const run = await runCloud(['tinker', 'env-1', '--code=throw new Exception()'], {
+      ...READ,
+      'POST /environments/{environment}/code-executions': one(execution()),
+      'GET /code-executions/{codeExecution}': one(
+        execution({ output: 'Uncaught Exception', status: 'command.failure', exit_code: 255 }),
+      ),
+    })
+
+    expect(run.exitCode).toBe(1)
+    expect(run.json.at(-1)).toMatchObject({ exitCode: 255, status: 'command.failure' })
+  }, 20_000)
+
+  it('stops once the execution is finished, even with nothing printed', async () => {
+    // The PHP waits for `output` to stop being null, and it is null until the log file exists —
+    // so a snippet that finished having printed nothing is waited on until the timeout.
+    const run = await runCloud(['tinker', 'env-1', '--code=$x = 1;', '--timeout=5'], {
+      ...READ,
+      'POST /environments/{environment}/code-executions': one(execution()),
+      'GET /code-executions/{codeExecution}': one(
+        execution({ output: null, status: 'command.success', exit_code: 0 }),
+      ),
+    })
+
+    succeeded(run)
+    expect(run.json.at(-1)).toMatchObject({ status: 'command.success', output: null })
+  }, 20_000)
+
+  it('has nothing to run without --code', async () => {
+    const run = await runCloud(['tinker', 'env-1'], READ)
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain('--code')
+    expect(run.to('POST /environments/{environment}/code-executions')).toHaveLength(0)
+  })
+})

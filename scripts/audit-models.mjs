@@ -27,7 +27,13 @@ const MODELS = {
   'bucket-key.ts': { dto: 'BucketKey' },
   'bucket.ts': { dto: 'ObjectStorageBucket', type: 'Bucket' },
   'cache.ts': { dto: 'Cache' },
+  // OPEN QUESTION: `command:get`/`:list`/`:run` declare `App\\Dto\\Command` in the PHP, not
+  // `CodeExecution` — see `parity/php-contract.json`'s `commands` half. Checked against `Command`
+  // this model is missing `command`, `updatedAt`, `environment`, `instance` and `initiator`, and
+  // emits `code` where the wire and the DTO both say `command`. Left pointing at `CodeExecution`
+  // until that is decided, because recording it as an accepted divergence would be a lie.
   'command.ts': { dto: 'CodeExecution', type: 'Command' },
+  'code-execution.ts': { dto: 'CodeExecution' },
   'database-cluster.ts': { dto: 'DatabaseCluster' },
   'database-snapshot.ts': { dto: 'DatabaseSnapshot' },
   'database.ts': { dto: 'Database' },

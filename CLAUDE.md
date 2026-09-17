@@ -149,11 +149,9 @@ not an error), exit codes for command outcomes, and `~/.config/cloud/config.json
 Matching it is no longer a goal in itself, the flow is being refined and smoothed, and it is
 expected to drift.
 
-Two things the PHP is still for. **One command is not ported yet** — `tinker` — and for it the
-PHP remains the source: read the
-PHP command before writing ours, the same as for every command that came before. And for
-everything already here it is the best reference for _why_ something is the way it is. What it is
-not, any more, is the specification.
+**Every command is ported.** The PHP is no longer the source for anything — but it is still the
+best reference for _why_ something is the way it is. What it is not, and has not been for a while,
+is the specification.
 
 What that changes, concretely: `audit:php` is gone, along with its `ALLOWED` map and the PHP
 checkout in CI. It had done its job — a dropped `--copy-output`, three missing
@@ -496,6 +494,73 @@ behaviour anyway; a quiet window is not a failed command.
 The spec offers `type`, `query`, `case_sensitive`, `whole_word` and `instances[]` on this
 endpoint, and the PHP's _client_ models `type` and `query` — but no command has ever passed them,
 so neither does ours. `--type` and `--query` are the obvious next flags here.
+
+## `tinker`
+
+**A code execution is not a command.** They look identical and they are separate resources with
+separate endpoints — `POST /environments/{environment}/code-executions` and
+`GET /code-executions/{codeExecution}`, ids prefixed `cexe-`. Neither is in the spec and neither
+ever will be: `CodeExecutionController` is `#[ExcludeAllRoutesFromDocs]` in the Cloud application,
+so `src/api/undocumented.ts` is their permanent home rather than a placeholder. They do share
+`CommandStatus`, which is why `statusIsFinished` takes a status rather than a model.
+
+**`CodeExecutionResource` has no `code` attribute.** The snippet is not on the resource at all, so
+the PHP DTO's `code` is always the empty string. `tinker` knows what it submitted, so the model
+takes the code from the caller and fills in the one thing it is certain of. That is a hand-rolled
+model for the same reason `environment-log.ts` is one: no resource type in the generated schema
+means nothing for `ResourceOfType` to resolve.
+
+**It stops when the execution finishes, not only when output arrives.** The PHP polls until
+`output` stops being null, and `CodeExecution::output()` returns null until the log file exists —
+so a snippet that finished having printed nothing is waited on until `--timeout` runs out. Either
+ending is an ending.
+
+**A rejected snippet is a message, not an end.** In a session the 422 is printed field by field
+and the loop goes on, which is the whole point: being told the code was invalid and handed back to
+it beats being returned to the shell. `CreateCodeExecutionRequest` also rejects on `global` —
+no active deployment, a deployment in progress, a stopped environment — and those come back
+through the same path.
+
+`--editor` opens a scratch file and runs it every time you save. The editor map is Laravel's
+`ResolvesDumpSource` table, ported to `src/core/editors.ts`: they are URL schemes, so opening one
+is `openUrl` and nothing else — no subprocess, no `$EDITOR` handoff, no suspending the terminal.
+
+**`--editor` takes an optional value, and oclif cannot.** The PHP writes `{--editor=}`, which
+Laravel makes optional-valued, so bare `--editor` means "whichever one I already use" — `VISUAL`,
+then `EDITOR`, then a picker. oclif rejects a string flag with nothing after it before the command
+sees it, and the nearest spelling it does accept, `--editor=`, is not something anyone would guess.
+
+So `valuelessEditor` rewrites the one unambiguous case in `argv` before the parse: a bare
+`--editor` that is last on the line or followed by another flag becomes `--editor=`. **Only that
+case.** `--editor env-1` is left alone, because the parser reads it as a value and taking it for a
+bare flag would silently ignore what was asked for — a named editor nobody has, with an error
+naming it, beats an editor nobody asked for. Unit-tested in `test/unit/valueless-editor.test.ts`.
+
+A separate `--default-editor` was tried and removed the same day. It existed only because the bare
+form did not work; once it did, the second flag was a third spelling of one thing.
+
+`src/core/tinker-file.ts` watches the file, and **its numbers are the PHP's evidence, not ours**:
+500ms before the first look, 100ms between looks, and a two-second window in which a recent save
+keeps the session alive even when nothing holds the file open. Whether an editor keeps a
+descriptor open is a per-editor question nothing here can answer from first principles, so the
+check is ported as it stands — `lsof`, then a `/proc/*/fd` scan on Linux, and "always open" on
+Windows, where only deleting the file ends the session.
+
+### An open question: `command:*` and the wrong DTO
+
+`parity/php-contract.json` says `command:get`, `:list` and `:run` declare `App\Dto\Command`, and
+`tinker` declares `App\Dto\CodeExecution`. They are different shapes. Ours went the other way:
+`src/models/command.ts` is the `CodeExecution` shape, and `scripts/audit-models.mjs` maps it to
+`CodeExecution`, so the audit has been checking it against the wrong DTO and passing.
+
+Checked against `Command`, our model emits `code` where the wire and the DTO both say `command`,
+and is missing `updatedAt`, `environment`, `instance` and `initiator`. The note in the third-audit
+list above — "`command:get` emitted the wrong key" — conflated the two DTOs; `CommandResource` in
+the Cloud application does send `command`, so there was never a wrong key to fix.
+
+That is a `--json` contract decision, not a bug to quietly correct, so it is written down here and
+the mapping is left pointing at `CodeExecution` with the question beside it. Recording it as an
+accepted divergence would be a lie.
 
 ## Commands that write
 
@@ -1422,10 +1487,12 @@ one reason: the binary has no way to reach the `transform` hook, and without it 
 lands as `string` — so the avatar upload's body would type as text and the only way to send a file
 would be a cast. One hook, and the compiler still checks the body.
 
-Three routes are missing from the spec entirely — `/ip` behind `ip:addresses`, and
-`/cli/auth-sessions` with its `/exchange` sibling behind `auth`. `src/api/undocumented.ts`
-declares them by hand and merges them into `paths`, so calling one still goes through the same
-client, headers and error handling as everything else. Delete an entry when the spec catches up.
+Five routes are missing from the spec entirely — `/ip` behind `ip:addresses`,
+`/cli/auth-sessions` with its `/exchange` sibling behind `auth`, and the two `code-executions`
+routes behind `tinker`. `src/api/undocumented.ts` declares them by hand and merges them into
+`paths`, so calling one still goes through the same client, headers and error handling as
+everything else. Delete an entry when the spec catches up — **except the code-execution pair**,
+which never will: its controller is `#[ExcludeAllRoutesFromDocs]`.
 
 # Joe Notes
 

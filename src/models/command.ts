@@ -51,9 +51,16 @@ export const commandStatusLabel = (status: string): string => {
   return name.charAt(0).toUpperCase() + name.slice(1)
 }
 
-/** `Command::isFinished()` — success or failure, and nothing in between. */
-export const commandIsFinished = (command: Command): boolean =>
-  command.status === 'command.success' || command.status === 'command.failure'
+/**
+ * `Command::isFinished()` — success or failure, and nothing in between.
+ *
+ * Taken on the status alone as well, because a code execution has the same statuses and a
+ * different shape: `CommandStatus` is shared between the two resources, the models are not.
+ */
+export const statusIsFinished = (status: string): boolean =>
+  status === 'command.success' || status === 'command.failure'
+
+export const commandIsFinished = (command: Command): boolean => statusIsFinished(command.status)
 
 export const commandSucceeded = (command: Command): boolean => command.status === 'command.success'
 

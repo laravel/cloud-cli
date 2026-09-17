@@ -143,6 +143,13 @@ Never run against a real organization. `ship -n` creates an application **and a 
 - [ ] `environment:logs --live`, including against a quiet environment (it must not exit)
 - [ ] `environment:logs --from=2h`, `--from=2026-09-16T08:00:00Z --to=30m`, and a bad `--from`
 - [ ] `environment:logs --tail=20 --json`, and an empty window
+- [ ] `tinker` interactively — the textarea, a result, a syntax error, then another snippet
+- [ ] `tinker --editor=code` — saving runs it, closing the file ends the session
+- [ ] `tinker --editor` with VISUAL/EDITOR set, and with neither (the picker)
+- [ ] `tinker --editor nonsense` — named, not bare, and the error says which editors it takes
+- [ ] `tinker --code='User::count()'` in a terminal, and `-n --json`
+- [ ] `tinker --code='$x = 1;'` — finishes rather than waiting out the timeout
+- [ ] `tinker` against a stopped environment, and one mid-deployment (the `global` refusals)
 - [ ] `skills:install`, `--force`, and the skip path
 - [ ] **`completions`** — never actually tab-completed. Install for zsh, bash and fish and press
       Tab on `cloud app<TAB>` and `cloud application:update --<TAB>`

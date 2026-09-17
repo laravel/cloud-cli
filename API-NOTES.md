@@ -351,3 +351,22 @@ value.
 `GET`/`POST /databases` and `GET`/`PATCH`/`DELETE /databases/{database}` sit in the spec beside the
 `/databases/clusters` routes both CLIs use. Unclear whether they are current, deprecated, or a
 different resource wearing the same name.
+
+## Code executions are absent from the public spec, on purpose
+
+`POST /environments/{environment}/code-executions` and `GET /code-executions/{codeExecution}` back
+`tinker`, and neither appears in `openapi/cloud-api.json`: `CodeExecutionController` carries
+`#[ExcludeAllRoutesFromDocs]`. **Worked around** — `src/api/undocumented.ts` declares both by hand,
+read from the Cloud application rather than guessed at, so the call still goes through the same
+client, headers and error handling as everything else.
+
+That makes the request and response shapes a hard-coded rule of exactly the kind this file exists
+to track. Two details it pins:
+
+- **`CodeExecutionResource` has no `code` attribute.** The snippet is not on the resource, so the
+  PHP CLI's `CodeExecution::$code` is always the empty string. Ours fills it from what it sent.
+- **Output expires.** `show` aborts 403 with "The output has expired." five minutes after the
+  execution finished, or a minute after the output was last read. Nothing in the response says how
+  long is left.
+
+Worth asking for: the pair in the spec, and `code` on the resource.

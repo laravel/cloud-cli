@@ -341,3 +341,20 @@ export type EnvironmentLog = {
   /** Shaped by `type`, and passed through untouched: it is what the reader came for. */
   data: Record<string, unknown> | null
 }
+
+/**
+ * A snippet `tinker` ran. Ports the PHP's `CodeExecution` DTO, which is *not* `Command` — they are
+ * separate resources with separate endpoints.
+ */
+export type CodeExecution = {
+  id: string
+  /** What was sent. The resource does not carry it; the caller does. */
+  code: string
+  status: string
+  output: string | null
+  exitCode: number | null
+  failureReason: string | null
+  startedAt: string | null
+  finishedAt: string | null
+  createdAt: string | null
+}
