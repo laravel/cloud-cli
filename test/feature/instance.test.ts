@@ -35,6 +35,20 @@ const WORKER = res(
   { environment: rel('environments', 'env-1') },
 )
 
+const QUEUE = res(
+  'instances',
+  'inst-3',
+  {
+    ...INSTANCE.attributes,
+    name: 'orders',
+    type: 'managed_queue',
+    size: 'mq.flex.256mb',
+    visibility_timeout: 60,
+    shutdown_timeout: 90,
+  },
+  { environment: rel('environments', 'env-1') },
+)
+
 const SIZES = {
   'GET /instances/sizes': {
     data: {
@@ -196,6 +210,76 @@ describe('instance:update', () => {
     succeeded(worker)
     expect(app.to('PATCH /instances/{instance}')[0]?.body).toEqual({ hibernation_timeout: 15 })
     expect(worker.to('PATCH /instances/{instance}')[0]?.body).toEqual({ sleep_with_app: true })
+  })
+
+  it('sends the queue timeouts as numbers, which only a managed queue takes', async () => {
+    const updated = res(
+      'instances',
+      'inst-3',
+      { ...QUEUE.attributes, visibility_timeout: 180, shutdown_timeout: 120 },
+      { environment: rel('environments', 'env-1') },
+    )
+
+    // The command re-fetches after the PATCH, so the queue has to change underneath it the way
+    // the real one would.
+    let patched = false
+
+    const run = await runCloud(
+      [
+        'instance:update',
+        'inst-3',
+        '--visibility-timeout=180',
+        '--shutdown-timeout=120',
+        '--force',
+      ],
+      {
+        ...ORGANIZATION,
+        ...SIZES,
+        ...READ,
+        'GET /instances/{instance}': () => one(patched ? updated : QUEUE, [environment()]),
+        'PATCH /instances/{instance}': () => {
+          patched = true
+
+          return one(updated, [environment()])
+        },
+      },
+    )
+
+    succeeded(run)
+    expect(run.to('PATCH /instances/{instance}')[0]?.body).toEqual({
+      visibility_timeout: 180,
+      shutdown_timeout: 120,
+    })
+    expect(run.stderr).not.toContain('warning')
+  })
+
+  it('says so when the API takes a timeout and answers with the old one', async () => {
+    // Without the advanced managed queues entitlement Cloud excludes both fields and answers 200
+    // unchanged. Nothing public says who is entitled, so what came back is the only tell.
+    const run = await runCloud(['instance:update', 'inst-3', '--shutdown-timeout=120', '--force'], {
+      ...ORGANIZATION,
+      ...SIZES,
+      ...READ,
+      'GET /instances/{instance}': one(QUEUE, [environment()]),
+      'PATCH /instances/{instance}': one(QUEUE, [environment()]),
+    })
+
+    succeeded(run)
+    expect(run.stderr).toContain('"warning":true')
+    expect(run.stderr).toContain('--shutdown-timeout')
+  })
+
+  it('refuses a queue timeout on an instance that is not a queue', async () => {
+    const run = await runCloud(['instance:update', 'inst-1', '--shutdown-timeout=120', '--force'], {
+      ...ORGANIZATION,
+      ...SIZES,
+      ...READ,
+      'PATCH /instances/{instance}': one(INSTANCE, [environment()]),
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain('--shutdown-timeout')
+    expect(run.to('PATCH /instances/{instance}')).toHaveLength(0)
   })
 
   it('refuses a flag the instance’s type does not have, rather than sending it to be dropped', async () => {

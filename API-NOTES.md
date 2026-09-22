@@ -101,6 +101,21 @@ than sent and ignored.
 **Ask:** reject an inapplicable field instead of dropping it — a 422 naming it would need no
 client-side table at all.
 
+### Whether an organization may set the managed-queue timeouts
+
+`visibility_timeout` and `shutdown_timeout` are `Rule::excludeIf($isManagedQueuesV2 && !
+$advancedManagedQueuesEntitled)` on both instance requests, so on a current-generation queue an
+organization without the advanced managed queues entitlement gets a 200 with neither field
+applied. Nothing on any public resource says who is entitled, and `shutdown_timeout`'s ceiling is
+the organization's plan and the queue's size (`maxShutdownTimeout`), which is equally unsaid.
+
+**Worked around.** `instance:update` compares what it sent against what came back and warns by
+flag name — stderr JSON on a headless run, since the payload there is the instance and by itself
+reads as a change that happened. The ceiling is left to the API: no maximum on the prompt, and a
+422 comes back through the form to be asked again.
+
+**Ask:** the entitlement and the shutdown-timeout ceiling on the organization resource.
+
 ### Which of the sizes `/instances/sizes` lists an organization may actually use
 
 `InstanceSizesController` serves every case of `App\Enums\InstanceSize`, grouped into `general`

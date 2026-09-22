@@ -194,6 +194,7 @@ export type Instance = {
   paused: boolean | null
   isDefault: boolean | null
   visibilityTimeout: number | null
+  shutdownTimeout: number | null
   pollingInterval: number | null
   createdAt: string | null
   updatedAt: string | null

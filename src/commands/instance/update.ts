@@ -4,6 +4,7 @@ import { asInstanceSize, oneOf } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '../../core/examples.js'
 import { CloudError } from '../../core/errors.js'
+import { writeWarningJson } from '../../core/json-output.js'
 import {
   categoryForInstanceType,
   fetchInstanceSizes,
@@ -82,6 +83,13 @@ export default class InstanceUpdate extends CloudCommand {
         'Scale to zero when idle. An app cluster takes the minutes of quiet; a worker cluster takes true or false',
     }),
     'scale-to-zero-timeout': Flags.string({ description: 'Scale to zero timeout, in minutes' }),
+    'visibility-timeout': Flags.string({
+      description: 'Seconds an in-flight job stays hidden from other workers (managed queue only)',
+    }),
+    'shutdown-timeout': Flags.string({
+      description:
+        'Seconds a worker has to finish its job before shutting down (managed queue only)',
+    }),
     hibernation: Flags.string({ description: 'Deprecated alias for --scale-to-zero' }),
     'hibernation-timeout': Flags.string({
       description: 'Deprecated alias for --scale-to-zero-timeout',
@@ -131,6 +139,8 @@ export default class InstanceUpdate extends CloudCommand {
 
     await this.confirmUpdate(ui, 'instance', fromFlags)
 
+    let sent: Body = {}
+
     const updated = await form.submit(async () => {
       const body: Body = {}
 
@@ -144,8 +154,22 @@ export default class InstanceUpdate extends CloudCommand {
         field.write(body, value)
       }
 
+      sent = body
+
       return ui.spin('Updating instance...', () => update(context, instance.id, body))
     })
+
+    for (const flag of ignoredTimeouts(sent, updated)) {
+      const message = `Laravel Cloud ignored --${flag}. Without the advanced managed queues entitlement it manages the queue timeouts itself.`
+
+      // A script is the one most likely to be told nothing: the payload below is the instance,
+      // and by itself it reads as a successful change.
+      if (this.jsonEnabled()) {
+        writeWarningJson(message)
+      } else {
+        ui.warning(message)
+      }
+    }
 
     this.emitJsonAndExit(updated)
 
@@ -343,7 +367,79 @@ function fieldsFor(instance: Instance): Field[] {
       types: ['app'],
     },
     scaleToZero(instance, environment),
+    queueSeconds('visibility_timeout', 'visibility-timeout', 'Visibility timeout', {
+      hint: 'How long an in-flight job is hidden from other workers (0-43200)',
+      current: instance.visibilityTimeout,
+      fallback: 60,
+      min: 0,
+      max: 43_200,
+    }),
+    // No maximum: the ceiling is the organization's plan and its size, and nothing public says
+    // what it is. Over it, the API's own message comes back through the form and asks again.
+    queueSeconds('shutdown_timeout', 'shutdown-timeout', 'Shutdown timeout', {
+      hint: 'Grace period for a worker to finish its current job before terminating',
+      current: instance.shutdownTimeout,
+      fallback: 90,
+      min: 1,
+    }),
   ]
+}
+
+/**
+ * The two timeouts a managed queue keeps, and only a managed queue.
+ *
+ * Set on create and uneditable until now. Both are `Rule::excludeIf` on anything that is not a
+ * queue, so `types` is what keeps them from being sent somewhere they would be dropped without a
+ * word — and on a current-generation queue they are dropped again unless the organization has the
+ * advanced managed queues entitlement, which is what `ignoredTimeouts` looks for afterwards.
+ */
+const queueSeconds = (
+  key: 'visibility_timeout' | 'shutdown_timeout',
+  flag: string,
+  label: string,
+  options: { hint: string; current: number | null; fallback: number; min: number; max?: number },
+): Field => ({
+  key,
+  flag,
+  label,
+  types: ['managed_queue'],
+  was: options.current === null ? '' : String(options.current),
+  write: (body, value) => {
+    body[key] = Number(value)
+  },
+  ask: async (context, _instance, value) =>
+    (await context.ui.number({
+      label: `${label} (seconds)`,
+      hint: options.hint,
+      defaultValue: asNumber(value, options.current ?? options.fallback),
+      min: options.min,
+      ...(options.max === undefined ? {} : { max: options.max }),
+    })) ??
+    options.current ??
+    options.fallback,
+})
+
+/**
+ * Which of the timeouts the API took and threw away.
+ *
+ * Nothing public says whether an organization has the advanced managed queues entitlement, and
+ * without it Cloud excludes both fields and answers 200 with the instance unchanged. What came
+ * back is therefore the only way to know, and a run that said nothing here would report a change
+ * that never happened.
+ */
+function ignoredTimeouts(sent: Body, updated: Instance): string[] {
+  const inForce = {
+    visibility_timeout: updated.visibilityTimeout,
+    shutdown_timeout: updated.shutdownTimeout,
+  }
+
+  return Object.entries(inForce)
+    .filter(([key, value]) => {
+      const asked = sent[key as keyof typeof inForce]
+
+      return asked !== undefined && asked !== value
+    })
+    .map(([key]) => key.replaceAll('_', '-'))
 }
 
 /**

@@ -57,9 +57,14 @@ function queueRows(instance: Instance): DataListEntry[] {
     ['Queue Status', instance.queueStatus],
     ['Paused', instance.paused === null ? null : instance.paused ? 'Yes' : 'No'],
     ['Default Queue', instance.isDefault === null ? null : instance.isDefault ? 'Yes' : 'No'],
-    [
-      'Visibility Timeout',
-      instance.visibilityTimeout === null ? null : `${instance.visibilityTimeout}s`,
-    ],
+    ['Visibility Timeout', seconds(instance.visibilityTimeout)],
+    ['Shutdown Timeout', seconds(instance.shutdownTimeout)],
+    // Previous-generation queues only — the current generation scales on queue pressure and
+    // leaves this null, where a row saying nothing is a row worth leaving out.
+    ...(instance.pollingInterval === null
+      ? []
+      : ([['Polling Interval', seconds(instance.pollingInterval)]] as DataListEntry[])),
   ]
 }
+
+const seconds = (value: number | null): string | null => (value === null ? null : `${value}s`)
