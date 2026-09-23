@@ -8,6 +8,7 @@ import type {
   RequestBody,
 } from '../../api/requests.js'
 import { oneOf } from '../../api/requests.js'
+import { CORS_FLAGS, CORS_SETTINGS, type Cors } from '../../core/bucket-cors.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '../../core/examples.js'
 import { CloudError } from '../../core/errors.js'
@@ -51,7 +52,7 @@ export default class BucketCreate extends CloudCommand {
     jurisdiction: Flags.string({ description: 'Jurisdiction (default, eu, or us)' }),
     'key-name': Flags.string({ description: 'Key name (required for S3 compatible buckets)' }),
     'key-permission': Flags.string({ description: 'Key permission (read_only or read_write)' }),
-    'allowed-origins': Flags.string({ description: 'Allowed origins (comma-separated list)' }),
+    ...CORS_FLAGS,
   }
 
   static override jsonModel = BucketModel
@@ -119,14 +120,25 @@ export default class BucketCreate extends CloudCommand {
           }),
       })
 
-      const allowedOrigins = await form.field<string>('allowed_origins', {
-        prompt: (current) =>
-          ui.text({
-            label: 'Allowed origins',
-            defaultValue: current ?? '',
-            hint: 'Comma-separated list of origins',
-          }),
-      })
+      // Only the origins are asked for. The rest start from Cloud's defaults — every method, any
+      // header — which is what nearly everyone wants, so they are flags and not four more questions.
+      const cors: Cors = {}
+
+      for (const setting of CORS_SETTINGS) {
+        const key = `cors_settings.${setting.key}`
+        const raw =
+          setting.key === 'allowed_origins'
+            ? await form.field<string>(key, {
+                flag: setting.flag,
+                prompt: (current) => setting.ask(ui, null, current),
+                fallback: () => '',
+              })
+            : form.declare(key, { flag: setting.flag })
+
+        if (raw !== undefined && raw !== '') {
+          setting.write(cors, raw)
+        }
+      }
 
       return ui.spin('Creating bucket...', () =>
         this.createBucket(client, {
@@ -136,13 +148,7 @@ export default class BucketCreate extends CloudCommand {
           key_name: keyName,
           key_permission: this.narrow('key permission', KEY_PERMISSIONS, keyPermission),
           // `allowed_origins` at the top level is deprecated in favor of this.
-          ...(allowedOrigins === ''
-            ? {}
-            : {
-                cors_settings: {
-                  allowed_origins: allowedOrigins.split(',').map((origin) => origin.trim()),
-                },
-              }),
+          ...(Object.keys(cors).length === 0 ? {} : { cors_settings: cors }),
         }),
       )
     })

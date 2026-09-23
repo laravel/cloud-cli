@@ -97,6 +97,45 @@ describe('bucket:create', () => {
     })
   })
 
+  it('sends the CORS settings beside the origins, and no rule when none were given', async () => {
+    const run = await runCloud(
+      [
+        'bucket:create',
+        '--name=uploads',
+        '--visibility=private',
+        '--jurisdiction=us',
+        '--key-name=deploy',
+        '--key-permission=read_write',
+        '--allowed-methods=GET',
+        '--allowed-headers=Content-Type, Authorization',
+      ],
+      { ...ORGANIZATION, ...REGIONS, ...READ, 'POST /buckets': one(BUCKET) },
+    )
+
+    succeeded(run)
+    expect(run.to('POST /buckets')[0]?.body).toMatchObject({
+      cors_settings: {
+        allowed_methods: ['GET'],
+        allowed_headers: ['Content-Type', 'Authorization'],
+      },
+    })
+
+    const bare = await runCloud(
+      [
+        'bucket:create',
+        '--name=uploads',
+        '--visibility=private',
+        '--jurisdiction=us',
+        '--key-name=deploy',
+        '--key-permission=read_write',
+      ],
+      { ...ORGANIZATION, ...REGIONS, ...READ, 'POST /buckets': one(BUCKET) },
+    )
+
+    succeeded(bare)
+    expect(bare.to('POST /buckets')[0]?.body).not.toHaveProperty('cors_settings')
+  })
+
   it('refuses a jurisdiction the API does not take', async () => {
     const run = await runCloud(
       [
@@ -125,6 +164,54 @@ describe('bucket:update', () => {
 
     succeeded(run)
     expect(run.to('PATCH /buckets/{filesystem}')[0]?.body).toEqual({ visibility: 'public' })
+  })
+
+  it('sends only the CORS settings named, as the types the API takes', async () => {
+    const run = await runCloud(
+      [
+        'bucket:update',
+        'fls-1',
+        '--allowed-methods=get, head',
+        '--max-age=600',
+        '--expose-headers=',
+        '--force',
+      ],
+      { ...ORGANIZATION, ...READ, 'PATCH /buckets/{filesystem}': one(BUCKET) },
+    )
+
+    succeeded(run)
+    // Cloud merges into the rule the bucket has, so what is left out is left alone.
+    expect(run.to('PATCH /buckets/{filesystem}')[0]?.body).toEqual({
+      cors_settings: { allowed_methods: ['GET', 'HEAD'], max_age_seconds: 600, expose_headers: [] },
+    })
+  })
+
+  it('clears the max age with an empty value', async () => {
+    const run = await runCloud(['bucket:update', 'fls-1', '--max-age=', '--force'], {
+      ...ORGANIZATION,
+      ...READ,
+      'PATCH /buckets/{filesystem}': one(BUCKET),
+    })
+
+    succeeded(run)
+    expect(run.to('PATCH /buckets/{filesystem}')[0]?.body).toEqual({
+      cors_settings: { max_age_seconds: null },
+    })
+  })
+
+  it('refuses a method the API does not take', async () => {
+    const run = await runCloud(
+      ['bucket:update', 'fls-1', '--allowed-methods=GET,PATCH', '--force'],
+      {
+        ...ORGANIZATION,
+        ...READ,
+        'PATCH /buckets/{filesystem}': one(BUCKET),
+      },
+    )
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error).toMatchObject({ message: expect.stringContaining('Unknown method [PATCH]') })
+    expect(run.to('PATCH /buckets/{filesystem}')).toHaveLength(0)
   })
 })
 
