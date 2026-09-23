@@ -73,6 +73,19 @@ The rest of `cors_settings` — methods, headers, expose headers, max age — is
 `bucket:create` sets origins only, `bucket:update` sets none of it, and `Bucket` publishes the
 flat `allowedOrigins` rather than the object the API keeps.
 
+### A repeated edge-cache purge is dropped in silence
+
+`PurgeEdgeCacheController` dispatches the purge through `RateLimiter::attempt(…, 1, …)` keyed on
+the environment and the purge (everything, or the path, prefix or tag hashed), with Laravel's
+default 60-second window. A second identical purge inside that minute is never dispatched, and the
+response is the same 200 with the environment either way. The purge itself is a queued job, so
+even a dispatched one has not happened when the response arrives.
+
+**Worked around.** `environment:purge-edge-cache` says the purge was _queued_, never that the
+cache was purged.
+
+**Ask:** a 429, or a field in the response saying whether the purge was dispatched.
+
 ### Which settings a cache type has is not in the public API
 
 `/caches/types` publishes `supports_auto_upgrade` and nothing else. Two more capabilities decide

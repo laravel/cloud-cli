@@ -337,3 +337,64 @@ describe('environment:stop', () => {
     expect(run.payload).toMatchObject({ id: 'env-1', cacheId: 'cache-1' })
   })
 })
+
+describe('environment:purge-edge-cache', () => {
+  it('purges everything when no scope is given', async () => {
+    const run = await runCloud(['environment:purge-edge-cache', 'env-1'], {
+      ...ORGANIZATION,
+      ...READ,
+      'POST /environments/{environment}/purge-edge-cache': one(ENVIRONMENT),
+    })
+
+    succeeded(run)
+    expect(run.to('POST /environments/{environment}/purge-edge-cache')[0]?.body).toEqual({})
+    expect(run.payload).toMatchObject({ id: 'env-1' })
+  })
+
+  it('sends the one scope it was given', async () => {
+    const run = await runCloud(['environment:purge-edge-cache', 'env-1', '--prefix=/blog/'], {
+      ...ORGANIZATION,
+      ...READ,
+      'POST /environments/{environment}/purge-edge-cache': one(ENVIRONMENT),
+    })
+
+    succeeded(run)
+    expect(run.to('POST /environments/{environment}/purge-edge-cache')[0]?.body).toEqual({
+      prefix: '/blog/',
+    })
+  })
+
+  it('refuses two scopes before sending anything', async () => {
+    const run = await runCloud(
+      ['environment:purge-edge-cache', 'env-1', '--path=/a', '--tag=posts'],
+      {
+        ...ORGANIZATION,
+        ...READ,
+        'POST /environments/{environment}/purge-edge-cache': one(ENVIRONMENT),
+      },
+    )
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error).toMatchObject({ message: 'Pass only one of --path, --prefix, or --tag.' })
+    expect(run.to('POST /environments/{environment}/purge-edge-cache')).toHaveLength(0)
+  })
+
+  it('names the field the API rejected', async () => {
+    const run = await runCloud(['environment:purge-edge-cache', 'env-1', '--tag=posts'], {
+      ...ORGANIZATION,
+      ...READ,
+      'POST /environments/{environment}/purge-edge-cache': {
+        status: 422,
+        body: {
+          message: 'Purging by cache tag requires the environment to use a dedicated edge network.',
+          errors: {
+            tag: ['Purging by cache tag requires the environment to use a dedicated edge network.'],
+          },
+        },
+      },
+    })
+
+    expect(run.exitCode).toBe(5)
+    expect(run.stderr).toContain('dedicated edge network')
+  })
+})

@@ -1,0 +1,107 @@
+import { Args, Flags } from '@oclif/core'
+import { oneOf, type RequestBody } from '../../api/requests.js'
+import { CloudCommand } from '../../core/cloud-command.js'
+import { cli } from '../../core/examples.js'
+import { resolveEnvironment } from '../../core/resolve-environment.js'
+import { EnvironmentModel } from '../../models/environment.js'
+
+type Body = RequestBody<'/environments/{environment}/purge-edge-cache', 'post'>
+
+const SCOPES = ['path', 'prefix', 'tag'] as const
+
+type Scope = (typeof SCOPES)[number]
+
+/** How each scope is offered and asked for. The API takes one at a time, or none for everything. */
+const ASK: Record<Scope, { option: string; label: string; placeholder: string }> = {
+  path: { option: 'One path', label: 'Path', placeholder: '/blog/hello-world' },
+  prefix: { option: 'Everything under a path', label: 'Path prefix', placeholder: '/blog/' },
+  tag: { option: 'A cache tag', label: 'Cache tag', placeholder: 'blog-posts' },
+}
+
+export default class EnvironmentPurgeEdgeCache extends CloudCommand {
+  static override description = "Purge an environment's edge cache, or part of it"
+
+  static override aliases = ['env:purge-edge-cache']
+
+  static override args = {
+    environment: Args.string({ description: 'The environment ID or name' }),
+  }
+
+  static override examples = cli(
+    'environment:purge-edge-cache production',
+    'environment:purge-edge-cache production --prefix=/blog/',
+  )
+
+  static override flags = {
+    path: Flags.string({ description: 'Purge one path, such as /blog/hello-world' }),
+    prefix: Flags.string({ description: 'Purge every path under a prefix, such as /blog/' }),
+    tag: Flags.string({
+      description: 'Purge a Cache-Tag value (dedicated edge networks only)',
+    }),
+  }
+
+  static override jsonModel = EnvironmentModel
+
+  async run(): Promise<void> {
+    const { args, flags } = await this.parse(EnvironmentPurgeEdgeCache)
+    const { ui, client, context } = await this.begin('Purge Edge Cache', flags)
+    const form = this.form(ui, { flags, args })
+
+    const given = SCOPES.filter((scope) => flags[scope] !== undefined)
+
+    if (given.length > 1) {
+      this.failAndExit('Pass only one of --path, --prefix, or --tag.')
+    }
+
+    const environment = await resolveEnvironment(context, args.environment)
+
+    // No flag with nobody to ask is everything, which is also what the API does with no body.
+    const scope: Scope | 'everything' =
+      given[0] ??
+      (this.isInteractive
+        ? (oneOf(
+            SCOPES,
+            await ui.select({
+              label: 'What do you want to purge?',
+              options: [
+                { value: 'everything', label: 'Everything' },
+                ...SCOPES.map((value) => ({ value, label: ASK[value].option })),
+              ],
+            }),
+          ) ?? 'everything')
+        : 'everything')
+
+    const updated = await form.submit(async () => {
+      const body: Body = {}
+
+      if (scope !== 'everything') {
+        body[scope] = await form.field<string>(scope, {
+          prompt: (current) =>
+            ui.text({
+              label: ASK[scope].label,
+              placeholder: ASK[scope].placeholder,
+              ...(current === undefined ? {} : { defaultValue: current }),
+              required: true,
+            }),
+        })
+      }
+
+      return ui.spin('Purging edge cache...', async () => {
+        await client.POST('/environments/{environment}/purge-edge-cache', {
+          params: { path: { environment: environment.id } },
+          body,
+        })
+
+        return resolveEnvironment({ client, ui, interactive: false }, environment.id, {
+          announce: false,
+        })
+      })
+    })
+
+    this.emitJsonAndExit(updated)
+
+    // Queued, not done: the purge runs as a job, and Cloud drops a repeat of the same purge within
+    // a minute while still answering 200 — see API-NOTES. "Purged" would claim more than is known.
+    ui.success(`Edge cache purge for \`${environment.name}\` queued.`)
+  }
+}
