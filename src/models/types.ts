@@ -350,6 +350,38 @@ export type LogLevel = 'info' | 'warning' | 'error' | 'debug'
 
 export type LogType = 'access' | 'application' | 'exception' | 'system'
 
+/** A step's progress as the API sends it; `cancelled` is the wire's spelling. */
+export type DeploymentStepStatus =
+  | 'pending'
+  | 'running'
+  | 'finished'
+  | 'failed'
+  | 'cancelled'
+  | 'skipped'
+
+export type DeploymentLogStep = {
+  step: string
+  status: DeploymentStepStatus
+  description: string
+  output: string | null
+  durationMs: number | null
+  /** Since the build was queued, as `HH:MM:SS`. */
+  time: string | null
+}
+
+export type DeploymentLogPhase = {
+  /** False until the log file exists, which is also true of a phase that never ran. */
+  available: boolean
+  steps: DeploymentLogStep[]
+}
+
+export type DeploymentLogs = {
+  deploymentId: string
+  deploymentStatus: string
+  build: DeploymentLogPhase
+  deploy: DeploymentLogPhase
+}
+
 export type EnvironmentLog = {
   message: string
   level: LogLevel

@@ -1,23 +1,25 @@
 import { Args, Flags } from '@oclif/core'
 import type { CloudClient } from '../api/client.js'
-import { CloudCommand } from '../core/cloud-command.js'
-import { cli } from '../core/examples.js'
-import { applicationUrl } from '../models/application.js'
-import { link } from '../ui/elements.js'
-import { CloudError } from '../core/errors.js'
-import { duration } from '../core/format.js'
 import { updateCommands } from '../core/build-deploy-commands.js'
+import { CloudCommand } from '../core/cloud-command.js'
+import { CloudError } from '../core/errors.js'
+import { cli } from '../core/examples.js'
+import { duration } from '../core/format.js'
 import { ensureRemoteGitRepo } from '../core/remote-repo.js'
+import { fetchFailedStep, outputTail, TAIL_LINES } from '../core/resolve-deployment.js'
 import { resolveEnvironment } from '../core/resolve-environment.js'
 import { findApplicationOrNull } from '../core/resolvers.js'
+import { applicationUrl } from '../models/application.js'
+import { failedStepJson, stepTitle } from '../models/deployment-logs.js'
 import {
   deploymentHasFailed,
   deploymentIsFinished,
-  deploymentMonitorLabel,
   DeploymentModel,
+  deploymentMonitorLabel,
   deploymentSeconds,
 } from '../models/deployment.js'
 import type { Deployment, Environment } from '../models/types.js'
+import { link } from '../ui/elements.js'
 import type { Ui } from '../ui/headless.js'
 
 /**
@@ -30,6 +32,9 @@ import type { Ui } from '../ui/headless.js'
  */
 const TICK = 1000
 const POLL = TICK * 3
+
+/** What a failed deployment offers next. Named once, so an option and its branch cannot drift. */
+const NEXT = { edit: 'edit', logs: 'logs', cancel: 'cancel' } as const
 
 export default class Deploy extends CloudCommand {
   static override description = 'Deploy an application to Laravel Cloud'
@@ -186,10 +191,20 @@ export default class Deploy extends CloudCommand {
     deployment: Deployment,
     flags: { open?: boolean },
   ): Promise<void> {
+    // Before the fetch, so the spinner reads as fetching the details of a failure already named.
+    // A no-op on a JSON run, where the failure goes to stderr through `failAndExit` below.
+    ui.error(`Deployment failed: ${deployment.failureReason ?? 'no reason given'}`)
+
+    const step = await ui.spin('Fetching deployment logs...', () =>
+      fetchFailedStep({ client, ui, interactive: this.isInteractive }, deployment.id),
+    )
+
     this.emitJson({
       deployment_id: deployment.id,
       status: 'failed',
       failure_reason: deployment.failureReason,
+      // The whole output, not a tail: a CI log is read after the fact, with nothing to go and ask.
+      failed_step: failedStepJson(step),
       hint: 'Check the build and deploy commands with environment:get, and change them with environment:update',
     })
 
@@ -197,20 +212,49 @@ export default class Deploy extends CloudCommand {
       this.failAndExit(`Deployment failed: ${deployment.failureReason ?? 'no reason given'}`)
     }
 
-    ui.error(`Deployment failed: ${deployment.failureReason ?? 'no reason given'}`)
+    if (step !== null && step.output !== null && step.output.trim() !== '') {
+      const { text, cut } = outputTail(step.output)
 
-    if (await ui.confirm({ label: 'Edit the build and deploy commands and try again?' })) {
-      await updateCommands(client, ui, environment)
+      ui.codeBlock(text, 'output', {
+        title: stepTitle(step.phase, step.description),
+        state: 'failure',
+        fit: true,
+        ...(cut ? { footer: `Last ${TAIL_LINES} lines` } : {}),
+      })
+    }
 
-      if (await ui.confirm({ label: 'Re-deploy?' })) {
-        await this.runSubcommand('deploy', [
-          applicationId,
-          environment.name,
-          ...(flags.open === true ? ['--open'] : []),
-        ])
+    const nextStep = await ui.select({
+      label: 'What do you want to do?',
+      options: [
+        { label: 'Edit build and deploy commands and try again', value: NEXT.edit },
+        { label: 'View full logs', value: NEXT.logs },
+        { label: 'Cancel', value: NEXT.cancel },
+      ],
+    })
 
-        return
+    if (nextStep === NEXT.cancel) {
+      this.exit(1)
+    }
+
+    // Reading the logs is how someone finds out what to change, so the offer to change it follows.
+    if (nextStep === NEXT.logs) {
+      await this.runSubcommand('deployment:logs', [deployment.id])
+
+      if (!(await ui.confirm({ label: 'Edit build and deploy commands and try again?' }))) {
+        this.exit(1)
       }
+    }
+
+    await updateCommands(client, ui, environment)
+
+    if (await ui.confirm({ label: 'Re-deploy?' })) {
+      await this.runSubcommand('deploy', [
+        applicationId,
+        environment.name,
+        ...(flags.open === true ? ['--open'] : []),
+      ])
+
+      return
     }
 
     this.exit(1)

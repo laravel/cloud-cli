@@ -43,6 +43,8 @@ export type FinishedDeployment = {
   author: string | null
   duration: string
   failureReason: string | null
+  /** Which step broke and where to read its output. The caller words it; this only draws it. */
+  failedStep: string | null
   failed: boolean
 }
 
@@ -247,6 +249,11 @@ function Finished({ deployment, width }: { deployment: FinishedDeployment; width
           {deployment.failureReason === null ? null : (
             <Box marginTop={1}>
               <Prose text={deployment.failureReason} width={contentWidth(width)} />
+            </Box>
+          )}
+          {deployment.failedStep === null ? null : (
+            <Box marginTop={1}>
+              <Prose text={deployment.failedStep} width={contentWidth(width)} />
             </Box>
           )}
         </TitledBox>

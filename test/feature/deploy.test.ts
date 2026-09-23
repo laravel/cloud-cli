@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import {
   application,
+  DEPLOYMENT_LOGS,
   environment,
   many,
   one,
@@ -119,6 +120,62 @@ describe('deploy', () => {
     expect(run.exitCode).not.toBe(0)
     expect(run.json).toContainEqual(
       expect.objectContaining({ status: 'failed', failure_reason: 'npm run build exited 1' }),
+    )
+  })
+
+  it('reports the step that failed, with its whole output', async () => {
+    const run = await runCloud(
+      ['deploy', 'app-1', 'production'],
+      {
+        ...ORGANIZATION,
+        ...READ,
+        'POST /environments/{environment}/deployments': one(deployment('pending')),
+        'GET /deployments/{deployment}': one(
+          deployment('build.failed', { failure_reason: 'npm run build exited 1' }),
+        ),
+        'GET /deployments/{deployment}/logs': DEPLOYMENT_LOGS,
+      },
+      { repo: 'laravel/store' },
+    )
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.json).toContainEqual(
+      expect.objectContaining({
+        status: 'failed',
+        failed_step: {
+          phase: 'build',
+          step: 'php.command',
+          description: 'Running build commands',
+          output: 'npm ERR! missing script: build',
+        },
+      }),
+    )
+  })
+
+  it('still reports the failure when the logs cannot be read', async () => {
+    const run = await runCloud(
+      ['deploy', 'app-1', 'production'],
+      {
+        ...ORGANIZATION,
+        ...READ,
+        'POST /environments/{environment}/deployments': one(deployment('pending')),
+        'GET /deployments/{deployment}': one(
+          deployment('build.failed', { failure_reason: 'npm run build exited 1' }),
+        ),
+        'GET /deployments/{deployment}/logs': {
+          status: 422,
+          body: {
+            message:
+              'Deployment logs are only available for deployments created within the last year.',
+          },
+        },
+      },
+      { repo: 'laravel/store' },
+    )
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.json).toContainEqual(
+      expect.objectContaining({ failure_reason: 'npm run build exited 1', failed_step: null }),
     )
   })
 

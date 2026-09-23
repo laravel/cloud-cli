@@ -106,6 +106,7 @@
     ],
     "database-snapshot": ["id", "name", "createdAt", "status"],
     "dedicated-cluster": ["id", "name", "region", "status"],
+    "deployment-logs": ["deploymentId", "deploymentStatus", "build", "deploy"],
     "deployment": [
       "id",
       "status",

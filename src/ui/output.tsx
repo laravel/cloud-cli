@@ -6,8 +6,9 @@ import { EXIT_CODES } from '../core/exit-codes.js'
 import { AutoComplete } from './components/AutoComplete.js'
 import type { CalloutType } from './components/Callout.js'
 import { Callout, calloutMeasure } from './components/Callout.js'
-import { longestToken } from './wrap.js'
-import { CodeBlock } from './components/CodeBlock.js'
+import { expandTabs, longestToken } from './wrap.js'
+import { CHROME, CodeBlock, type CodeBlockState } from './components/CodeBlock.js'
+import stringWidth from 'string-width'
 import { Confirm } from './components/Confirm.js'
 import type { EnvironmentLog } from '../models/types.js'
 import type { DataListEntry } from './components/DataList.js'
@@ -342,9 +343,70 @@ export function table(options: {
 }
 
 /** `php` is highlighted and titled Code; anything else is output, shown as it came. */
-export function codeBlock(code: string, language = 'php'): void {
-  writeBlock(<CodeBlock code={code} language={language} width={boxWidth()} />)
+export function codeBlock(
+  code: string,
+  language = 'php',
+  options: {
+    title?: string
+    footer?: string
+    state?: CodeBlockState
+    /** Grow to fit the longest line, as far as the terminal allows, rather than wrap it. */
+    fit?: boolean
+  } = {},
+): void {
+  const { fit = false, ...rest } = options
+  const shown = expandTabs(code)
+  const width = fit ? measureFor(outputMeasure(shown, rest.title)) : boxWidth()
+
+  writeBlock(<CodeBlock code={shown} language={language} {...rest} width={width} />)
 }
+
+export type OutputStep = {
+  title: string
+  output: string
+  footer?: string
+  state: CodeBlockState
+}
+
+/**
+ * A sequence of steps, a box each, all at one width: sized per box they would step in and out
+ * down the rail, which reads as structure where there is none.
+ */
+export function outputSteps(steps: readonly OutputStep[]): void {
+  const shown = steps.map((step) => ({ ...step, output: expandTabs(step.output) }))
+  const width = measureFor(
+    Math.max(0, ...shown.map((step) => outputMeasure(step.output, step.title))),
+  )
+
+  for (const { title, output, footer, state } of shown) {
+    writeBlock(
+      <CodeBlock
+        code={output}
+        language="output"
+        title={title}
+        state={state}
+        {...(footer === undefined ? {} : { footer })}
+        // Only a step that ran can have printed nothing. One that never ran gets the dash an absent
+        // value takes everywhere else, so its box is not a title pressed onto a footer.
+        empty={state === 'idle' ? '—' : 'No output'}
+        width={width}
+      />,
+    )
+  }
+}
+
+/**
+ * The box width output needs to go unwrapped: its longest line with the padding, the border and a
+ * column of air a grown callout also keeps — or its title, with the rule and corner beside it.
+ */
+const outputMeasure = (output: string, title: string | undefined): number =>
+  Math.max(
+    stringWidth(title ?? '') + 4,
+    ...output
+      .trim()
+      .split('\n')
+      .map((line) => stringWidth(line) + CHROME + 1),
+  )
 
 export function dataList(entries: readonly DataListEntry[]): void {
   writeBlock(<DataList entries={entries} width={contentColumns()} />)

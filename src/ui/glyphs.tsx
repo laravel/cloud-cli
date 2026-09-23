@@ -16,6 +16,8 @@ export const glyph = {
   success: <Text color="green">✔</Text>,
   failure: <Text color="red">✘</Text>,
   warning: <Text color="yellow">▲</Text>,
+  /** Something that never happened — a step canceled or skipped — present so the sequence is whole. */
+  idle: <Text dimColor>•</Text>,
   bar: <Text color={RAIL_COLOR}>│</Text>,
   prompt: <Text color="cyan">&gt;</Text>,
 }

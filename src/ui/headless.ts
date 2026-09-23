@@ -26,6 +26,7 @@ export const headlessUi: Ui = {
   answered: () => {},
   table: () => {},
   codeBlock: () => {},
+  outputSteps: () => {},
   dataList: () => {},
   slideIn: () => Promise.resolve(),
 

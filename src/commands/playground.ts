@@ -604,7 +604,13 @@ export class PlaygroundMonitor extends PlaygroundCommand {
       { state: 'running', deployment: { ...first, status: 'Deployment running', startedAt } },
       {
         state: 'finished',
-        deployment: { ...first, duration: '02:14', failureReason: null, failed: false },
+        deployment: {
+          ...first,
+          duration: '02:14',
+          failureReason: null,
+          failedStep: null,
+          failed: false,
+        },
       },
       { state: 'idle' },
       { state: 'running', deployment: { ...second, status: 'Build running', startedAt } },
@@ -614,6 +620,7 @@ export class PlaygroundMonitor extends PlaygroundCommand {
           ...second,
           duration: '00:37',
           failureReason: '`npm run build` exited with code 1',
+          failedStep: `Failed at Running build commands. The output is in \`cloud deployment:logs ${second.id}\`.`,
           failed: true,
         },
       },

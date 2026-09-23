@@ -16,13 +16,36 @@ export type CodeBlockProps = {
   code: string
   /** `php` is highlighted and titled Code; anything else is output, shown as it came. */
   language?: string
+  /** Output's title, when `Result` does not say whose it is. */
+  title?: string
+  /** Output's gutter glyph: `idle` for a step that never ran, so it reads as absent, not as news. */
+  state?: CodeBlockState
+  footer?: string
+  /** Drawn dim in place of the body when there is nothing to show. Absent, the box has no body. */
+  empty?: string
   width: number
 }
 
-/** The box's padding and right border. */
-const CHROME = 2
+export type CodeBlockState = 'success' | 'failure' | 'idle'
 
-export function CodeBlock({ code, language = 'php', width }: CodeBlockProps) {
+const STATE_GLYPH = {
+  success: glyph.success,
+  failure: glyph.failure,
+  idle: glyph.idle,
+}
+
+/** The box's padding and right border. */
+export const CHROME = 2
+
+export function CodeBlock({
+  code,
+  language = 'php',
+  title,
+  state = 'success',
+  footer,
+  empty,
+  width,
+}: CodeBlockProps) {
   const isCode = language === 'php'
 
   // Wrapped before highlighting, or the escape sequences would be counted as width.
@@ -31,12 +54,16 @@ export function CodeBlock({ code, language = 'php', width }: CodeBlockProps) {
     .join('\n')
 
   const rendered = isCode ? highlight(wrapped, { language }) : wrapped
+  // Nothing to show is `empty` or no body at all, never one blank line.
+  const lines = code.trim() === '' ? [] : rendered.split('\n')
 
   return (
-    <Gutter isBox={true} symbol={isCode ? glyph.prompt : glyph.success}>
-      <TitledBox title={isCode ? 'Code' : 'Result'} width={width}>
-        {rendered.split('\n').map((line, index) => (
-          <Text key={`line-${index}`}>{line}</Text>
+    <Gutter isBox={true} symbol={isCode ? glyph.prompt : STATE_GLYPH[state]}>
+      <TitledBox title={isCode ? 'Code' : (title ?? 'Result')} footer={footer} width={width}>
+        {lines.length === 0 && empty !== undefined ? <Text dimColor>{empty}</Text> : null}
+        {lines.map((line, index) => (
+          // Ink gives an empty Text no height, which would close up the blank lines output uses.
+          <Text key={`line-${index}`}>{line === '' ? ' ' : line}</Text>
         ))}
       </TitledBox>
     </Gutter>

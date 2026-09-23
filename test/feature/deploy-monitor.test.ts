@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import {
   application,
+  DEPLOYMENT_LOGS,
   environment,
   many,
   one,
@@ -88,6 +89,31 @@ describe('deploy:monitor --no-interaction', () => {
     // The list answers "is anything happening"; once something is, it is followed by id.
     expect(run.to('GET /environments/{environment}/deployments')).toHaveLength(1)
     expect(run.to('GET /deployments/{deployment}')).toHaveLength(1)
+  }, 20_000)
+
+  it('names the failed step in the summary when the deployment fails', async () => {
+    const run = await runCloud(
+      ['deploy:monitor', 'app-1', 'production'],
+      {
+        ...READ,
+        'GET /environments/{environment}/deployments': many(
+          [deployment('build.running')],
+          [environment()],
+        ),
+        'GET /deployments/{deployment}': one(deployment('build.failed'), [environment()]),
+        'GET /deployments/{deployment}/logs': DEPLOYMENT_LOGS,
+      },
+      { repo: 'laravel/store' },
+    )
+
+    expect(run.json.at(-1)).toMatchObject({
+      status: 'build.failed',
+      failed_step: {
+        phase: 'build',
+        step: 'php.command',
+        output: 'npm ERR! missing script: build',
+      },
+    })
   }, 20_000)
 
   it('ignores a deployment that was already over before it started watching', async () => {

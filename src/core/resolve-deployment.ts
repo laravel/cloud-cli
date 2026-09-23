@@ -1,7 +1,8 @@
 import { nullIfNotFound } from '../api/errors.js'
 import { pageQuery, toPage, type Page } from '../api/pages.js'
 import { DeploymentModel } from '../models/deployment.js'
-import type { Deployment, Environment } from '../models/types.js'
+import { failedStep, fromResponse, type FailedStep } from '../models/deployment-logs.js'
+import type { Deployment, DeploymentLogs, Environment } from '../models/types.js'
 import { CloudError } from './errors.js'
 import { dateTime } from './format.js'
 import { ID_PREFIX } from './id-prefixes.js'
@@ -131,4 +132,42 @@ export async function fetchDeployment(
 
     return data === undefined ? null : DeploymentModel.fromResource(data.data, data.included)
   })
+}
+
+export async function fetchDeploymentLogs(
+  context: ResolverContext,
+  id: string,
+): Promise<DeploymentLogs> {
+  const { data } = await context.client.GET('/deployments/{deployment}/logs', {
+    params: { path: { deployment: id } },
+  })
+
+  return fromResponse(id, data ?? {})
+}
+
+/**
+ * The step a failed deployment broke on, for a failure report to show.
+ *
+ * Null on any error, not only a 404: the deployment has already failed and that is the news, so a
+ * log the API cannot hand over — older than a year, a log store that is down — must not replace
+ * it with a different failure.
+ */
+export async function fetchFailedStep(
+  context: ResolverContext,
+  id: string,
+): Promise<FailedStep | null> {
+  try {
+    return failedStep(await fetchDeploymentLogs(context, id))
+  } catch {
+    return null
+  }
+}
+
+export const TAIL_LINES = 30
+
+/** Where a failed build says why, which is nearly always the end. */
+export function outputTail(output: string, lines = TAIL_LINES): { text: string; cut: boolean } {
+  const all = output.trimEnd().split('\n')
+
+  return { text: all.slice(-lines).join('\n'), cut: all.length > lines }
 }

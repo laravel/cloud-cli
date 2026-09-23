@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import {
   application,
+  DEPLOYMENT_LOGS,
   environment,
   many,
   one,
@@ -71,6 +72,63 @@ describe('deployment:get', () => {
       initiatorId: 'user-1',
       environment: { id: 'env-1', name: 'production' },
     })
+  })
+})
+
+describe('deployment:logs', () => {
+  it('emits both phases, with the absent step fields as null', async () => {
+    const run = await runCloud(['deployment:logs', 'depl-1'], {
+      ...ORGANIZATION,
+      ...READ,
+      'GET /deployments/{deployment}/logs': DEPLOYMENT_LOGS,
+    })
+
+    succeeded(run)
+    expect(run.payload).toEqual({
+      deploymentId: 'depl-1',
+      deploymentStatus: 'build.failed',
+      build: {
+        available: true,
+        steps: [
+          {
+            step: 'git.clone',
+            status: 'finished',
+            description: 'Cloning application source control repository',
+            output: null,
+            durationMs: 4210,
+            time: '00:00:04',
+          },
+          {
+            step: 'php.command',
+            status: 'failed',
+            description: 'Running build commands',
+            output: 'npm ERR! missing script: build',
+            durationMs: 12000,
+            time: '00:00:16',
+          },
+          {
+            step: 'image.upload',
+            status: 'cancelled',
+            description: 'Uploading application',
+            output: null,
+            durationMs: null,
+            time: null,
+          },
+        ],
+      },
+      deploy: { available: false, steps: [] },
+    })
+  })
+
+  it('narrows with --fields', async () => {
+    const run = await runCloud(['deployment:logs', 'depl-1', '--fields=deploymentStatus'], {
+      ...ORGANIZATION,
+      ...READ,
+      'GET /deployments/{deployment}/logs': DEPLOYMENT_LOGS,
+    })
+
+    succeeded(run)
+    expect(run.payload).toEqual({ deploymentStatus: 'build.failed' })
   })
 })
 

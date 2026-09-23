@@ -1317,6 +1317,7 @@ Glyph shape carries prompt state, color carries severity — so the two stay ind
 | `▲`   | a validation error, or `warning()` | yellow |
 | `✔`   | answered, or `success()`           | green  |
 | `✘`   | canceled, or `error()`             | red    |
+| `•`   | a step that never ran              | dim    |
 
 **A link is cyan and underlined.** Cyan alone is not enough: a bare URL announces itself, but a
 label like `Deployment history` does not, and a terminal that has hung a hyperlink off it gives no

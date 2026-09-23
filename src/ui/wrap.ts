@@ -202,3 +202,37 @@ export const longestToken = (text: string): number =>
     0,
     ...text.split('\n').flatMap((line) => tokenize(line).map((token) => stringWidth(token))),
   )
+
+/**
+ * Tabs as spaces, to the next stop from the start of the line.
+ *
+ * A terminal draws a tab out to its own stops, which are counted from the screen's edge rather
+ * than the box's, while `string-width` counts one as nothing and `wrapLines` as one column. Left
+ * in, a tabbed line measures short and runs through the right border. Four columns, not a
+ * terminal's eight: inside a box the width is worth more than matching where the output came from.
+ */
+export function expandTabs(text: string, stop = 4): string {
+  return text
+    .split('\n')
+    .map((line) => {
+      let column = 0
+      let out = ''
+
+      for (const character of line) {
+        if (character === '\t') {
+          const pad = stop - (column % stop)
+
+          out += ' '.repeat(pad)
+          column += pad
+
+          continue
+        }
+
+        out += character
+        column += stringWidth(character)
+      }
+
+      return out
+    })
+    .join('\n')
+}

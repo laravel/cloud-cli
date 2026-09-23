@@ -3,10 +3,15 @@ import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '../../core/examples.js'
 import { duration } from '../../core/format.js'
 import { notify } from '../../core/notify.js'
-import { fetchDeployment, fetchDeployments } from '../../core/resolve-deployment.js'
+import {
+  fetchDeployment,
+  fetchDeployments,
+  fetchFailedStep,
+} from '../../core/resolve-deployment.js'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
-import { resolveApplication } from '../../core/resolvers.js'
 import type { ResolverContext } from '../../core/resolvers.js'
+import { resolveApplication } from '../../core/resolvers.js'
+import { failedStepJson, type FailedStep } from '../../models/deployment-logs.js'
 import {
   deploymentHasFailed,
   deploymentIsFinished,
@@ -116,11 +121,20 @@ export default class DeployMonitor extends CloudCommand {
         }
 
         if (deploymentIsFinished(deployment)) {
+          const step = deploymentHasFailed(deployment)
+            ? await fetchFailedStep(context, deployment.id)
+            : null
+
           this.emitJsonAndExit({
             deployment_id: deployment.id,
             status: deployment.status,
             message: label,
             duration: duration(deploymentSeconds(deployment)),
+            ...(deploymentHasFailed(deployment)
+              ? {
+                  failed_step: failedStepJson(step),
+                }
+              : {}),
           })
 
           return
@@ -186,9 +200,15 @@ async function look(
     return { state: 'idle' }
   }
 
-  return deploymentIsFinished(deployment)
-    ? { state: 'finished', deployment: finished(deployment) }
-    : { state: 'running', deployment: running(deployment) }
+  if (!deploymentIsFinished(deployment)) {
+    return { state: 'running', deployment: running(deployment) }
+  }
+
+  const step = deploymentHasFailed(deployment)
+    ? await fetchFailedStep(context, deployment.id)
+    : null
+
+  return { state: 'finished', deployment: finished(deployment, step) }
 }
 
 /** The commit message is the handle; without one the hash is the only thing that tells two apart. */
@@ -203,12 +223,17 @@ const running = (deployment: Deployment): RunningDeployment => ({
   startedAt: deployment.startedAt,
 })
 
-const finished = (deployment: Deployment): FinishedDeployment => ({
+const finished = (deployment: Deployment, step: FailedStep | null): FinishedDeployment => ({
   id: deployment.id,
   title: title(deployment),
   author: deployment.commitAuthor,
   duration: duration(deploymentSeconds(deployment)),
   failureReason: deployment.failureReason,
+  // The box is kept on the timeline, so it names the command rather than holding the output: a
+  // session that watched several failures would otherwise scroll each one's build log past.
+  failedStep: deploymentHasFailed(deployment)
+    ? `${step === null ? 'Full logs:' : `Failed at \`${step.description}\`. Full logs:`} \`cloud deployment:logs ${deployment.id}\`.`
+    : null,
   failed: deploymentHasFailed(deployment),
 })
 

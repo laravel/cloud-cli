@@ -92,3 +92,33 @@ export const REGIONS: StubRoutes = {
     ],
   },
 }
+
+// Not JSON:API: two phases of parsed steps, and the deployment's status in `meta`. A step only
+// carries `output`, `duration_ms` and `time` once it has them — Cloud filters out the nulls.
+export const DEPLOYMENT_LOGS = {
+  data: {
+    build: {
+      available: true,
+      steps: [
+        {
+          step: 'git.clone',
+          status: 'finished',
+          description: 'Cloning application source control repository',
+          duration_ms: 4210,
+          time: '00:00:04',
+        },
+        {
+          step: 'php.command',
+          status: 'failed',
+          description: 'Running build commands',
+          output: 'npm ERR! missing script: build',
+          duration_ms: 12000,
+          time: '00:00:16',
+        },
+        { step: 'image.upload', status: 'cancelled', description: 'Uploading application' },
+      ],
+    },
+    deploy: { available: false, steps: [] },
+  },
+  meta: { deployment_status: 'build.failed' },
+}
