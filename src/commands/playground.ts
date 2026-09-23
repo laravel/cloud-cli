@@ -51,6 +51,7 @@ const COMPONENTS: readonly (readonly [string, string])[] = [
   ['playground:task', 'Task — status, messages and a window onto its output'],
   ['playground:monitor', 'Deploy monitor — idle, in flight, and what it leaves behind'],
   ['playground:logs', 'Log view — the four kinds of entry, printed and then tailed'],
+  ['playground:metrics', 'Metrics — sparklines, a shared and a per-row scale, a gap, a failure'],
 ]
 
 export class Playground extends PlaygroundCommand {
@@ -717,6 +718,91 @@ export class PlaygroundLogs extends PlaygroundCommand {
   }
 }
 
+export class PlaygroundMetrics extends PlaygroundCommand {
+  static override description =
+    'Metrics — sparklines, a shared and a per-row scale, a gap, a failure'
+
+  async run(): Promise<void> {
+    const ui = await this.start()
+    const { showMetrics } = await import('../core/metrics.js')
+
+    // A day at twenty-minute intervals, which is roughly what `24h` sends.
+    const points = 72
+    const at = (index: number): string =>
+      new Date(Date.UTC(2026, 8, 23, 0, index * 20)).toISOString()
+
+    const series = (labels: string[], value: (index: number, line: number) => number | null) => {
+      const data = Array.from({ length: points }, (_, index) => ({
+        x: at(index),
+        y: labels.map((_, line) => value(index, line)),
+      }))
+
+      return {
+        labels,
+        data,
+        average: labels.map((_, line) => {
+          const present = data
+            .map((point) => point.y[line])
+            .filter((entry): entry is number => typeof entry === 'number')
+
+          return present.reduce((sum, entry) => sum + entry, 0) / present.length
+        }),
+      }
+    }
+
+    const responses = series(
+      ['1/2/3XX', '4XX', '5XX'],
+      (index, line) =>
+        [800 + 400 * Math.sin(index / 5), 30 + (index % 7), index === 50 ? 40 : 0][line] ?? 0,
+    )
+
+    // A count's `average` is its sum, as Cloud sends it.
+    responses.average = responses.labels.map((_, line) =>
+      responses.data.reduce((sum, point) => sum + (point.y[line] ?? 0), 0),
+    )
+
+    ui.intro('Metrics')
+
+    showMetrics(
+      ui,
+      [
+        {
+          view: { title: 'CPU', unit: 'ratio', summary: 'average', scale: 'shared' },
+          series: series(['web', 'queue-worker'], (index, line) =>
+            line === 0
+              ? Math.max(0, 0.22 + 0.12 * Math.sin(index / 6) + (index === 50 ? 0.55 : 0))
+              : 0.03,
+          ),
+        },
+        {
+          view: { title: 'Memory', unit: 'ratio', summary: 'average', scale: 'shared' },
+          // A stretch with no points, which draws as a gap rather than as zero.
+          series: series(['web', 'queue-worker'], (index, line) =>
+            index > 30 && index < 36 ? null : line === 0 ? 0.41 + index / 400 : 0.18,
+          ),
+        },
+        {
+          view: { title: 'HTTP responses', unit: 'count', summary: 'total', scale: 'row' },
+          series: responses,
+        },
+        {
+          view: { title: 'Replicas', unit: 'count', summary: 'average', scale: 'shared' },
+          // What Cloud sends for a metric it could not read.
+          series: null,
+        },
+        {
+          view: { title: 'Web workers', unit: 'count', summary: 'average', scale: 'shared' },
+          series: series(
+            ['Active', 'Idle', 'Limit'],
+            (index, line) => [4 + (index % 5), 10 - (index % 5), 20][line] ?? 0,
+          ),
+        },
+      ],
+      '24h',
+    )
+  }
+}
+
 export const PLAYGROUND_COMMANDS = {
   playground: Playground,
   'playground:select': PlaygroundSelect,
@@ -739,4 +825,5 @@ export const PLAYGROUND_COMMANDS = {
   'playground:task': PlaygroundTask,
   'playground:monitor': PlaygroundMonitor,
   'playground:logs': PlaygroundLogs,
+  'playground:metrics': PlaygroundMetrics,
 }

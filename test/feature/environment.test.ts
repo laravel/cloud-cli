@@ -454,3 +454,84 @@ describe('environment:vanity-domain', () => {
     expect(run.stderr).toContain('once every 30 minutes')
   })
 })
+
+describe('environment:metrics', () => {
+  const METRICS = {
+    data: {
+      cpu_usage: {
+        labels: ['web'],
+        average: [0.23],
+        min: 0,
+        max: 1,
+        data: [
+          { x: '2026-09-23T00:00:00Z', y: [0.2] },
+          { x: '2026-09-23T00:20:00Z', y: [0.26] },
+        ],
+      },
+      memory_usage: {
+        labels: ['web'],
+        average: [0.5],
+        data: [{ x: '2026-09-23T00:00:00Z', y: [0.5] }],
+      },
+      // What Cloud sends in place of a metric it could not read.
+      http_response_count: { error: true },
+      replica_count: { labels: ['web'], average: [2], data: [] },
+      web_workers_count: { labels: ['Active'], average: [4], data: [] },
+    },
+    meta: { period: '24h', available_periods: ['6h', '24h', '3d', '7d', '30d'] },
+  }
+
+  it('emits each metric, with one Cloud could not read as null', async () => {
+    const run = await runCloud(['environment:metrics', 'env-1', '--period=24h'], {
+      ...ORGANIZATION,
+      ...READ,
+      'GET /environments/{environment}/metrics': METRICS,
+    })
+
+    succeeded(run)
+    expect(run.to('GET /environments/{environment}/metrics')[0]?.query.get('period')).toBe('24h')
+    expect(run.payload).toEqual({
+      period: '24h',
+      availablePeriods: ['6h', '24h', '3d', '7d', '30d'],
+      cpuUsage: {
+        labels: ['web'],
+        average: [0.23],
+        data: [
+          { x: '2026-09-23T00:00:00Z', y: [0.2] },
+          { x: '2026-09-23T00:20:00Z', y: [0.26] },
+        ],
+      },
+      memoryUsage: {
+        labels: ['web'],
+        average: [0.5],
+        data: [{ x: '2026-09-23T00:00:00Z', y: [0.5] }],
+      },
+      httpResponseCount: null,
+      replicaCount: { labels: ['web'], average: [2], data: [] },
+      webWorkersCount: { labels: ['Active'], average: [4], data: [] },
+    })
+  })
+
+  it('leaves the period to Cloud when none is given', async () => {
+    const run = await runCloud(['environment:metrics', 'env-1'], {
+      ...ORGANIZATION,
+      ...READ,
+      'GET /environments/{environment}/metrics': METRICS,
+    })
+
+    succeeded(run)
+    expect(run.to('GET /environments/{environment}/metrics')[0]?.query.has('period')).toBe(false)
+  })
+
+  it('refuses a period it does not know before asking', async () => {
+    const run = await runCloud(['environment:metrics', 'env-1', '--period=1y'], {
+      ...ORGANIZATION,
+      ...READ,
+      'GET /environments/{environment}/metrics': METRICS,
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error).toMatchObject({ message: expect.stringContaining('Unknown period [1y]') })
+    expect(run.to('GET /environments/{environment}/metrics')).toHaveLength(0)
+  })
+})

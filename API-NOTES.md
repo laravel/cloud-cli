@@ -248,6 +248,25 @@ catches up.
 Each of these is fixed in `openapi/normalize.mjs`, which prints every fix it applies — so the
 output goes quiet as they are fixed upstream. Run `pnpm run api:normalize` to see the current list.
 
+### The `*/metrics` responses carry more, and less, than the spec says
+
+Found building `environment:metrics`, from `EnvironmentMetricsProps` and the metric controllers:
+
+- **A metric Cloud could not read is `{ "error": true }`** in place of its series. Each metric is
+  read separately, so one failing leaves the rest. The spec types every metric as always present.
+- **For a count, `average` holds the sum.** `formatHttpResponseCount` fills it with
+  `$timeSeries->sums()`; the name says otherwise and nothing in the spec says which.
+- **`min`, `max` and `total` are sent and not documented.** They are the dashboard's chart hints.
+- **The units are nowhere on the wire.** CPU and memory are ratios of the instance's limit, memory
+  on a database is bytes, rates are per second; the only statement of any of it is `formatMetric`
+  in `resources/js/Support/number.ts`.
+
+**Worked around.** `readSeries` in `src/core/metrics.ts` reads anything without its series as
+`null`, and `--json` publishes it that way. Each command says whether a metric's figure is an
+average or a total, and the units are mirrored from `formatMetric` — a mirror that can drift.
+
+**Ask:** the error in the spec, a `sum` field for counts, and a `unit` on every metric.
+
 ### `StoreDatabaseRequest.version` is required with an enum of `[""]`
 
 Nothing could satisfy it. The workaround kept the field _required_ and dropped the enum, because

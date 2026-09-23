@@ -27,6 +27,7 @@ export const headlessUi: Ui = {
   table: () => {},
   codeBlock: () => {},
   outputSteps: () => {},
+  metricChart: () => {},
   dataList: () => {},
   slideIn: () => Promise.resolve(),
 

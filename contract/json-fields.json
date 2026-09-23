@@ -176,6 +176,15 @@
       "websocketApplicationId",
       "secrets"
     ],
+    "environment-metrics": [
+      "period",
+      "availablePeriods",
+      "cpuUsage",
+      "memoryUsage",
+      "httpResponseCount",
+      "replicaCount",
+      "webWorkersCount"
+    ],
     "environment-log": ["message", "level", "type", "loggedAt", "data"],
     "instance": [
       "id",

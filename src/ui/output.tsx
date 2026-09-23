@@ -8,6 +8,8 @@ import type { CalloutType } from './components/Callout.js'
 import { Callout, calloutMeasure } from './components/Callout.js'
 import { expandTabs, longestToken } from './wrap.js'
 import { CHROME, CodeBlock, type CodeBlockState } from './components/CodeBlock.js'
+import { MetricChart } from './components/MetricChart.js'
+import { layoutWidth, metricLayout, type MetricLayout, type MetricRow } from './sparkline.js'
 import stringWidth from 'string-width'
 import { Confirm } from './components/Confirm.js'
 import type { EnvironmentLog } from '../models/types.js'
@@ -367,6 +369,34 @@ export type OutputStep = {
   footer?: string
   state: CodeBlockState
 }
+
+/**
+ * A metric as sparklines, a row per series.
+ *
+ * Grown past the shared box width until the line has `SPARK_WIDTH` columns, as far as the
+ * terminal allows: a day is seventy-odd points, and in the columns a 64-wide box leaves beside the
+ * figures a third of them would be folded away. The width comes from the layout, so every chart in
+ * a run grows to the same size.
+ */
+export function metricChart(
+  title: string,
+  rows: readonly MetricRow[],
+  options: { empty: string; footer?: string; layout?: MetricLayout },
+): void {
+  const layout = options.layout ?? metricLayout(rows)
+
+  writeBlock(
+    <MetricChart
+      title={title}
+      rows={rows}
+      {...options}
+      layout={layout}
+      width={measureFor(layoutWidth(layout) + SPARK_WIDTH)}
+    />,
+  )
+}
+
+const SPARK_WIDTH = 60
 
 /**
  * A sequence of steps, a box each, all at one width: sized per box they would step in and out
