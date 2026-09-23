@@ -68,6 +68,8 @@ import EnvironmentCreate from './commands/environment/create.js'
 import EnvironmentDelete from './commands/environment/delete.js'
 import EnvironmentGet from './commands/environment/get.js'
 import EnvironmentLogs from './commands/environment/logs.js'
+import EnvironmentStart from './commands/environment/start.js'
+import EnvironmentStop from './commands/environment/stop.js'
 import EnvironmentList from './commands/environment/list.js'
 import EnvironmentSecretAttach from './commands/environment-secret/attach.js'
 import EnvironmentSecretList from './commands/environment-secret/list.js'
@@ -178,6 +180,8 @@ export const COMMANDS = {
   'environment:get': EnvironmentGet,
   'environment:list': EnvironmentList,
   'environment:logs': EnvironmentLogs,
+  'environment:start': EnvironmentStart,
+  'environment:stop': EnvironmentStop,
   'environment:update': EnvironmentUpdate,
   'environment:variables': EnvironmentVariables,
   'instance:create': InstanceCreate,

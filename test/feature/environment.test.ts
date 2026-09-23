@@ -256,3 +256,84 @@ describe('environment:delete', () => {
     expect(run.to('DELETE /environments/{environment}')).toHaveLength(1)
   })
 })
+
+const STARTED = res(
+  'deployments',
+  'depl-1',
+  { status: 'pending', branch_name: 'main', php_major_version: '8.4' },
+  { environment: rel('environments', 'env-1') },
+)
+
+describe('environment:start', () => {
+  it('starts the environment and emits the deployment it triggered', async () => {
+    const run = await runCloud(['environment:start', 'env-1'], {
+      ...ORGANIZATION,
+      ...READ,
+      'POST /environments/{environment}/start': one(STARTED),
+      'GET /deployments/{deployment}': one(STARTED, [environment()]),
+    })
+
+    succeeded(run)
+    expect(run.to('POST /environments/{environment}/start')[0]?.body).toEqual({})
+    expect(run.payload).toMatchObject({
+      id: 'depl-1',
+      status: 'pending',
+      environment: { id: 'env-1', name: 'production' },
+    })
+  })
+
+  it('sends redeploy only when asked', async () => {
+    const run = await runCloud(['environment:start', 'env-1', '--redeploy'], {
+      ...ORGANIZATION,
+      ...READ,
+      'POST /environments/{environment}/start': one(STARTED),
+      'GET /deployments/{deployment}': one(STARTED, [environment()]),
+    })
+
+    succeeded(run)
+    expect(run.to('POST /environments/{environment}/start')[0]?.body).toEqual({ redeploy: true })
+  })
+
+  it('reports why the API refused', async () => {
+    const run = await runCloud(['environment:start', 'env-1'], {
+      ...ORGANIZATION,
+      ...READ,
+      'POST /environments/{environment}/start': {
+        status: 422,
+        body: {
+          message: 'The environment is already running.',
+          errors: { global: ['The environment is already running.'] },
+        },
+      },
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.stderr).toContain('The environment is already running.')
+  })
+})
+
+describe('environment:stop', () => {
+  it('refuses without --force when nobody can confirm', async () => {
+    const run = await runCloud(['environment:stop', 'env-1'], {
+      ...ORGANIZATION,
+      ...READ,
+      'POST /environments/{environment}/stop': one(ENVIRONMENT),
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error).toMatchObject({ code: 'force_required' })
+    expect(run.to('POST /environments/{environment}/stop')).toHaveLength(0)
+  })
+
+  it('stops the environment and emits it re-fetched', async () => {
+    const run = await runCloud(['environment:stop', 'env-1', '--force'], {
+      ...ORGANIZATION,
+      ...READ,
+      'POST /environments/{environment}/stop': one(ENVIRONMENT),
+    })
+
+    succeeded(run)
+    expect(run.to('POST /environments/{environment}/stop')).toHaveLength(1)
+    expect(run.payload).toMatchObject({ id: 'env-1', cacheId: 'cache-1' })
+  })
+})
