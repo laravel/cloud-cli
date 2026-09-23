@@ -7,10 +7,26 @@ import { resolveCache } from '../../core/resolve-cache.js'
 import { CacheModel } from '../../models/cache.js'
 import type { Cache } from '../../models/types.js'
 import type { Ui } from '../../ui/headless.js'
-import { EVICTION_POLICIES, VALKEY, fetchCacheTypes } from '../../core/cache-types.js'
+import {
+  EVICTION_POLICIES,
+  EVICTION_POLICY_TYPES,
+  SCALE_TO_ZERO_TYPES,
+  fetchCacheTypes,
+  requireSize,
+} from '../../core/cache-types.js'
+import {
+  askScaleToZero,
+  scaleToZeroBody,
+  scaleToZeroFromFlag,
+} from '../../core/cache-scale-to-zero.js'
+import { memoize } from '../../core/memoize.js'
+import { oneOf } from '../../api/requests.js'
+import { CloudError } from '../../core/errors.js'
 import type { ResolverContext } from '../../core/resolvers.js'
 
 type UpdateCache = components['schemas']['UpdateCacheRequest']
+
+type Value = string | boolean | number | null
 
 type Field = {
   key: keyof UpdateCache
@@ -18,8 +34,15 @@ type Field = {
   flag?: string
   /** The cache types this setting exists on; absent means all of them. */
   types?: readonly string[]
-  was: (cache: Cache) => string | null
-  ask: (context: ResolverContext, cache: Cache, current: unknown) => Promise<string | boolean>
+  was: string | null
+  ask: (current: unknown) => Promise<Value>
+  /** A raw flag value, when the field takes something other than a string or a boolean. */
+  parse?: (raw: string) => Value
+  /**
+   * Writes the answer into the request. One setting can be two fields, and a value off a flag is
+   * checked here against what the API offers — which is why this may have to fetch.
+   */
+  write: (body: UpdateCache, value: Value) => void | Promise<void>
 }
 
 /**
@@ -41,69 +64,122 @@ async function sizesFor(context: ResolverContext, cache: Cache) {
     : [{ value: cache.size, label: `${cache.size} (current)` }, ...sizes]
 }
 
+const POLICY_VALUES = EVICTION_POLICIES.map((policy) => policy.value)
+
 const flagFor = (field: Field): string => field.flag ?? field.key.replaceAll('_', '-')
 
-const FIELDS: readonly Field[] = [
-  {
-    key: 'name',
-    label: 'Name',
-    was: (cache) => cache.name,
-    ask: ({ ui }, cache, current) =>
-      ui.text({
-        label: 'Name',
-        defaultValue: typeof current === 'string' ? current : cache.name,
-        required: true,
-        validate: (value) => (value.length < 3 ? 'Name must be at least 3 characters' : undefined),
-      }),
-  },
-  {
-    key: 'size',
-    label: 'Size',
-    was: (cache) => cache.size,
-    ask: async (context, cache, current) =>
-      context.ui.select({
-        label: 'Size',
-        options: await sizesFor(context, cache),
-        defaultValue: typeof current === 'string' ? current : cache.size,
-      }),
-  },
-  {
-    key: 'auto_upgrade_enabled',
-    label: 'Auto upgrade enabled',
-    flag: 'auto-upgrade-enabled',
-    was: (cache) => (cache.autoUpgradeEnabled ? 'true' : 'false'),
-    ask: ({ ui }, cache, current) =>
-      ui.confirm({
-        label: 'Enable auto upgrade?',
-        defaultValue: typeof current === 'boolean' ? current : cache.autoUpgradeEnabled,
-      }),
-  },
-  {
-    key: 'is_public',
-    label: 'Is public',
-    flag: 'is-public',
-    was: (cache) => (cache.isPublic ? 'true' : 'false'),
-    ask: ({ ui }, cache, current) =>
-      ui.confirm({
-        label: 'Make cache public?',
-        defaultValue: typeof current === 'boolean' ? current : cache.isPublic,
-      }),
-  },
-  {
-    key: 'eviction_policy',
-    label: 'Eviction policy',
-    flag: 'eviction-policy',
-    types: [VALKEY],
-    // `CacheResource` does not carry it, so there is no previous value to report — see API-NOTES.
-    was: () => null,
-    ask: ({ ui }, _cache, current) =>
-      ui.select({
-        label: 'Eviction policy',
-        options: EVICTION_POLICIES,
-        defaultValue: typeof current === 'string' ? current : 'allkeys-lru',
-      }),
-  },
-]
+/**
+ * The descriptors, closing over the cache and over one memoized fetch of its sizes.
+ *
+ * `sizes()` is asked for twice on the interactive path — once to draw the options, once to check
+ * the answer — and a resource must not be fetched twice to answer one question. It stays lazy, so
+ * a run that changes nothing about the size never asks for it at all.
+ */
+function fieldsFor(context: ResolverContext, cache: Cache): Field[] {
+  const { ui } = context
+  const sizes = memoize(() => sizesFor(context, cache))
+
+  return [
+    {
+      key: 'name',
+      label: 'Name',
+      was: cache.name,
+      write: (body, value) => {
+        body.name = String(value)
+      },
+      ask: (current) =>
+        ui.text({
+          label: 'Name',
+          defaultValue: typeof current === 'string' ? current : cache.name,
+          required: true,
+          validate: (value) =>
+            value.length < 3 ? 'Name must be at least 3 characters' : undefined,
+        }),
+    },
+    {
+      key: 'size',
+      label: 'Size',
+      was: cache.size,
+      write: async (body, value) => {
+        body.size = requireSize(await sizes(), String(value))
+      },
+      ask: async (current) =>
+        ui.select({
+          label: 'Size',
+          options: await sizes(),
+          defaultValue: typeof current === 'string' ? current : cache.size,
+        }),
+    },
+    {
+      key: 'auto_upgrade_enabled',
+      label: 'Auto upgrade enabled',
+      flag: 'auto-upgrade-enabled',
+      was: cache.autoUpgradeEnabled ? 'true' : 'false',
+      write: (body, value) => {
+        body.auto_upgrade_enabled = value === true
+      },
+      ask: (current) =>
+        ui.confirm({
+          label: 'Enable auto upgrade?',
+          defaultValue: typeof current === 'boolean' ? current : cache.autoUpgradeEnabled,
+        }),
+    },
+    {
+      key: 'is_public',
+      label: 'Is public',
+      flag: 'is-public',
+      was: cache.isPublic ? 'true' : 'false',
+      write: (body, value) => {
+        body.is_public = value === true
+      },
+      ask: (current) =>
+        ui.confirm({
+          label: 'Make cache public?',
+          defaultValue: typeof current === 'boolean' ? current : cache.isPublic,
+        }),
+    },
+    {
+      key: 'eviction_policy',
+      label: 'Eviction policy',
+      flag: 'eviction-policy',
+      types: EVICTION_POLICY_TYPES,
+      // `CacheResource` does not carry it, so there is no previous value to report — see API-NOTES.
+      was: null,
+      write: (body, value) => {
+        const policy = oneOf(POLICY_VALUES, String(value))
+
+        if (policy === undefined) {
+          throw new CloudError(
+            `Unknown eviction policy [${String(value)}]. Use one of: ${POLICY_VALUES.join(', ')}.`,
+          )
+        }
+
+        body.eviction_policy = policy
+      },
+      ask: (current) =>
+        ui.select({
+          label: 'Eviction policy',
+          options: EVICTION_POLICIES,
+          defaultValue: typeof current === 'string' ? current : 'allkeys-lru',
+        }),
+    },
+    {
+      key: 'uses_hibernation',
+      label: 'Scale to zero',
+      flag: 'scale-to-zero',
+      types: SCALE_TO_ZERO_TYPES,
+      was: cache.usesHibernation ? String(cache.hibernationTimeout ?? '') : 'false',
+      parse: scaleToZeroFromFlag,
+      ask: (current) =>
+        askScaleToZero(ui, typeof current === 'number' ? current : cache.hibernationTimeout),
+      // Both fields, always: the timeout is required when the switch is on and meaningless when it
+      // is off, so sending one without the other is a 422 or a value left behind.
+      write: (body, value) => {
+        Object.assign(body, scaleToZeroBody(typeof value === 'number' ? value : null))
+      },
+    },
+  ]
+}
 
 export default class CacheUpdate extends CloudCommand {
   static override description = 'Update a cache'
@@ -119,7 +195,13 @@ export default class CacheUpdate extends CloudCommand {
     size: Flags.string({ description: 'Cache size' }),
     'auto-upgrade-enabled': Flags.string({ description: 'Enable auto upgrade' }),
     'is-public': Flags.string({ description: 'Whether cache is public' }),
-    'eviction-policy': Flags.string({ description: 'Eviction policy (Valkey only)' }),
+    'eviction-policy': Flags.string({
+      description: 'Eviction policy (Valkey and ElastiCache only)',
+    }),
+    'scale-to-zero': Flags.string({
+      description:
+        'Minutes of inactivity before the cache sleeps, or false to keep it awake (Valkey only)',
+    }),
     force: Flags.boolean({ description: 'Force update without confirmation' }),
   }
 
@@ -133,23 +215,25 @@ export default class CacheUpdate extends CloudCommand {
     const given = flags as Record<string, unknown>
 
     const cache = await resolveCache(context, args.cache)
+    const all = fieldsFor(context, cache)
     const applies = (field: Field): boolean =>
       field.types === undefined || field.types.includes(cache.type)
 
-    // Named outright rather than dropped: the API takes the field and ignores it, so a silent run
-    // would report a change that never happened.
-    const wrong = FIELDS.find((field) => !applies(field) && given[flagFor(field)] !== undefined)
-
-    if (wrong !== undefined) {
-      this.failAndExit(
-        `--${flagFor(wrong)} applies only to ${(wrong.types ?? []).join(' or ')} caches, and ${cache.name} is a ${cache.type} cache.`,
-      )
-    }
+    /**
+     * Which type has which setting is mirrored from Cloud's enums, so it decides what is
+     * *offered* and nothing else — a stale list must not turn a setting the API accepts into an
+     * error of ours. A flag names what it names, and Cloud has the final word on it.
+     *
+     * Unlike an instance, where the API drops a setting belonging to another type in silence, a
+     * cache answers with a 422 naming the field. There is something to report, so there is no
+     * reason to refuse it here first.
+     */
+    const offered = all.some((field) => given[flagFor(field)]) ? all : all.filter(applies)
 
     const { fields: changing, fromFlags } = await this.fieldsToChange(
       ui,
       given,
-      FIELDS.filter(applies),
+      offered,
       (field) => field.label,
     )
 
@@ -157,26 +241,39 @@ export default class CacheUpdate extends CloudCommand {
       const passed = given[flagFor(field)]
 
       if (typeof passed === 'string') {
-        this.reportChange(ui, field.label, field.was(cache), passed)
+        this.reportChange(ui, field.label, field.was, passed)
       }
     }
 
     await this.confirmUpdate(ui, 'cache', fromFlags)
 
     const updated = await form.submit(async () => {
-      const body: Record<string, string | boolean> = {}
+      const body: UpdateCache = {}
 
       for (const field of changing) {
-        body[field.key] = await form.field<string | boolean>(field.key, {
+        // Declared rather than asked: re-answering cannot give a cache type a setting it does not
+        // have, so the API's refusal is reported once instead of reopening the same prompt.
+        if (!applies(field)) {
+          const raw = form.declare(field.key, { flag: flagFor(field) })
+
+          if (raw !== undefined) {
+            await field.write(body, field.parse === undefined ? raw : field.parse(raw))
+          }
+
+          continue
+        }
+
+        const value = await form.field<Value>(field.key, {
           ...(field.flag === undefined ? {} : { flag: field.flag }),
-          prompt: (current) => field.ask(context, cache, current),
-          parse: (raw) => (raw === 'true' || raw === 'false' ? raw === 'true' : raw),
+          prompt: (current) => field.ask(current),
+          parse:
+            field.parse ?? ((raw) => (raw === 'true' || raw === 'false' ? raw === 'true' : raw)),
         })
+
+        await field.write(body, value)
       }
 
-      return ui.spin('Updating cache...', () =>
-        this.update(client, ui, cache.id, body as UpdateCache),
-      )
+      return ui.spin('Updating cache...', () => this.update(client, ui, cache.id, body))
     })
 
     this.emitJsonAndExit(updated)

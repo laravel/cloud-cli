@@ -13,6 +13,8 @@ const CACHE = res(
     size: 'valkey-flex-250mb',
     auto_upgrade_enabled: true,
     is_public: false,
+    uses_hibernation: true,
+    hibernation_timeout: 10,
     created_at: '2026-01-02T03:04:05.000000Z',
     connection: { host: 'cache.internal', port: 6379, password: 'hunter2' },
   },
@@ -55,6 +57,8 @@ describe('cache:list and cache:get', () => {
       size: 'valkey-flex-250mb',
       autoUpgradeEnabled: true,
       isPublic: false,
+      usesHibernation: true,
+      hibernationTimeout: 10,
       createdAt: '2026-01-02T03:04:05.000000Z',
       connection: { host: 'cache.internal', port: 6379, password: '*****' },
       environmentIds: ['env-1'],
@@ -97,7 +101,89 @@ describe('cache:create', () => {
       auto_upgrade_enabled: true,
       is_public: false,
       eviction_policy: 'allkeys-lru',
+      uses_hibernation: false,
     })
+  })
+
+  it('sends scale to zero as the two fields it is to the API', async () => {
+    const run = await runCloud(
+      [
+        'cache:create',
+        '--name=sessions',
+        '--type=laravel_valkey',
+        '--size=valkey-flex-250mb',
+        '--region=us-east-2',
+        '--auto-upgrade-enabled=true',
+        '--is-public=false',
+        '--eviction-policy=allkeys-lru',
+        '--scale-to-zero=15',
+      ],
+      { ...ORGANIZATION, ...REGIONS, ...TYPES, ...READ, 'POST /caches': one(CACHE) },
+    )
+
+    succeeded(run)
+    expect(run.to('POST /caches')[0]?.body).toMatchObject({
+      uses_hibernation: true,
+      hibernation_timeout: 15,
+    })
+  })
+
+  it('refuses a size the chosen type does not offer', async () => {
+    const run = await runCloud(
+      [
+        'cache:create',
+        '--name=sessions',
+        '--type=laravel_valkey',
+        '--size=250mb',
+        '--region=us-east-2',
+        '--auto-upgrade-enabled=true',
+        '--is-public=false',
+        '--eviction-policy=allkeys-lru',
+      ],
+      { ...ORGANIZATION, ...REGIONS, ...TYPES, ...READ, 'POST /caches': one(CACHE) },
+    )
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain('valkey-flex-250mb')
+    expect(run.to('POST /caches')).toHaveLength(0)
+  })
+
+  it('sends scale to zero even where our own rule says the type cannot, and reports the 422', async () => {
+    // Which type can sleep is mirrored from `CacheType::supportsHibernation()`, and a mirrored
+    // rule goes stale. It decides what is asked; Cloud decides what is allowed.
+    const run = await runCloud(
+      [
+        'cache:create',
+        '--name=sessions',
+        '--type=upstash_redis',
+        '--size=250mb',
+        '--region=us-east-2',
+        '--auto-upgrade-enabled=false',
+        '--is-public=false',
+        '--scale-to-zero=15',
+      ],
+      {
+        ...ORGANIZATION,
+        ...REGIONS,
+        ...TYPES,
+        ...READ,
+        'POST /caches': {
+          status: 422,
+          body: {
+            message: 'Scale to zero is not available for this cache type.',
+            errors: { uses_hibernation: ['Scale to zero is not available for this cache type.'] },
+          },
+        },
+      },
+    )
+
+    expect(run.to('POST /caches')).toHaveLength(1)
+    expect(run.to('POST /caches')[0]?.body).toMatchObject({
+      uses_hibernation: true,
+      hibernation_timeout: 15,
+    })
+    expect(run.exitCode).toBe(5)
+    expect(run.error?.message).toContain('Scale to zero is not available')
   })
 })
 
@@ -112,10 +198,26 @@ describe('cache:update', () => {
       'PATCH /caches/{cache}': one(CACHE),
     })
 
-    // The flag answers the field, so no picker opens and no size list is needed — the list only
-    // matters on the interactive path, which is where the hard-coded one was rejecting everything.
+    // The flag answers the field, and the list is still fetched: it is what the answer is checked
+    // against, so `--size=bogus` is refused here rather than by the API.
     succeeded(run)
+    expect(run.to('GET /caches/types')).toHaveLength(1)
     expect(run.to('PATCH /caches/{cache}')[0]?.body).toEqual({ size: 'valkey-flex-1gb' })
+  })
+
+  it('refuses a size the type does not offer, and names the ones it does', async () => {
+    const run = await runCloud(['cache:update', 'cache-1', '--size=250mb', '--force'], {
+      ...ORGANIZATION,
+      ...TYPES,
+      ...READ,
+      'PATCH /caches/{cache}': one(CACHE),
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    // `250mb` is in the spec's `CacheSize` enum — it is one of the retired names — so nothing but
+    // the list the API just served would have caught it.
+    expect(run.error?.message).toContain('valkey-flex-250mb')
+    expect(run.to('PATCH /caches/{cache}')).toHaveLength(0)
   })
 
   it('sends a boolean flag as a boolean, not the string it arrived as', async () => {
@@ -139,22 +241,96 @@ describe('cache:update', () => {
     expect(run.to('PATCH /caches/{cache}')[0]?.body).toEqual({ eviction_policy: 'volatile-ttl' })
   })
 
-  it('refuses an eviction policy on a cache type that has none', async () => {
-    const memcached = res('caches', 'cache-2', { ...CACHE.attributes, type: 'laravel_memcached' })
+  it('allows an eviction policy on ElastiCache, which is not only a Valkey setting', async () => {
+    // `CacheType::supportsEvictionPolicy()` is true for Valkey and both ElastiCache types. A
+    // Valkey-only rule here refused two the API accepts.
+    const elasticache = res('caches', 'cache-3', {
+      ...CACHE.attributes,
+      type: 'aws_elasticache_redis',
+    })
+
+    const run = await runCloud(
+      ['cache:update', 'cache-3', '--eviction-policy=noeviction', '--force'],
+      {
+        ...ORGANIZATION,
+        ...TYPES,
+        'GET /caches': many([elasticache]),
+        'GET /caches/{cache}': one(elasticache),
+        'PATCH /caches/{cache}': one(elasticache),
+      },
+    )
+
+    succeeded(run)
+    expect(run.to('PATCH /caches/{cache}')[0]?.body).toEqual({ eviction_policy: 'noeviction' })
+  })
+
+  it('sends both scale-to-zero fields, and only the switch when it is turned off', async () => {
+    const routes = {
+      ...ORGANIZATION,
+      ...TYPES,
+      ...READ,
+      'PATCH /caches/{cache}': one(CACHE),
+    }
+
+    const on = await runCloud(['cache:update', 'cache-1', '--scale-to-zero=20', '--force'], routes)
+    const off = await runCloud(
+      ['cache:update', 'cache-1', '--scale-to-zero=false', '--force'],
+      routes,
+    )
+
+    succeeded(on)
+    succeeded(off)
+    // The timeout is required when the switch is on and meaningless when it is off.
+    expect(on.to('PATCH /caches/{cache}')[0]?.body).toEqual({
+      uses_hibernation: true,
+      hibernation_timeout: 20,
+    })
+    expect(off.to('PATCH /caches/{cache}')[0]?.body).toEqual({ uses_hibernation: false })
+  })
+
+  it('refuses a scale-to-zero delay it cannot read as minutes', async () => {
+    const run = await runCloud(['cache:update', 'cache-1', '--scale-to-zero=true', '--force'], {
+      ...ORGANIZATION,
+      ...TYPES,
+      ...READ,
+      'PATCH /caches/{cache}': one(CACHE),
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    // `true` is not a duration, and `Number(true)` is 1 — which would quietly mean one minute.
+    expect(run.error?.message).toContain('between 1 and 60')
+    expect(run.to('PATCH /caches/{cache}')).toHaveLength(0)
+  })
+
+  it('sends an eviction policy our rule says the type lacks, and lets the API refuse it', async () => {
+    const upstash = res('caches', 'cache-2', { ...CACHE.attributes, type: 'upstash_redis' })
 
     const run = await runCloud(
       ['cache:update', 'cache-2', '--eviction-policy=volatile-ttl', '--force'],
       {
         ...ORGANIZATION,
         ...TYPES,
-        'GET /caches': many([memcached]),
-        'GET /caches/{cache}': one(memcached),
-        'PATCH /caches/{cache}': one(memcached),
+        'GET /caches': many([upstash]),
+        'GET /caches/{cache}': one(upstash),
+        'PATCH /caches/{cache}': {
+          status: 422,
+          body: {
+            message: 'Eviction policy settings are not available for this cache type.',
+            errors: {
+              eviction_policy: ['Eviction policy settings are not available for this cache type.'],
+            },
+          },
+        },
       },
     )
 
-    expect(run.exitCode).not.toBe(0)
-    expect(run.to('PATCH /caches/{cache}')).toHaveLength(0)
+    // Sent, not refused here: the rule that says which type has an eviction policy is a mirror of
+    // Cloud's enum and was wrong once already.
+    // Once. A refusal no answer can change is reported, not replayed.
+    expect(run.to('PATCH /caches/{cache}')).toHaveLength(1)
+    expect(run.to('PATCH /caches/{cache}')[0]?.body).toEqual({ eviction_policy: 'volatile-ttl' })
+    expect(run.exitCode).toBe(5)
+    expect(run.error?.message).toContain('not available for this cache type')
   })
 })
 

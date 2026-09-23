@@ -4,6 +4,7 @@ import { asInstanceSize, oneOf } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '../../core/examples.js'
 import { CloudError } from '../../core/errors.js'
+import { orList } from '../../core/format.js'
 import { writeWarningJson } from '../../core/json-output.js'
 import {
   categoryForInstanceType,
@@ -116,7 +117,7 @@ export default class InstanceUpdate extends CloudCommand {
 
     if (wrong !== undefined) {
       this.failAndExit(
-        `--${wrong.flag} applies only to ${(wrong.types ?? []).join(' or ')} instances, and ${instance.name} is ${article(instance.type)} ${instance.type} instance.`,
+        `--${wrong.flag} applies only to ${orList(wrong.types ?? [])} instances, and ${instance.name} is ${article(instance.type)} ${instance.type} instance.`,
       )
     }
 

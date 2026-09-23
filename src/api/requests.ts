@@ -41,6 +41,8 @@ export type VariablesInsertMethod = Schemas['EnvironmentVariablesInsertMethod']
 export type InstanceScalingType = Schemas['InstanceScalingType']
 export type InstanceType = Schemas['InstanceType']
 export type InstanceSize = Schemas['InstanceSize']
+export type CacheEvictionPolicy = Schemas['CacheEvictionPolicy']
+export type CacheSize = Schemas['CacheSize']
 export type WebsocketServerType = Schemas['WebsocketServerType']
 export type WebsocketServerMaxConnection = Schemas['WebsocketServerMaxConnection']
 

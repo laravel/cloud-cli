@@ -36,6 +36,15 @@ export const plural = (word: string, count: number, prefix = false): string => {
   return prefix ? `${count} ${inflected}` : inflected
 }
 
+/** `a`, `a or b`, `a, b, or c` — for naming the types a setting belongs to. */
+export const orList = (items: readonly string[]): string => {
+  if (items.length < 3) {
+    return items.join(' or ')
+  }
+
+  return `${items.slice(0, -1).join(', ')}, or ${items.at(-1)}`
+}
+
 /** The ellipsis is added on top of `max`, not fitted inside it. */
 export const limit = (value: string, max: number): string =>
   value.length <= max ? value : `${value.slice(0, max)}...`

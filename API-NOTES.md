@@ -73,6 +73,31 @@ The rest of `cors_settings` — methods, headers, expose headers, max age — is
 `bucket:create` sets origins only, `bucket:update` sets none of it, and `Bucket` publishes the
 flat `allowedOrigins` rather than the object the API keeps.
 
+### Which settings a cache type has is not in the public API
+
+`/caches/types` publishes `supports_auto_upgrade` and nothing else. Two more capabilities decide
+what a cache can be asked:
+
+- `CacheType::supportsEvictionPolicy()` — true for `laravel_valkey`, `aws_elasticache_redis` and
+  `aws_elasticache_valkey`.
+- `CacheType::supportsHibernation()` — true for `laravel_valkey` alone. Scale to zero also depends
+  on the **size**, through `CloudPricing::cacheSizeScalesToZero`, which is equally unpublished.
+
+The dashboard's own `CacheResource` carries `supports_hibernation`; the public one does not.
+
+**Worked around, and deliberately not trusted.** `EVICTION_POLICY_TYPES` and
+`SCALE_TO_ZERO_TYPES` in `src/core/cache-types.ts` mirror the two `match` statements, and decide
+only which questions are asked. A flag naming a setting the type is believed to lack is still
+sent, because Cloud answers that with a 422 naming the field and a mirrored rule that refused it
+here would outrank the API. The size half is left to the API for the same reason.
+
+This rule has already been wrong once. `cache:create` had eviction policy as Valkey-only, which
+hid the two ElastiCache types — and while the mirror was the thing doing the refusing, that made
+a working flag an error.
+
+**Ask:** `supports_eviction_policy` and `supports_hibernation` on `/caches/types`, and whether a
+size scales to zero beside it.
+
 ### Instance settings that belong to another instance type are dropped in silence
 
 Scale-to-zero is two different fields depending on what the instance is, and the API accepts both

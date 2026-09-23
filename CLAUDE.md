@@ -757,10 +757,21 @@ API instead.
 - **`oneOf(allowed, value)`** — narrows a string off a flag or a prompt into a closed enum, and
   returns `undefined` when it is not in the list, so a bad `--flag` is caught here rather than by
   the API.
-- **`asInstanceSize`, `asClusterConfig`** — the two places a cast is still right, each confined to
-  one field and each with the reason written at the definition. `/instances/sizes` answers with a
-  bare string while the request wants an enum of seventy literals, and a database cluster's config
-  is described by the API at run time. Everything else is checked.
+- **`asInstanceSize`, `asClusterConfig`** — the two places an _unguarded_ cast is still right, each
+  confined to one field and each with the reason written at the definition. `/instances/sizes`
+  answers with a bare string while the request wants an enum of seventy literals, and a database
+  cluster's config is described by the API at run time. Everything else is checked.
+
+**Where the endpoint serves the list, check against the list and assert after.** A named cast —
+`asCacheSize` was one for a day — is documentation wearing a function's clothes: it reads as a
+conversion and converts nothing. `requireSize` in `src/core/cache-types.ts` is the shape to copy
+instead: match the value against what `/caches/types` just sent, refuse it by name with what the
+type does offer, and assert the enum on the way out, where the match has just proved it. The
+static enum could never have done that job — it holds every size that has ever existed, so it
+passes the retired `250mb` and would refuse a size the API added after the spec was vendored.
+
+The cost is a request on a path that had none: `cache:update --size=...` fetches the types now, as
+the interactive path always did. That is the price of the check, and it was taken deliberately.
 
 **A body built from a table of field descriptors gives each descriptor a `write`.**
 `body[field.key] = value` cannot be typed — a union key makes the assignable value `never` — and
@@ -1078,6 +1089,20 @@ The same rule is why the four type-specific settings are filtered rather than al
 unsets them for everyone else, and `sleep_with_app` is excluded for anything but a service — all
 silently, 200 with nothing changed. Each descriptor carries the types it applies to; a flag naming
 one the instance does not have is refused with a sentence, not dropped.
+
+**Refuse it here only where the API would say nothing.** That is the whole reason the rule above
+exists, and it does not travel. `cache:update` has the same shape — which type has an eviction
+policy or scale to zero — and Cloud answers a wrong one with a 422 naming the field, so there is
+something to report and no reason to get there first. Our list of which type has what is mirrored
+from `app/Enums/CacheType.php` and **was wrong once**: eviction policy was Valkey-only for months
+while the API also allowed both ElastiCache types, and the mirror is what refused it. So a
+mirrored capability decides what is **offered** — the questions asked interactively — and never
+what is refused. Being wrong then costs a question nobody was asked, not a setting nobody could
+use.
+
+A flag for a setting the type is believed to lack goes through `form.declare`, not `form.field`:
+the value is sent as it arrived and the 422 has nowhere to send anyone back to, so it is reported
+once rather than reopening a prompt twenty times over something no answer can fix.
 
 **Where the API groups a list, the group is the answer — do not flatten it and guess it back.**
 `/instances/sizes` sends `general` and `managed_queue`, and they are not interchangeable: a create

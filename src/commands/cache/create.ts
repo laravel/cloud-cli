@@ -1,7 +1,18 @@
 import { Flags } from '@oclif/core'
 import type { CloudClient } from '../../api/client.js'
 import type { components } from '../../api/schema.js'
-import { EVICTION_POLICIES, VALKEY, fetchCacheTypes } from '../../core/cache-types.js'
+import {
+  EVICTION_POLICIES,
+  fetchCacheTypes,
+  requireSize,
+  supportsEvictionPolicy,
+  supportsScaleToZero,
+} from '../../core/cache-types.js'
+import {
+  askScaleToZero,
+  scaleToZeroBody,
+  scaleToZeroFromFlag,
+} from '../../core/cache-scale-to-zero.js'
 import { defaultRegion } from '../../core/default-region.js'
 import { fetchRegions } from '../../core/regions.js'
 import { CloudCommand } from '../../core/cloud-command.js'
@@ -30,6 +41,9 @@ export default class CacheCreate extends CloudCommand {
     'auto-upgrade-enabled': Flags.string({ description: 'Auto upgrade enabled' }),
     'is-public': Flags.string({ description: 'Is public' }),
     'eviction-policy': Flags.string({ description: 'Eviction policy' }),
+    'scale-to-zero': Flags.string({
+      description: 'Minutes of inactivity before the cache sleeps, or false to keep it awake',
+    }),
   }
 
   static override jsonModel = CacheModel
@@ -106,27 +120,43 @@ export default class CacheCreate extends CloudCommand {
         parse: asBoolean,
       })
 
-      const evictionPolicy =
-        typeName === VALKEY
-          ? await form.field<string>('eviction_policy', {
-              prompt: (current) =>
-                ui.select({
-                  label: 'Eviction policy',
-                  options: EVICTION_POLICIES,
-                  defaultValue: current ?? 'allkeys-lru',
-                }),
-            })
-          : undefined
+      // Which type has which setting is mirrored from Cloud's enums, so it decides what is
+      // *asked* and nothing else. A flag for a setting we believe this type lacks is declared
+      // rather than refused: a stale list would otherwise turn a setting the API accepts into an
+      // error of ours, and Cloud answers a genuine one with a 422 naming the field.
+      const evictionPolicy = supportsEvictionPolicy(typeName)
+        ? await form.field<string>('eviction_policy', {
+            prompt: (current) =>
+              ui.select({
+                label: 'Eviction policy',
+                options: EVICTION_POLICIES,
+                defaultValue: current ?? 'allkeys-lru',
+              }),
+          })
+        : form.declare('eviction_policy')
+
+      const sleepAfter = supportsScaleToZero(typeName)
+        ? await form.field<number | null>('uses_hibernation', {
+            flag: 'scale-to-zero',
+            prompt: (current) => askScaleToZero(ui, current ?? null),
+            parse: scaleToZeroFromFlag,
+            fallback: () => null,
+          })
+        : minutesFromFlag(form.declare('uses_hibernation', { flag: 'scale-to-zero' }))
 
       return ui.spin('Creating cache...', () =>
         this.createCache(client, {
           type: typeName,
           name,
           region,
-          size,
+          // Checked against what this type offers rather than against the spec's enum, which is
+          // every size that has ever existed. An unknown `--type` is the API's to refuse, and it
+          // leaves nothing here to check against.
+          size: type === undefined ? size : requireSize(type.sizes, size),
           auto_upgrade_enabled: autoUpgrade,
           is_public: isPublic,
           ...(evictionPolicy === undefined ? {} : { eviction_policy: evictionPolicy }),
+          ...(sleepAfter === undefined ? {} : scaleToZeroBody(sleepAfter)),
         } as StoreCache),
       )
     })
@@ -146,3 +176,7 @@ export default class CacheCreate extends CloudCommand {
     return CacheModel.fromResource(data.data)
   }
 }
+
+/** A declared flag carries a raw string or nothing at all; `undefined` sends neither field. */
+const minutesFromFlag = (raw: string | undefined): number | null | undefined =>
+  raw === undefined ? undefined : scaleToZeroFromFlag(raw)

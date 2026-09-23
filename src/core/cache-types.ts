@@ -1,4 +1,6 @@
-import type { CacheType } from '../models/types.js'
+import type { CacheEvictionPolicy, CacheSize } from '../api/requests.js'
+import type { CacheType, CacheTypeSize } from '../models/types.js'
+import { CloudError } from './errors.js'
 import type { ResolverContext } from './resolvers.js'
 
 /**
@@ -17,10 +19,52 @@ export const fetchCacheTypes = async (context: ResolverContext): Promise<CacheTy
   }))
 }
 
-/** Only Valkey has an eviction policy to choose; the other types ignore the field. */
-export const VALKEY = 'laravel_valkey'
+/**
+ * A size this cache type actually offers, checked against the list the API just served.
+ *
+ * `/caches/types` answers with a bare `string` while the request wants `CacheSize`, an enum of
+ * every size that has ever existed — the retired `250mb` beside the current `valkey-flex-250mb`.
+ * Matching the value against the static list would refuse a size the API added since the spec was
+ * vendored; matching it against what the API just sent cannot. So the enum is asserted rather
+ * than checked, and the checking is done here, where a wrong `--size` is refused by name and told
+ * what the type does offer instead of coming back as "The selected size is invalid."
+ */
+export function requireSize(sizes: readonly CacheTypeSize[], value: string): CacheSize {
+  const offered = sizes.find((size) => size.value === value)
 
-export const EVICTION_POLICIES = [
+  if (offered === undefined) {
+    throw new CloudError(
+      `Unknown size [${value}]. Use one of: ${sizes.map((size) => size.value).join(', ')}.`,
+    )
+  }
+
+  return offered.value as CacheSize
+}
+
+/**
+ * Which settings a cache type has. Both rules are mirrored from `app/Enums/CacheType.php`, and
+ * neither is discoverable: `/caches/types` publishes `supports_auto_upgrade` and nothing else,
+ * while `supportsEvictionPolicy()` and `supportsHibernation()` reach only the dashboard's own
+ * resource. That is the kind of rule that has gone stale here twice — see API-NOTES.
+ *
+ * Getting one wrong is a setting nobody can reach, or a flag refused on a cache that has it.
+ */
+export const EVICTION_POLICY_TYPES = [
+  'laravel_valkey',
+  'aws_elasticache_redis',
+  'aws_elasticache_valkey',
+] as const
+
+export const SCALE_TO_ZERO_TYPES = ['laravel_valkey'] as const
+
+export const supportsEvictionPolicy = (type: string): boolean =>
+  EVICTION_POLICY_TYPES.includes(type as (typeof EVICTION_POLICY_TYPES)[number])
+
+export const supportsScaleToZero = (type: string): boolean =>
+  SCALE_TO_ZERO_TYPES.includes(type as (typeof SCALE_TO_ZERO_TYPES)[number])
+
+/** Typed against the spec's own enum, so a misspelled policy is a build error rather than a 422. */
+export const EVICTION_POLICIES: { value: CacheEvictionPolicy; label: string }[] = [
   { value: 'allkeys-lru', label: 'All keys LRU' },
   { value: 'noeviction', label: 'No eviction' },
   { value: 'volatile-lru', label: 'Volatile LRU' },

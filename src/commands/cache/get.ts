@@ -3,7 +3,8 @@ import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '../../core/examples.js'
 import { resolveCache } from '../../core/resolve-cache.js'
 import { CacheModel } from '../../models/cache.js'
-import { recordLines, timestamp } from '../../core/format.js'
+import { plural, recordLines, timestamp } from '../../core/format.js'
+import type { Cache } from '../../models/types.js'
 import { maskSensitiveKeys } from '../../core/sensitive.js'
 
 export default class CacheGet extends CloudCommand {
@@ -35,8 +36,18 @@ export default class CacheGet extends CloudCommand {
       ['Size', cache.size],
       ['Auto Upgrade', cache.autoUpgradeEnabled ? 'Yes' : 'No'],
       ['Public', cache.isPublic ? 'Yes' : 'No'],
+      ['Scale To Zero', scaleToZero(cache)],
       ['Connection', recordLines(maskSensitiveKeys(cache.connection, reveal))],
       ['Created At', timestamp(cache.createdAt)],
     ])
   }
 }
+
+/**
+ * The setting reads as one thing and is two fields, so it is printed as one: the delay when it is
+ * on, because the number is the whole of what there is to know, and `No` when it is off.
+ */
+const scaleToZero = (cache: Cache): string =>
+  cache.usesHibernation && cache.hibernationTimeout !== null
+    ? `After ${plural('minute', cache.hibernationTimeout, true)} of inactivity`
+    : 'No'

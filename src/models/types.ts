@@ -130,6 +130,9 @@ export type Cache = {
   size: string
   autoUpgradeEnabled: boolean
   isPublic: boolean
+  usesHibernation: boolean
+  /** Minutes of quiet before it sleeps; null whenever scale to zero is off. */
+  hibernationTimeout: number | null
   createdAt: string | null
   /** Passed through untouched; masked on output unless `--show-sensitive`. */
   connection: Record<string, unknown>
