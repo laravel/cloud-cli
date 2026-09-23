@@ -22,7 +22,7 @@ export default defineConfig({
   },
 
   lint: {
-    ignorePatterns: ['dist/**', 'src/api/schema.d.ts', 'openapi/cloud-api.normalized.json'],
+    ignorePatterns: ['dist/**', 'src/api/schema.ts', 'openapi/cloud-api.normalized.json'],
     options: {
       typeAware: true,
       typeCheck: true,
