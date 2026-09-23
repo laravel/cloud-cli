@@ -80,6 +80,7 @@ export type Environment = {
   nodeVersion: string | null
   usesOctane: boolean
   usesHibernation: boolean
+  hibernationWakeUpInterval: number | null
   usesPushToDeploy: boolean
   usesDeployHook: boolean
   environmentVariables: EnvironmentVariable[]

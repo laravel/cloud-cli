@@ -107,6 +107,100 @@ describe('environment:update', () => {
       build_command: 'npm run build',
     })
   })
+
+  it('sends each setting as the type the API takes', async () => {
+    const run = await runCloud(
+      [
+        'environment:update',
+        'env-1',
+        '--php-version=8.5',
+        '--node-version=24',
+        '--color=purple',
+        '--timeout=30',
+        '--shutdown-timeout=120',
+        '--wake-up-interval=60',
+        '--push-to-deploy=false',
+        '--vanity-domain=true',
+        '--cache-strategy=bypass',
+        '--x-frame-options=sameorigin',
+        '--x-robots-tag=noindex, nofollow',
+        '--path-blocking=true',
+        '--force',
+      ],
+      { ...ORGANIZATION, ...READ, 'PATCH /environments/{environment}': one(ENVIRONMENT) },
+    )
+
+    succeeded(run)
+    expect(run.to('PATCH /environments/{environment}')[0]?.body).toEqual({
+      php_version: '8.5:1',
+      node_version: '24',
+      color: 'purple',
+      timeout: 30,
+      shutdown_timeout: 120,
+      hibernation_wake_up_interval: 60,
+      uses_push_to_deploy: false,
+      uses_vanity_domain: true,
+      cache_strategy: 'bypass',
+      response_headers_frame: 'sameorigin',
+      response_headers_robots_tag: 'noindex, nofollow',
+      firewall_block_path: true,
+    })
+  })
+
+  it('clears with an empty value or false', async () => {
+    const run = await runCloud(
+      [
+        'environment:update',
+        'env-1',
+        '--cache-id=',
+        '--nightwatch-token=',
+        '--wake-up-interval=false',
+        '--force',
+      ],
+      { ...ORGANIZATION, ...READ, 'PATCH /environments/{environment}': one(ENVIRONMENT) },
+    )
+
+    succeeded(run)
+    expect(run.to('PATCH /environments/{environment}')[0]?.body).toEqual({
+      cache_id: '',
+      nightwatch_token: null,
+      hibernation_wake_up_interval: null,
+    })
+  })
+
+  it('refuses a value outside the list before sending anything', async () => {
+    const run = await runCloud(['environment:update', 'env-1', '--php-version=7.4', '--force'], {
+      ...ORGANIZATION,
+      ...READ,
+      'PATCH /environments/{environment}': one(ENVIRONMENT),
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error).toMatchObject({
+      message: expect.stringContaining('Unknown PHP version [7.4]'),
+    })
+    expect(run.to('PATCH /environments/{environment}')).toHaveLength(0)
+  })
+
+  it('does not quote a rejected Nightwatch token', async () => {
+    const run = await runCloud(
+      ['environment:update', 'env-1', '--nightwatch-token=not-a-real-token', '--force'],
+      {
+        ...ORGANIZATION,
+        ...READ,
+        'PATCH /environments/{environment}': {
+          status: 422,
+          body: {
+            message: 'Please enter a valid Nightwatch token.',
+            errors: { nightwatch_token: ['Please enter a valid Nightwatch token.'] },
+          },
+        },
+      },
+    )
+
+    expect(run.exitCode).toBe(5)
+    expect(run.stderr).not.toContain('not-a-real-token')
+  })
 })
 
 describe('environment:variables', () => {
