@@ -46,11 +46,12 @@ function windowStart(options: WindowOptions, to: Date): Date {
 }
 
 /**
- * A relative shorthand counts back from the window's other end, not from now: with
- * `--to` given, `--from=2h` means the two hours before `--to`, which is the only reading that
- * makes the pair useful.
+ * A moment off a flag: a timestamp, or a relative shorthand counting back from `reference`.
+ *
+ * In a window that is the window's other end, not now: with `--to` given, `--from=2h` means the two
+ * hours before `--to`, which is the only reading that makes the pair useful.
  */
-function moment(value: string, flag: string, reference: Date): Date {
+export function moment(value: string, flag: string, reference: Date): Date {
   const relative = RELATIVE.exec(value.trim())
 
   if (relative !== null) {

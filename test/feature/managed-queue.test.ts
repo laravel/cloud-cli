@@ -214,6 +214,73 @@ describe('the failed-job actions', () => {
   })
 })
 
+describe('managed-queue:delete-failed-job --failed-before', () => {
+  const routes = {
+    ...ORGANIZATION,
+    ...READ,
+    ...FAILED_JOBS,
+    'DELETE /instances/{instance}/failed-jobs': { status: 202, body: null },
+  }
+
+  it('deletes everything older than a moment in one request', async () => {
+    const run = await runCloud(
+      [
+        'managed-queue:delete-failed-job',
+        'inst-mq1',
+        '--failed-before=2026-09-01T00:00:00Z',
+        '--force',
+      ],
+      routes,
+    )
+
+    succeeded(run)
+
+    const sent = run.to('DELETE /instances/{instance}/failed-jobs')
+
+    expect(sent).toHaveLength(1)
+    expect(sent[0]?.query.get('failedBefore')).toBe('2026-09-01T00:00:00.000Z')
+    expect(sent[0]?.query.has('jobIds')).toBe(false)
+  })
+
+  it('counts a relative moment back from now', async () => {
+    const run = await runCloud(
+      ['managed-queue:delete-failed-job', 'inst-mq1', '--failed-before=7d', '--force'],
+      routes,
+    )
+
+    succeeded(run)
+
+    const sent = new Date(
+      run.to('DELETE /instances/{instance}/failed-jobs')[0]?.query.get('failedBefore') ?? '',
+    )
+    const expected = Date.now() - 7 * 86_400_000
+
+    expect(Math.abs(sent.getTime() - expected)).toBeLessThan(60_000)
+  })
+
+  it('refuses a job ID and a moment together, before fetching anything', async () => {
+    const run = await runCloud(
+      ['managed-queue:delete-failed-job', 'inst-mq1', 'job-1', '--failed-before=7d', '--force'],
+      routes,
+    )
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error).toMatchObject({ message: 'Pass a job ID or --failed-before, not both.' })
+    expect(run.to('DELETE /instances/{instance}/failed-jobs')).toHaveLength(0)
+  })
+
+  it('refuses a moment it cannot read', async () => {
+    const run = await runCloud(
+      ['managed-queue:delete-failed-job', 'inst-mq1', '--failed-before=last-tuesday', '--force'],
+      routes,
+    )
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error).toMatchObject({ message: expect.stringContaining('--failed-before') })
+    expect(run.to('DELETE /instances/{instance}/failed-jobs')).toHaveLength(0)
+  })
+})
+
 describe('managed-queue:failed-jobs', () => {
   it('emits the contract shape', async () => {
     const run = await runCloud(['managed-queue:failed-jobs', 'inst-mq1'], {
