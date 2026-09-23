@@ -393,7 +393,8 @@ export abstract class CloudCommand extends Command {
     label: (field: T) => string,
   ): Promise<{ fields: T[]; fromFlags: boolean }> {
     const flagFor = (field: T): string => field.flag ?? field.key.replaceAll('_', '-')
-    const passed = fields.filter((field) => flags[flagFor(field)])
+    // `!== undefined`, not truthiness: an empty string is how a flag detaches or clears a value.
+    const passed = fields.filter((field) => flags[flagFor(field)] !== undefined)
 
     if (passed.length > 0) {
       return { fields: [...passed], fromFlags: true }
