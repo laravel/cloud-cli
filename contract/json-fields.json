@@ -185,6 +185,30 @@
       "replicaCount",
       "webWorkersCount"
     ],
+    "cache-metrics": [
+      "period",
+      "availablePeriods",
+      "hitsAndMisses",
+      "throughput",
+      "size",
+      "bandwidthUsage"
+    ],
+    "database-cluster-metrics": [
+      "period",
+      "availablePeriods",
+      "cpuUsage",
+      "computeHours",
+      "memoryUsage",
+      "writes",
+      "storageUsage"
+    ],
+    "websocket-cluster-metrics": ["period", "availablePeriods", "connectionCount", "messageRate"],
+    "websocket-application-metrics": [
+      "period",
+      "availablePeriods",
+      "connectionCount",
+      "messageRate"
+    ],
     "environment-log": ["message", "level", "type", "loggedAt", "data"],
     "instance": [
       "id",

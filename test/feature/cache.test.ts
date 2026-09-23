@@ -355,3 +355,80 @@ describe('cache:types', () => {
     expect(run.payload).toMatchObject([{ type: 'laravel_valkey' }])
   })
 })
+
+describe('cache:metrics', () => {
+  // Hits and misses and throughput are several lines; size and bandwidth are one each, with no
+  // labels — the shape `CacheMetricsProps` builds, not the one the spec describes.
+  const METRICS = {
+    data: {
+      hits_and_misses: {
+        labels: ['Hits', 'Misses'],
+        average: [12.5, 0.5],
+        data: [{ x: '2026-09-23T00:00:00.000000Z', y: [12.5, 0.5] }],
+      },
+      throughput: {
+        labels: ['Reads', 'Writes', 'Commands'],
+        average: [10, 2, 14],
+        data: [{ x: '2026-09-23T00:00:00.000000Z', y: [10, 2, 14] }],
+      },
+      size: {
+        data: [
+          { x: '2026-09-23T00:00:00.000000Z', y: 1000 },
+          { x: '2026-09-23T00:20:00.000000Z', y: 2000 },
+        ],
+        total: 2000,
+      },
+      bandwidth_usage: { data: [{ x: '2026-09-23T00:00:00.000000Z', y: 300 }], total: 90000 },
+    },
+    meta: { period: '24h', available_periods: ['6h', '24h', '3d', '7d', '30d'] },
+  }
+
+  it('reads both shapes into one, each line named for the cache', async () => {
+    const run = await runCloud(['cache:metrics', 'cache-1', '--period=24h'], {
+      ...ORGANIZATION,
+      ...READ,
+      'GET /caches/{cache}/metrics': METRICS,
+    })
+
+    succeeded(run)
+    expect(run.to('GET /caches/{cache}/metrics')[0]?.query.get('period')).toBe('24h')
+    expect(run.payload).toEqual({
+      period: '24h',
+      availablePeriods: ['6h', '24h', '3d', '7d', '30d'],
+      hitsAndMisses: {
+        labels: ['Hits', 'Misses'],
+        average: [12.5, 0.5],
+        data: [{ x: '2026-09-23T00:00:00.000000Z', y: [12.5, 0.5] }],
+      },
+      throughput: {
+        labels: ['Reads', 'Writes', 'Commands'],
+        average: [10, 2, 14],
+        data: [{ x: '2026-09-23T00:00:00.000000Z', y: [10, 2, 14] }],
+      },
+      size: {
+        labels: ['sessions'],
+        average: [2000],
+        data: [
+          { x: '2026-09-23T00:00:00.000000Z', y: [1000] },
+          { x: '2026-09-23T00:20:00.000000Z', y: [2000] },
+        ],
+      },
+      bandwidthUsage: {
+        labels: ['sessions'],
+        average: [90000],
+        data: [{ x: '2026-09-23T00:00:00.000000Z', y: [300] }],
+      },
+    })
+  })
+
+  it('refuses a period it does not know before asking', async () => {
+    const run = await runCloud(['cache:metrics', 'cache-1', '--period=1y'], {
+      ...ORGANIZATION,
+      ...READ,
+      'GET /caches/{cache}/metrics': METRICS,
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.to('GET /caches/{cache}/metrics')).toHaveLength(0)
+  })
+})

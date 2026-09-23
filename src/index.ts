@@ -30,6 +30,7 @@ import CacheCreate from './commands/cache/create.js'
 import CacheDelete from './commands/cache/delete.js'
 import CacheGet from './commands/cache/get.js'
 import CacheList from './commands/cache/list.js'
+import CacheMetrics from './commands/cache/metrics.js'
 import CacheTypes from './commands/cache/types.js'
 import CacheUpdate from './commands/cache/update.js'
 import CommandGet from './commands/command/get.js'
@@ -41,6 +42,7 @@ import DatabaseClusterCreate from './commands/database-cluster/create.js'
 import DatabaseClusterDelete from './commands/database-cluster/delete.js'
 import DatabaseClusterGet from './commands/database-cluster/get.js'
 import DatabaseClusterList from './commands/database-cluster/list.js'
+import DatabaseClusterMetrics from './commands/database-cluster/metrics.js'
 import DatabaseClusterUpdate from './commands/database-cluster/update.js'
 import DatabaseCreate from './commands/database/create.js'
 import DatabaseDelete from './commands/database/delete.js'
@@ -106,11 +108,13 @@ import WebsocketApplicationCreate from './commands/websocket-application/create.
 import WebsocketApplicationDelete from './commands/websocket-application/delete.js'
 import WebsocketApplicationGet from './commands/websocket-application/get.js'
 import WebsocketApplicationList from './commands/websocket-application/list.js'
+import WebsocketApplicationMetrics from './commands/websocket-application/metrics.js'
 import WebsocketApplicationUpdate from './commands/websocket-application/update.js'
 import WebsocketClusterCreate from './commands/websocket-cluster/create.js'
 import WebsocketClusterDelete from './commands/websocket-cluster/delete.js'
 import WebsocketClusterGet from './commands/websocket-cluster/get.js'
 import WebsocketClusterList from './commands/websocket-cluster/list.js'
+import WebsocketClusterMetrics from './commands/websocket-cluster/metrics.js'
 import WebsocketClusterUpdate from './commands/websocket-cluster/update.js'
 import { PLAYGROUND_COMMANDS } from './commands/playground.js'
 
@@ -142,6 +146,7 @@ export const COMMANDS = {
   'cache:delete': CacheDelete,
   'cache:get': CacheGet,
   'cache:list': CacheList,
+  'cache:metrics': CacheMetrics,
   'cache:types': CacheTypes,
   'cache:update': CacheUpdate,
   'command:get': CommandGet,
@@ -153,6 +158,7 @@ export const COMMANDS = {
   'database-cluster:delete': DatabaseClusterDelete,
   'database-cluster:get': DatabaseClusterGet,
   'database-cluster:list': DatabaseClusterList,
+  'database-cluster:metrics': DatabaseClusterMetrics,
   'database-cluster:update': DatabaseClusterUpdate,
   'database-restore:create': DatabaseRestoreCreate,
   'database-snapshot:create': DatabaseSnapshotCreate,
@@ -218,11 +224,13 @@ export const COMMANDS = {
   'websocket-application:delete': WebsocketApplicationDelete,
   'websocket-application:get': WebsocketApplicationGet,
   'websocket-application:list': WebsocketApplicationList,
+  'websocket-application:metrics': WebsocketApplicationMetrics,
   'websocket-application:update': WebsocketApplicationUpdate,
   'websocket-cluster:create': WebsocketClusterCreate,
   'websocket-cluster:delete': WebsocketClusterDelete,
   'websocket-cluster:get': WebsocketClusterGet,
   'websocket-cluster:list': WebsocketClusterList,
+  'websocket-cluster:metrics': WebsocketClusterMetrics,
   'websocket-cluster:update': WebsocketClusterUpdate,
   ...PLAYGROUND_COMMANDS,
 }

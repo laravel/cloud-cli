@@ -206,3 +206,63 @@ describe('websocket-application:list and :delete', () => {
     expect(run.to('DELETE /websocket-applications/{websocketApplication}')).toHaveLength(1)
   })
 })
+
+// One line each — the shape `WebsocketServerUsage::toArray` builds, not the labelled series the
+// spec describes. An application answers with the same two.
+const WEBSOCKET_METRICS = {
+  data: {
+    connection_count: {
+      data: [{ x: '2026-09-23T00:00:00.000000Z', y: 40 }],
+      current: 42,
+      max: 50,
+      average: 38.5,
+    },
+    message_rate: { data: [{ x: '2026-09-23T00:00:00.000000Z', y: 3.5 }], average: 3.25, max: 9 },
+  },
+  meta: { period: '24h', available_periods: ['6h', '24h', '3d', '7d', '30d'] },
+}
+
+const websocketPayload = (name: string) => ({
+  period: '24h',
+  availablePeriods: ['6h', '24h', '3d', '7d', '30d'],
+  connectionCount: {
+    labels: [name],
+    average: [42],
+    data: [{ x: '2026-09-23T00:00:00.000000Z', y: [40] }],
+  },
+  messageRate: {
+    labels: [name],
+    average: [3.25],
+    data: [{ x: '2026-09-23T00:00:00.000000Z', y: [3.5] }],
+  },
+})
+
+describe('websocket-cluster:metrics', () => {
+  it('reads current connections and the average message rate', async () => {
+    const run = await runCloud(['websocket-cluster:metrics', 'ws-1', '--period=24h'], {
+      ...ORGANIZATION,
+      ...READ,
+      'GET /websocket-servers/{websocketServer}/metrics': WEBSOCKET_METRICS,
+    })
+
+    succeeded(run)
+    expect(run.to('GET /websocket-servers/{websocketServer}/metrics')[0]?.query.get('period')).toBe(
+      '24h',
+    )
+    expect(run.payload).toEqual(websocketPayload('realtime'))
+  })
+})
+
+describe('websocket-application:metrics', () => {
+  it('reads current connections and the average message rate', async () => {
+    const run = await runCloud(['websocket-application:metrics', 'wsa-1'], {
+      ...ORGANIZATION,
+      ...READ,
+      'GET /websocket-applications/{websocketApplication}/metrics': WEBSOCKET_METRICS,
+    })
+
+    succeeded(run)
+    expect(run.to('GET /websocket-applications/{websocketApplication}/metrics')).toHaveLength(1)
+    expect(run.payload).toEqual(websocketPayload('chat'))
+  })
+})

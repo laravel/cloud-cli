@@ -267,6 +267,27 @@ average or a total, and the units are mirrored from `formatMetric` — a mirror 
 
 **Ask:** the error in the spec, a `sum` field for counts, and a `unit` on every metric.
 
+Found building the other four `*:metrics` commands, from `CacheMetricsProps`,
+`DatabaseMetricsProps` and `WebsocketServerUsage::toArray`:
+
+- **Most metrics are one line, not the labelled series the spec describes.** Every database and
+  WebSocket metric, and a cache's `size` and `bandwidth_usage`, arrive as
+  `{ data: [{ x, y: number }], … }` with no `labels`, and a scalar summary whose key varies:
+  `average`, `total` or `current`, with `min`/`max` beside some. The controllers' `@response`
+  docblocks say otherwise, which is where the spec gets it.
+- **`total` means two things on one cache.** For `size` it is the latest point; for
+  `bandwidth_usage` it is the calendar month so far, whatever the period.
+- **`replica_lag` is always `[]`.** The public route passes no replica to `DatabaseMetricsProps`,
+  which only fills the lag for one.
+- **A failure on a cache or database takes the whole response down.** `resolveOrFail` wraps all
+  of the metrics, so a failed read is `['error' => true]` in place of every one, and the
+  controller then indexes it by metric name — an undefined key, not the per-metric error an
+  environment gets. Read from the code, not seen against the API.
+
+**Worked around.** `readLine` in `src/core/metrics.ts` reads a single line into the same
+`MetricSeries` as the rest, named for the resource, with the summary each metric carries in
+`average`. `replica_lag` is not published.
+
 ### `StoreDatabaseRequest.version` is required with an enum of `[""]`
 
 Nothing could satisfy it. The workaround kept the field _required_ and dropped the enum, because

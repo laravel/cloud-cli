@@ -269,3 +269,68 @@ describe('the database list and delete siblings', () => {
     ).toEqual(['/databases/clusters/db-1/databases/4021', '/databases/clusters/db-1'])
   })
 })
+
+describe('database-cluster:metrics', () => {
+  // Every metric is one line with its own summary beside it — the shape `DatabaseMetricsProps`
+  // builds, not the labelled series the spec describes. `replica_lag` is always `[]` here.
+  const METRICS = {
+    data: {
+      cpu_usage: {
+        data: [{ x: '2026-09-23T00:00:00.000000Z', y: 0.04 }],
+        average: 0.04,
+        max: 0.09,
+      },
+      compute_hours: { data: [{ x: '2026-09-23T00:00:00.000000Z', y: 0.33 }], total: 7.92 },
+      memory_usage: {
+        data: [{ x: '2026-09-23T00:00:00.000000Z', y: 268435456 }],
+        current: 268435456,
+        min: 0,
+        max: 536870912,
+      },
+      writes: { data: [{ x: '2026-09-23T00:00:00.000000Z', y: 1024 }], total: 24576 },
+      storage_usage: { data: [{ x: '2026-09-23T00:00:00.000000Z', y: 5e8 }], current: 5e8 },
+      replica_lag: [],
+    },
+    meta: { period: '24h', available_periods: ['6h', '24h', '3d', '7d', '30d'] },
+  }
+
+  it('reads each line with the summary that metric carries', async () => {
+    const run = await runCloud(['database-cluster:metrics', 'db-1'], {
+      ...ORGANIZATION,
+      ...READ,
+      'GET /databases/clusters/{database}/metrics': METRICS,
+    })
+
+    succeeded(run)
+    expect(run.to('GET /databases/clusters/{database}/metrics')[0]?.query.has('period')).toBe(false)
+    expect(run.payload).toEqual({
+      period: '24h',
+      availablePeriods: ['6h', '24h', '3d', '7d', '30d'],
+      cpuUsage: {
+        labels: ['primary'],
+        average: [0.04],
+        data: [{ x: '2026-09-23T00:00:00.000000Z', y: [0.04] }],
+      },
+      computeHours: {
+        labels: ['primary'],
+        average: [7.92],
+        data: [{ x: '2026-09-23T00:00:00.000000Z', y: [0.33] }],
+      },
+      memoryUsage: {
+        labels: ['primary'],
+        average: [268435456],
+        data: [{ x: '2026-09-23T00:00:00.000000Z', y: [268435456] }],
+      },
+      writes: {
+        labels: ['primary'],
+        average: [24576],
+        data: [{ x: '2026-09-23T00:00:00.000000Z', y: [1024] }],
+      },
+      storageUsage: {
+        labels: ['primary'],
+        average: [5e8],
+        data: [{ x: '2026-09-23T00:00:00.000000Z', y: [5e8] }],
+      },
+    })
+  })
+})

@@ -1,7 +1,7 @@
 import { Flags } from '@oclif/core'
 import { oneOf } from '../api/requests.js'
 import { metricPeriodValues } from '../api/schema.js'
-import type { MetricSeries } from '../models/types.js'
+import type { MetricSeries, WebsocketClusterMetrics } from '../models/types.js'
 import { metricLayout, type MetricRow } from '../ui/sparkline.js'
 import type { Ui } from '../ui/headless.js'
 import { CloudError } from './errors.js'
@@ -66,6 +66,45 @@ export function readSeries(wire: unknown): MetricSeries | null {
       return {
         x: typeof x === 'string' || typeof x === 'number' ? String(x) : '',
         y: Array.isArray(y) ? y.map((value) => (typeof value === 'number' ? value : null)) : [],
+      }
+    }),
+  }
+}
+
+/**
+ * A metric Cloud sends as one line — `{ data: [{ x, y }], average | total | current }` — read into
+ * the same shape as a series of several, so everything downstream draws and publishes one kind of
+ * thing. The line is named after the resource it measures, the way an environment's lines are
+ * named after its instances.
+ *
+ * `figure` is which of the wire's summaries this metric carries. It lands in `average`, the slot
+ * an environment's counts already fill with a sum.
+ */
+export function readLine(
+  wire: unknown,
+  name: string,
+  figure: 'average' | 'total' | 'current',
+): MetricSeries | null {
+  if (typeof wire !== 'object' || wire === null) {
+    return null
+  }
+
+  const { data } = wire as Record<string, unknown>
+  const summary = (wire as Record<string, unknown>)[figure]
+
+  if (!Array.isArray(data)) {
+    return null
+  }
+
+  return {
+    labels: [name],
+    average: typeof summary === 'number' ? [summary] : [],
+    data: data.map((point: unknown) => {
+      const { x, y } = (point ?? {}) as { x?: unknown; y?: unknown }
+
+      return {
+        x: typeof x === 'string' || typeof x === 'number' ? String(x) : '',
+        y: [typeof y === 'number' ? y : null],
       }
     }),
   }
@@ -144,14 +183,23 @@ export function formatMetric(value: number, unit: Unit): string {
   }
 }
 
+const SUMMARY_LABEL = {
+  average: 'avg',
+  total: 'total',
+  current: 'now',
+  month: 'this month',
+} as const
+
 export type MetricView = {
   title: string
   unit: Unit
   /**
    * What the figure beside each line is. A count is summed over the period, and Cloud already
-   * sends the sum in `average` for those; anything else is a level, averaged.
+   * sends the sum in `average` for those; a level is averaged, or read at its latest point where
+   * that is the question — how full a disk is now. `month` is a cache's bandwidth, which Cloud
+   * totals for the calendar month whatever the period.
    */
-  summary: 'average' | 'total'
+  summary: keyof typeof SUMMARY_LABEL
   /**
    * `shared` when the series are one measure on several instances, so they can be compared by
    * eye; `row` when they are different kinds of thing. Drawn against the successful responses
@@ -188,12 +236,7 @@ export function chartOf(series: MetricSeries, view: MetricView): MetricRow[] {
       figures: [
         ...(summary === undefined
           ? []
-          : [
-              [
-                view.summary === 'total' ? 'total' : 'avg',
-                formatMetric(summary, view.unit),
-              ] as const,
-            ]),
+          : [[SUMMARY_LABEL[view.summary], formatMetric(summary, view.unit)] as const]),
         ...(present.length === 0
           ? []
           : [['peak', formatMetric(Math.max(...present), view.unit)] as const]),
@@ -224,3 +267,17 @@ export function showMetrics(
     ui.metricChart(title, rows, { empty, footer: period, layout })
   }
 }
+
+/** A cluster and an application are measured the same two ways. */
+export const websocketCharts = (
+  metrics: Pick<WebsocketClusterMetrics, 'connectionCount' | 'messageRate'>,
+): { view: MetricView; series: MetricSeries | null }[] => [
+  {
+    view: { title: 'Connections', unit: 'count', summary: 'current', scale: 'row' },
+    series: metrics.connectionCount,
+  },
+  {
+    view: { title: 'Message rate', unit: 'perSecond', summary: 'average', scale: 'row' },
+    series: metrics.messageRate,
+  },
+]

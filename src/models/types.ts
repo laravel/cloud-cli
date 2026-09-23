@@ -372,6 +372,39 @@ export type EnvironmentMetrics = {
   webWorkersCount: MetricSeries | null
 }
 
+export type CacheMetrics = {
+  period: string
+  availablePeriods: string[]
+  hitsAndMisses: MetricSeries | null
+  throughput: MetricSeries | null
+  size: MetricSeries | null
+  bandwidthUsage: MetricSeries | null
+}
+
+export type DatabaseClusterMetrics = {
+  period: string
+  availablePeriods: string[]
+  cpuUsage: MetricSeries | null
+  computeHours: MetricSeries | null
+  memoryUsage: MetricSeries | null
+  writes: MetricSeries | null
+  storageUsage: MetricSeries | null
+}
+
+export type WebsocketClusterMetrics = {
+  period: string
+  availablePeriods: string[]
+  connectionCount: MetricSeries | null
+  messageRate: MetricSeries | null
+}
+
+export type WebsocketApplicationMetrics = {
+  period: string
+  availablePeriods: string[]
+  connectionCount: MetricSeries | null
+  messageRate: MetricSeries | null
+}
+
 /** A step's progress as the API sends it; `cancelled` is the wire's spelling. */
 export type DeploymentStepStatus =
   | 'pending'
