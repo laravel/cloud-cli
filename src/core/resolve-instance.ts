@@ -1,4 +1,5 @@
 import { nullIfNotFound } from '../api/errors.js'
+import { pageQuery, toPage, type Page } from '../api/pages.js'
 import { InstanceModel } from '../models/instance.js'
 import type { Environment, Instance } from '../models/types.js'
 import { ID_PREFIX } from './id-prefixes.js'
@@ -11,15 +12,22 @@ import { memoize } from './memoize.js'
 export const fetchInstances = async (
   context: ResolverContext,
   environmentId: string,
-): Promise<Instance[]> => {
+  page = 1,
+  filters: { name?: string | undefined; type?: string | undefined } = {},
+): Promise<Page<Instance>> => {
   const { data } = await context.client.GET('/environments/{environment}/instances', {
     params: {
       path: { environment: environmentId },
-      query: { include: ['environment', 'backgroundProcesses'] },
+      query: {
+        include: ['environment', 'backgroundProcesses'],
+        ...pageQuery(page),
+        ...(filters.name === undefined ? {} : { 'filter[name]': filters.name }),
+        ...(filters.type === undefined ? {} : { 'filter[type]': filters.type }),
+      },
     },
   })
 
-  return (data?.data ?? []).map((resource) => InstanceModel.fromResource(resource, data?.included))
+  return toPage(data, (resource) => InstanceModel.fromResource(resource, data?.included))
 }
 
 const fetchOne = (context: ResolverContext, id: string): Promise<Instance | null> =>
@@ -72,15 +80,11 @@ export function resolveInstance(
     name: (instance) => instance.name,
     fetchOne,
     scope,
-    fetchAll: async (inner) => {
-      const environment = await scope()
-
-      const instances = await fetchInstances(inner, environment.id)
-
-      return options.type === undefined
-        ? instances
-        : instances.filter((instance) => instance.type === options.type)
-    },
+    // The type goes to the API too: narrowed after the fact, a page of a hundred app instances
+    // would arrive with no managed queue in it and read as there being none.
+    fetchPage: async (inner, page, name) =>
+      fetchInstances(inner, (await scope()).id, page, { name, type: options.type }),
+    filtersByName: true,
     columns: INSTANCE_COLUMNS,
   })(context, identifier, { announce: options.announce })
 }

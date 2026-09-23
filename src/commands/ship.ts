@@ -28,6 +28,8 @@ import { ApplicationModel, applicationUrl } from '../models/application.js'
 import type { Application, Environment } from '../models/types.js'
 import { link } from '../ui/elements.js'
 import type { Ui } from '../ui/headless.js'
+import { allOf } from '../core/listing.js'
+import { fetchApplications } from '../core/resolvers.js'
 
 /**
  * From a checkout to a running application in one command.
@@ -504,7 +506,7 @@ export default class Ship extends CloudCommand {
     const { resolveDatabaseCluster } = await import('../core/resolve-database-cluster.js')
     const { fetchDatabaseClusters } = await import('../core/resolve-database-cluster.js')
     const clusters = await ui.spin('Fetching database clusters...', () =>
-      fetchDatabaseClusters(context),
+      allOf((page) => fetchDatabaseClusters(context, page), 'database clusters'),
     )
 
     if (clusters.length === 0) {
@@ -545,7 +547,7 @@ export default class Ship extends CloudCommand {
     const { fetchWebsocketClusters, resolveWebsocketCluster } =
       await import('../core/resolve-websocket.js')
     const clusters = await ui.spin('Fetching WebSocket clusters...', () =>
-      fetchWebsocketClusters(context),
+      allOf((page) => fetchWebsocketClusters(context, page), 'WebSocket clusters'),
     )
 
     const cluster =
@@ -693,15 +695,16 @@ async function applicationsFor(
   repository: string,
   rootDirectory: string | null,
 ): Promise<Application[]> {
-  const { data } = await client.GET('/applications', {
-    params: { query: { include: ['organization', 'environments'] } },
-  })
+  // Every page: the repository cannot be filtered on, and one past the first hundred is still
+  // this checkout's.
+  const applications = await allOf(
+    (page) => fetchApplications(client, page, {}, ['organization', 'environments']),
+    'applications',
+  )
 
-  return (data?.data ?? [])
-    .map((resource) => ApplicationModel.fromResource(resource, data?.included))
-    .filter(
-      (application) =>
-        application.repositoryFullName === repository &&
-        normalizeRoot(application.rootDirectory ?? undefined) === rootDirectory,
-    )
+  return applications.filter(
+    (application) =>
+      application.repositoryFullName === repository &&
+      normalizeRoot(application.rootDirectory ?? undefined) === rootDirectory,
+  )
 }

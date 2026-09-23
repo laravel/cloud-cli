@@ -1,5 +1,6 @@
 import { nullIfNotFound } from '../api/errors.js'
 import { sameResource } from '../api/jsonapi.js'
+import { pageQuery, toPage, type Page } from '../api/pages.js'
 import { BucketKeyModel } from '../models/bucket-key.js'
 import { BucketModel } from '../models/bucket.js'
 import type { Bucket, BucketKey } from '../models/types.js'
@@ -16,7 +17,8 @@ export type BucketFilters = {
 export const fetchBuckets = async (
   context: ResolverContext,
   filters: BucketFilters = {},
-): Promise<Bucket[]> => {
+  page = 1,
+): Promise<Page<Bucket>> => {
   const { data } = await context.client.GET('/buckets', {
     params: {
       query: {
@@ -25,11 +27,12 @@ export const fetchBuckets = async (
         ...(filters.type === undefined ? {} : { 'filter[type]': filters.type }),
         ...(filters.status === undefined ? {} : { 'filter[status]': filters.status }),
         ...(filters.visibility === undefined ? {} : { 'filter[visibility]': filters.visibility }),
+        ...pageQuery(page),
       },
     },
   })
 
-  return (data?.data ?? []).map((resource) => BucketModel.fromResource(sameResource(resource)))
+  return toPage(data, (resource) => BucketModel.fromResource(sameResource(resource)))
 }
 
 /** How a bucket reads in a table — the list command and the picker share it. */
@@ -52,19 +55,20 @@ export const resolveBucket = resolver<Bucket>({
 
       return data === undefined ? null : BucketModel.fromResource(sameResource(data.data))
     }),
-  fetchAll: fetchBuckets,
+  fetchPage: (context, page) => fetchBuckets(context, {}, page),
   columns: BUCKET_COLUMNS,
 })
 
 export const fetchBucketKeys = async (
   context: ResolverContext,
   bucketId: string,
-): Promise<BucketKey[]> => {
+  page = 1,
+): Promise<Page<BucketKey>> => {
   const { data } = await context.client.GET('/buckets/{filesystem}/keys', {
-    params: { path: { filesystem: bucketId } },
+    params: { path: { filesystem: bucketId }, query: pageQuery(page) },
   })
 
-  return (data?.data ?? []).map((resource) => BucketKeyModel.fromResource(sameResource(resource)))
+  return toPage(data, (resource) => BucketKeyModel.fromResource(sameResource(resource)))
 }
 
 /** Scoped to a bucket, so the list it offers is that bucket's keys. */
@@ -84,7 +88,7 @@ export function resolveBucketKey(
     id: (key) => key.id,
     name: (key) => key.name,
     fetchOne: fetchBucketKey,
-    fetchAll: (inner) => fetchBucketKeys(inner, bucket.id),
+    fetchPage: (inner, page) => fetchBucketKeys(inner, bucket.id, page),
   })(context, identifier, { announce: options.announce })
 }
 

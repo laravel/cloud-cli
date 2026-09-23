@@ -1,5 +1,8 @@
 import { Args } from '@oclif/core'
+import { pageQuery, toPage, type Page } from '../../api/pages.js'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { listFlags } from '../../core/list-flags.js'
+import { feedFor } from '../../core/listing.js'
 import { cli } from '../../core/examples.js'
 import { resolveInstance } from '../../core/resolve-instance.js'
 import {
@@ -21,6 +24,8 @@ export default class ManagedQueueFailedJobList extends CloudCommand {
 
   static override examples = cli('managed-queue:failed-jobs', 'managed-queue:failed-jobs --json')
 
+  static override flags = { ...listFlags }
+
   static override jsonModel = ManagedQueueFailedJobModel
   static override jsonModelIsCollection = true
 
@@ -29,24 +34,39 @@ export default class ManagedQueueFailedJobList extends CloudCommand {
     const { ui, client, context } = await this.begin('Failed Jobs', flags)
     const instance = await resolveInstance(context, args.instance, { type: 'managed_queue' })
 
-    const jobs = await ui.spin(
-      'Fetching failed jobs...',
-      async (): Promise<ManagedQueueFailedJob[]> => {
-        const { data } = await client.GET('/instances/{instance}/failed-jobs', {
-          params: { path: { instance: instance.id } },
-        })
+    const jobs = this.listing(async (page): Promise<Page<ManagedQueueFailedJob>> => {
+      const { data } = await client.GET('/instances/{instance}/failed-jobs', {
+        params: { path: { instance: instance.id }, query: pageQuery(page) },
+      })
 
-        return (data?.data ?? []).map(failedJobFromResource)
-      },
-    )
+      return toPage(data, failedJobFromResource)
+    })
 
-    this.emitJsonAndExit(jobs)
+    await this.emitListingAndExit(jobs)
+    await ui.spin('Fetching failed jobs...', () => jobs.more())
 
-    if (jobs.length === 0) {
+    if (jobs.items.length === 0) {
       ui.warning('No failed jobs found.')
 
       return
     }
+
+    this.sayIfLimited(ui, jobs)
+
+    const seen = new Map<string, ManagedQueueFailedJob>()
+
+    const toRows = (items: readonly ManagedQueueFailedJob[]): string[][] =>
+      items.map((job) => {
+        seen.set(job.id, job)
+
+        return [
+          job.id,
+          job.name,
+          job.queue,
+          truncate(job.exception ?? '-', 30),
+          dateTime(job.failedAt) ?? '—',
+        ]
+      })
 
     const chosen = await ui.dataTable({
       headers: ['ID', 'Name', 'Queue', 'Exception', 'Failed At'],
@@ -56,18 +76,13 @@ export default class ManagedQueueFailedJobList extends CloudCommand {
         { key: 'd', label: 'Delete' },
         { key: '↵', label: 'Details' },
       ],
-      rows: jobs.map((job) => [
-        job.id,
-        job.name,
-        job.queue,
-        truncate(job.exception ?? '-', 30),
-        dateTime(job.failedAt) ?? '—',
-      ]),
+      rows: toRows(jobs.items),
+      feed: feedFor(jobs, toRows),
       // The detail view below says all this again; the collapsed box would be noise.
       announce: false,
     })
 
-    const job = chosen === null ? undefined : jobs[chosen.index]
+    const job = chosen === null ? undefined : seen.get(chosen.row[0] ?? '')
 
     if (chosen === null || job === undefined) {
       return

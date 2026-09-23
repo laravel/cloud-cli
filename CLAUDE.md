@@ -1020,8 +1020,9 @@ and both prompts agree on it, not because a call site could not work the length 
 picked — eighteen commands, one method on `CloudCommand`:
 
 ```ts
-await this.browse(ui, caches, {
+await this.browse(ui, (page) => fetchCaches(context, page), {
   label: 'Cache',
+  fetching: 'Fetching caches...',
   empty: 'No caches found.',
   id: (cache) => cache.id,
   columns: CACHE_COLUMNS,
@@ -1050,6 +1051,56 @@ than Enter, and row actions are not a thing `browse` has a concept of.
 Converting it turned up that **`command:list` had no empty case at all** — it drew a table with
 headers and no rows where every other list says `No commands found.` There was nowhere to put that
 in `browse`, which is the point.
+
+## Pagination
+
+**Every list endpoint pages at 100, and a list read once stops there without a word.** That was
+every list here until it was fixed: an application past the first hundred could not be found by
+name or by git remote, and `--json` handed back a hundred deployments of twenty thousand. The spec
+declares no `page` at all, so `normalize.mjs` adds `page` and `per_page` to every operation whose
+200 is a "Paginated set". `per_page=100` goes out on every request though the API ignores it —
+`paginate(100)` is a literal in each controller — so it keeps working the day that changes.
+
+`src/api/pages.ts` is the wire half (`pageQuery`, `toPage`); `src/core/listing.ts` walks the
+pages. **A fetcher returns one `Page`, never an array** — `fetchCaches(context, page)` — and the
+caller decides how far to go:
+
+- **Printing stops at `--limit`**, default 1000, `0` for all. Twenty thousand deployments is two
+  hundred requests and a payload nobody asked for. A JSON run that stopped short says so with
+  `writeWarningJson` and the payload is still the bare array it always was; a person is told before
+  the table, since the total is known after the first page. `browse` and `failed-jobs` do this
+  through `listing`, `emitListingAndExit` and `sayIfLimited` on `CloudCommand`.
+- **A lookup walks as far as it has to**, stops at the first match, and **fails at `CEILING`**
+  (5,000, fifty requests) with `too_many_results` and what to pass instead. Giving up
+  quietly there would read as "not found" — the bug this fixed, with a bigger number — so it is
+  an error, never a miss. An explicit limit has no ceiling: `--limit=0` is somebody saying how far
+  to go.
+- **Where the endpoint filters, the lookup does not walk at all.** `filtersByName` on a
+  `Resolvable` says the fetcher honors `name` — `filter[name]`, `filter[key]` on secrets,
+  `filter[command]` on commands. Spatie's filters are partial matches, so the exact one is still
+  picked out afterwards: asking for `api` returns `api-staging` too. Applications try the name,
+  then the slug, since the API filters on either and not both.
+- **`allOf` is for code that needs the whole set to work with** — what is attached, what a delete
+  takes with it, which application a repository belongs to. It refuses at the ceiling like a
+  lookup, since a partial set would read as the whole one, and takes the noun its error names.
+- **First page on purpose**, each with the reason at the call site: `defaultRegion` (a hundred
+  applications is a fair sample), `command:run --history`, the deployment picker (newest first; an
+  older one is a deployment someone has the id of) and the failed-job pickers.
+
+**The table loads as you scroll.** `DataTable` takes a `feed` — `more`, `total`, `done`, and
+optionally `search` — and asks for the next page within a screen of the end. The component owns
+the viewport and the caller owns the fetching, `DeployMonitor`'s split again, which is what lets
+`playground:pagedtable` exist with no API. Column widths come from the first page so the table
+does not reflow as pages land; a later cell that is wider is truncated.
+
+**Search asks the server when it can** and loads the rest when it cannot. With a `search`, a query
+is debounced and sent; what is shown is the loaded rows that match plus whatever the server found
+beyond them, filtered the same way — the server matches on name only, and a region typed into the
+box must not lose the loaded rows it matched. Without one, entering search loads every page up to
+the limit and filters that. A table scrolling into the ceiling just stops — nothing was asked to
+reach the end — and a search over it says `Searched the first 5,000` in the footer. **A row is found by its id, never its index**, because a search result
+may be a row the table never loaded: `dataTable` returns the row, and every caller keeps a map
+from id to item.
 
 **One column definition per resource, read by both.** `CACHE_COLUMNS` lives beside the cache
 resolver and is used by `cache:list` and by the picker. Before, each list command spelled its
@@ -1129,7 +1180,7 @@ And check the spec first: `/caches/{cache}` has no `include` parameter at all an
 
 **A nested resource resolves its parent through `scope`, never inside a fetcher.** `Resolvable`
 takes an optional `scope`, and `resolve.ts` runs it immediately _before_ each spinner rather than
-inside one. Seven resolvables used to resolve their parent inside `fetchOne` or `fetchAll` — which
+inside one. Seven resolvables used to resolve their parent inside `fetchOne` or `fetchPage` — which
 the resolver wraps in `spin` — so `database:get` opened the cluster picker under a live spinner.
 That is the one thing the UI genuinely cannot do, and it is what the nested-prompt guard was built
 to catch; it caught this on its first real outing.

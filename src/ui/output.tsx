@@ -13,7 +13,12 @@ import type { EnvironmentLog } from '../models/types.js'
 import type { DataListEntry } from './components/DataList.js'
 import { DataList } from './components/DataList.js'
 import { DateTime } from './components/DateTime.js'
-import type { DataTableAction, DataTableChoice, DataTableRow } from './components/DataTable.js'
+import type {
+  DataTableAction,
+  DataTableChoice,
+  DataTableFeed,
+  DataTableRow,
+} from './components/DataTable.js'
 import { DataTable } from './components/DataTable.js'
 import type { FinishedDeployment, Poll, RunningDeployment } from './components/DeployMonitor.js'
 import { DeployMonitor } from './components/DeployMonitor.js'
@@ -349,6 +354,8 @@ export type DataTableOptions = {
   title?: string | undefined
   headers: readonly string[]
   rows: readonly DataTableRow[]
+  /** For a list the API pages: where the rows after `rows` come from, and how to search it. */
+  feed?: DataTableFeed | undefined
   scroll?: number
   /** Extra keys that act on the highlighted row. Enter always selects. */
   actions?: readonly DataTableAction[]
@@ -446,10 +453,10 @@ async function runPrompt<Submitted, Canceled>(
 export async function dataTable(
   options: DataTableOptions & { actions: readonly DataTableAction[] },
 ): Promise<DataTableChoice | null>
-export async function dataTable(options: DataTableOptions): Promise<number | null>
+export async function dataTable(options: DataTableOptions): Promise<DataTableRow | null>
 export async function dataTable(
   options: DataTableOptions,
-): Promise<DataTableChoice | number | null> {
+): Promise<DataTableChoice | DataTableRow | null> {
   if (!process.stdout.isTTY) {
     return null
   }
@@ -463,6 +470,7 @@ export async function dataTable(
         title={options.title}
         headers={options.headers}
         rows={options.rows}
+        feed={options.feed}
         scroll={options.scroll ?? 10}
         actions={options.actions}
         columns={usable()}
@@ -471,7 +479,7 @@ export async function dataTable(
       />
     ),
     describe: (choice) => {
-      const row = choice === null ? undefined : options.rows[choice.index]
+      const row = choice?.row
 
       if (row === undefined || options.announce === false) {
         return null
@@ -488,7 +496,7 @@ export async function dataTable(
     return chosen
   }
 
-  return chosen === null ? null : chosen.index
+  return chosen === null ? null : chosen.row
 }
 
 /**

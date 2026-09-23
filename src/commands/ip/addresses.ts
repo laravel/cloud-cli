@@ -52,7 +52,8 @@ export default class IpAddresses extends CloudCommand {
       describe: () => ({ value: 'Copy to clipboard', title: 'IP addresses' }),
     })
 
-    const selected = chosen === null ? undefined : addresses[chosen]
+    const selected =
+      chosen === null ? undefined : addresses.find((entry) => entry.region === chosen[0])
 
     if (selected !== undefined) {
       await copyAddresses(ui, [selected])

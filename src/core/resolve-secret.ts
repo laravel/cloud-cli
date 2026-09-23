@@ -1,14 +1,24 @@
+import { pageQuery, toPage, type Page } from '../api/pages.js'
 import { SecretModel } from '../models/secret.js'
 import type { Secret } from '../models/types.js'
 import { dateTime } from './format.js'
 import { ID_PREFIX } from './id-prefixes.js'
+import { listing } from './listing.js'
 import { resolver } from './resolve.js'
 import type { ResolverContext } from './resolvers.js'
 
-export const fetchSecrets = async (context: ResolverContext): Promise<Secret[]> => {
-  const { data } = await context.client.GET('/secrets')
+export const fetchSecrets = async (
+  context: ResolverContext,
+  page = 1,
+  key?: string,
+): Promise<Page<Secret>> => {
+  const { data } = await context.client.GET('/secrets', {
+    params: {
+      query: { ...pageQuery(page), ...(key === undefined ? {} : { 'filter[key]': key }) },
+    },
+  })
 
-  return (data?.data ?? []).map((resource) => SecretModel.fromResource(resource))
+  return toPage(data, (resource) => SecretModel.fromResource(resource))
 }
 
 /** How a secret reads in a table — the list command and the picker share it. */
@@ -25,7 +35,12 @@ export const resolveSecret = resolver<Secret>({
   id: (secret) => secret.id,
   // Secrets are named by their key, which is what the list and the prompts show.
   name: (secret) => secret.key,
-  fetchOne: async (context, id) => (await fetchSecrets(context)).find((s) => s.id === id) ?? null,
-  fetchAll: fetchSecrets,
+  // There is no `GET /secrets/{secret}`, so an id is found by walking the list.
+  fetchOne: (context, id) =>
+    listing((page) => fetchSecrets(context, page), { noun: 'secrets' })
+      .find((secret) => secret.id === id)
+      .then((secret) => secret ?? null),
+  fetchPage: fetchSecrets,
+  filtersByName: true,
   columns: SECRET_COLUMNS,
 })

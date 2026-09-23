@@ -12,7 +12,13 @@ const OUT = new URL('./cloud-api.normalized.json', import.meta.url)
 
 const spec = JSON.parse(readFileSync(SRC, 'utf8'))
 /** @type {{ discriminators: string[], inlineMerges: string[], nullRequired: string[] }} */
-const fixes = { discriminators: [], inlineMerges: [], nullRequired: [], requests: [] }
+const fixes = {
+  discriminators: [],
+  inlineMerges: [],
+  nullRequired: [],
+  requests: [],
+  pagination: [],
+}
 
 const resolveRef = (ref) => {
   if (typeof ref !== 'string' || !ref.startsWith('#/')) {
@@ -168,6 +174,34 @@ const fixRequestSchemas = () => {
   }
 }
 
+/**
+ * Every list endpoint answers with a Laravel paginator — `links`, `meta.current_page`,
+ * `meta.last_page` — and not one declares the `page` that moves it. Without it the typed client
+ * refuses the only way to reach anything past the first 100. `per_page` is declared too: the API
+ * ignores it today (`paginate(100)` is a literal), and sending it costs nothing if that changes.
+ */
+const addPageParameters = () => {
+  for (const [path, item] of Object.entries(spec.paths ?? {})) {
+    const operation = item.get
+
+    if (!(operation?.responses?.['200']?.description ?? '').startsWith('Paginated set')) {
+      continue
+    }
+
+    const parameters = (operation.parameters ??= [])
+    const declared = new Set(parameters.filter((p) => p.in === 'query').map((p) => p.name))
+    const added = ['page', 'per_page'].filter((name) => !declared.has(name))
+
+    for (const name of added) {
+      parameters.push({ name, in: 'query', schema: { type: 'integer', minimum: 1 } })
+    }
+
+    if (added.length > 0) {
+      fixes.pagination.push(`GET ${path}: added ${added.join(', ')}`)
+    }
+  }
+}
+
 const walk = (node, path) => {
   if (node === null || typeof node !== 'object') {
     return
@@ -186,6 +220,7 @@ const walk = (node, path) => {
 
 walk(spec, '')
 fixRequestSchemas()
+addPageParameters()
 
 writeFileSync(OUT, `${JSON.stringify(spec, null, 2)}\n`)
 

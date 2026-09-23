@@ -5,6 +5,7 @@ import { createCloudClient } from '../api/client.js'
 import type { AnyModel } from '../models/define-model.js'
 import type { Form } from './form.js'
 import type { ResolverContext } from './resolvers.js'
+import type { Page } from '../api/pages.js'
 import type { Columns } from './resolve.js'
 import { createForm } from './form.js'
 import { resolveApiToken } from './token.js'
@@ -13,7 +14,9 @@ import { ConfigStore } from './config-store.js'
 import { CloudError, CommandExit } from './errors.js'
 import { EXIT_CODES } from './exit-codes.js'
 import { isInteractive, wantsJson } from './interactivity.js'
-import { toJsonPayload, writeErrorJson, writeJson } from './json-output.js'
+import { toJsonPayload, writeErrorJson, writeJson, writeWarningJson } from './json-output.js'
+import { limitFrom, truncatedMessage } from './list-flags.js'
+import { feedFor, listing, type Listing } from './listing.js'
 
 /**
  * oclif's JSON convention is inverted from ours — it emits `run()`'s return value, last,
@@ -211,6 +214,8 @@ export abstract class CloudCommand extends Command {
          * every check here is `=== true`, so that one simply never skips anything.
          */
         force?: boolean | string | undefined
+        /** `--limit` on a `*:list`; see `browse`. */
+        limit?: number | undefined
       }
     | undefined
 
@@ -259,10 +264,12 @@ export abstract class CloudCommand extends Command {
    */
   protected async browse<T>(
     ui: Ui,
-    items: readonly T[],
+    fetchPage: (page: number, name?: string) => Promise<Page<T>>,
     options: {
       /** The word for one of them, for the box a pick collapses into. */
       label: string
+      /** The spinner over the first page: `Fetching caches...`. */
+      fetching: string
       empty: string
       id: (item: T) => string
       columns: Columns<T>
@@ -272,33 +279,88 @@ export abstract class CloudCommand extends Command {
       scope?: readonly string[]
       /** A deployment has no name: its id is the handle and the qualifier trails it. */
       describe?: (row: readonly string[]) => { value: string; info?: string | undefined }
+      /** `fetchPage` honors `name` with `filter[name]`, so the table's search can ask the API. */
+      filtersByName?: boolean
     },
   ): Promise<void> {
-    this.emitJsonAndExit(items)
+    const source = this.listing((page) => fetchPage(page))
 
-    if (items.length === 0) {
+    await this.emitListingAndExit(source)
+    await ui.spin(options.fetching, () => source.more())
+
+    if (source.items.length === 0) {
       ui.warning(options.empty)
 
       return
     }
 
+    this.sayIfLimited(ui, source)
+
     const describe =
       options.describe ?? ((row: readonly string[]) => ({ value: row[1] ?? '', info: row[0] }))
 
+    const seen = new Map<string, T>()
+
+    const toRows = (items: readonly T[]): string[][] =>
+      items.map((item) => {
+        seen.set(options.id(item), item)
+
+        return [options.id(item), ...options.columns.row(item)]
+      })
+
     const chosen = await ui.dataTable({
       headers: options.columns.headers,
-      rows: items.map((item) => [options.id(item), ...options.columns.row(item)]),
+      rows: toRows(source.items),
+      feed: feedFor(
+        source,
+        toRows,
+        options.filtersByName === true
+          ? async (query) => toRows((await fetchPage(1, query)).items)
+          : undefined,
+      ),
       describe: (row) => ({ ...describe(row), title: options.label }),
       announce: options.opens === undefined,
     })
 
-    const picked = chosen === null ? undefined : items[chosen]
+    const picked = chosen === null ? undefined : seen.get(chosen[0] ?? '')
 
     if (options.opens === undefined || picked === undefined) {
       return
     }
 
     await this.runSubcommand(options.opens, [...(options.scope ?? []), options.id(picked)])
+  }
+
+  /** What a `*:list` prints from: every page there is, as far as `--limit` allows. */
+  protected listing<T>(fetchPage: (page: number) => Promise<Page<T>>): Listing<T> {
+    return listing(fetchPage, { limit: limitFrom(this.parsedFlags?.limit) })
+  }
+
+  /** On a JSON run, every page up to the limit and then the end; otherwise nothing. */
+  protected async emitListingAndExit<T>(source: Listing<T>): Promise<void> {
+    if (!this.jsonEnabled()) {
+      return
+    }
+
+    await source.all()
+
+    // Before the emit, which ends the process. On stderr, so the payload is still the array it
+    // always was — only longer.
+    if (source.truncated) {
+      writeWarningJson(truncatedMessage(source.items.length, source.total, false))
+    }
+
+    this.emitJsonAndExit(source.items)
+  }
+
+  /**
+   * Known after the first page, so it is said before the table rather than when someone scrolls
+   * into the end of it.
+   */
+  protected sayIfLimited<T>(ui: Ui, source: Listing<T>): void {
+    if (source.total !== null && source.total > source.limit) {
+      ui.info(truncatedMessage(source.limit, source.total, true))
+    }
   }
 
   /**

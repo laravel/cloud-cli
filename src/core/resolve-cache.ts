@@ -1,16 +1,17 @@
 import { nullIfNotFound } from '../api/errors.js'
+import { pageQuery, toPage, type Page } from '../api/pages.js'
 import { CacheModel } from '../models/cache.js'
 import type { Cache } from '../models/types.js'
 import { ID_PREFIX } from './id-prefixes.js'
 import { resolver } from './resolve.js'
 import type { ResolverContext } from './resolvers.js'
 
-export const fetchCaches = async (context: ResolverContext): Promise<Cache[]> => {
+export const fetchCaches = async (context: ResolverContext, page = 1): Promise<Page<Cache>> => {
   const { data } = await context.client.GET('/caches', {
-    params: { query: { include: ['environments'] } },
+    params: { query: { include: ['environments'], ...pageQuery(page) } },
   })
 
-  return (data?.data ?? []).map((resource) => CacheModel.fromResource(resource))
+  return toPage(data, (resource) => CacheModel.fromResource(resource))
 }
 
 const fetchCache = (context: ResolverContext, id: string): Promise<Cache | null> =>
@@ -35,6 +36,6 @@ export const resolveCache = resolver<Cache>({
   id: (cache) => cache.id,
   name: (cache) => cache.name,
   fetchOne: fetchCache,
-  fetchAll: fetchCaches,
+  fetchPage: (context, page) => fetchCaches(context, page),
   columns: CACHE_COLUMNS,
 })

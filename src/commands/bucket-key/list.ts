@@ -1,5 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { listFlags } from '../../core/list-flags.js'
 import { cli } from '../../core/examples.js'
 import { fetchBucketKeys, resolveBucket } from '../../core/resolve-bucket.js'
 import { BucketKeyModel } from '../../models/bucket-key.js'
@@ -14,6 +15,8 @@ export default class BucketKeyList extends CloudCommand {
 
   static override examples = cli('bucket-key:list', 'bucket-key:list my-bucket --json')
 
+  static override flags = { ...listFlags }
+
   static override jsonModel = BucketKeyModel
   static override jsonModelIsCollection = true
 
@@ -22,10 +25,9 @@ export default class BucketKeyList extends CloudCommand {
     const { ui, context } = await this.begin('Bucket Keys', flags)
     const bucket = await resolveBucket(context, args.bucket)
 
-    const keys = await ui.spin('Fetching keys...', () => fetchBucketKeys(context, bucket.id))
-
-    await this.browse(ui, keys, {
+    await this.browse(ui, (page) => fetchBucketKeys(context, bucket.id, page), {
       label: 'Bucket key',
+      fetching: 'Fetching keys...',
       empty: 'No keys found.',
       id: (key) => key.id,
       columns: {

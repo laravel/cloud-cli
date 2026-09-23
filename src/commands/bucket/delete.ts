@@ -2,6 +2,7 @@ import { Args, Flags } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '../../core/examples.js'
 import { fetchBucketKeys, resolveBucket } from '../../core/resolve-bucket.js'
+import { allOf } from '../../core/listing.js'
 
 export default class BucketDelete extends CloudCommand {
   static override description = 'Delete an object storage bucket'
@@ -25,7 +26,9 @@ export default class BucketDelete extends CloudCommand {
     await this.confirmDestructive(ui, `Delete bucket \`${bucket.name}\` and keys?`)
 
     // The bucket cannot go while its keys exist, so they go first, one spinner each.
-    const keys = await ui.spin('Fetching keys...', () => fetchBucketKeys(context, bucket.id))
+    const keys = await ui.spin('Fetching keys...', () =>
+      allOf((page) => fetchBucketKeys(context, bucket.id, page), 'bucket keys'),
+    )
 
     for (const key of keys) {
       await ui.spin(`Deleting bucket key \`${key.name}\`...`, async () => {

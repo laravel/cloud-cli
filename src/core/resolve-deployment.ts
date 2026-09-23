@@ -1,4 +1,5 @@
 import { nullIfNotFound } from '../api/errors.js'
+import { pageQuery, toPage, type Page } from '../api/pages.js'
 import { DeploymentModel } from '../models/deployment.js'
 import type { Deployment, Environment } from '../models/types.js'
 import { CloudError } from './errors.js'
@@ -62,8 +63,10 @@ async function fromList(
       ? environment
       : await resolveEnvironment(context, environment)
 
-  const deployments = await context.ui.spin('Fetching deployments...', () =>
-    fetchAll(context, owner.id),
+  // The newest page only. They come newest first, a select cannot ask for more, and one older than
+  // the last hundred is a deployment someone has the id of.
+  const { items: deployments, last } = await context.ui.spin('Fetching deployments...', () =>
+    fetchDeployments(context, owner.id),
   )
 
   const [sole] = deployments
@@ -76,7 +79,7 @@ async function fromList(
     })
   }
 
-  if (deployments.length === 1 && sole !== undefined) {
+  if (deployments.length === 1 && last && sole !== undefined) {
     return { deployment: sole, announced: false }
   }
 
@@ -100,20 +103,20 @@ async function fromList(
   return deployment === undefined ? null : { deployment, announced: true }
 }
 
-export async function fetchAll(
+/** Newest first — `orderBy('id', 'desc')` in the controller. */
+export async function fetchDeployments(
   context: ResolverContext,
   environmentId: string,
-): Promise<Deployment[]> {
+  page = 1,
+): Promise<Page<Deployment>> {
   const { data } = await context.client.GET('/environments/{environment}/deployments', {
     params: {
       path: { environment: environmentId },
-      query: { include: ['environment', 'initiator'] },
+      query: { include: ['environment', 'initiator'], ...pageQuery(page) },
     },
   })
 
-  return (data?.data ?? []).map((resource) =>
-    DeploymentModel.fromResource(resource, data?.included),
-  )
+  return toPage(data, (resource) => DeploymentModel.fromResource(resource, data?.included))
 }
 
 /** Null on a 404, so a deployment that has gone reads as absent rather than as a failure. */

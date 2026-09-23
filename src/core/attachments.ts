@@ -2,6 +2,7 @@ import { fetchCaches } from './resolve-cache.js'
 import { fetchDatabaseClusters } from './resolve-database-cluster.js'
 import { fetchWebsocketApplications, fetchWebsocketClusters } from './resolve-websocket.js'
 import type { ResolverContext } from './resolvers.js'
+import { allOf } from './listing.js'
 
 /**
  * Picking the database, cache or WebSocket application an environment is wired to.
@@ -32,7 +33,9 @@ export async function selectDatabase(
   const { ui } = context
 
   const clusters = (
-    await ui.spin('Fetching databases...', () => fetchDatabaseClusters(context))
+    await ui.spin('Fetching databases...', () =>
+      allOf((page) => fetchDatabaseClusters(context, page), 'database clusters'),
+    )
   ).filter((cluster) => cluster.schemas.length > 0)
 
   if (clusters.length === 0) {
@@ -85,7 +88,9 @@ export async function selectCache(
   fail: (message: string) => never,
 ): Promise<string> {
   const { ui } = context
-  const caches = await ui.spin('Fetching caches...', () => fetchCaches(context))
+  const caches = await ui.spin('Fetching caches...', () =>
+    allOf((page) => fetchCaches(context, page), 'caches'),
+  )
 
   if (caches.length === 0) {
     fail('No caches found. Create one with `cloud cache:create`.')
@@ -110,7 +115,7 @@ export async function selectWebsocketApplication(
   const { ui } = context
 
   const clusters = await ui.spin('Fetching WebSocket clusters...', () =>
-    fetchWebsocketClusters(context),
+    allOf((page) => fetchWebsocketClusters(context, page), 'WebSocket clusters'),
   )
 
   if (clusters.length === 0) {
@@ -147,7 +152,7 @@ export async function selectWebsocketApplication(
   }
 
   const applications = await ui.spin('Fetching WebSocket applications...', () =>
-    fetchWebsocketApplications(context, chosen.id),
+    allOf((page) => fetchWebsocketApplications(context, chosen.id, page), 'WebSocket applications'),
   )
 
   if (applications.length === 0) {

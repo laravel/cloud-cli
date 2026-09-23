@@ -10,6 +10,7 @@ import type { ResolverContext } from '../../core/resolvers.js'
 import { DatabaseClusterModel } from '../../models/database-cluster.js'
 import type { DatabaseCluster } from '../../models/types.js'
 import type { Ui } from '../../ui/headless.js'
+import { allOf } from '../../core/listing.js'
 
 /** What a restore is built from: one or the other, never both. */
 type Source = { snapshotId?: string; pointInTime?: string }
@@ -84,7 +85,7 @@ export default class DatabaseRestoreCreate extends CloudCommand {
 
     const { ui } = context
     const snapshots = await ui.spin('Fetching snapshots...', () =>
-      fetchSnapshots(context, cluster.id),
+      allOf((page) => fetchSnapshots(context, cluster.id, page), 'snapshots'),
     )
 
     // A type that keeps no point-in-time history is never offered the choice: the API would

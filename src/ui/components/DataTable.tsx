@@ -1,5 +1,5 @@
 import { Box, Text, useInput } from 'ink'
-import { Fragment, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import stringWidth from 'string-width'
 import { computeColumnWidths } from '../column-widths.js'
 import { glyph, RAIL_COLOR } from '../glyphs.js'
@@ -16,13 +16,39 @@ export type DataTableRow = readonly string[]
 /** A key that does something to the highlighted row. Enter is always there and always selects. */
 export type DataTableAction = { key: string; label: string }
 
-/** Which row, and what was asked of it. `select` is Enter. */
-export type DataTableChoice = { index: number; action: string }
+/**
+ * Which row, and what was asked of it. `select` is Enter.
+ *
+ * `index` is the row's position among `rows` and whatever the feed appended, or -1 for a row only
+ * a search turned up. A caller with a feed should find the row by its id rather than its place.
+ */
+export type DataTableChoice = { index: number; row: DataTableRow; action: string }
+
+/**
+ * Where more rows come from, for a table over a list the API pages.
+ *
+ * The component owns the viewport and decides when it needs more; the caller owns the fetching.
+ * That is the split `DeployMonitor` settled, and it is what keeps this testable with no API.
+ */
+export type DataTableFeed = {
+  /** Every row there is to reach, when known — what the footer counts and the thumb spans. */
+  total: number | null
+  /** `rows` was already everything. */
+  done: boolean
+  /** The next page's rows, to append. `capped` when it stopped at a limit with more behind it. */
+  more: () => Promise<{ rows: readonly DataTableRow[]; done: boolean; capped?: boolean }>
+  /**
+   * Search on the server. Without it, searching loads whatever is left and filters that — correct,
+   * and slow only for a list nobody could search on the server anyway.
+   */
+  search?: ((query: string) => Promise<readonly DataTableRow[]>) | undefined
+}
 
 export type DataTableProps = {
   title?: string | undefined
   headers: readonly string[]
   rows: readonly DataTableRow[]
+  feed?: DataTableFeed | undefined
   scroll?: number
   columns: number
   /**
@@ -48,7 +74,25 @@ const SCROLLBAR = 2
 
 type Mode = 'browse' | 'search'
 
-type TableState = { mode: Mode; query: string; highlighted: number; firstVisible: number }
+/** How long typing has to pause before a search goes to the server. */
+const SEARCH_DELAY = 250
+
+type TableState = {
+  mode: Mode
+  query: string
+  highlighted: number
+  firstVisible: number
+  loaded: readonly DataTableRow[]
+  done: boolean
+  loading: boolean
+  failed: boolean
+  /** Stopped at a limit, so a search covers only what loaded. */
+  capped: boolean
+  /** The query a server search is out for. */
+  looking: string | null
+  /** What the server answered, and for which query — an answer to an older one is ignored. */
+  found: { query: string; rows: readonly DataTableRow[] } | null
+}
 
 type InputKey = ModifierKey & {
   upArrow: boolean
@@ -66,6 +110,19 @@ const matches = (row: DataTableRow, query: string): boolean =>
 
 const filterRows = (rows: readonly DataTableRow[], query: string): readonly DataTableRow[] =>
   query === '' ? rows : rows.filter((row) => matches(row, query))
+
+/**
+ * What is on offer. A search is the loaded rows that match plus whatever the server found beyond
+ * them, filtered the same way: the server only matches on name, and a region typed into the box
+ * should not lose the loaded rows it matched.
+ */
+function shownRows(state: TableState): readonly DataTableRow[] {
+  const found = state.found?.query === state.query ? state.found.rows : []
+  const loaded = new Set(state.loaded.map((row) => row[0]))
+  const extra = found.filter((row) => !loaded.has(row[0]))
+
+  return filterRows([...state.loaded, ...extra], state.query)
+}
 
 function Cells({
   values,
@@ -98,6 +155,7 @@ export function DataTable({
   title,
   headers,
   rows,
+  feed,
   scroll = 10,
   columns,
   actions = [],
@@ -117,9 +175,68 @@ export function DataTable({
     query: '',
     highlighted: 0,
     firstVisible: 0,
+    loaded: rows,
+    done: feed?.done ?? true,
+    loading: false,
+    failed: false,
+    capped: false,
+    looking: null,
+    found: null,
   })
 
-  const { mode, query, highlighted, firstVisible } = state
+  const { mode, query, highlighted, firstVisible, loaded, done, loading, failed, capped, looking } =
+    state
+
+  // Within a screen of the end, the next page. Searching without a server search needs all of it.
+  const wantsMore =
+    query === '' && mode === 'browse'
+      ? highlighted >= loaded.length - scroll
+      : feed?.search === undefined
+
+  useEffect(() => {
+    if (feed === undefined || done || loading || failed || !wantsMore) {
+      return
+    }
+
+    setState((current) => ({ ...current, loading: true }))
+
+    feed.more().then(
+      (page) =>
+        setState((current) => ({
+          ...current,
+          loaded: [...current.loaded, ...page.rows],
+          done: page.done,
+          capped: page.capped === true,
+          loading: false,
+        })),
+      // Not fatal: what is loaded can still be picked from, and the footer says why it stopped.
+      () => setState((current) => ({ ...current, loading: false, failed: true })),
+    )
+  }, [feed, done, loading, failed, wantsMore])
+
+  useEffect(() => {
+    const search = feed?.search
+
+    // Once everything is loaded the rows already hold every answer the server could give.
+    if (search === undefined || query === '' || done) {
+      return
+    }
+
+    const timer = setTimeout(() => {
+      setState((current) => ({ ...current, looking: query }))
+
+      const settle = (rows: readonly DataTableRow[] | null) =>
+        setState((current) => ({
+          ...current,
+          looking: current.looking === query ? null : current.looking,
+          found: rows === null ? current.found : { query, rows },
+        }))
+
+      search(query).then(settle, () => settle(null))
+    }, SEARCH_DELAY)
+
+    return () => clearTimeout(timer)
+  }, [feed, query, done])
 
   const columnCount = headers.length > 0 ? headers.length : Math.max(...rows.map((r) => r.length))
 
@@ -145,20 +262,25 @@ export function DataTable({
 
     // The widest footer these rows could ever produce, not the one showing: the text gains
     // " results" while you filter, and sizing to it would reflow the box as you type.
+    const most = Math.max(rows.length, feed?.total ?? 0)
+
     const footerFloor =
-      rows.length > scroll ? stringWidth(`Viewing 1-${scroll} of ${rows.length} results`) + 4 : 0
+      most > scroll ? stringWidth(`Viewing 1-${scroll} of ${most} results · Searching...`) + 4 : 0
 
     const floors = [content, stringWidth(title ?? '') + 4, footerFloor, SEARCH_FLOOR]
 
     return Math.min(available, Math.max(...floors))
-  }, [widths, frame, available, title, rows.length, scroll])
+  }, [widths, frame, available, title, rows.length, feed?.total, scroll])
 
-  const filtered = useMemo(() => filterRows(rows, query), [rows, query])
+  const filtered = useMemo(() => shownRows(state), [state])
   const total = filtered.length
+
+  /** What the footer counts and the thumb spans: the whole list, not the part loaded. */
+  const reachable = query === '' ? Math.max(total, feed?.total ?? 0) : total
 
   const reduce = (current: TableState, input: string, key: InputKey): TableState => {
     {
-      const visibleRows = filterRows(rows, current.query)
+      const visibleRows = shownRows(current)
       const count = visibleRows.length
 
       const moveTo = (target: number): TableState => ({
@@ -225,7 +347,9 @@ export function DataTable({
 
         if (row !== undefined) {
           // Deferred: an updater must stay free of side effects.
-          queueMicrotask(() => onSubmit?.({ index: rows.indexOf(row), action: chosen }))
+          queueMicrotask(() =>
+            onSubmit?.({ index: current.loaded.indexOf(row), row, action: chosen }),
+          )
         }
 
         return current
@@ -256,7 +380,24 @@ export function DataTable({
   const visible = filtered.slice(firstVisible, firstVisible + scroll)
   const searching = mode === 'search'
 
-  const thumb = thumbRow(total, scroll, firstVisible)
+  const thumb = thumbRow(reachable, scroll, firstVisible)
+
+  const activity = failed
+    ? 'Could not load more'
+    : capped && query !== '' && feed?.search === undefined
+      ? `Searched the first ${loaded.length.toLocaleString('en-US')}`
+      : looking !== null
+        ? 'Searching...'
+        : loading
+          ? 'Loading...'
+          : null
+
+  const position =
+    reachable > scroll
+      ? `Viewing ${firstVisible + 1}-${Math.min(firstVisible + scroll, total)} of ${reachable}${query === '' ? '' : ' results'}`
+      : null
+
+  const footer = [position, activity].filter((part) => part !== null).join(' · ')
 
   // The rail line lives inside the tree so clearing the table takes it away too.
   return (
@@ -266,11 +407,7 @@ export function DataTable({
         <TitledBox
           fullBleedX={true}
           title={title}
-          footer={
-            total > scroll
-              ? `Viewing ${firstVisible + 1}-${Math.min(firstVisible + scroll, total)} of ${total}${query === '' ? '' : ' results'}`
-              : undefined
-          }
+          footer={footer === '' ? undefined : footer}
           width={width}
         >
           {/* Always rendered, so entering search costs no vertical shift. */}
@@ -319,7 +456,13 @@ export function DataTable({
             <Text color={RAIL_COLOR}>┤</Text>
           </Box>
           {total === 0 ? (
-            <Text dimColor>{query === '' ? 'No rows.' : 'No results found.'}</Text>
+            <Text dimColor>
+              {activity !== null && !failed
+                ? activity
+                : query === ''
+                  ? 'No rows.'
+                  : 'No results found.'}
+            </Text>
           ) : (
             Array.from({ length: scroll }, (_, row) => {
               const item = visible[row]

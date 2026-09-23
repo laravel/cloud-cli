@@ -23,6 +23,8 @@ import type {
 import { fetchUsage, periodDateRange } from '../core/usage.js'
 import type { Ui } from '../ui/headless.js'
 import type { DataListEntry } from '../ui/output.js'
+import { fetchApplications } from '../core/resolvers.js'
+import { allOf } from '../core/listing.js'
 
 /** `--period` takes a word or an offset; the API only takes the offset. */
 const PERIODS: Record<string, number> = { current: 0, previous: 1, '1': 1, '2': 2, '3': 3 }
@@ -193,10 +195,13 @@ async function renderApplications(ui: Ui, client: CloudClient, usage: Usage): Pr
 }
 
 async function applicationNames(client: CloudClient): Promise<Map<string, string>> {
-  const { data } = await client.GET('/applications')
+  const applications = await allOf(
+    (page) => fetchApplications(client, page, {}, []),
+    'applications',
+  )
 
   return new Map(
-    (data?.data ?? []).map((resource) => [resource.id, resource.attributes?.name ?? resource.id]),
+    applications.map((application) => [application.id, application.name || application.id]),
   )
 }
 

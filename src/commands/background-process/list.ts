@@ -1,5 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { listFlags } from '../../core/list-flags.js'
 import { cli } from '../../core/examples.js'
 import {
   BACKGROUND_PROCESS_COLUMNS,
@@ -19,6 +20,8 @@ export default class BackgroundProcessList extends CloudCommand {
 
   static override examples = cli('background-process:list', 'background-process:list --json')
 
+  static override flags = { ...listFlags }
+
   static override jsonModel = BackgroundProcessModel
   static override jsonModelIsCollection = true
 
@@ -27,12 +30,9 @@ export default class BackgroundProcessList extends CloudCommand {
     const { ui, context } = await this.begin('Background Processes', flags)
     const instance = await resolveInstance(context, args.instance)
 
-    const processes = await ui.spin('Fetching background processes...', () =>
-      fetchBackgroundProcesses(context, instance.id),
-    )
-
-    await this.browse(ui, processes, {
+    await this.browse(ui, (page) => fetchBackgroundProcesses(context, instance.id, page), {
       label: 'Background process',
+      fetching: 'Fetching background processes...',
       empty: 'No background processes found.',
       id: (process) => process.id,
       columns: BACKGROUND_PROCESS_COLUMNS,

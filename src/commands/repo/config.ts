@@ -5,10 +5,11 @@ import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '../../core/examples.js'
 import { getRoot, isRepo } from '../../core/git.js'
 import { localApplicationId, setLocalConfig } from '../../core/local-config.js'
-import { ApplicationModel } from '../../models/application.js'
 import { OrganizationModel } from '../../models/organization.js'
 import type { Application, Organization } from '../../models/types.js'
 import type { Ui } from '../../ui/headless.js'
+import { fetchApplications } from '../../core/resolvers.js'
+import { allOf } from '../../core/listing.js'
 
 /**
  * What this repository should default to. Writes `.cloud/config.json` at the git root, which is
@@ -95,15 +96,9 @@ export default class RepoConfig extends CloudCommand {
     client: CloudClient,
     identifier?: string,
   ): Promise<Application> {
-    const applications = await ui.spin('Fetching applications...', async () => {
-      const { data } = await client.GET('/applications', {
-        params: { query: { include: ['organization', 'environments', 'defaultEnvironment'] } },
-      })
-
-      return (data?.data ?? []).map((resource) =>
-        ApplicationModel.fromResource(resource, data?.included),
-      )
-    })
+    const applications = await ui.spin('Fetching applications...', () =>
+      allOf((page) => fetchApplications(client, page), 'applications'),
+    )
 
     const [sole] = applications
 

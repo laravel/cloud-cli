@@ -1,5 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { listFlags } from '../../core/list-flags.js'
 import { cli } from '../../core/examples.js'
 import {
   fetchWebsocketApplications,
@@ -19,6 +20,8 @@ export default class WebsocketApplicationList extends CloudCommand {
 
   static override examples = cli('websocket-application:list', 'websocket-application:list --json')
 
+  static override flags = { ...listFlags }
+
   static override jsonModel = WebsocketApplicationModel
   static override jsonModelIsCollection = true
 
@@ -27,12 +30,9 @@ export default class WebsocketApplicationList extends CloudCommand {
     const { ui, context } = await this.begin('WebSocket Applications', flags)
     const cluster = await resolveWebsocketCluster(context, args.cluster)
 
-    const applications = await ui.spin('Fetching WebSocket applications...', () =>
-      fetchWebsocketApplications(context, cluster.id),
-    )
-
-    await this.browse(ui, applications, {
+    await this.browse(ui, (page) => fetchWebsocketApplications(context, cluster.id, page), {
       label: 'WebSocket application',
+      fetching: 'Fetching WebSocket applications...',
       empty: 'No WebSocket applications found.',
       id: (application) => application.id,
       columns: {

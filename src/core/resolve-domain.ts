@@ -1,4 +1,5 @@
 import { nullIfNotFound } from '../api/errors.js'
+import { pageQuery, toPage, type Page } from '../api/pages.js'
 import { DomainModel } from '../models/domain.js'
 import type { Domain, Environment } from '../models/types.js'
 import { ID_PREFIX } from './id-prefixes.js'
@@ -11,12 +12,21 @@ import { memoize } from './memoize.js'
 export const fetchDomains = async (
   context: ResolverContext,
   environmentId: string,
-): Promise<Domain[]> => {
+  page = 1,
+  name?: string,
+): Promise<Page<Domain>> => {
   const { data } = await context.client.GET('/environments/{environment}/domains', {
-    params: { path: { environment: environmentId }, query: { include: ['environment'] } },
+    params: {
+      path: { environment: environmentId },
+      query: {
+        include: ['environment'],
+        ...pageQuery(page),
+        ...(name === undefined ? {} : { 'filter[name]': name }),
+      },
+    },
   })
 
-  return (data?.data ?? []).map((resource) => DomainModel.fromResource(resource))
+  return toPage(data, (resource) => DomainModel.fromResource(resource))
 }
 
 const fetchOne = (context: ResolverContext, id: string): Promise<Domain | null> =>
@@ -62,11 +72,8 @@ export function resolveDomain(
     name: (domain) => domain.name,
     fetchOne,
     scope,
-    fetchAll: async (inner) => {
-      const environment = await scope()
-
-      return fetchDomains(inner, environment.id)
-    },
+    fetchPage: async (inner, page, name) => fetchDomains(inner, (await scope()).id, page, name),
+    filtersByName: true,
     columns: DOMAIN_COLUMNS,
   })(context, identifier, { announce: options.announce })
 }

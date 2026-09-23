@@ -1,4 +1,5 @@
 import { nullIfNotFound } from '../api/errors.js'
+import { pageQuery, toPage, type Page } from '../api/pages.js'
 import { BackgroundProcessModel } from '../models/background-process.js'
 import type { BackgroundProcess, Environment, Instance } from '../models/types.js'
 import { ID_PREFIX } from './id-prefixes.js'
@@ -11,12 +12,16 @@ import { memoize } from './memoize.js'
 export const fetchBackgroundProcesses = async (
   context: ResolverContext,
   instanceId: string,
-): Promise<BackgroundProcess[]> => {
+  page = 1,
+): Promise<Page<BackgroundProcess>> => {
   const { data } = await context.client.GET('/instances/{instance}/background-processes', {
-    params: { path: { instance: instanceId }, query: { include: ['instance'] } },
+    params: {
+      path: { instance: instanceId },
+      query: { include: ['instance'], ...pageQuery(page) },
+    },
   })
 
-  return (data?.data ?? []).map((resource) => BackgroundProcessModel.fromResource(resource))
+  return toPage(data, (resource) => BackgroundProcessModel.fromResource(resource))
 }
 
 /** How a backgroundprocess reads in a table — the list command and the picker share it. */
@@ -68,11 +73,7 @@ export function resolveBackgroundProcess(
       })
     },
     scope,
-    fetchAll: async (inner) => {
-      const instance = await scope()
-
-      return fetchBackgroundProcesses(inner, instance.id)
-    },
+    fetchPage: async (inner, page) => fetchBackgroundProcesses(inner, (await scope()).id, page),
     columns: BACKGROUND_PROCESS_COLUMNS,
   })(context, identifier, { announce: options.announce })
 }

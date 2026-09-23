@@ -65,6 +65,8 @@ export default class ManagedQueueFailedJobDelete extends CloudCommand {
     const jobs = await ui.spin(
       'Fetching failed jobs...',
       async (): Promise<ManagedQueueFailedJob[]> => {
+        // The first page: a picker of more than a hundred jobs is not a way to find one, and a job
+        // further back is one someone has the id of.
         const { data } = await client.GET('/instances/{instance}/failed-jobs', {
           params: { path: { instance: instanceId } },
         })

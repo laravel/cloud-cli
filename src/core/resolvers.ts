@@ -1,10 +1,12 @@
 import { nullIfNotFound } from '../api/errors.js'
 import type { CloudClient } from '../api/client.js'
+import { pageQuery, toPage, type Page } from '../api/pages.js'
 import { ApplicationModel } from '../models/application.js'
 import type { Application } from '../models/types.js'
 import type { Ui } from '../ui/headless.js'
 import { CloudError } from './errors.js'
 import { ID_PREFIX } from './id-prefixes.js'
+import { feedFor, listing, type Listing } from './listing.js'
 import { localApplicationId } from './local-config.js'
 
 /**
@@ -134,12 +136,27 @@ async function fromIdentifier(
 
   const wanted = identifier.toLowerCase()
 
-  const match = (await fetchAll(context)).find(
-    (application) =>
-      application.id.toLowerCase() === wanted ||
-      application.name.toLowerCase() === wanted ||
-      application.slug.toLowerCase() === wanted,
-  )
+  const matches = (application: Application): boolean =>
+    application.id.toLowerCase() === wanted ||
+    application.name.toLowerCase() === wanted ||
+    application.slug.toLowerCase() === wanted
+
+  // By name, then by slug: the API filters on either but not on both at once. Each is a partial
+  // match, so the exact one is still picked out of what comes back.
+  const match = await context.ui.spin('Fetching applications...', async () => {
+    for (const filter of ['name', 'slug'] as const) {
+      const found = await listing(
+        (page) => fetchApplications(context.client, page, { [filter]: identifier }),
+        { noun: 'applications', hint: 'Provide an application ID.' },
+      ).find(matches)
+
+      if (found !== undefined) {
+        return found
+      }
+    }
+
+    return undefined
+  })
 
   return match === undefined ? null : { application: match, announced: false }
 }
@@ -153,9 +170,13 @@ async function fromRepository(context: ResolverContext): Promise<Resolved | null
     return null
   }
 
-  const matches = (await fetchAll(context)).filter(
-    (application) => application.repositoryFullName === repository,
-  )
+  // Every page: there is no filter on the repository, and more than one application can share one,
+  // so stopping at the first match would skip the question of which.
+  const applications = everyApplication(context)
+
+  const matches = (
+    await context.ui.spin('Fetching applications...', () => applications.all())
+  ).filter((application) => application.repositoryFullName === repository)
 
   // No match is not "no applications" — it is a checkout that happens not to be one, which is
   // most of them. Returning null hands the question on to the full list, where it belongs; giving
@@ -168,7 +189,12 @@ async function fromRepository(context: ResolverContext): Promise<Resolved | null
 }
 
 async function fromList(context: ResolverContext, announce: boolean): Promise<Resolved | null> {
-  const applications = await fetchAll(context)
+  const applications = everyApplication(context)
+
+  // Already walked, when a git remote was looked up first.
+  if (applications.items.length === 0 && !applications.done) {
+    await context.ui.spin('Fetching applications...', () => applications.more())
+  }
 
   return pick(
     context,
@@ -178,12 +204,15 @@ async function fromList(context: ResolverContext, announce: boolean): Promise<Re
   )
 }
 
-function pick(
+async function pick(
   context: ResolverContext,
-  applications: readonly Application[],
+  source: Listing<Application> | readonly Application[],
   whenSeveral: string,
   announce = true,
-): Promise<Resolved | null> | Resolved | null {
+): Promise<Resolved | null> {
+  const applications = 'items' in source ? source.items : source
+  const done = 'items' in source ? source.done : true
+
   // Nothing to choose between, and nothing to have named. See `resolve.ts`.
   if (applications.length === 0) {
     throw new CloudError('No applications found.', {
@@ -194,7 +223,7 @@ function pick(
 
   const [sole] = applications
 
-  if (applications.length === 1 && sole !== undefined) {
+  if (applications.length === 1 && done && sole !== undefined) {
     return { application: sole, announced: false }
   }
 
@@ -202,43 +231,66 @@ function pick(
     throw new CloudError(whenSeveral, { code: 'resource_not_found' })
   }
 
-  return context.ui
-    .dataTable({
-      title: 'Application',
-      headers: APPLICATION_COLUMNS.headers,
-      describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'Application' }),
-      rows: applications.map((application) => [
-        application.id,
-        ...APPLICATION_COLUMNS.row(application),
-      ]),
-      announce,
-    })
-    .then((chosen) => {
-      const application = chosen === null ? undefined : applications[chosen]
+  const seen = new Map<string, Application>()
 
-      return application === undefined ? null : { application, announced: true }
-    })
-}
+  const toRows = (items: readonly Application[]): string[][] =>
+    items.map((application) => {
+      seen.set(application.id, application)
 
-let listed: Application[] | undefined
-
-/** Memoized per process: resolving an application and then its environment lists twice otherwise. */
-async function fetchAll(context: ResolverContext): Promise<Application[]> {
-  if (listed !== undefined) {
-    return listed
-  }
-
-  listed = await context.ui.spin('Fetching applications...', async () => {
-    const { data } = await context.client.GET('/applications', {
-      params: { query: { include: [...DEFAULT_INCLUDES] } },
+      return [application.id, ...APPLICATION_COLUMNS.row(application)]
     })
 
-    return (data?.data ?? []).map((resource) =>
-      ApplicationModel.fromResource(resource, data?.included),
-    )
+  const rows = toRows(applications)
+
+  const chosen = await context.ui.dataTable({
+    title: 'Application',
+    headers: APPLICATION_COLUMNS.headers,
+    describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'Application' }),
+    rows,
+    feed:
+      'items' in source
+        ? feedFor(source, toRows, async (query) =>
+            toRows((await fetchApplications(context.client, 1, { name: query })).items),
+          )
+        : undefined,
+    announce,
   })
 
-  return listed
+  const application = chosen === null ? undefined : seen.get(chosen[0] ?? '')
+
+  return application === undefined ? null : { application, announced: true }
+}
+
+let listed: Listing<Application> | undefined
+
+/**
+ * Memoized per process: resolving an application and then its environment would list twice
+ * otherwise, and a git remote that matched nothing has already walked every page the picker needs.
+ */
+const everyApplication = (context: ResolverContext): Listing<Application> =>
+  (listed ??= listing((page) => fetchApplications(context.client, page), {
+    noun: 'applications',
+    hint: 'Provide an application ID, or run `cloud repo:config` to save one.',
+  }))
+
+export async function fetchApplications(
+  client: CloudClient,
+  page = 1,
+  filters: { name?: string | undefined; slug?: string | undefined } = {},
+  include: readonly ApplicationInclude[] = DEFAULT_INCLUDES,
+): Promise<Page<Application>> {
+  const { data } = await client.GET('/applications', {
+    params: {
+      query: {
+        ...(include.length === 0 ? {} : { include: [...include] }),
+        ...pageQuery(page),
+        ...(filters.name === undefined ? {} : { 'filter[name]': filters.name }),
+        ...(filters.slug === undefined ? {} : { 'filter[slug]': filters.slug }),
+      },
+    },
+  })
+
+  return toPage(data, (resource) => ApplicationModel.fromResource(resource, data?.included))
 }
 
 async function fetchOne(client: CloudClient, id: string): Promise<Application | null> {

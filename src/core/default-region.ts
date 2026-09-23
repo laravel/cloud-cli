@@ -5,6 +5,8 @@ import type { ResolverContext } from './resolvers.js'
  * This is the reason a create command that never mentions applications still fetches them.
  */
 export async function defaultRegion(context: ResolverContext): Promise<string> {
+  // The first page only: a hundred applications is a fair sample of where an organization lives,
+  // and walking the rest would make every create command pay for a guess.
   const { data } = await context.ui.spin('Fetching applications...', () =>
     context.client.GET('/applications'),
   )

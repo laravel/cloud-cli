@@ -3,7 +3,7 @@ import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '../../core/examples.js'
 import { duration } from '../../core/format.js'
 import { notify } from '../../core/notify.js'
-import { fetchAll, fetchDeployment } from '../../core/resolve-deployment.js'
+import { fetchDeployment, fetchDeployments } from '../../core/resolve-deployment.js'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 import { resolveApplication } from '../../core/resolvers.js'
 import type { ResolverContext } from '../../core/resolvers.js'
@@ -152,7 +152,9 @@ async function current(
   watching: string | null,
 ): Promise<Deployment | null> {
   if (watching === null) {
-    const [latest] = await fetchAll(context, environment.id)
+    const {
+      items: [latest],
+    } = await fetchDeployments(context, environment.id)
 
     return latest === undefined || deploymentIsFinished(latest) ? null : latest
   }

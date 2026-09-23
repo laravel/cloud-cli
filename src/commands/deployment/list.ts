@@ -1,7 +1,8 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { listFlags } from '../../core/list-flags.js'
 import { cli } from '../../core/examples.js'
-import { fetchAll } from '../../core/resolve-deployment.js'
+import { fetchDeployments } from '../../core/resolve-deployment.js'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 import { DeploymentModel, deploymentStatusLabel } from '../../models/deployment.js'
 import { dateTime } from '../../core/format.js'
@@ -18,6 +19,8 @@ export default class DeploymentList extends CloudCommand {
     'deployment:list env-9f02f903-… --json --fields=id,status',
   )
 
+  static override flags = { ...listFlags }
+
   static override jsonModel = DeploymentModel
   static override jsonModelIsCollection = true
 
@@ -27,12 +30,9 @@ export default class DeploymentList extends CloudCommand {
 
     const environment = await resolveEnvironment(context, args.environment)
 
-    const deployments = await ui.spin('Fetching deployments...', () =>
-      fetchAll(context, environment.id),
-    )
-
-    await this.browse(ui, deployments, {
+    await this.browse(ui, (page) => fetchDeployments(context, environment.id, page), {
       label: 'Deployment',
+      fetching: 'Fetching deployments...',
       empty: 'No deployments found.',
       id: (deployment) => deployment.id,
       columns: {

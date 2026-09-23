@@ -1,4 +1,6 @@
+import type { Page } from '../api/pages.js'
 import { CloudError } from './errors.js'
+import { feedFor, listing, type Listing } from './listing.js'
 import type { ResolverContext } from './resolvers.js'
 
 /**
@@ -9,6 +11,9 @@ import type { ResolverContext } from './resolvers.js'
  */
 
 /** A table's shape. The id is not in `row` — it leads every row and is added by whoever draws it. */
+/** One table row, the id first. */
+type DataTableRow = readonly string[]
+
 export type Columns<T> = { headers: readonly string[]; row: (item: T) => readonly string[] }
 
 /** Only the departures a lowercased label cannot give: a capital, an irregular plural. */
@@ -36,13 +41,20 @@ export type Resolvable<T> = {
   id: (item: T) => string
   name: (item: T) => string
   fetchOne: (context: ResolverContext, id: string) => Promise<T | null>
-  fetchAll: (context: ResolverContext) => Promise<T[]>
+  /** One page of the list. `name` is only passed when `filtersByName` says it is honored. */
+  fetchPage: (context: ResolverContext, page: number, name?: string) => Promise<Page<T>>
+  /**
+   * The endpoint takes `filter[name]` (or `filter[key]`), so a name is one request rather than a
+   * walk through every page. The filter is a partial match, so the exact one is still picked out
+   * here — asking for `api` also returns `api-staging`.
+   */
+  filtersByName?: boolean
   /**
    * The parent this resource lives inside — the cluster a database is in, the environment an
    * instance belongs to — resolved before the list is fetched.
    *
    * It has to happen out here because resolving a parent can ask a question, and a prompt cannot
-   * open inside the spinner that `fetchOne` and `fetchAll` run under. Memoize it, so the lookup
+   * open inside the spinner that `fetchOne` and `fetchPage` run under. Memoize it, so the lookup
    * the fetches do afterwards is free.
    */
   scope?: (context: ResolverContext) => Promise<unknown>
@@ -99,11 +111,17 @@ export function resolver<T>(resource: Resolvable<T>) {
     identifier?: string,
     options: { announce?: boolean | undefined } = {},
   ): Promise<T> {
+    // One per resolution, so a name that was not found and the picker that follows share pages.
+    const everything = listing((page) => resource.fetchPage(context, page), {
+      noun: words.plural,
+      hint: `Provide ${article(words.identifier)} ${words.identifier}.`,
+    })
+
     const found =
       (identifier === undefined
         ? null
-        : await fromIdentifier(context, resource, words, identifier)) ??
-      (await fromList(context, resource, words, options.announce !== false))
+        : await fromIdentifier(context, resource, words, identifier, everything)) ??
+      (await fromList(context, resource, words, everything, options.announce !== false))
 
     if (found === null) {
       throw new CloudError(
@@ -128,6 +146,7 @@ async function fromIdentifier<T>(
   resource: Resolvable<T>,
   words: Words,
   identifier: string,
+  everything: Listing<T>,
 ): Promise<Found<T> | null> {
   if (resource.isId(identifier)) {
     // Ahead of the spinner, and only for the resources that need it: resolving a parent may ask a
@@ -147,9 +166,19 @@ async function fromIdentifier<T>(
 
   const wanted = identifier.toLowerCase()
 
-  const match = (await fetchAll(context, resource, words)).find(
-    (item) =>
-      resource.id(item).toLowerCase() === wanted || resource.name(item).toLowerCase() === wanted,
+  const searched =
+    resource.filtersByName === true
+      ? listing((page) => resource.fetchPage(context, page, identifier), {
+          noun: words.plural,
+          hint: `Provide ${article(words.identifier)} ${words.identifier}.`,
+        })
+      : everything
+
+  const match = await fetching(context, resource, words, () =>
+    searched.find(
+      (item) =>
+        resource.id(item).toLowerCase() === wanted || resource.name(item).toLowerCase() === wanted,
+    ),
   )
 
   return match === undefined ? null : { item: match, announced: false }
@@ -159,9 +188,15 @@ async function fromList<T>(
   context: ResolverContext,
   resource: Resolvable<T>,
   words: Words,
+  everything: Listing<T>,
   announce: boolean,
 ): Promise<Found<T> | null> {
-  const items = await fetchAll(context, resource, words)
+  // A name that was looked for and not found has already fetched at least a page.
+  if (everything.items.length === 0 && !everything.done) {
+    await fetching(context, resource, words, () => everything.more())
+  }
+
+  const { items } = everything
   const [sole] = items
 
   // An empty list is not a failure to find what was named — there is nothing to name. Saying
@@ -173,7 +208,7 @@ async function fromList<T>(
     })
   }
 
-  if (items.length === 1 && sole !== undefined) {
+  if (items.length === 1 && everything.done && sole !== undefined) {
     return { item: sole, announced: false }
   }
 
@@ -184,51 +219,76 @@ async function fromList<T>(
     )
   }
 
-  const id = await choose(context, resource, items, announce)
-  const item = items.find((candidate) => resource.id(candidate) === id)
+  const item = await choose(context, resource, words, everything, announce)
 
-  return item === undefined ? null : { item, announced: true }
+  return item === null ? null : { item, announced: true }
 }
 
 /** The table when the resource describes its columns, the select when it does not. */
 async function choose<T>(
   context: ResolverContext,
   resource: Resolvable<T>,
-  items: readonly T[],
+  words: Words,
+  everything: Listing<T>,
   announce: boolean,
-): Promise<string | null> {
+): Promise<T | null> {
   const { columns } = resource
 
   if (columns === undefined) {
-    return context.ui.select({
+    // A select has no way to ask for more, and the resources without columns are the short nested
+    // lists, so it gets all of them.
+    const items = everything.done
+      ? everything.items
+      : await fetching(context, resource, words, () => everything.all())
+
+    const id = await context.ui.select({
       label: resource.label,
       options: items.map((item) => ({ value: resource.id(item), label: resource.name(item) })),
       info: (option) => option?.value,
       searchable: true,
       announce,
     })
+
+    return items.find((item) => resource.id(item) === id) ?? null
   }
+
+  // Search results can be rows the table never loaded, so what it hands back is found by id here
+  // rather than by position.
+  const seen = new Map<string, T>()
+
+  const toRows = (items: readonly T[]): DataTableRow[] =>
+    items.map((item) => {
+      seen.set(resource.id(item), item)
+
+      return [resource.id(item), ...columns.row(item)]
+    })
+
+  const search = resource.filtersByName
+    ? async (query: string) => toRows((await resource.fetchPage(context, 1, query)).items)
+    : undefined
 
   const chosen = await context.ui.dataTable({
     title: resource.label,
     headers: columns.headers,
     // Collapses to the same box the select would, so the answer reads the same either way.
     describe: (row) => ({ value: row[1] ?? '', info: row[0], title: resource.label }),
-    rows: items.map((item) => [resource.id(item), ...columns.row(item)]),
+    rows: toRows(everything.items),
+    feed: feedFor(everything, toRows, search),
     announce,
   })
 
-  return chosen === null ? null : (resource.id(items[chosen] as T) ?? null)
+  return chosen === null ? null : (seen.get(chosen[0] ?? '') ?? null)
 }
 
-async function fetchAll<T>(
+async function fetching<T, R>(
   context: ResolverContext,
   resource: Resolvable<T>,
   words: Words,
-): Promise<T[]> {
+  work: () => Promise<R>,
+): Promise<R> {
   // Same reason as above: the parent is resolved out here, so the spinner only ever covers a
   // request. `scope` is memoized, so asking twice costs nothing.
   await resource.scope?.(context)
 
-  return context.ui.spin(`Fetching ${words.plural}...`, () => resource.fetchAll(context))
+  return context.ui.spin(`Fetching ${words.plural}...`, work)
 }

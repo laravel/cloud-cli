@@ -286,6 +286,17 @@ websocket `key`/`secret` vanish from the generated types entirely.
 
 Self-explanatory; filtered out.
 
+### No list operation declares `page`
+
+Twenty operations answer with a Laravel paginator — `links`, `meta.current_page`,
+`meta.last_page`, `meta.total` — and the response is described as a "Paginated set". None
+declares the `page` query parameter that moves it, so a client generated from the spec cannot
+reach anything past the first 100. Every controller calls `->paginate(100)` with the number fixed,
+so `per_page` is not honored either.
+
+**Worked around.** `normalize.mjs` adds `page` and `per_page` to every paginated operation. The
+CLI sends both; `per_page` is always 100, the size it gets anyway.
+
 ---
 
 ## Undocumented but relied upon

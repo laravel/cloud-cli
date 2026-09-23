@@ -1,4 +1,5 @@
 import { CloudCommand } from '../../core/cloud-command.js'
+import { listFlags } from '../../core/list-flags.js'
 import { cli } from '../../core/examples.js'
 import {
   DATABASE_CLUSTER_COLUMNS,
@@ -16,6 +17,8 @@ export default class DatabaseClusterList extends CloudCommand {
     'database-cluster:list --json --fields=id,name,region',
   )
 
+  static override flags = { ...listFlags }
+
   static override jsonModel = DatabaseClusterModel
   static override jsonModelIsCollection = true
 
@@ -23,10 +26,9 @@ export default class DatabaseClusterList extends CloudCommand {
     const { flags } = await this.parse(DatabaseClusterList)
     const { ui, context } = await this.begin('Database Clusters', flags)
 
-    const clusters = await ui.spin('Fetching databases...', () => fetchDatabaseClusters(context))
-
-    await this.browse(ui, clusters, {
+    await this.browse(ui, (page) => fetchDatabaseClusters(context, page), {
       label: 'Database cluster',
+      fetching: 'Fetching databases...',
       empty: 'No databases found.',
       id: (cluster) => cluster.id,
       columns: DATABASE_CLUSTER_COLUMNS,

@@ -1,6 +1,8 @@
 import { Args } from '@oclif/core'
 import type { CloudClient } from '../../api/client.js'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { pageQuery, toPage, type Page } from '../../api/pages.js'
+import { listFlags } from '../../core/list-flags.js'
 import { cli } from '../../core/examples.js'
 import { resolveApplication } from '../../core/resolvers.js'
 import { EnvironmentModel, statusLabel } from '../../models/environment.js'
@@ -20,6 +22,8 @@ export default class EnvironmentList extends CloudCommand {
     'environment:list my-app --json --fields=id,name,branch',
   )
 
+  static override flags = { ...listFlags }
+
   static override jsonModel = EnvironmentModel
   static override jsonModelIsCollection = true
 
@@ -30,36 +34,45 @@ export default class EnvironmentList extends CloudCommand {
     // The resolver announces the application, so the command does not.
     const application = await resolveApplication(context, args.application)
 
-    const environments = await ui.spin('Fetching environments...', () =>
-      this.fetchEnvironments(client, application.id),
-    )
-
-    await this.browse(ui, environments, {
-      label: 'Environment',
-      empty: 'No environments found.',
-      id: (environment) => environment.id,
-      columns: {
-        headers: ['ID', 'Name', 'Branch', 'Status'],
-        row: (environment) => [
-          environment.name,
-          environment.branch ?? '—',
-          statusLabel(environment),
-        ],
+    await this.browse(
+      ui,
+      (page, name) => this.fetchEnvironments(client, application.id, page, name),
+      {
+        label: 'Environment',
+        fetching: 'Fetching environments...',
+        filtersByName: true,
+        empty: 'No environments found.',
+        id: (environment) => environment.id,
+        columns: {
+          headers: ['ID', 'Name', 'Branch', 'Status'],
+          row: (environment) => [
+            environment.name,
+            environment.branch ?? '—',
+            statusLabel(environment),
+          ],
+        },
+        opens: 'environment:get',
       },
-      opens: 'environment:get',
-    })
+    )
   }
 
   protected async fetchEnvironments(
     client: CloudClient,
     applicationId: string,
-  ): Promise<Environment[]> {
+    page: number,
+    name?: string,
+  ): Promise<Page<Environment>> {
     const { data } = await client.GET('/applications/{application}/environments', {
-      params: { path: { application: applicationId }, query: { include: ['application'] } },
+      params: {
+        path: { application: applicationId },
+        query: {
+          include: ['application'],
+          ...pageQuery(page),
+          ...(name === undefined ? {} : { 'filter[name]': name }),
+        },
+      },
     })
 
-    return (data?.data ?? []).map((resource) =>
-      EnvironmentModel.fromResource(resource, data?.included),
-    )
+    return toPage(data, (resource) => EnvironmentModel.fromResource(resource, data?.included))
   }
 }

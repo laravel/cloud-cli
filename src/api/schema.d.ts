@@ -3797,6 +3797,8 @@ export interface operations {
         'filter[region]'?: string
         'filter[slug]'?: string
         include?: ('organization' | 'environments' | 'defaultEnvironment')[]
+        page?: number
+        per_page?: number
       }
       header?: never
       path?: never
@@ -4095,6 +4097,8 @@ export interface operations {
     parameters: {
       query?: {
         include?: 'instance'[]
+        page?: number
+        per_page?: number
       }
       header?: never
       path: {
@@ -4270,6 +4274,8 @@ export interface operations {
     parameters: {
       query?: {
         include?: 'filesystem'[]
+        page?: number
+        per_page?: number
       }
       header?: never
       path: {
@@ -4478,6 +4484,8 @@ export interface operations {
         'filter[region]'?: string
         'filter[status]'?: string
         include?: 'environments'[]
+        page?: number
+        per_page?: number
       }
       header?: never
       path?: never
@@ -4739,6 +4747,8 @@ export interface operations {
         'filter[status]'?: string
         'filter[command]'?: string
         include?: ('environment' | 'deployment' | 'initiator')[]
+        page?: number
+        per_page?: number
       }
       header?: never
       path: {
@@ -4909,6 +4919,8 @@ export interface operations {
         'filter[region]'?: string
         'filter[status]'?: string
         include?: 'databases'[]
+        page?: number
+        per_page?: number
       }
       header?: never
       path?: never
@@ -5221,6 +5233,8 @@ export interface operations {
     parameters: {
       query?: {
         include?: 'database'[]
+        page?: number
+        per_page?: number
       }
       header?: never
       path: {
@@ -5363,6 +5377,8 @@ export interface operations {
     parameters: {
       query?: {
         include?: ('database' | 'environments')[]
+        page?: number
+        per_page?: number
       }
       header?: never
       path: {
@@ -5521,6 +5537,8 @@ export interface operations {
         'filter[region]'?: string
         'filter[status]'?: string
         include?: 'databases'[]
+        page?: number
+        per_page?: number
       }
       header?: never
       path?: never
@@ -5720,6 +5738,8 @@ export interface operations {
         'filter[region]'?: string
         'filter[type]'?: string
         'filter[status]'?: string
+        page?: number
+        per_page?: number
       }
       header?: never
       path?: never
@@ -5787,6 +5807,8 @@ export interface operations {
         'filter[branch_name]'?: string
         'filter[commit_hash]'?: string
         include?: ('environment' | 'initiator')[]
+        page?: number
+        per_page?: number
       }
       header?: never
       path: {
@@ -5981,6 +6003,8 @@ export interface operations {
         'filter[ssl_status]'?: string
         'filter[origin_status]'?: string
         include?: 'environment'[]
+        page?: number
+        per_page?: number
       }
       header?: never
       path: {
@@ -6187,6 +6211,8 @@ export interface operations {
         'filter[name]'?: string
         'filter[domain]'?: string
         'filter[status]'?: string
+        page?: number
+        per_page?: number
       }
       header?: never
       path?: never
@@ -6267,6 +6293,8 @@ export interface operations {
           | 'websocketApplication'
           | 'secrets'
         )[]
+        page?: number
+        per_page?: number
       }
       header?: never
       path: {
@@ -6931,6 +6959,8 @@ export interface operations {
         'filter[size]'?: string
         'filter[scaling_type]'?: string
         include?: ('environment' | 'backgroundProcesses')[]
+        page?: number
+        per_page?: number
       }
       header?: never
       path: {
@@ -7288,7 +7318,10 @@ export interface operations {
   }
   'public.instances.failed-jobs.index': {
     parameters: {
-      query?: never
+      query?: {
+        page?: number
+        per_page?: number
+      }
       header?: never
       path: {
         /** @description The instance identifier */
@@ -7493,6 +7526,8 @@ export interface operations {
         'filter[status]'?: string
         'filter[visibility]'?: string
         include?: 'keys'[]
+        page?: number
+        per_page?: number
       }
       header?: never
       path?: never
@@ -7736,6 +7771,8 @@ export interface operations {
         'filter[key]'?: string
         sort?: ('key' | '-key' | 'created_at' | '-created_at')[]
         include?: 'environments'[]
+        page?: number
+        per_page?: number
       }
       header?: never
       path?: never
@@ -8021,6 +8058,8 @@ export interface operations {
     parameters: {
       query?: {
         include?: 'server'[]
+        page?: number
+        per_page?: number
       }
       header?: never
       path: {
@@ -8249,6 +8288,8 @@ export interface operations {
         'filter[region]'?: string
         'filter[status]'?: string
         include?: 'applications'[]
+        page?: number
+        per_page?: number
       }
       header?: never
       path?: never

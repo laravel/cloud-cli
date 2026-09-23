@@ -1,5 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { listFlags } from '../../core/list-flags.js'
 import { cli } from '../../core/examples.js'
 import { fetchCommands } from '../../core/resolve-command.js'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
@@ -17,6 +18,8 @@ export default class CommandList extends CloudCommand {
 
   static override examples = cli('command:list', 'command:list --json')
 
+  static override flags = { ...listFlags }
+
   static override jsonModel = CommandModel
   static override jsonModelIsCollection = true
 
@@ -25,14 +28,12 @@ export default class CommandList extends CloudCommand {
     const { ui, context } = await this.begin('Commands', flags)
     const environment = await resolveEnvironment(context, args.environment)
 
-    // No spinner, and the table is drawn even when empty — the only list command written this
-    // way. Probably unintentional; kept until Joe says.
-    const commands = await fetchCommands(context, environment.id)
-
-    // It had no empty case at all and drew a table with headers and no rows; every other list
-    // says so. `browse` has nowhere to put that inconsistency.
-    await this.browse(ui, commands, {
+    // It had no empty case, and no spinner either; every other list has both, and `browse` has
+    // nowhere to put the inconsistency.
+    await this.browse(ui, (page, code) => fetchCommands(context, environment.id, page, code), {
       label: 'Command',
+      fetching: 'Fetching commands...',
+      filtersByName: true,
       empty: 'No commands found.',
       id: (command) => command.id,
       columns: {

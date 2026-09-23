@@ -1,4 +1,5 @@
 import { nullIfNotFound } from '../api/errors.js'
+import { pageQuery, toPage, type Page } from '../api/pages.js'
 import { WebsocketApplicationModel } from '../models/websocket-application.js'
 import { WebsocketClusterModel } from '../models/websocket-cluster.js'
 import type { WebsocketApplication, WebsocketCluster } from '../models/types.js'
@@ -9,12 +10,13 @@ import { memoize } from './memoize.js'
 
 export const fetchWebsocketClusters = async (
   context: ResolverContext,
-): Promise<WebsocketCluster[]> => {
+  page = 1,
+): Promise<Page<WebsocketCluster>> => {
   const { data } = await context.client.GET('/websocket-servers', {
-    params: { query: { include: ['applications'] } },
+    params: { query: { include: ['applications'], ...pageQuery(page) } },
   })
 
-  return (data?.data ?? []).map((resource) => WebsocketClusterModel.fromResource(resource))
+  return toPage(data, (resource) => WebsocketClusterModel.fromResource(resource))
 }
 
 /** One definition, read by `websocket-cluster:list` and by the picker. */
@@ -38,19 +40,23 @@ export const resolveWebsocketCluster = resolver<WebsocketCluster>({
 
       return data === undefined ? null : WebsocketClusterModel.fromResource(data.data)
     }),
-  fetchAll: fetchWebsocketClusters,
+  fetchPage: (context, page) => fetchWebsocketClusters(context, page),
   columns: WEBSOCKET_CLUSTER_COLUMNS,
 })
 
 export const fetchWebsocketApplications = async (
   context: ResolverContext,
   clusterId: string,
-): Promise<WebsocketApplication[]> => {
+  page = 1,
+): Promise<Page<WebsocketApplication>> => {
   const { data } = await context.client.GET('/websocket-servers/{websocketServer}/applications', {
-    params: { path: { websocketServer: clusterId }, query: { include: ['server'] } },
+    params: {
+      path: { websocketServer: clusterId },
+      query: { include: ['server'], ...pageQuery(page) },
+    },
   })
 
-  return (data?.data ?? []).map((resource) =>
+  return toPage(data, (resource) =>
     WebsocketApplicationModel.fromResource(resource, data?.included),
   )
 }
@@ -79,7 +85,7 @@ export function resolveWebsocketApplication(
     id: (application) => application.id,
     name: (application) => application.name,
     fetchOne: fetchWebsocketApplication,
-    fetchAll: async (inner) => fetchWebsocketApplications(inner, (await scope()).id),
+    fetchPage: async (inner, page) => fetchWebsocketApplications(inner, (await scope()).id, page),
   })(context, identifier, { announce: options.announce })
 }
 

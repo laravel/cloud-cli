@@ -1,4 +1,6 @@
 import { CloudCommand } from '../../core/cloud-command.js'
+import { pageQuery, toPage, type Page } from '../../api/pages.js'
+import { listFlags } from '../../core/list-flags.js'
 import { cli } from '../../core/examples.js'
 import { announceOrganization } from '../../core/resolvers.js'
 import { DedicatedClusterModel } from '../../models/dedicated-cluster.js'
@@ -9,6 +11,8 @@ export default class DedicatedClusterList extends CloudCommand {
 
   static override examples = cli('dedicated-cluster:list', 'dedicated-cluster:list --json')
 
+  static override flags = { ...listFlags }
+
   static override jsonModel = DedicatedClusterModel
   static override jsonModelIsCollection = true
 
@@ -18,17 +22,17 @@ export default class DedicatedClusterList extends CloudCommand {
 
     await announceOrganization(context)
 
-    const clusters = await ui.spin(
-      'Fetching dedicated clusters...',
-      async (): Promise<DedicatedCluster[]> => {
-        const { data } = await client.GET('/dedicated-clusters')
+    const fetchPage = async (page: number): Promise<Page<DedicatedCluster>> => {
+      const { data } = await client.GET('/dedicated-clusters', {
+        params: { query: pageQuery(page) },
+      })
 
-        return (data?.data ?? []).map((resource) => DedicatedClusterModel.fromResource(resource))
-      },
-    )
+      return toPage(data, (resource) => DedicatedClusterModel.fromResource(resource))
+    }
 
-    await this.browse(ui, clusters, {
+    await this.browse(ui, fetchPage, {
       label: 'Dedicated cluster',
+      fetching: 'Fetching dedicated clusters...',
       empty: 'No dedicated clusters found.',
       id: (cluster) => cluster.id,
       columns: {

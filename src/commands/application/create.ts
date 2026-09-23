@@ -158,6 +158,7 @@ export default class ApplicationCreate extends CloudCommand {
       return this.chosenRegion
     }
 
+    // The first page only, as in `default-region.ts`: a fair sample, and not worth a walk.
     const { data } = await ui.spin('Fetching applications...', () => client.GET('/applications'))
 
     const counts = new Map<string, number>()

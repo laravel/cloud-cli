@@ -12,6 +12,8 @@ export type ErrorCode =
   | 'validation_failed'
   | 'unreadable_response'
   | 'unknown_field'
+  /** A walk reached `CEILING` in `listing.ts` with more behind it. */
+  | 'too_many_results'
 
 export class CommandExit extends Error {
   constructor(

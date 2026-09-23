@@ -1,5 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { listFlags } from '../../core/list-flags.js'
 import { cli } from '../../core/examples.js'
 import { DOMAIN_COLUMNS, fetchDomains } from '../../core/resolve-domain.js'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
@@ -14,6 +15,8 @@ export default class DomainList extends CloudCommand {
 
   static override examples = cli('domain:list', 'domain:list --json --fields=id,name')
 
+  static override flags = { ...listFlags }
+
   static override jsonModel = DomainModel
   static override jsonModelIsCollection = true
 
@@ -22,12 +25,10 @@ export default class DomainList extends CloudCommand {
     const { ui, context } = await this.begin('Domains', flags)
     const environment = await resolveEnvironment(context, args.environment)
 
-    const domains = await ui.spin('Fetching domains...', () =>
-      fetchDomains(context, environment.id),
-    )
-
-    await this.browse(ui, domains, {
+    await this.browse(ui, (page, name) => fetchDomains(context, environment.id, page, name), {
       label: 'Domain',
+      fetching: 'Fetching domains...',
+      filtersByName: true,
       empty: 'No domains found.',
       id: (domain) => domain.id,
       columns: DOMAIN_COLUMNS,

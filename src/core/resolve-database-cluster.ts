@@ -1,4 +1,5 @@
 import { nullIfNotFound } from '../api/errors.js'
+import { pageQuery, toPage, type Page } from '../api/pages.js'
 import { DatabaseClusterModel } from '../models/database-cluster.js'
 import type { DatabaseCluster } from '../models/types.js'
 import { ID_PREFIX } from './id-prefixes.js'
@@ -7,14 +8,13 @@ import type { ResolverContext } from './resolvers.js'
 
 export const fetchDatabaseClusters = async (
   context: ResolverContext,
-): Promise<DatabaseCluster[]> => {
+  page = 1,
+): Promise<Page<DatabaseCluster>> => {
   const { data } = await context.client.GET('/databases/clusters', {
-    params: { query: { include: ['databases'] } },
+    params: { query: { include: ['databases'], ...pageQuery(page) } },
   })
 
-  return (data?.data ?? []).map((resource) =>
-    DatabaseClusterModel.fromResource(resource, data?.included),
-  )
+  return toPage(data, (resource) => DatabaseClusterModel.fromResource(resource, data?.included))
 }
 
 const fetchOne = (context: ResolverContext, id: string): Promise<DatabaseCluster | null> =>
@@ -50,6 +50,6 @@ export const resolveDatabaseCluster = resolver<DatabaseCluster>({
   id: (cluster) => cluster.id,
   name: (cluster) => cluster.name,
   fetchOne,
-  fetchAll: fetchDatabaseClusters,
+  fetchPage: (context, page) => fetchDatabaseClusters(context, page),
   columns: DATABASE_CLUSTER_COLUMNS,
 })

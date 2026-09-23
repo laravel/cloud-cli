@@ -40,6 +40,7 @@ const COMPONENTS: readonly (readonly [string, string])[] = [
   ['playground:autocomplete', 'Autocomplete — ghost text, tab to accept'],
   ['playground:number', 'Number — arrow stepping, min/max, validation'],
   ['playground:table', 'Data table — scrolling viewport, search, selection'],
+  ['playground:pagedtable', 'Paged data table — 2,500 rows, loaded as you scroll, searched'],
   ['playground:statictable', 'Static table — multi-line cells, no interaction'],
   ['playground:notes', 'Notes, the answered box and data lists'],
   ['playground:callout', 'Callout — headings, lists, key/value pairs and links'],
@@ -298,6 +299,51 @@ export class PlaygroundTable extends PlaygroundCommand {
     await ui.dataTable({
       headers: ['ID', 'Name', 'Region', 'Repository'],
       rows: APPLICATIONS,
+      describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'Application' }),
+    })
+  }
+}
+
+/** The rows a paged API would serve, and the delay it would serve them with. */
+const PAGED = Array.from({ length: 2500 }, (_, index) => [
+  `app-${(index + 1).toString().padStart(5, '0')}`,
+  `application-${index + 1}`,
+  index % 3 === 0 ? 'us-east-2' : 'eu-west-1',
+  `joetannenbaum/application-${index + 1}`,
+])
+
+export class PlaygroundPagedTable extends PlaygroundCommand {
+  static override description = 'Paged data table — 2,500 rows, loaded as you scroll, searched'
+
+  async run(): Promise<void> {
+    const ui = await this.start()
+
+    ui.intro('Paged data table')
+
+    let loaded = 100
+
+    await ui.dataTable({
+      headers: ['ID', 'Name', 'Region', 'Repository'],
+      rows: PAGED.slice(0, loaded),
+      feed: {
+        total: PAGED.length,
+        done: false,
+        more: async () => {
+          await sleep(600)
+
+          const rows = PAGED.slice(loaded, loaded + 100)
+
+          loaded += rows.length
+
+          return { rows, done: loaded >= PAGED.length }
+        },
+        // A partial match on the name, the way `filter[name]` answers.
+        search: async (query) => {
+          await sleep(400)
+
+          return PAGED.filter((row) => (row[1] ?? '').includes(query.toLowerCase())).slice(0, 100)
+        },
+      },
       describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'Application' }),
     })
   }
@@ -675,6 +721,7 @@ export const PLAYGROUND_COMMANDS = {
   'playground:password': PlaygroundPassword,
   'playground:number': PlaygroundNumber,
   'playground:table': PlaygroundTable,
+  'playground:pagedtable': PlaygroundPagedTable,
   'playground:statictable': PlaygroundStaticTable,
   'playground:notes': PlaygroundNotes,
   'playground:callout': PlaygroundCallout,

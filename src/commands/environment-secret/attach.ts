@@ -7,6 +7,7 @@ import { fetchSecrets } from '../../core/resolve-secret.js'
 import type { ResolverContext } from '../../core/resolvers.js'
 import { EnvironmentModel } from '../../models/environment.js'
 import type { Environment, Secret } from '../../models/types.js'
+import { allOf } from '../../core/listing.js'
 
 export default class EnvironmentSecretAttach extends CloudCommand {
   static override description = 'Attach secrets to an environment'
@@ -55,7 +56,9 @@ export default class EnvironmentSecretAttach extends CloudCommand {
     identifiers: readonly string[],
   ): Promise<Secret[]> {
     const { ui } = context
-    const secrets = await ui.spin('Fetching secrets...', () => fetchSecrets(context))
+    const secrets = await ui.spin('Fetching secrets...', () =>
+      allOf((page) => fetchSecrets(context, page), 'secrets'),
+    )
 
     if (secrets.length === 0) {
       this.failAndExit('No secrets found. Create one with `cloud secret:create`.')

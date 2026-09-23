@@ -150,11 +150,13 @@ export default class CommandRun extends CloudCommand {
       return ARTISAN
     }
 
+    // The first page is newest first and a hundred long, which is far more history than the
+    // prompt offers.
     const recent = await context.ui.spin('Loading command history...', () =>
       fetchCommands(context, environment.id),
     )
 
-    const unique = [...new Set(recent.map((command) => command.code))]
+    const unique = [...new Set(recent.items.map((command) => command.code))]
       .filter((code) => code !== '')
       .slice(0, HISTORY)
 

@@ -1,9 +1,9 @@
-import type { CloudClient } from '../../api/client.js'
 import { CloudCommand } from '../../core/cloud-command.js'
+
+import { listFlags } from '../../core/list-flags.js'
 import { cli } from '../../core/examples.js'
-import { APPLICATION_COLUMNS } from '../../core/resolvers.js'
+import { APPLICATION_COLUMNS, fetchApplications } from '../../core/resolvers.js'
 import { ApplicationModel } from '../../models/application.js'
-import type { Application } from '../../models/types.js'
 
 export default class ApplicationList extends CloudCommand {
   static override description = 'List all applications'
@@ -14,6 +14,8 @@ export default class ApplicationList extends CloudCommand {
     'application:list',
     'application:list --json --fields=id,name,region',
   )
+
+  static override flags = { ...listFlags }
 
   static override jsonModel = ApplicationModel
   static override jsonModelIsCollection = true
@@ -29,28 +31,18 @@ export default class ApplicationList extends CloudCommand {
     const { flags } = await this.parse(ApplicationList)
     const { ui, client } = await this.begin('Applications', flags)
 
-    const applications = await ui.spin('Fetching applications...', () =>
-      this.fetchApplications(client),
+    await this.browse(
+      ui,
+      (page, name) => fetchApplications(client, page, { name }, ApplicationList.includes),
+      {
+        label: 'Application',
+        fetching: 'Fetching applications...',
+        filtersByName: true,
+        empty: 'No applications found.',
+        id: (application) => application.id,
+        columns: APPLICATION_COLUMNS,
+        opens: 'application:get',
+      },
     )
-
-    await this.browse(ui, applications, {
-      label: 'Application',
-      empty: 'No applications found.',
-      id: (application) => application.id,
-      columns: APPLICATION_COLUMNS,
-      opens: 'application:get',
-    })
-  }
-
-  protected async fetchApplications(client: CloudClient): Promise<Application[]> {
-    const { data } = await client.GET('/applications', {
-      params: { query: { include: [...ApplicationList.includes] } },
-    })
-
-    if (data === undefined) {
-      return []
-    }
-
-    return data.data.map((resource) => ApplicationModel.fromResource(resource, data.included))
   }
 }

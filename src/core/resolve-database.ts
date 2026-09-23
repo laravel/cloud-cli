@@ -1,4 +1,5 @@
 import { nullIfNotFound } from '../api/errors.js'
+import { pageQuery, toPage, type Page } from '../api/pages.js'
 import { DatabaseModel } from '../models/database.js'
 import { DatabaseSnapshotModel } from '../models/database-snapshot.js'
 import type { Database, DatabaseCluster, DatabaseSnapshot } from '../models/types.js'
@@ -33,12 +34,13 @@ const fetchDatabase = (
 export const fetchDatabases = async (
   context: ResolverContext,
   clusterId: string,
-): Promise<Database[]> => {
+  page = 1,
+): Promise<Page<Database>> => {
   const { data } = await context.client.GET('/databases/clusters/{database}/databases', {
-    params: { path: { database: clusterId } },
+    params: { path: { database: clusterId }, query: pageQuery(page) },
   })
 
-  return (data?.data ?? []).map((resource) => DatabaseModel.fromResource(resource))
+  return toPage(data, (resource) => DatabaseModel.fromResource(resource))
 }
 
 /** A schema is identified by a numeric id, so its resolver tests rather than prefixes. */
@@ -63,19 +65,20 @@ export function resolveDatabase(
     id: (database) => database.id,
     name: (database) => database.name,
     fetchOne: async (inner, id) => fetchDatabase(inner, (await scope()).id, id),
-    fetchAll: async (inner) => fetchDatabases(inner, (await scope()).id),
+    fetchPage: async (inner, page) => fetchDatabases(inner, (await scope()).id, page),
   })(context, identifier, { announce: options.announce })
 }
 
 export const fetchSnapshots = async (
   context: ResolverContext,
   clusterId: string,
-): Promise<DatabaseSnapshot[]> => {
+  page = 1,
+): Promise<Page<DatabaseSnapshot>> => {
   const { data } = await context.client.GET('/databases/clusters/{database}/snapshots', {
-    params: { path: { database: clusterId } },
+    params: { path: { database: clusterId }, query: pageQuery(page) },
   })
 
-  return (data?.data ?? []).map((resource) => DatabaseSnapshotModel.fromResource(resource))
+  return toPage(data, (resource) => DatabaseSnapshotModel.fromResource(resource))
 }
 
 export function resolveDatabaseSnapshot(
@@ -97,7 +100,7 @@ export function resolveDatabaseSnapshot(
     name: (snapshot) => snapshot.name,
     scope: snapshotScope,
     fetchOne: fetchSnapshot,
-    fetchAll: async (inner) => fetchSnapshots(inner, (await snapshotScope()).id),
+    fetchPage: async (inner, page) => fetchSnapshots(inner, (await snapshotScope()).id, page),
   })(context, identifier, { announce: options.announce })
 }
 

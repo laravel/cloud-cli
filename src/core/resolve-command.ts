@@ -1,4 +1,5 @@
 import { nullIfNotFound } from '../api/errors.js'
+import { pageQuery, toPage, type Page } from '../api/pages.js'
 import { CommandModel } from '../models/command.js'
 import type { Command, Environment } from '../models/types.js'
 import { ID_PREFIX } from './id-prefixes.js'
@@ -10,15 +11,21 @@ import { memoize } from './memoize.js'
 export const fetchCommands = async (
   context: ResolverContext,
   environmentId: string,
-): Promise<Command[]> => {
+  page = 1,
+  code?: string,
+): Promise<Page<Command>> => {
   const { data } = await context.client.GET('/environments/{environment}/commands', {
     params: {
       path: { environment: environmentId },
-      query: { include: ['environment', 'deployment', 'initiator'] },
+      query: {
+        include: ['environment', 'deployment', 'initiator'],
+        ...pageQuery(page),
+        ...(code === undefined ? {} : { 'filter[command]': code }),
+      },
     },
   })
 
-  return (data?.data ?? []).map((resource) => CommandModel.fromResource(resource))
+  return toPage(data, (resource) => CommandModel.fromResource(resource))
 }
 
 /** Null on a 404, so a command that has gone reads as absent rather than as a failure. */
@@ -60,10 +67,8 @@ export function resolveCommand(
     name: (item) => item.code,
     fetchOne: (inner, id) => fetchCommand(inner, id),
     scope,
-    fetchAll: async (inner) => {
-      const environment = await scope()
-
-      return fetchCommands(inner, environment.id)
-    },
+    fetchPage: async (inner, page, code) => fetchCommands(inner, (await scope()).id, page, code),
+    // What stands in for a name is what was run, and that is what `filter[command]` matches.
+    filtersByName: true,
   })(context, identifier, { announce: options.announce })
 }

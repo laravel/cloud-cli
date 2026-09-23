@@ -3,6 +3,7 @@ import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '../../core/examples.js'
 import { resolveDatabaseCluster } from '../../core/resolve-database-cluster.js'
 import { fetchDatabases } from '../../core/resolve-database.js'
+import { allOf } from '../../core/listing.js'
 
 /** The API asks for a moment between deletes; this is how long it is given. */
 const PAUSE_MS = 5000
@@ -33,7 +34,7 @@ export default class DatabaseClusterDelete extends CloudCommand {
     const cluster = await resolveDatabaseCluster(context, args.database)
 
     const schemas = await ui.spin('Fetching database cluster schemas...', () =>
-      fetchDatabases(context, cluster.id),
+      allOf((page) => fetchDatabases(context, cluster.id, page), 'databases'),
     )
 
     if (schemas.length > 0) {

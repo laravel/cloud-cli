@@ -1,4 +1,5 @@
 import { CloudCommand } from '../../core/cloud-command.js'
+import { listFlags } from '../../core/list-flags.js'
 import { cli } from '../../core/examples.js'
 import { CACHE_COLUMNS, fetchCaches } from '../../core/resolve-cache.js'
 import { CacheModel } from '../../models/cache.js'
@@ -9,6 +10,8 @@ export default class CacheList extends CloudCommand {
 
   static override examples = cli('cache:list', 'cache:list --json --fields=id,name,region')
 
+  static override flags = { ...listFlags }
+
   static override jsonModel = CacheModel
   static override jsonModelIsCollection = true
 
@@ -18,10 +21,9 @@ export default class CacheList extends CloudCommand {
 
     await announceOrganization(context)
 
-    const caches = await ui.spin('Fetching caches...', () => fetchCaches(context))
-
-    await this.browse(ui, caches, {
+    await this.browse(ui, (page) => fetchCaches(context, page), {
       label: 'Cache',
+      fetching: 'Fetching caches...',
       empty: 'No caches found.',
       id: (cache) => cache.id,
       columns: CACHE_COLUMNS,

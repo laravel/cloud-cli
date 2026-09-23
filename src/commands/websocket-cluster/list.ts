@@ -1,4 +1,5 @@
 import { CloudCommand } from '../../core/cloud-command.js'
+import { listFlags } from '../../core/list-flags.js'
 import { cli } from '../../core/examples.js'
 import { fetchWebsocketClusters, WEBSOCKET_CLUSTER_COLUMNS } from '../../core/resolve-websocket.js'
 import { announceOrganization } from '../../core/resolvers.js'
@@ -11,6 +12,8 @@ export default class WebsocketClusterList extends CloudCommand {
 
   static override examples = cli('websocket-cluster:list', 'websocket-cluster:list --json')
 
+  static override flags = { ...listFlags }
+
   static override jsonModel = WebsocketClusterModel
   static override jsonModelIsCollection = true
 
@@ -20,12 +23,9 @@ export default class WebsocketClusterList extends CloudCommand {
 
     await announceOrganization(context)
 
-    const clusters = await ui.spin('Fetching WebSocket clusters...', () =>
-      fetchWebsocketClusters(context),
-    )
-
-    await this.browse(ui, clusters, {
+    await this.browse(ui, (page) => fetchWebsocketClusters(context, page), {
       label: 'WebSocket cluster',
+      fetching: 'Fetching WebSocket clusters...',
       empty: 'No WebSocket clusters found.',
       id: (cluster) => cluster.id,
       columns: WEBSOCKET_CLUSTER_COLUMNS,

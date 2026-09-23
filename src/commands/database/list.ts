@@ -1,5 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { listFlags } from '../../core/list-flags.js'
 import { cli } from '../../core/examples.js'
 import { resolveDatabaseCluster } from '../../core/resolve-database-cluster.js'
 import { fetchDatabases } from '../../core/resolve-database.js'
@@ -17,6 +18,8 @@ export default class DatabaseList extends CloudCommand {
 
   static override examples = cli('database:list', 'database:list --json')
 
+  static override flags = { ...listFlags }
+
   static override jsonModel = DatabaseModel
   static override jsonModelIsCollection = true
 
@@ -25,12 +28,9 @@ export default class DatabaseList extends CloudCommand {
     const { ui, context } = await this.begin('Databases', flags)
     const cluster = await resolveDatabaseCluster(context, args.cluster)
 
-    const databases = await ui.spin('Fetching databases...', () =>
-      fetchDatabases(context, cluster.id),
-    )
-
-    await this.browse(ui, databases, {
+    await this.browse(ui, (page) => fetchDatabases(context, cluster.id, page), {
       label: 'Database',
+      fetching: 'Fetching databases...',
       empty: 'No databases found.',
       id: (database) => database.id,
       columns: {
