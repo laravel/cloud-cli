@@ -50,6 +50,8 @@ export const headlessUi: Ui = {
   deployMonitor: () => Promise.resolve(),
   logs: () => {},
   logTail: () => Promise.resolve(),
+  // A headless run takes one look and emits it instead; see `watchtower`.
+  watchtower: () => Promise.resolve(),
 
   task: (_options, work) => work(headlessLogger),
   spin: (_label, work) => work(),

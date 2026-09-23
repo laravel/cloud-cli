@@ -82,7 +82,7 @@ export async function resolveEnvironment(
   const environment = found.whole
     ? found.environment
     : ((await context.ui.spin('Fetching environment...', () =>
-        fetchOne(context, found.environment.id),
+        fetchEnvironment(context, found.environment.id),
       )) ?? found.environment)
 
   // The picker collapses into the same box on submit, so `announced` covers both paths and
@@ -111,7 +111,7 @@ async function fromIdentifier(
 ): Promise<Found | null> {
   if (identifier.startsWith(ID_PREFIX.environment)) {
     const environment = await context.ui.spin('Fetching environment...', () =>
-      fetchOne(context, identifier),
+      fetchEnvironment(context, identifier),
     )
 
     if (environment !== null) {
@@ -190,7 +190,10 @@ async function fromList(
     })
 }
 
-async function fetchOne(context: ResolverContext, id: string): Promise<Environment | null> {
+export async function fetchEnvironment(
+  context: ResolverContext,
+  id: string,
+): Promise<Environment | null> {
   return nullIfNotFound(async () => {
     const { data } = await context.client.GET('/environments/{environment}', {
       params: { path: { environment: id }, query: { include: [...INCLUDES] } },

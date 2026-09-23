@@ -25,6 +25,7 @@ import type {
 import { DataTable } from './components/DataTable.js'
 import type { FinishedDeployment, Poll, RunningDeployment } from './components/DeployMonitor.js'
 import { DeployMonitor } from './components/DeployMonitor.js'
+import { WatchtowerView, type WatchtowerProps } from './components/Watchtower.js'
 import { Gutter } from './components/Gutter.js'
 import { Intro } from './components/Intro.js'
 import { LogLines, LogTail } from './components/LogView.js'
@@ -1167,6 +1168,54 @@ export async function deployMonitor(options: DeployMonitorOptions): Promise<void
         { exitOnCtrlC: false },
       ),
     () => watched,
+  )
+}
+
+export type WatchtowerOptions = Omit<WatchtowerProps, 'onDone'>
+
+const ALTERNATE_SCREEN = '\u001B[?1049h'
+const MAIN_SCREEN = '\u001B[?1049l'
+
+/**
+ * An environment on the whole screen until `q`.
+ *
+ * The one view drawn off the timeline: it takes the terminal's alternate screen, so what was on
+ * screen before comes back untouched when it closes and the timeline carries on under the intro.
+ * Cannot nest, for `deployMonitor`'s reason.
+ */
+export async function watchtower(options: WatchtowerOptions): Promise<void> {
+  if (!process.stdout.isTTY) {
+    return
+  }
+
+  if (live > 0) {
+    throw new Error('Cannot open the watchtower while another view is on screen.')
+  }
+
+  let signal: () => void = () => {}
+
+  const watched = new Promise<void>((resolve) => {
+    signal = resolve
+  })
+
+  // Ahead of the exit handler that draws the closing cap, so a run that dies mid-watch still
+  // hands the terminal back and the cap lands on the main screen rather than in the one leaving.
+  const leave = (): void => {
+    process.stdout.write(MAIN_SCREEN)
+  }
+
+  return withScreen(
+    () => {
+      process.prependListener('exit', leave)
+      process.stdout.write(ALTERNATE_SCREEN)
+
+      return render(<WatchtowerView {...options} onDone={signal} />, { exitOnCtrlC: false })
+    },
+    () => watched,
+    () => {
+      process.off('exit', leave)
+      leave()
+    },
   )
 }
 

@@ -104,6 +104,7 @@ import Ship from './commands/ship.js'
 import Tinker from './commands/tinker.js'
 import SkillsInstall from './commands/skills/install.js'
 import Usage from './commands/usage.js'
+import Watchtower from './commands/watchtower.js'
 import WebsocketApplicationCreate from './commands/websocket-application/create.js'
 import WebsocketApplicationDelete from './commands/websocket-application/delete.js'
 import WebsocketApplicationGet from './commands/websocket-application/get.js'
@@ -220,6 +221,7 @@ export const COMMANDS = {
   tinker: Tinker,
   'skills:install': SkillsInstall,
   usage: Usage,
+  watchtower: Watchtower,
   'websocket-application:create': WebsocketApplicationCreate,
   'websocket-application:delete': WebsocketApplicationDelete,
   'websocket-application:get': WebsocketApplicationGet,

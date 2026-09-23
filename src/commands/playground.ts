@@ -52,6 +52,7 @@ const COMPONENTS: readonly (readonly [string, string])[] = [
   ['playground:monitor', 'Deploy monitor — idle, in flight, and what it leaves behind'],
   ['playground:logs', 'Log view — the four kinds of entry, printed and then tailed'],
   ['playground:metrics', 'Metrics — sparklines, a shared and a per-row scale, a gap, a failure'],
+  ['playground:watchtower', 'Watchtower — the full screen, live, with a deployment in flight'],
 ]
 
 export class Playground extends PlaygroundCommand {
@@ -803,6 +804,245 @@ export class PlaygroundMetrics extends PlaygroundCommand {
   }
 }
 
+export class PlaygroundWatchtower extends PlaygroundCommand {
+  static override description = 'Watchtower — the full screen, live, with a deployment in flight'
+
+  async run(): Promise<void> {
+    const ui = await this.start()
+    const { ApplicationModel } = await import('../models/application.js')
+    const { EnvironmentModel } = await import('../models/environment.js')
+    const { InstanceModel } = await import('../models/instance.js')
+    const { DeploymentModel } = await import('../models/deployment.js')
+    const { emptyWatch } = await import('../core/watchtower.js')
+
+    ui.intro('Watchtower')
+
+    const ago = (seconds: number): string => new Date(Date.now() - seconds * 1000).toISOString()
+    const paths = ['/', '/checkout', '/api/cart', '/products/42', '/login', '/api/search?q=hat']
+
+    // Two minutes of traffic: a steady rate with a burst, the odd 404 and 500, a slow endpoint,
+    // health checks on their timer, and a few application logs and one exception among them.
+    const window = (): EnvironmentLog[] => {
+      const logs: EnvironmentLog[] = []
+
+      for (let second = 120; second > 0; second -= 0.4) {
+        const burst = second < 40 && second > 25
+        const path = paths[Math.floor(Math.random() * paths.length)] ?? '/'
+
+        if (!burst && Math.random() < 0.4) {
+          continue
+        }
+
+        logs.push({
+          message: '',
+          level: 'info',
+          type: 'access',
+          loggedAt: ago(second),
+          data: {
+            method: path.startsWith('/api') && Math.random() < 0.3 ? 'POST' : 'GET',
+            path,
+            status: Math.random() < 0.03 ? 500 : Math.random() < 0.06 ? 404 : 200,
+            duration_ms: Math.round((path === '/checkout' ? 350 : 30) + Math.random() * 120),
+          },
+        })
+      }
+
+      for (let second = 118; second > 0; second -= 10) {
+        logs.push({
+          message: '',
+          level: 'info',
+          type: 'access',
+          loggedAt: ago(second),
+          data: {
+            method: 'GET',
+            path: '/healthz-a1b2',
+            status: 200,
+            duration_ms: 1,
+            user_agent: 'kube-probe/1.30',
+          },
+        })
+      }
+
+      logs.push(
+        {
+          message: 'Order 1042 placed',
+          level: 'info',
+          type: 'application',
+          loggedAt: ago(14),
+          data: { channel: 'orders' },
+        },
+        {
+          message: 'Payment gateway slow to respond',
+          level: 'warning',
+          type: 'application',
+          loggedAt: ago(33),
+          data: null,
+        },
+        {
+          message: 'Call to a member function format() on null',
+          level: 'error',
+          type: 'exception',
+          loggedAt: ago(51),
+          data: { class: 'Error', code: 500 },
+        },
+        {
+          message: 'Container restarted',
+          level: 'info',
+          type: 'system',
+          loggedAt: ago(90),
+          data: null,
+        },
+      )
+
+      return logs
+    }
+
+    const series = (labels: string[], value: (index: number, line: number) => number) => ({
+      labels,
+      average: labels.map((_, line) => value(0, line)),
+      data: Array.from({ length: 18 }, (_, index) => ({
+        x: ago((18 - index) * 1200),
+        y: labels.map((_, line) => value(index, line)),
+      })),
+    })
+
+    const application = ApplicationModel.fromResource({
+      type: 'applications',
+      id: 'app-1',
+      attributes: { name: 'storefront', slug: 'storefront', region: 'us-east-2' },
+    } as never)
+
+    const environment = EnvironmentModel.fromResource({
+      type: 'environments',
+      id: 'env-1',
+      attributes: {
+        name: 'production',
+        status: 'running',
+        php_major_version: '8.4',
+        node_version: '22',
+        uses_octane: true,
+        vanity_domain: 'storefront-production.laravel.cloud',
+      },
+    } as never)
+
+    const instance = (id: string, name: string, type: string) =>
+      InstanceModel.fromResource({
+        type: 'instances',
+        id,
+        attributes: { name, type, max_replicas: 4, min_replicas: 1 },
+      } as never)
+
+    let deployedAt = Date.now()
+
+    const deployment = () =>
+      DeploymentModel.fromResource({
+        type: 'deployments',
+        id: 'depl-7',
+        attributes: {
+          status: Date.now() - deployedAt < 45_000 ? 'build.running' : 'deployment.succeeded',
+          commit_hash: '9f3c2ab41',
+          commit_message: 'Cache the product listing for guests',
+          commit_author: 'Taylor',
+          started_at: new Date(deployedAt).toISOString(),
+          finished_at:
+            Date.now() - deployedAt < 45_000 ? null : new Date(deployedAt + 45_000).toISOString(),
+        },
+      } as never)
+
+    const watch = {
+      ...emptyWatch(application, environment),
+      instances: [instance('inst-1', 'web', 'app'), instance('inst-2', 'jobs', 'managed_queue')],
+      deployments: [deployment()],
+      metrics: {
+        period: '6h',
+        availablePeriods: ['6h', '24h', '3d', '7d', '30d'],
+        cpuUsage: series(['web', 'worker'], (index, line) =>
+          line === 0 ? 0.2 + 0.15 * Math.sin(index / 3) : 0.08,
+        ),
+        memoryUsage: series(['web', 'worker'], (index, line) =>
+          line === 0 ? 0.45 + index / 100 : 0.3,
+        ),
+        httpResponseCount: {
+          ...series(['1/2/3XX', '4XX', '5XX'], (_, line) => [800, 12, 2][line] ?? 0),
+          average: [14_400, 216, 36],
+        },
+        replicaCount: series(['web', 'worker'], (index, line) =>
+          line === 0 ? (index > 12 ? 3 : 2) : 1,
+        ),
+        webWorkersCount: series(
+          ['Active', 'Idle', 'Limit'],
+          (index, line) => [3 + (index % 3), 5, 8][line] ?? 0,
+        ),
+      },
+      failedJobs: { 'inst-2': 3 },
+      logs: { entries: window(), sampled: false },
+      usage: {
+        currency: 'USD',
+        period: 0,
+        currentSpendCents: 4_218,
+        bandwidth: { costCents: 0, usagePercentage: 18, allowanceBytes: 1e11 },
+        credits: { usedCents: 1_000, totalCents: 5_000 },
+        alert: null,
+        resourcesTotalCostCents: 0,
+        addonsTotalCostCents: 0,
+        applicationCount: 1,
+        applicationsTotalCostCents: 0,
+        environmentUsageTotalCostCents: 0,
+        lastUpdatedAt: null,
+        availablePeriods: [],
+        databases: [],
+        caches: [],
+        buckets: [],
+        websockets: [],
+        applications: [],
+        addonItems: [],
+        environmentUsageItems: [],
+      },
+    }
+
+    // Fast clocks, so a minute in the playground shows every panel change at least once. The
+    // deployment starts over every two minutes, and usage fails now and then so the footer shows.
+    const { duration } = await import('../core/format.js')
+    const started = Date.now()
+
+    await ui.watchtower({
+      initial: watch,
+      windowSeconds: 120,
+      includeProbes: false,
+      everyMs: {
+        environment: 5000,
+        instances: 10_000,
+        deployments: 2000,
+        metrics: 10_000,
+        failedJobs: 7000,
+        logs: 2000,
+        usage: 10_000,
+      },
+      read: (source) => {
+        if (source === 'logs') {
+          return Promise.resolve({ logs: { entries: window(), sampled: false } })
+        }
+
+        if (source === 'deployments') {
+          return Promise.resolve({ deployments: [deployment()] })
+        }
+
+        if (source === 'environment') {
+          deployedAt = Date.now() - deployedAt > 120_000 ? Date.now() : deployedAt
+        }
+
+        if (source === 'usage' && Math.random() < 0.3) {
+          return Promise.reject(new Error('The API took too long to answer.'))
+        }
+
+        return Promise.resolve({})
+      },
+    })
+
+    ui.success(`Environment \`production\` watched for ${duration((Date.now() - started) / 1000)}.`)
+  }
+}
+
 export const PLAYGROUND_COMMANDS = {
   playground: Playground,
   'playground:select': PlaygroundSelect,
@@ -826,4 +1066,5 @@ export const PLAYGROUND_COMMANDS = {
   'playground:monitor': PlaygroundMonitor,
   'playground:logs': PlaygroundLogs,
   'playground:metrics': PlaygroundMetrics,
+  'playground:watchtower': PlaygroundWatchtower,
 }

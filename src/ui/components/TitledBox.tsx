@@ -48,7 +48,16 @@ export type TitledBoxProps = {
   titleColor?: string | undefined
   children: ReactNode
   fullBleedX?: boolean
+  /**
+   * Draw its own left edge and a column of padding either side, for a box that stands alone
+   * rather than hanging off the rail — `watchtower`, which is not a timeline. Everything else
+   * about it stays: the corners, the dim title in the top border, the footer in the bottom one.
+   */
+  closed?: boolean
 }
+
+/** The columns a `closed` box of this width has for its content: both edges and both pads off. */
+export const closedContentWidth = (width: number): number => width - 4
 
 function Edge({ children, color }: { children: string; color: string }) {
   return (
@@ -82,6 +91,7 @@ export function TitledBox({
   titleColor,
   children,
   fullBleedX = false,
+  closed = false,
 }: TitledBoxProps) {
   const corners = borderStyle === 'round' ? ROUND : SQUARE
   const hasTitle = title !== undefined && title !== ''
@@ -90,6 +100,9 @@ export function TitledBox({
   return (
     <Box flexDirection="column" alignSelf="flex-start" {...(width === undefined ? {} : { width })}>
       <Box>
+        {closed ? (
+          <Edge color={color}>{hasTitle ? `${corners.topLeft}─ ` : corners.topLeft}</Edge>
+        ) : null}
         {hasTitle ? (
           <Box flexShrink={0}>
             <Text>
@@ -110,15 +123,17 @@ export function TitledBox({
         borderStyle={borderStyle === 'round' ? 'round' : 'single'}
         borderTop={false}
         borderBottom={false}
-        borderLeft={false}
+        borderLeft={closed}
         borderRight={!fullBleedX}
         borderColor={color}
         flexDirection="column"
+        {...(closed ? { paddingX: 1 } : {})}
       >
         {children}
       </Box>
 
       <Box>
+        {closed ? <Edge color={color}>{corners.bottomLeft}</Edge> : null}
         <Rule color={color} />
         {hasFooter ? <Edge color={color}> </Edge> : null}
         {hasFooter ? (

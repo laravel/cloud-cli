@@ -407,6 +407,65 @@ export type WebsocketApplicationMetrics = {
   messageRate: MetricSeries | null
 }
 
+/**
+ * One look at an environment, worked out: what `watchtower` draws, and what it publishes when there
+ * is nobody to draw it for. Traffic comes from the access logs in the window, not from metrics.
+ */
+export type Watchtower = {
+  application: { id: string; name: string; region: string }
+  environment: { id: string; name: string; status: EnvironmentStatus }
+  window: {
+    seconds: number
+    requests: number
+    /** Health checks seen, counted or not. */
+    probes: number
+    probesIncluded: boolean
+    /** The walk back through the logs stopped before it covered the window. */
+    sampled: boolean
+    newestLogAt: string | null
+  }
+  traffic: {
+    requestsPerSecond: number | null
+    statusMix: { ok: number; redirect: number; client: number; server: number }
+    /** 4XX and 5XX over every request, from 0 to 1. */
+    errorRate: number | null
+    /** Milliseconds. */
+    p50: number | null
+    p95: number | null
+  }
+  busiestPaths: { path: string; count: number; p95: number }[]
+  slowestPaths: { path: string; count: number; p95: number }[]
+  capacity: {
+    replicas: number | null
+    maxReplicas: number | null
+    activeWorkers: number | null
+    workerLimit: number | null
+    queues: number
+    failedJobs: number
+  }
+  deployment: {
+    id: string
+    status: DeploymentStatus
+    commitHash: string | null
+    commitMessage: string | null
+    commitAuthor: string | null
+    startedAt: string | null
+    finishedAt: string | null
+    failureReason: string | null
+  } | null
+  /** The organization's, for the current billing period. */
+  spend: {
+    currency: string
+    currentSpendCents: number
+    bandwidthPercentage: number | null
+    alertRemainingPercentage: number | null
+    creditsRemainingCents: number | null
+  } | null
+  /** Everything in the window that is not an access log, newest first. */
+  events: { loggedAt: string; level: LogLevel; type: LogType; message: string }[]
+  metricsPeriod: string | null
+}
+
 /** A step's progress as the API sends it; `cancelled` is the wire's spelling. */
 export type DeploymentStepStatus =
   | 'pending'

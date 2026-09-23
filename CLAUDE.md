@@ -865,6 +865,12 @@ run pays nothing. Backticks in any text render cyan.
 only thing that can put a title in one, and everything that needs a frame goes through it. Its own
 header carries the rules for using it.
 
+**`watchtower` is the one view off the timeline, and its boxes are `closed`.** It takes the
+alternate screen, so there is no rail to hang a box off — a `•` and a `├──` per panel made a
+dashboard look like a list of steps. `closed` gives `TitledBox` its own left edge and a column of
+padding either side; the corners, the dim title in the top border and the footer in the bottom
+one are what keep it in the family. Anything on the timeline stays `Gutter` + `TitledBox`.
+
 **A textarea opens with the cursor at the start; a text input opens at the end.** That looks
 inconsistent and is not. The textarea's viewport opens at the top, so a default long enough to
 scroll left the cursor on a row nobody could see, and the first arrow key scrolled the box to catch

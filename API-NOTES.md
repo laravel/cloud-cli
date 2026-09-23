@@ -460,6 +460,22 @@ Two cannot be fixed from this side:
 not the related resource was asked for. `include` is about what lands in `included`; an identifier
 costs one foreign key that is already loaded.
 
+### The logs cursor walks backwards
+
+`EnvironmentLogsController` asks the provider for the page _after_ the cursor, and
+`VictoriaLogProvider` answers that sorted `_time desc`, a hundred to a page, trimmed further to a
+byte budget. Each page is reversed before it is sent, so it reads oldest first, and `meta.cursor`
+is built from the oldest entry. So the first page is the newest, and following the cursor goes
+back in time. The public route has no way to ask for what came after — the provider's `before()`
+is not reachable from it. Read from the Cloud application; nothing in the spec says any of it.
+
+**Relied upon.** `watchtower` reads the newest page and walks the cursor back until it covers the
+window, six pages at most, and says `sampled` when it stops short.
+
+**Unverified, and worth checking:** `environment:logs --live` follows the cursor expecting _newer_
+entries. By the code above it would get older ones, all of which the first page already covered —
+so a live tail may never show a new line. Not yet run against the API.
+
 ### A 302 to the web app in place of an error
 
 Some requests answer with a redirect rather than a status — a repository the organization cannot
