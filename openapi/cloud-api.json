@@ -2315,7 +2315,7 @@
     "\/databases\/types": {
       "get": {
         "operationId": "public.databases.types",
-        "description": "List all available database types with their configuration schemas.\n\nEach type lists the versions a database may be created with; pass one of\nthem as `version` when creating a database. The retired types that baked\nthe version into the type remain accepted for backwards compatibility.",
+        "description": "List all available database types with their configuration schemas.\n\nEach type lists the versions a database may be created with; pass one of\nthem as `version` when creating a database. The retired types that baked\nthe version into the type are listed after them with no versions and\nremain accepted when creating a database, for backwards compatibility.",
         "summary": "List database types",
         "tags": ["Database Clusters"],
         "responses": {
@@ -10802,8 +10802,8 @@
       "CloudRegion": {
         "type": "string",
         "enum": [
-          "us-east-2",
           "us-east-1",
+          "us-east-2",
           "ca-central-1",
           "eu-central-1",
           "eu-west-1",
@@ -12065,6 +12065,9 @@
               "type": {
                 "$ref": "#\/components\/schemas\/DomainType"
               },
+              "stage": {
+                "$ref": "#\/components\/schemas\/DomainStage"
+              },
               "hostname_status": {
                 "$ref": "#\/components\/schemas\/DomainStatus"
               },
@@ -12263,6 +12266,7 @@
             "required": [
               "name",
               "type",
+              "stage",
               "hostname_status",
               "ssl_status",
               "origin_status",
@@ -12325,6 +12329,12 @@
         },
         "required": ["type", "id"],
         "title": "DomainResourceIdentifier"
+      },
+      "DomainStage": {
+        "type": "string",
+        "description": "The stage of onboarding a domain is in.\n| |\n|---|\n| `pre_verification` <br\/> Ownership is being proven with temporary DNS records. |\n| `origin` <br\/> The domain is ready for its origin A\/CNAME records. |",
+        "enum": ["pre_verification", "origin"],
+        "title": "DomainStage"
       },
       "DomainStatus": {
         "type": "string",
@@ -14096,7 +14106,7 @@
               "type": "string"
             },
             "minItems": 1,
-            "maxItems": 30
+            "maxItems": 0
           }
         },
         "required": ["secrets"],

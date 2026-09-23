@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -83,7 +84,8 @@ if (!response.ok) {
   process.exit(2)
 }
 
-const live = await response.json()
+const text = await response.text()
+const live = JSON.parse(text)
 const vendored = JSON.parse(readFileSync(VENDORED, 'utf8'))
 
 const METHODS = ['get', 'post', 'patch', 'put', 'delete']
@@ -241,7 +243,10 @@ if (process.env.GITHUB_OUTPUT !== undefined) {
 }
 
 if (process.argv.includes('--write') && all.length > 0) {
-  writeFileSync(VENDORED, `${JSON.stringify(live, null, 2)}\n`)
+  // The text as served, not re-serialized: the API escapes every `/` as `\/`, the vendored copy
+  // keeps that, and `JSON.stringify` drops it — a diff on every line with a path in it.
+  writeFileSync(VENDORED, text)
+  execFileSync('pnpm', ['exec', 'vp', 'fmt', VENDORED], { stdio: 'inherit' })
   console.log(`\nWrote the live spec to ${VENDORED}.`)
 }
 

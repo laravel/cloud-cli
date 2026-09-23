@@ -326,6 +326,14 @@ The API stores it and it is sent on create and update, but nothing declares it.
 **Worked around.** `normalize.mjs` copies it from `InstanceResource.attributes` into
 `CreateInstanceRequest` and `UpdateInstanceRequest`.
 
+### `StoreEnvironmentSecretsRequest.secrets.maxItems` is `0`
+
+It was `30`. The rule is `max:` followed by `EnvironmentMaxSecrets` for the environment's
+organization, so the generator wrote down whatever it resolved to when the spec was built. Read
+literally, no secret can ever be attached.
+
+**Left alone.** It has no effect on the generated types, and the API is what enforces the limit.
+
 ### Database `config` discriminators map to schemas that are never emitted
 
 Eleven mappings pointing at nothing, which is a hard bundle error rather than a warning.

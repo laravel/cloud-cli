@@ -26,7 +26,7 @@
     "manifest": "oclif manifest",
     "api:fetch": "curl -sSL https://cloud.laravel.com/api-docs/api.json -o openapi/cloud-api.json",
     "api:normalize": "node openapi/normalize.mjs",
-    "api:generate": "pnpm run api:normalize && node openapi/generate.mjs",
+    "api:generate": "pnpm run api:normalize && node openapi/generate.mjs && vp fmt src/api/schema.ts",
     "test": "vp test run",
     "test:watch": "vp test",
     "check": "vp check",

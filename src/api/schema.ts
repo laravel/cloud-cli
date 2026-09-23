@@ -333,7 +333,8 @@ export interface paths {
      *
      *     Each type lists the versions a database may be created with; pass one of
      *     them as `version` when creating a database. The retired types that baked
-     *     the version into the type remain accepted for backwards compatibility.
+     *     the version into the type are listed after them with no versions and
+     *     remain accepted when creating a database, for backwards compatibility.
      */
     get: operations['public.databases.types']
     put?: never
@@ -1811,8 +1812,8 @@ export interface components {
      * @enum {string}
      */
     CloudRegion:
-      | 'us-east-2'
       | 'us-east-1'
+      | 'us-east-2'
       | 'ca-central-1'
       | 'eu-central-1'
       | 'eu-west-1'
@@ -2427,6 +2428,7 @@ export interface components {
       attributes?: {
         name: string
         type: components['schemas']['DomainType']
+        stage: components['schemas']['DomainStage']
         hostname_status: components['schemas']['DomainStatus']
         ssl_status: components['schemas']['DomainStatus']
         origin_status: components['schemas']['DomainStatus']
@@ -2501,6 +2503,16 @@ export interface components {
       type: 'domains'
       id: string
     }
+    /**
+     * DomainStage
+     * @description The stage of onboarding a domain is in.
+     *     | |
+     *     |---|
+     *     | `pre_verification` <br/> Ownership is being proven with temporary DNS records. |
+     *     | `origin` <br/> The domain is ready for its origin A/CNAME records. |
+     * @enum {string}
+     */
+    DomainStage: 'pre_verification' | 'origin'
     /**
      * DomainStatus
      * @enum {string}
@@ -8803,8 +8815,8 @@ export const cacheTypeValues: ReadonlyArray<
 export const cloudRegionValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['CloudRegion']
 > = [
-  'us-east-2',
   'us-east-1',
+  'us-east-2',
   'ca-central-1',
   'eu-central-1',
   'eu-west-1',
@@ -9035,6 +9047,9 @@ export const domainResourceAttributesWwwDns_recordsSslTypeValues: ReadonlyArray<
 export const domainResourceIdentifierTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['DomainResourceIdentifier']['type']
 > = ['domains']
+export const domainStageValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['DomainStage']
+> = ['pre_verification', 'origin']
 export const domainStatusValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['DomainStatus']
 > = ['pending', 'verified', 'failed', 'disabled']

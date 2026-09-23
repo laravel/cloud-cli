@@ -134,6 +134,7 @@
       "hostnameStatus",
       "sslStatus",
       "originStatus",
+      "stage",
       "redirect",
       "dnsRecords",
       "wildcard",

@@ -31,6 +31,7 @@ export default class DomainGet extends CloudCommand {
       ['Status', domain.hostnameStatus],
       ['SSL', domain.sslStatus],
       ['Origin', domain.originStatus],
+      ['Stage', domain.stage],
       ['Primary', isPrimaryDomain(domain) ? 'Yes' : 'No'],
       ['Redirect', domain.redirect],
       ['DNS Records', dnsRecordLines(domain)],

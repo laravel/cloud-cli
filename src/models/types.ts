@@ -167,6 +167,8 @@ export type Domain = {
   hostnameStatus: string
   sslStatus: string
   originStatus: string
+  /** Null from an API older than the field. */
+  stage: string | null
   redirect: string | null
   /**
    * Groups of records to add — `ssl`, `origin`, `pre_verification` and friends, each an array of

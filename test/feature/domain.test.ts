@@ -20,6 +20,7 @@ const DOMAIN = res(
     hostname_status: 'active',
     ssl_status: 'active',
     origin_status: 'active',
+    stage: 'origin',
     redirect: null,
     // An object keyed by stage, read from `DnsRecordSet` in the Cloud application: `ssl` is an
     // array, the rest are a single record or null. The fixture used to be a bare array, which
@@ -55,6 +56,7 @@ describe('domain:get and :list', () => {
       id: 'domain-1',
       name: 'store.example.com',
       hostnameStatus: 'active',
+      stage: 'origin',
       environmentId: 'env-1',
       dnsRecords: {
         ssl: [{ type: 'CNAME', name: 'store', value: 'cname.laravel.cloud' }],
