@@ -398,3 +398,59 @@ describe('environment:purge-edge-cache', () => {
     expect(run.stderr).toContain('dedicated edge network')
   })
 })
+
+describe('environment:vanity-domain', () => {
+  const routes = {
+    ...ORGANIZATION,
+    ...READ,
+    'PUT /environments/{environment}/vanity-domain': one(ENVIRONMENT),
+  }
+
+  it('sends the first label only', async () => {
+    const run = await runCloud(
+      ['environment:vanity-domain', 'env-1', '--name=my-store', '--force'],
+      routes,
+    )
+
+    succeeded(run)
+    expect(run.to('PUT /environments/{environment}/vanity-domain')[0]?.body).toEqual({
+      name: 'my-store',
+    })
+    expect(run.payload).toMatchObject({ id: 'env-1' })
+  })
+
+  it('cuts a whole domain back to the label the API takes', async () => {
+    const run = await runCloud(
+      ['environment:vanity-domain', 'env-1', '--name=my-store.laravel.cloud', '--force'],
+      routes,
+    )
+
+    succeeded(run)
+    expect(run.to('PUT /environments/{environment}/vanity-domain')[0]?.body).toEqual({
+      name: 'my-store',
+    })
+  })
+
+  it('needs --name when nobody can be asked', async () => {
+    const run = await runCloud(['environment:vanity-domain', 'env-1', '--force'], routes)
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.to('PUT /environments/{environment}/vanity-domain')).toHaveLength(0)
+  })
+
+  it('passes the rate limit through', async () => {
+    const run = await runCloud(
+      ['environment:vanity-domain', 'env-1', '--name=my-store', '--force'],
+      {
+        ...routes,
+        'PUT /environments/{environment}/vanity-domain': {
+          status: 429,
+          body: { message: 'The vanity domain may only be updated once every 30 minutes.' },
+        },
+      },
+    )
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.stderr).toContain('once every 30 minutes')
+  })
+})

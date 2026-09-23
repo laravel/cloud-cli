@@ -71,6 +71,7 @@ import EnvironmentLogs from './commands/environment/logs.js'
 import EnvironmentPurgeEdgeCache from './commands/environment/purge-edge-cache.js'
 import EnvironmentStart from './commands/environment/start.js'
 import EnvironmentStop from './commands/environment/stop.js'
+import EnvironmentVanityDomain from './commands/environment/vanity-domain.js'
 import EnvironmentList from './commands/environment/list.js'
 import EnvironmentSecretAttach from './commands/environment-secret/attach.js'
 import EnvironmentSecretList from './commands/environment-secret/list.js'
@@ -184,6 +185,7 @@ export const COMMANDS = {
   'environment:purge-edge-cache': EnvironmentPurgeEdgeCache,
   'environment:start': EnvironmentStart,
   'environment:stop': EnvironmentStop,
+  'environment:vanity-domain': EnvironmentVanityDomain,
   'environment:update': EnvironmentUpdate,
   'environment:variables': EnvironmentVariables,
   'instance:create': InstanceCreate,
