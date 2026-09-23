@@ -350,6 +350,28 @@ export type LogLevel = 'info' | 'warning' | 'error' | 'debug'
 
 export type LogType = 'access' | 'application' | 'exception' | 'system'
 
+/**
+ * A metric with a series per label — an instance, a status class — and a point per interval.
+ * `average` has one entry per label; for a count Cloud fills it with the sum instead, and the
+ * command that knows which one it is says so.
+ */
+export type MetricSeries = {
+  labels: string[]
+  average: number[]
+  data: { x: string; y: (number | null)[] }[]
+}
+
+export type EnvironmentMetrics = {
+  period: string
+  availablePeriods: string[]
+  /** Null wherever Cloud could not read the metric, which it reports per metric, not per request. */
+  cpuUsage: MetricSeries | null
+  memoryUsage: MetricSeries | null
+  httpResponseCount: MetricSeries | null
+  replicaCount: MetricSeries | null
+  webWorkersCount: MetricSeries | null
+}
+
 /** A step's progress as the API sends it; `cancelled` is the wire's spelling. */
 export type DeploymentStepStatus =
   | 'pending'
