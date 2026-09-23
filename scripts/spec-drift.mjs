@@ -103,10 +103,10 @@ const operations = (spec) =>
  * managed-queue actions keep their four paths in a union type and pass the path as a variable, and
  * a check that only read call sites would report all four as unused.
  *
- * `schema.d.ts` is skipped because it is generated from the spec and so contains every path by
+ * `schema.ts` is skipped because it is generated from the spec and so contains every path by
  * construction — including it makes the check say yes to everything.
  */
-const GENERATED = join('src', 'api', 'schema.d.ts')
+const GENERATED = join('src', 'api', 'schema.ts')
 
 function referencedPaths() {
   const found = new Set()

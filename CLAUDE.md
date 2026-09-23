@@ -83,7 +83,7 @@ pnpm dev playground     # the UI components, each state, no API
 pnpm run verify         # build + lazy-UI guard + vp check + tests
 pnpm run fix            # vp lint --fix && vp fmt — order matters
 pnpm run audit          # the --json shape and every command's test coverage
-pnpm run api:generate   # normalize spec, regenerate src/api/schema.d.ts
+pnpm run api:generate   # normalize spec, regenerate src/api/schema.ts
 ```
 
 `pnpm dev` only works because `tsconfig.json` sets **both** `outDir` and `rootDirs` — oclif maps
@@ -785,7 +785,7 @@ where the API wants `3`, and nothing but this would have found it.
   commands call `ui.intro(...)` unconditionally. `Ui` is `Omit<typeof import('./output.js'), …>`
   — derived, never restated, so a new prompt cannot be half-wired. `pnpm run check:lazy-ui` fails the build on a static import of
   ink/react/yoga. It inspects import _statements_ — deps are external and never inlined.
-- **Generated types stay behind `src/api/`.** `schema.d.ts` is the wire format (`attributes`
+- **Generated types stay behind `src/api/`.** `schema.ts` is the wire format (`attributes`
   optional, `included` an `anyOf`). `src/models/` maps it to what we print.
 - **Only `src/ui/output.tsx` writes human output to stdout.**
 - **Five directories, named for what they hold.** `api/` the wire, `models/` the shapes we print,
@@ -1574,6 +1574,11 @@ Generation goes through `openapi/generate.mjs` rather than the `openapi-typescri
 one reason: the binary has no way to reach the `transform` hook, and without it `format: binary`
 lands as `string` — so the avatar upload's body would type as text and the only way to send a file
 would be a cast. One hook, and the compiler still checks the body.
+
+It also passes `enumValues`, which emits every enum as a runtime array (`phpVersionValues`) beside
+its type — hence `schema.ts`, not `.d.ts`. Where no endpoint serves a list, a prompt reads the
+array rather than keeping its own copy, so a value the spec gains is offered after the next
+`api:generate` with no code change. The bundler drops the arrays nothing imports.
 
 Five routes are missing from the spec entirely — `/ip` behind `ip:addresses`,
 `/cli/auth-sessions` with its `/exchange` sibling behind `auth`, and the two `code-executions`

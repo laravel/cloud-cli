@@ -8534,3 +8534,900 @@ export interface operations {
     }
   }
 }
+type FlattenedDeepRequired<T> = {
+  [K in keyof T]-?: FlattenedDeepRequired<
+    T[K] extends unknown[] | undefined | null ? Extract<T[K], unknown[]>[number] : T[K]
+  >
+}
+type ReadonlyArray<T> = [Exclude<T, undefined>] extends [unknown[]]
+  ? Readonly<Exclude<T, undefined>>
+  : Readonly<Exclude<T, undefined>[]>
+export const pathsApplicationsGetParametersQueryIncludeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/applications']['get']['parameters']['query']['include']
+> = ['organization', 'environments', 'defaultEnvironment']
+export const pathsApplicationsApplicationGetParametersQueryIncludeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/applications/{application}']['get']['parameters']['query']['include']
+> = ['organization', 'environments', 'defaultEnvironment']
+export const pathsInstancesInstanceBackgroundProcessesGetParametersQueryIncludeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/instances/{instance}/background-processes']['get']['parameters']['query']['include']
+> = ['instance']
+export const pathsBackgroundProcessesBackgroundProcessGetParametersQueryIncludeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/background-processes/{backgroundProcess}']['get']['parameters']['query']['include']
+> = ['instance']
+export const pathsBucketsFilesystemKeysGetParametersQueryIncludeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/buckets/{filesystem}/keys']['get']['parameters']['query']['include']
+> = ['filesystem']
+export const pathsBucketKeysFilesystemKeyGetParametersQueryIncludeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/bucket-keys/{filesystemKey}']['get']['parameters']['query']['include']
+> = ['filesystem']
+export const pathsCachesGetParametersQueryIncludeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/caches']['get']['parameters']['query']['include']
+> = ['environments']
+export const pathsEnvironmentsEnvironmentCommandsGetParametersQueryIncludeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/commands']['get']['parameters']['query']['include']
+> = ['environment', 'deployment', 'initiator']
+export const pathsCommandsCommandGetParametersQueryIncludeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/commands/{command}']['get']['parameters']['query']['include']
+> = ['environment', 'deployment', 'initiator']
+export const pathsDatabasesClustersGetParametersQueryIncludeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/databases/clusters']['get']['parameters']['query']['include']
+> = ['databases']
+export const pathsDatabasesClustersDatabaseGetParametersQueryIncludeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/databases/clusters/{database}']['get']['parameters']['query']['include']
+> = ['databases']
+export const pathsDatabasesClustersDatabaseSnapshotsGetParametersQueryIncludeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/databases/clusters/{database}/snapshots']['get']['parameters']['query']['include']
+> = ['database']
+export const pathsDatabaseSnapshotsDatabaseSnapshotGetParametersQueryIncludeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/database-snapshots/{databaseSnapshot}']['get']['parameters']['query']['include']
+> = ['database']
+export const pathsDatabasesClustersDatabaseDatabasesGetParametersQueryIncludeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/databases/clusters/{database}/databases']['get']['parameters']['query']['include']
+> = ['database', 'environments']
+export const pathsDatabasesClustersDatabaseDatabasesSchemaGetParametersQueryIncludeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/databases/clusters/{database}/databases/{schema}']['get']['parameters']['query']['include']
+> = ['database', 'environments']
+export const pathsDatabasesGetParametersQueryIncludeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/databases']['get']['parameters']['query']['include']
+> = ['databases']
+export const pathsDatabasesDatabaseGetParametersQueryIncludeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/databases/{database}']['get']['parameters']['query']['include']
+> = ['databases']
+export const pathsEnvironmentsEnvironmentDeploymentsGetParametersQueryIncludeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/deployments']['get']['parameters']['query']['include']
+> = ['environment', 'initiator']
+export const pathsDeploymentsDeploymentGetParametersQueryIncludeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/deployments/{deployment}']['get']['parameters']['query']['include']
+> = ['environment', 'initiator']
+export const pathsEnvironmentsEnvironmentDomainsGetParametersQueryIncludeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/domains']['get']['parameters']['query']['include']
+> = ['environment']
+export const pathsDomainsDomainGetParametersQueryIncludeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/domains/{domain}']['get']['parameters']['query']['include']
+> = ['environment']
+export const pathsApplicationsApplicationEnvironmentsGetParametersQueryIncludeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/applications/{application}/environments']['get']['parameters']['query']['include']
+> = [
+  'application',
+  'branch',
+  'deployments',
+  'currentDeployment',
+  'primaryDomain',
+  'instances',
+  'database',
+  'cache',
+  'buckets',
+  'websocketApplication',
+  'secrets',
+]
+export const pathsEnvironmentsEnvironmentGetParametersQueryIncludeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}']['get']['parameters']['query']['include']
+> = [
+  'application',
+  'branch',
+  'deployments',
+  'currentDeployment',
+  'primaryDomain',
+  'instances',
+  'database',
+  'cache',
+  'buckets',
+  'websocketApplication',
+  'secrets',
+]
+export const pathsEnvironmentsEnvironmentInstancesGetParametersQueryIncludeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/instances']['get']['parameters']['query']['include']
+> = ['environment', 'backgroundProcesses']
+export const pathsInstancesInstanceGetParametersQueryIncludeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/instances/{instance}']['get']['parameters']['query']['include']
+> = ['environment', 'backgroundProcesses']
+export const pathsBucketsGetParametersQueryIncludeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/buckets']['get']['parameters']['query']['include']
+> = ['keys']
+export const pathsBucketsFilesystemGetParametersQueryIncludeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/buckets/{filesystem}']['get']['parameters']['query']['include']
+> = ['keys']
+export const pathsSecretsGetParametersQuerySortValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/secrets']['get']['parameters']['query']['sort']
+> = ['key', '-key', 'created_at', '-created_at']
+export const pathsSecretsGetParametersQueryIncludeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/secrets']['get']['parameters']['query']['include']
+> = ['environments']
+export const pathsWebsocketServersWebsocketServerApplicationsGetParametersQueryIncludeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/websocket-servers/{websocketServer}/applications']['get']['parameters']['query']['include']
+> = ['server']
+export const pathsWebsocketApplicationsWebsocketApplicationGetParametersQueryIncludeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/websocket-applications/{websocketApplication}']['get']['parameters']['query']['include']
+> = ['server']
+export const pathsWebsocketServersGetParametersQueryIncludeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/websocket-servers']['get']['parameters']['query']['include']
+> = ['applications']
+export const pathsWebsocketServersWebsocketServerGetParametersQueryIncludeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/websocket-servers/{websocketServer}']['get']['parameters']['query']['include']
+> = ['applications']
+export const applicationResourceTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['ApplicationResource']['type']
+> = ['applications']
+export const applicationResourceIdentifierTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['ApplicationResourceIdentifier']['type']
+> = ['applications']
+export const backgroundProcessResourceTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['BackgroundProcessResource']['type']
+> = ['background_processes']
+export const backgroundProcessResourceIdentifierTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['BackgroundProcessResourceIdentifier']['type']
+> = ['background_processes']
+export const botControlCategoryValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['BotControlCategory']
+> = [
+  'academic_research',
+  'accessibility',
+  'advertising_and_marketing',
+  'aggregator',
+  'ai_assistant',
+  'ai_crawler',
+  'ai_search',
+  'feed_fetcher',
+  'monitoring_and_analytics',
+  'page_preview',
+  'search_engine_crawler',
+  'search_engine_optimization',
+  'security',
+  'social_media_marketing',
+  'webhooks',
+  'other',
+]
+export const branchResourceTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['BranchResource']['type']
+> = ['branches']
+export const branchResourceIdentifierTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['BranchResourceIdentifier']['type']
+> = ['branches']
+export const cacheEvictionPolicyValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['CacheEvictionPolicy']
+> = [
+  'allkeys-lru',
+  'noeviction',
+  'volatile-lru',
+  'allkeys-random',
+  'volatile-random',
+  'volatile-ttl',
+  'allkeys-lfu',
+  'volatile-lfu',
+]
+export const cacheResourceTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['CacheResource']['type']
+> = ['caches']
+export const cacheResourceAttributesConnectionProtocolValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['CacheResource']['attributes']['connection']['protocol']
+> = ['redis', 'fake']
+export const cacheResourceIdentifierTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['CacheResourceIdentifier']['type']
+> = ['caches']
+export const cacheSizeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['CacheSize']
+> = [
+  '250mb',
+  '1gb',
+  '2.5gb',
+  '5gb',
+  '12gb',
+  '50gb',
+  '100gb',
+  '500gb',
+  'valkey-flex-250mb',
+  'valkey-flex-1gb',
+  'valkey-flex-2.5gb',
+  'valkey-pro.250mb',
+  'valkey-pro.1gb',
+  'valkey-pro.2.5gb',
+  'valkey-pro.5gb',
+  'valkey-pro.12gb',
+  'valkey-pro.25gb',
+  'valkey-pro.50gb',
+  'elasticache.cache.r7g.large',
+  'elasticache.cache.r7g.xlarge',
+  'elasticache.cache.r7g.2xlarge',
+  'elasticache.cache.r7g.4xlarge',
+  'elasticache.cache.r7g.8xlarge',
+  'elasticache.cache.r7g.12xlarge',
+  'elasticache.cache.r7g.16xlarge',
+  'elasticache.cache.c7gn.large',
+  'elasticache.cache.c7gn.xlarge',
+  'elasticache.cache.c7gn.2xlarge',
+  'elasticache.cache.c7gn.4xlarge',
+  'elasticache.cache.c7gn.8xlarge',
+  'elasticache.cache.c7gn.12xlarge',
+  'elasticache.cache.c7gn.16xlarge',
+  'elasticache.cache.t4g.micro',
+  'elasticache.cache.t4g.small',
+  'elasticache.cache.t4g.medium',
+  'elasticache.cache.m7g.large',
+  'elasticache.cache.m7g.xlarge',
+  'elasticache.cache.m7g.2xlarge',
+  'elasticache.cache.m7g.4xlarge',
+  'elasticache.cache.m7g.8xlarge',
+  'elasticache.cache.m7g.12xlarge',
+  'elasticache.cache.m7g.16xlarge',
+  'elasticache.cache.m8g.large',
+  'elasticache.cache.m8g.xlarge',
+  'elasticache.cache.m8g.2xlarge',
+  'elasticache.cache.m8g.4xlarge',
+  'elasticache.cache.m8g.8xlarge',
+  'elasticache.cache.m8g.12xlarge',
+  'elasticache.cache.m8g.16xlarge',
+  'elasticache.cache.r8g.large',
+  'elasticache.cache.r8g.xlarge',
+  'elasticache.cache.r8g.2xlarge',
+  'elasticache.cache.r8g.4xlarge',
+  'elasticache.cache.r8g.8xlarge',
+  'elasticache.cache.r8g.12xlarge',
+  'elasticache.cache.r8g.16xlarge',
+  'elasticache.cache.c8gn.large',
+  'elasticache.cache.c8gn.xlarge',
+  'elasticache.cache.c8gn.2xlarge',
+  'elasticache.cache.c8gn.4xlarge',
+  'elasticache.cache.c8gn.8xlarge',
+  'elasticache.cache.c8gn.12xlarge',
+  'elasticache.cache.c8gn.16xlarge',
+]
+export const cacheStatusValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['CacheStatus']
+> = ['creating', 'updating', 'available', 'stopped', 'deleting', 'deleted', 'unknown']
+export const cacheStrategyValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['CacheStrategy']
+> = ['default', 'bypass']
+export const cacheTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['CacheType']
+> = ['upstash_redis', 'laravel_valkey', 'aws_elasticache_redis', 'aws_elasticache_valkey']
+export const cloudRegionValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['CloudRegion']
+> = [
+  'us-east-2',
+  'us-east-1',
+  'ca-central-1',
+  'eu-central-1',
+  'eu-west-1',
+  'eu-west-2',
+  'me-central-1',
+  'ap-southeast-1',
+  'ap-southeast-2',
+  'ap-northeast-1',
+]
+export const clusterResourceTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['ClusterResource']['type']
+> = ['clusters']
+export const clusterStatusValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['ClusterStatus']
+> = ['draft', 'active', 'maintenance', 'inactive']
+export const clusterTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['ClusterType']
+> = [
+  'applications',
+  'mysql-databases',
+  'rds-databases',
+  'redis-caches',
+  'elasticache-clusters',
+  'reverb-websocket-servers',
+]
+export const commandResourceTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['CommandResource']['type']
+> = ['commands']
+export const commandStatusValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['CommandStatus']
+> = ['pending', 'command.created', 'command.running', 'command.failure', 'command.success']
+export const contentTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['ContentType']
+> = ['nosniff', 'none']
+export const corsHttpMethodValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['CorsHttpMethod']
+> = ['GET', 'POST', 'PUT', 'DELETE', 'HEAD']
+export const createInstanceRequestTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['CreateInstanceRequest']['type']
+> = ['service', 'managed_queue']
+export const daemonStrategyTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['DaemonStrategyType']
+> = ['none', 'growth_rate', 'queue_size']
+export const daemonTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['DaemonType']
+> = ['worker', 'custom']
+export const databaseDeploymentOptionValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['DatabaseDeploymentOption']
+> = ['single-az', 'single-az-with-read-replicas', 'multi-az']
+export const databaseResourceTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['DatabaseResource']['type']
+> = ['databases']
+export const databaseResourceAttributesConfigOneOf0Cu_minValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<components>['schemas']['DatabaseResource']['attributes']['config'],
+    {
+      cu_min: unknown
+    }
+  >['cu_min']
+> = [0.25, 0.5, 1, 2, 4, 8, 10]
+export const databaseResourceAttributesConfigOneOf0Cu_maxValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<components>['schemas']['DatabaseResource']['attributes']['config'],
+    {
+      cu_max: unknown
+    }
+  >['cu_max']
+> = [0.25, 0.5, 1, 2, 4, 8, 10]
+export const databaseResourceAttributesConfigOneOf1SizeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<components>['schemas']['DatabaseResource']['attributes']['config'],
+    {
+      size: unknown
+    }
+  >['size']
+> = [
+  'mysql-flex-512mb',
+  'mysql-flex-1gb',
+  'mysql-flex-2gb',
+  'mysql-pro-4gb',
+  'mysql-pro-8gb',
+  'mysql-pro-16gb',
+  'mysql-pro-32gb',
+]
+export const databaseResourceAttributesConfigOneOf2SizeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<components>['schemas']['DatabaseResource']['attributes']['config'],
+    {
+      size: unknown
+    }
+  >['size']
+> = [
+  'db.m8g.large',
+  'db.m8g.xlarge',
+  'db.m8g.2xlarge',
+  'db.m8g.4xlarge',
+  'db.m8g.8xlarge',
+  'db.m8g.12xlarge',
+  'db.m8g.16xlarge',
+  'db.m7g.large',
+  'db.m7g.xlarge',
+  'db.m7g.2xlarge',
+  'db.m7g.4xlarge',
+  'db.m7g.8xlarge',
+  'db.m7g.12xlarge',
+  'db.m7g.16xlarge',
+  'db.t4g.micro',
+  'db.t4g.small',
+  'db.t4g.medium',
+  'db.t4g.large',
+  'db.t4g.xlarge',
+  'db.t4g.2xlarge',
+  'db.r8g.large',
+  'db.r8g.xlarge',
+  'db.r8g.2xlarge',
+  'db.r8g.4xlarge',
+  'db.r8g.8xlarge',
+  'db.r8g.12xlarge',
+  'db.r8g.16xlarge',
+]
+export const databaseResourceAttributesConfigOneOf2Deployment_optionValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<components>['schemas']['DatabaseResource']['attributes']['config'],
+    {
+      deployment_option: unknown
+    }
+  >['deployment_option']
+> = ['single-az', 'single-az-with-read-replicas', 'multi-az']
+export const databaseResourceAttributesConnectionPortValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['DatabaseResource']['attributes']['connection']['port']
+> = [3306, 5432]
+export const databaseResourceAttributesConnectionProtocolValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['DatabaseResource']['attributes']['connection']['protocol']
+> = ['mysql', 'postgres']
+export const databaseResourceAttributesConnectionDriverValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['DatabaseResource']['attributes']['connection']['driver']
+> = ['mysql', 'pgsql']
+export const databaseResourceIdentifierTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['DatabaseResourceIdentifier']['type']
+> = ['databases']
+export const databaseSchemaResourceTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['DatabaseSchemaResource']['type']
+> = ['databaseSchemas']
+export const databaseSchemaResourceIdentifierTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['DatabaseSchemaResourceIdentifier']['type']
+> = ['databaseSchemas']
+export const databaseSnapshotResourceTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['DatabaseSnapshotResource']['type']
+> = ['database_snapshots']
+export const databaseSnapshotStatusValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['DatabaseSnapshotStatus']
+> = ['pending', 'creating', 'available', 'failed', 'deleting']
+export const databaseSnapshotTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['DatabaseSnapshotType']
+> = ['manual', 'scheduled']
+export const databaseStatusValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['DatabaseStatus']
+> = [
+  'creating',
+  'updating',
+  'restarting',
+  'upgrading',
+  'moving',
+  'available',
+  'stopped',
+  'restoring',
+  'restore_failed',
+  'disabled',
+  'snapshotting_before_archiving',
+  'archiving',
+  'archived',
+  'deleting',
+  'deleted',
+  'unknown',
+]
+export const databaseTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['DatabaseType']
+> = ['laravel_mysql', 'aws_rds_mysql', 'aws_rds_postgres', 'neon_serverless_postgres']
+export const deploymentResourceTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['DeploymentResource']['type']
+> = ['deployments']
+export const deploymentResourceAttributesPhp_major_versionValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['DeploymentResource']['attributes']['php_major_version']
+> = ['8.2', '8.3', '8.4', '8.5']
+export const deploymentResourceIdentifierTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['DeploymentResourceIdentifier']['type']
+> = ['deployments']
+export const deploymentStatusValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['DeploymentStatus']
+> = [
+  'pending',
+  'build.pending',
+  'build.created',
+  'build.queued',
+  'build.running',
+  'build.succeeded',
+  'build.failed',
+  'cancelled',
+  'failed',
+  'deployment.pending',
+  'deployment.created',
+  'deployment.queued',
+  'deployment.running',
+  'deployment.succeeded',
+  'deployment.failed',
+]
+export const domainActionRequiredValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['DomainActionRequired']
+> = ['add_txt_records', 'add_dns_records', 'failed']
+export const domainCloudflareStrategyValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['DomainCloudflareStrategy']
+> = ['dns_proxy', 'dns', 'none']
+export const domainRedirectValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['DomainRedirect']
+> = ['root_to_www', 'www_to_root']
+export const domainResourceTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['DomainResource']['type']
+> = ['domains']
+export const domainResourceAttributesDns_recordsSslTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['DomainResource']['attributes']['dns_records']['ssl']['type']
+> = ['CNAME', 'TXT']
+export const domainResourceAttributesWildcardDns_recordsSslTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['DomainResource']['attributes']['wildcard']['dns_records']['ssl']['type']
+> = ['CNAME', 'TXT']
+export const domainResourceAttributesWwwDns_recordsSslTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['DomainResource']['attributes']['www']['dns_records']['ssl']['type']
+> = ['CNAME', 'TXT']
+export const domainResourceIdentifierTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['DomainResourceIdentifier']['type']
+> = ['domains']
+export const domainStatusValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['DomainStatus']
+> = ['pending', 'verified', 'failed', 'disabled']
+export const domainTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['DomainType']
+> = ['root', 'www', 'wildcard']
+export const domainVerificationMethodValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['DomainVerificationMethod']
+> = ['pre_verification', 'real_time']
+export const edgeNetworkResourceTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['EdgeNetworkResource']['type']
+> = ['edge_networks']
+export const environmentColorValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['EnvironmentColor']
+> = ['blue', 'green', 'orange', 'purple', 'red', 'yellow', 'cyan', 'gray']
+export const environmentResourceTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['EnvironmentResource']['type']
+> = ['environments']
+export const environmentResourceAttributesPhp_major_versionValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['EnvironmentResource']['attributes']['php_major_version']
+> = ['8.2', '8.3', '8.4', '8.5']
+export const environmentResourceIdentifierTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['EnvironmentResourceIdentifier']['type']
+> = ['environments']
+export const environmentStatusValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['EnvironmentStatus']
+> = ['deploying', 'running', 'hibernating', 'stopped']
+export const environmentVariablesInsertMethodValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['EnvironmentVariablesInsertMethod']
+> = ['append', 'set']
+export const exitCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['ExitCode']
+> = [0, 1]
+export const filesystemJurisdictionValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['FilesystemJurisdiction']
+> = ['default', 'eu', 'us']
+export const filesystemKeyPermissionValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['FilesystemKeyPermission']
+> = ['read_write', 'read_only']
+export const filesystemKeyResourceTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['FilesystemKeyResource']['type']
+> = ['filesystemKeys']
+export const filesystemKeyResourceIdentifierTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['FilesystemKeyResourceIdentifier']['type']
+> = ['filesystemKeys']
+export const filesystemResourceTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['FilesystemResource']['type']
+> = ['filesystems']
+export const filesystemResourceIdentifierTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['FilesystemResourceIdentifier']['type']
+> = ['filesystems']
+export const filesystemStatusValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['FilesystemStatus']
+> = ['creating', 'updating', 'available', 'deleting', 'deleted', 'unknown']
+export const filesystemTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['FilesystemType']
+> = ['cloudflare_r2']
+export const filesystemVisibilityValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['FilesystemVisibility']
+> = ['private', 'public']
+export const frameValues: ReadonlyArray<FlattenedDeepRequired<components>['schemas']['Frame']> = [
+  'deny',
+  'sameorigin',
+  'all',
+]
+export const instanceResourceTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['InstanceResource']['type']
+> = ['instances']
+export const instanceResourceIdentifierTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['InstanceResourceIdentifier']['type']
+> = ['instances']
+export const instanceScalingTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['InstanceScalingType']
+> = ['none', 'custom', 'auto']
+export const instanceSizeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['InstanceSize']
+> = [
+  'flex-512mb',
+  'flex-1gb',
+  'flex-2gb',
+  'flex.c-1vcpu-256mb',
+  'flex.g-1vcpu-512mb',
+  'flex.m-1vcpu-1gb',
+  'flex.c-2vcpu-512mb',
+  'flex.g-2vcpu-1gb',
+  'flex.m-2vcpu-2gb',
+  'flex.c-4vcpu-1gb',
+  'flex.g-4vcpu-2gb',
+  'flex.m-4vcpu-4gb',
+  'flex.c-8vcpu-2gb',
+  'flex.g-8vcpu-4gb',
+  'flex.m-8vcpu-8gb',
+  'pro.c-1vcpu-1gb',
+  'pro.g-1vcpu-2gb',
+  'pro.m-1vcpu-4gb',
+  'pro.c-2vcpu-2gb',
+  'pro.g-2vcpu-4gb',
+  'pro.m-2vcpu-8gb',
+  'pro.c-4vcpu-4gb',
+  'pro.g-4vcpu-8gb',
+  'pro.m-4vcpu-16gb',
+  'pro.c-8vcpu-8gb',
+  'pro.g-8vcpu-16gb',
+  'pro.m-8vcpu-32gb',
+  'dedicated.c-1vcpu-2gb',
+  'dedicated.g-1vcpu-4gb',
+  'dedicated.m-1vcpu-8gb',
+  'dedicated.c-2vcpu-4gb',
+  'dedicated.g-2vcpu-8gb',
+  'dedicated.m-2vcpu-16gb',
+  'dedicated.c-4vcpu-8gb',
+  'dedicated.g-4vcpu-16gb',
+  'dedicated.m-4vcpu-32gb',
+  'dedicated.c-8vcpu-16gb',
+  'dedicated.g-8vcpu-32gb',
+  'dedicated.m-8vcpu-64gb',
+  'mq-pro-256mb',
+  'mq-pro-512mb',
+  'mq-pro-1gb',
+  'mq-pro-2gb',
+  'mq-pro-4gb',
+  'mq-pro-8gb',
+  'mq-dedicated-256mb',
+  'mq-dedicated-512mb',
+  'mq-dedicated-1gb',
+  'mq-dedicated-2gb',
+  'mq-dedicated-4gb',
+  'mq-dedicated-8gb',
+  'mq-dedicated-16gb',
+  'mq.flex.256mb',
+  'mq.flex.512mb',
+  'mq.flex.1gb',
+  'mq.flex.2gb',
+  'mq.pro.256mb',
+  'mq.pro.512mb',
+  'mq.pro.1gb',
+  'mq.pro.2gb',
+  'mq.pro.4gb',
+  'mq.pro.8gb',
+  'mq.dedicated.flex.256mb',
+  'mq.dedicated.flex.512mb',
+  'mq.dedicated.flex.1gb',
+  'mq.dedicated.flex.2gb',
+  'mq.dedicated.pro.256mb',
+  'mq.dedicated.pro.512mb',
+  'mq.dedicated.pro.1gb',
+  'mq.dedicated.pro.2gb',
+  'mq.dedicated.pro.4gb',
+  'mq.dedicated.pro.8gb',
+  'mq.dedicated.pro.16gb',
+]
+export const instanceTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['InstanceType']
+> = ['app', 'service', 'queue', 'managed_queue']
+export const metricPeriodValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['MetricPeriod']
+> = ['6h', '24h', '3d', '7d', '30d']
+export const nodeVersionValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['NodeVersion']
+> = ['20', '22', '24']
+export const normalizedLogResourceLevelValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['NormalizedLogResource']['level']
+> = ['info', 'warning', 'error', 'debug']
+export const normalizedLogResourceTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['NormalizedLogResource']['type']
+> = ['access', 'application', 'exception', 'system']
+export const organizationKeyPairResourceTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['OrganizationKeyPairResource']['type']
+> = ['organizationKeyPairs']
+export const organizationResourceTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['OrganizationResource']['type']
+> = ['organizations']
+export const organizationResourceIdentifierTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['OrganizationResourceIdentifier']['type']
+> = ['organizations']
+export const phpVersionValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['PhpVersion']
+> = ['8.2:1', '8.3:1', '8.4:1', '8.5:1']
+export const rateLimitLevelValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['RateLimitLevel']
+> = ['challenge', 'throttle', 'ban']
+export const rateLimitPerMinuteValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['RateLimitPerMinute']
+> = [100, 300, 500, 750, 1000]
+export const repositoryResourceTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['RepositoryResource']['type']
+> = ['repositories']
+export const repositoryResourceIdentifierTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['RepositoryResourceIdentifier']['type']
+> = ['repositories']
+export const robotsTagValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['RobotsTag']
+> = ['index, follow', 'noindex, nofollow']
+export const secretResourceTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['SecretResource']['type']
+> = ['secrets']
+export const secretResourceIdentifierTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['SecretResourceIdentifier']['type']
+> = ['secrets']
+export const simplifiedDomainResourceTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['SimplifiedDomainResource']['type']
+> = ['domains']
+export const sourceControlProviderTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['SourceControlProviderType']
+> = ['github', 'gitlab', 'gitlab_self_hosted', 'bitbucket']
+export const sqsQueueStatusValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['SqsQueueStatus']
+> = ['creating', 'updating', 'available', 'deleting', 'deleted', 'unknown']
+export const storeDatabaseRequestConfigOneOf0Cu_minValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<components>['schemas']['StoreDatabaseRequest']['config'],
+    {
+      cu_min: unknown
+    }
+  >['cu_min']
+> = [0.25, 0.5, 1, 2, 4, 8, 10]
+export const storeDatabaseRequestConfigOneOf0Cu_maxValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<components>['schemas']['StoreDatabaseRequest']['config'],
+    {
+      cu_max: unknown
+    }
+  >['cu_max']
+> = [0.25, 0.5, 1, 2, 4, 8, 10]
+export const storeDatabaseRequestConfigOneOf1SizeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<components>['schemas']['StoreDatabaseRequest']['config'],
+    {
+      size: unknown
+    }
+  >['size']
+> = [
+  'mysql-flex-512mb',
+  'mysql-flex-1gb',
+  'mysql-flex-2gb',
+  'mysql-pro-4gb',
+  'mysql-pro-8gb',
+  'mysql-pro-16gb',
+  'mysql-pro-32gb',
+]
+export const storeDatabaseRequestConfigOneOf2SizeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<components>['schemas']['StoreDatabaseRequest']['config'],
+    {
+      size: unknown
+    }
+  >['size']
+> = [
+  'db.m8g.large',
+  'db.m8g.xlarge',
+  'db.m8g.2xlarge',
+  'db.m8g.4xlarge',
+  'db.m8g.8xlarge',
+  'db.m8g.12xlarge',
+  'db.m8g.16xlarge',
+  'db.m7g.large',
+  'db.m7g.xlarge',
+  'db.m7g.2xlarge',
+  'db.m7g.4xlarge',
+  'db.m7g.8xlarge',
+  'db.m7g.12xlarge',
+  'db.m7g.16xlarge',
+  'db.t4g.micro',
+  'db.t4g.small',
+  'db.t4g.medium',
+  'db.t4g.large',
+  'db.t4g.xlarge',
+  'db.t4g.2xlarge',
+  'db.r8g.large',
+  'db.r8g.xlarge',
+  'db.r8g.2xlarge',
+  'db.r8g.4xlarge',
+  'db.r8g.8xlarge',
+  'db.r8g.12xlarge',
+  'db.r8g.16xlarge',
+]
+export const storeDatabaseRequestConfigOneOf2Deployment_optionValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<components>['schemas']['StoreDatabaseRequest']['config'],
+    {
+      deployment_option: unknown
+    }
+  >['deployment_option']
+> = ['single-az', 'single-az-with-read-replicas', 'multi-az']
+export const tenancyTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['TenancyType']
+> = ['shared', 'dedicated']
+export const updateDatabaseRequestConfigOneOf0Cu_minValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<components>['schemas']['UpdateDatabaseRequest']['config'],
+    {
+      cu_min: unknown
+    }
+  >['cu_min']
+> = [0.25, 0.5, 1, 2, 4, 8, 10]
+export const updateDatabaseRequestConfigOneOf0Cu_maxValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<components>['schemas']['UpdateDatabaseRequest']['config'],
+    {
+      cu_max: unknown
+    }
+  >['cu_max']
+> = [0.25, 0.5, 1, 2, 4, 8, 10]
+export const updateDatabaseRequestConfigOneOf1SizeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<components>['schemas']['UpdateDatabaseRequest']['config'],
+    {
+      size: unknown
+    }
+  >['size']
+> = [
+  'mysql-flex-512mb',
+  'mysql-flex-1gb',
+  'mysql-flex-2gb',
+  'mysql-pro-4gb',
+  'mysql-pro-8gb',
+  'mysql-pro-16gb',
+  'mysql-pro-32gb',
+]
+export const updateDatabaseRequestConfigOneOf2SizeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<components>['schemas']['UpdateDatabaseRequest']['config'],
+    {
+      size: unknown
+    }
+  >['size']
+> = [
+  'db.m8g.large',
+  'db.m8g.xlarge',
+  'db.m8g.2xlarge',
+  'db.m8g.4xlarge',
+  'db.m8g.8xlarge',
+  'db.m8g.12xlarge',
+  'db.m8g.16xlarge',
+  'db.m7g.large',
+  'db.m7g.xlarge',
+  'db.m7g.2xlarge',
+  'db.m7g.4xlarge',
+  'db.m7g.8xlarge',
+  'db.m7g.12xlarge',
+  'db.m7g.16xlarge',
+  'db.t4g.micro',
+  'db.t4g.small',
+  'db.t4g.medium',
+  'db.t4g.large',
+  'db.t4g.xlarge',
+  'db.t4g.2xlarge',
+  'db.r8g.large',
+  'db.r8g.xlarge',
+  'db.r8g.2xlarge',
+  'db.r8g.4xlarge',
+  'db.r8g.8xlarge',
+  'db.r8g.12xlarge',
+  'db.r8g.16xlarge',
+]
+export const updateDatabaseRequestConfigOneOf2Deployment_optionValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<components>['schemas']['UpdateDatabaseRequest']['config'],
+    {
+      deployment_option: unknown
+    }
+  >['deployment_option']
+> = ['single-az', 'single-az-with-read-replicas', 'multi-az']
+export const userResourceTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['UserResource']['type']
+> = ['users']
+export const userResourceIdentifierTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['UserResourceIdentifier']['type']
+> = ['users']
+export const websocketApplicationResourceTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['WebsocketApplicationResource']['type']
+> = ['websocketApplications']
+export const websocketApplicationResourceIdentifierTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['WebsocketApplicationResourceIdentifier']['type']
+> = ['websocketApplications']
+export const websocketServerConnectionDistributionStrategyValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['WebsocketServerConnectionDistributionStrategy']
+> = ['evenly', 'custom']
+export const websocketServerMaxConnectionValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['WebsocketServerMaxConnection']
+> = [100, 200, 500, 2000, 5000, 10000]
+export const websocketServerResourceTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['WebsocketServerResource']['type']
+> = ['websocketServers']
+export const websocketServerResourceIdentifierTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['WebsocketServerResourceIdentifier']['type']
+> = ['websocketServers']
+export const websocketServerStatusValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['WebsocketServerStatus']
+> = ['creating', 'updating', 'available', 'stopped', 'deleting', 'deleted', 'unknown']
+export const websocketServerTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['WebsocketServerType']
+> = ['reverb']
+export const zoneStatusValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['ZoneStatus']
+> = ['requesting', 'creating', 'available', 'deleting', 'deleted', 'unknown']

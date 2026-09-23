@@ -89,7 +89,7 @@ jobs:
           labels: spec-drift
           add-paths: |
             openapi/cloud-api.json
-            src/api/schema.d.ts
+            src/api/schema.ts
 
       # Only runs once ANTHROPIC_API_KEY is set; everything above is useful without it.
       - name: Close the type gaps
@@ -99,7 +99,7 @@ jobs:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           branch: spec-drift
           prompt: |
-            The vendored spec has been refreshed and `src/api/schema.d.ts` regenerated on this
+            The vendored spec has been refreshed and `src/api/schema.ts` regenerated on this
             branch. Read CLAUDE.md first; the rules there are binding.
 
             Make `pnpm run verify` and `pnpm run audit` pass again. Only that:
