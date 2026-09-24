@@ -1,6 +1,6 @@
 {
   "name": "@laravel/cloud-cli",
-  "version": "0.0.0",
+  "version": "0.7.0",
   "description": "CLI to interact with Laravel Cloud",
   "keywords": [
     "cli",
@@ -8,7 +8,16 @@
     "laravel"
   ],
   "homepage": "https://cloud.laravel.com",
+  "bugs": "https://github.com/laravel/cloud-cli/issues",
   "license": "MIT",
+  "author": {
+    "name": "Taylor Otwell",
+    "email": "taylor@laravel.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/laravel/cloud-cli.git"
+  },
   "bin": {
     "cloud": "./bin/run.js"
   },
@@ -63,7 +72,6 @@
     "zod": "4.6.1"
   },
   "devDependencies": {
-    "@changesets/cli": "3.0.2",
     "@oclif/test": "5.0.0",
     "@types/node": "22.20.2",
     "@types/react": "19.3.0",
