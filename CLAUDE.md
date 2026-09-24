@@ -455,13 +455,22 @@ outcome. Everything else leaves the parameter alone and succeeds.
 always wants JSON, so anything below the emit is unreachable on the path that needs it most. It
 says so after the callout, which is the only order that works on both paths.
 
-`src/core/artisan.ts` reads the local project's commands so the prompt can complete them, and it
-does that **only when the checkout is the application's own** — by `.cloud/config.json` first,
-then by the git remote matching `repositoryFullName`. Completing `php artisan` against somebody
-else's project would offer commands the environment does not have, which is worse than offering
-none. `php artisan list --format=json` with no shell and a five-second timeout: it boots the whole
-framework, so a project that hangs on boot must not take the prompt down with it — and for the
-same reason it runs under a spinner rather than in the gap before one.
+`src/core/local-commands.ts` reads the local project's commands so the prompt can complete them,
+and it does that **only when the checkout is the application's own** — by `.cloud/config.json`
+first, then by the git remote matching `repositoryFullName`. Completing against somebody else's
+project would offer commands the environment does not have, which is worse than offering none.
+What it reads follows the runtime: `php artisan list --format=json` or `php bin/console`'s (one
+parser, since Artisan is Symfony Console), `package.json` scripts behind `npm run `/`bun run `,
+`deno.json` tasks behind `deno task `, and `python manage.py help --commands`. The two that boot a
+framework run with no shell and a five-second timeout, so a project that hangs on boot must not
+take the prompt down with it — and for the same reason it all runs under a spinner rather than in
+the gap before one. **With no checkout to read, the prompt opens empty.** The API does not report
+an environment's runtime, and `php artisan ` in front of a Go app is worse than nothing: a wrong
+default has to be noticed and deleted, an empty one only has to be filled in.
+
+**No fixed suggestions beside what the project lists.** `alembic upgrade head` or
+`npx prisma migrate deploy` for projects with those packages was considered and turned down: once
+one package earns a line, every other package has the same claim.
 
 **`--history` seeds the prompt, it does not answer it.** The pick is a list of what has been run
 here before and the autocomplete opens on it, because the reason to reach for history is almost

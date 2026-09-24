@@ -2,7 +2,6 @@ import { Args, Flags } from '@oclif/core'
 import { setTimeout as sleep } from 'node:timers/promises'
 import type { CloudClient } from '../../api/client.js'
 import type { RequestBody } from '../../api/requests.js'
-import { artisanSuggestions, localArtisanCommands } from '../../core/artisan.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '../../core/examples.js'
 import { CloudError } from '../../core/errors.js'
@@ -10,6 +9,7 @@ import { EXIT_CODES } from '../../core/exit-codes.js'
 import { duration } from '../../core/format.js'
 import type { Form } from '../../core/form.js'
 import { STATUS_POLL_MS, TICK_MS } from '../../core/polling.js'
+import { commandSuggestions, localCommands } from '../../core/local-commands.js'
 import { fetchCommand, fetchCommands } from '../../core/resolve-command.js'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 import type { ResolverContext } from '../../core/resolvers.js'
@@ -21,9 +21,6 @@ import {
   commandSucceeded,
 } from '../../models/command.js'
 import type { Command, Environment } from '../../models/types.js'
-
-/** What the prompt opens on, and the only prefix the suggestions understand. */
-const ARTISAN = 'php artisan '
 
 /** How many previous commands `--history` offers. */
 const HISTORY = 10
@@ -109,21 +106,23 @@ export default class CommandRun extends CloudCommand {
   ): Promise<Command> {
     const { ui } = context
 
-    // Reading them boots the local framework, so it goes under a spinner like anything else that
-    // costs time — and only when there is someone to offer them to.
-    const artisan = context.interactive
-      ? await ui.spin('Reading local Artisan commands...', () =>
-          localArtisanCommands(environment.application),
-        )
+    // Reading them can boot the local framework, so it goes under a spinner like anything else
+    // that costs time — and only when there is someone to offer them to.
+    const local = context.interactive
+      ? await ui.spin('Reading local commands...', () => localCommands(environment.application))
       : null
+
+    // Empty when the checkout cannot say: the API does not report an environment's runtime, and
+    // `php artisan ` in front of a Go app is worse than nothing.
+    const prefix = local?.prefix ?? ''
 
     const code = await form.field<string>('command', {
       flag: 'cmd',
       prompt: async (current) =>
         ui.autocomplete({
           label: 'Command',
-          defaultValue: current ?? (await this.openingValue(context, environment, history)),
-          options: artisan === null ? [] : (value) => artisanSuggestions(value, artisan),
+          defaultValue: current ?? (await this.openingValue(context, environment, history, prefix)),
+          options: local === null ? [] : (value) => commandSuggestions(value, local),
           required: true,
         }),
     })
@@ -139,9 +138,10 @@ export default class CommandRun extends CloudCommand {
     context: ResolverContext,
     environment: Environment,
     history: boolean,
+    prefix: string,
   ): Promise<string> {
     if (!history) {
-      return ARTISAN
+      return prefix
     }
 
     // The first page is newest first and a hundred long, which is far more history than the
@@ -155,7 +155,7 @@ export default class CommandRun extends CloudCommand {
       .slice(0, HISTORY)
 
     if (unique.length === 0) {
-      return ARTISAN
+      return prefix
     }
 
     return context.ui.select({
