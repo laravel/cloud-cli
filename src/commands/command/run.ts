@@ -1,4 +1,5 @@
 import { Args, Flags } from '@oclif/core'
+import { setTimeout as sleep } from 'node:timers/promises'
 import type { CloudClient } from '../../api/client.js'
 import type { RequestBody } from '../../api/requests.js'
 import { artisanSuggestions, localArtisanCommands } from '../../core/artisan.js'
@@ -8,6 +9,7 @@ import { CloudError } from '../../core/errors.js'
 import { EXIT_CODES } from '../../core/exit-codes.js'
 import { duration } from '../../core/format.js'
 import type { Form } from '../../core/form.js'
+import { STATUS_POLL_MS, TICK_MS } from '../../core/polling.js'
 import { fetchCommand, fetchCommands } from '../../core/resolve-command.js'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 import type { ResolverContext } from '../../core/resolvers.js'
@@ -19,14 +21,6 @@ import {
   commandSucceeded,
 } from '../../models/command.js'
 import type { Command, Environment } from '../../models/types.js'
-
-/**
- * How often the elapsed clock is redrawn, and how often the API is asked. Split for the reason
- * `deploy` splits them: a clock showing whole seconds ticks once a second, and a status does not
- * move faster than a few.
- */
-const TICK = 1000
-const POLL = TICK * 3
 
 /** What the prompt opens on, and the only prefix the suggestions understand. */
 const ARTISAN = 'php artisan '
@@ -182,11 +176,11 @@ export default class CommandRun extends CloudCommand {
     let announced = ''
 
     await context.ui.task({ label: `Running ${started.code}` }, async (log) => {
-      let sincePoll = POLL
+      let sincePoll = STATUS_POLL_MS
       let running = true
 
       while (running) {
-        if (sincePoll >= POLL) {
+        if (sincePoll >= STATUS_POLL_MS) {
           latest = (await fetchCommand(context, latest.id)) ?? latest
           sincePoll = 0
         }
@@ -204,8 +198,8 @@ export default class CommandRun extends CloudCommand {
         running = !commandIsFinished(latest)
 
         if (running) {
-          await sleep(TICK)
-          sincePoll += TICK
+          await sleep(TICK_MS)
+          sincePoll += TICK_MS
         }
       }
     })
@@ -241,8 +235,3 @@ async function start(client: CloudClient, environmentId: string, code: string): 
 
   return CommandModel.fromResource(data.data)
 }
-
-const sleep = (ms: number): Promise<void> =>
-  new Promise((resolve) => {
-    setTimeout(resolve, ms)
-  })

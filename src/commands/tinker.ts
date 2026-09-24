@@ -1,4 +1,5 @@
 import { Args, Flags } from '@oclif/core'
+import { setTimeout as sleep } from 'node:timers/promises'
 import { CloudApiError } from '../api/errors.js'
 import type { CloudClient } from '../api/client.js'
 import { CloudCommand } from '../core/cloud-command.js'
@@ -13,17 +14,15 @@ import {
 import { CloudError } from '../core/errors.js'
 import { EXIT_CODES } from '../core/exit-codes.js'
 import { duration } from '../core/format.js'
+import { TICK_MS } from '../core/polling.js'
 import { resolveEnvironment } from '../core/resolve-environment.js'
 import type { ResolverContext } from '../core/resolvers.js'
 import { CodeExecutionModel, fromResource } from '../models/code-execution.js'
 import { commandStatusLabel, statusIsFinished } from '../models/command.js'
 import type { CodeExecution, Environment } from '../models/types.js'
 
-/** How often the execution is asked about. */
-const POLL_MS = 2000
-
-/** The clock under the label ticks every second; the API is asked every other tick. */
-const TICK_MS = 1000
+/** How often the execution is asked about: every other tick of the clock under the label. */
+const POLL_MS = TICK_MS * 2
 
 const STARTER = '<?php \n\n'
 
@@ -403,8 +402,3 @@ async function fetchExecution(
 
   return fromResource(data.data, code)
 }
-
-const sleep = (ms: number): Promise<void> =>
-  new Promise((resolve) => {
-    setTimeout(resolve, ms)
-  })

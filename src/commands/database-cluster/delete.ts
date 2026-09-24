@@ -1,4 +1,5 @@
 import { Args, Flags } from '@oclif/core'
+import { setTimeout as sleep } from 'node:timers/promises'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '../../core/examples.js'
 import { resolveDatabaseCluster } from '../../core/resolve-database-cluster.js'
@@ -57,7 +58,7 @@ export default class DatabaseClusterDelete extends CloudCommand {
         async (errors) => {
           if (pleaseWait(errors)) {
             ui.info('Waiting a few seconds...')
-            await new Promise((resolve) => setTimeout(resolve, PAUSE_MS))
+            await sleep(PAUSE_MS)
           }
 
           await ui.spin(`Deleting schema \`${schema.name}\`...`, async () => {
@@ -74,7 +75,7 @@ export default class DatabaseClusterDelete extends CloudCommand {
       async (errors) => {
         if (pleaseWait(errors)) {
           ui.info('Waiting a few seconds...')
-          await new Promise((resolve) => setTimeout(resolve, PAUSE_MS))
+          await sleep(PAUSE_MS)
         }
 
         await ui.spin('Deleting database cluster...', async () => {

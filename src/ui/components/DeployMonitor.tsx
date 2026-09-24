@@ -2,6 +2,7 @@ import { Box, Static, useAnimation, useInput } from 'ink'
 import { Text } from './Text.js'
 import { useEffect, useState } from 'react'
 import { duration } from '../../core/format.js'
+import { STATUS_POLL_MS } from '../../core/polling.js'
 import { glyph } from '../glyphs.js'
 import { isCancel } from '../keys.js'
 import { truncate } from '../truncate.js'
@@ -22,9 +23,8 @@ import { contentWidth, TitledBox } from './TitledBox.js'
  * three boxes on the timeline rather than a single "last deployment" that kept being repainted.
  */
 
-/** Two clocks, the way `deploy` has two: nothing is happening, or something is. */
+/** How often to look when nothing is happening; something happening is looked at like `deploy`. */
 const IDLE_MS = 10_000
-const ACTIVE_MS = 3000
 
 /** How long to sit with nothing happening before giving up. */
 const GIVE_UP_MS = 5 * 60_000
@@ -64,8 +64,6 @@ export type DeployMonitorProps = {
   /** The measure for the live lines, and the fixed box width for a finished deployment. */
   width: number
   boxWidth: number
-  idleMs?: number | undefined
-  activeMs?: number | undefined
   giveUpMs?: number | undefined
 }
 
@@ -75,8 +73,6 @@ export function DeployMonitor({
   onDone,
   width,
   boxWidth,
-  idleMs = IDLE_MS,
-  activeMs = ACTIVE_MS,
   giveUpMs = GIVE_UP_MS,
 }: DeployMonitorProps) {
   const { frame } = useAnimation({ interval: INTERVAL })
@@ -157,7 +153,7 @@ export function DeployMonitor({
 
       setStopAt(giveUpAt)
 
-      const checkAt = Date.now() + (answer.state === 'running' ? activeMs : idleMs)
+      const checkAt = Date.now() + (answer.state === 'running' ? STATUS_POLL_MS : IDLE_MS)
 
       setNextCheckAt(checkAt)
 

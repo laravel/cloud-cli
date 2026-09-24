@@ -1117,8 +1117,6 @@ export type DeployMonitorOptions = {
   poll: (watching: string | null) => Promise<Poll>
   /** What `o` does. Omitted when there is nowhere to go. */
   onOpen?: (() => void) | undefined
-  idleMs?: number | undefined
-  activeMs?: number | undefined
   giveUpMs?: number | undefined
 }
 
@@ -1161,8 +1159,6 @@ export async function deployMonitor(options: DeployMonitorOptions): Promise<void
           onDone={signal}
           width={contentColumns()}
           boxWidth={boxWidth()}
-          idleMs={options.idleMs}
-          activeMs={options.activeMs}
           giveUpMs={options.giveUpMs}
         />,
         { exitOnCtrlC: false },

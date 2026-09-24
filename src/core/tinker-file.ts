@@ -1,6 +1,7 @@
 import { mkdtemp, readFile, readdir, readlink, realpath, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { setTimeout as sleep } from 'node:timers/promises'
 import { execa } from 'execa'
 
 /**
@@ -132,8 +133,3 @@ async function isOpenViaProc(path: string): Promise<boolean> {
 
   return false
 }
-
-const sleep = (ms: number): Promise<void> =>
-  new Promise((resolve) => {
-    setTimeout(resolve, ms)
-  })

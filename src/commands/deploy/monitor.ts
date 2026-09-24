@@ -1,8 +1,10 @@
 import { Args, Flags } from '@oclif/core'
+import { setTimeout as sleep } from 'node:timers/promises'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '../../core/examples.js'
 import { duration } from '../../core/format.js'
 import { notify } from '../../core/notify.js'
+import { STATUS_POLL_MS } from '../../core/polling.js'
 import {
   fetchDeployment,
   fetchDeployments,
@@ -20,9 +22,6 @@ import {
 } from '../../models/deployment.js'
 import type { Deployment, Environment } from '../../models/types.js'
 import type { FinishedDeployment, Poll, RunningDeployment } from '../../ui/output.js'
-
-/** How often the API is asked while a deployment is running. `deploy` polls at the same rate. */
-const ACTIVE_MS = 3000
 
 /** How long to sit with nothing happening before giving up, headless or not. */
 const GIVE_UP_SECONDS = 300
@@ -77,7 +76,6 @@ export default class DeployMonitor extends CloudCommand {
       onOpen: () => {
         void openEnvironment(environment)
       },
-      activeMs: ACTIVE_MS,
       giveUpMs,
     })
   }
@@ -145,7 +143,7 @@ export default class DeployMonitor extends CloudCommand {
         break
       }
 
-      await sleep(ACTIVE_MS)
+      await sleep(STATUS_POLL_MS)
     }
 
     this.failAndExit('No active deployment found after waiting.')
@@ -242,8 +240,3 @@ async function openEnvironment(environment: Environment): Promise<void> {
 
   await openUrl(environment.url)
 }
-
-const sleep = (ms: number): Promise<void> =>
-  new Promise((resolve) => {
-    setTimeout(resolve, ms)
-  })

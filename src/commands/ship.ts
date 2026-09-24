@@ -1,5 +1,6 @@
 import { Flags } from '@oclif/core'
 import { join } from 'node:path'
+import { setTimeout as sleep } from 'node:timers/promises'
 import type { CloudClient } from '../api/client.js'
 import type { RequestBody } from '../api/requests.js'
 import type { components } from '../api/schema.js'
@@ -618,9 +619,7 @@ export default class Ship extends CloudCommand {
 
         ui.note('The database is still settling. Waiting a few seconds...', 'info')
 
-        await new Promise((resolve) => {
-          setTimeout(resolve, SETTLE_MS)
-        })
+        await sleep(SETTLE_MS)
       }
     }
   }

@@ -1,10 +1,12 @@
 import { Args, Flags } from '@oclif/core'
+import { setTimeout as sleep } from 'node:timers/promises'
 import type { CloudClient } from '../api/client.js'
 import { updateCommands } from '../core/build-deploy-commands.js'
 import { CloudCommand } from '../core/cloud-command.js'
 import { CloudError } from '../core/errors.js'
 import { cli } from '../core/examples.js'
 import { duration } from '../core/format.js'
+import { STATUS_POLL_MS, TICK_MS } from '../core/polling.js'
 import { ensureRemoteGitRepo } from '../core/remote-repo.js'
 import { fetchFailedStep, outputTail, TAIL_LINES } from '../core/resolve-deployment.js'
 import { resolveEnvironment } from '../core/resolve-environment.js'
@@ -21,17 +23,6 @@ import {
 import type { Deployment, Environment } from '../models/types.js'
 import { link } from '../ui/elements.js'
 import type { Ui } from '../ui/headless.js'
-
-/**
- * How often the elapsed time is redrawn, and how often the status is re-read.
- *
- * Two clocks, not one, so each can be the right size: the display is a clock showing whole
- * seconds, so it ticks once a second; a deployment's status does not move faster than a few
- * seconds, so it is asked for every third tick. The view itself redraws at the spinner's 80ms
- * regardless — this is only how often the text it draws changes.
- */
-const TICK = 1000
-const POLL = TICK * 3
 
 /** What a failed deployment offers next. Named once, so an option and its branch cannot drift. */
 const NEXT = { edit: 'edit', logs: 'logs', cancel: 'cancel' } as const
@@ -144,11 +135,11 @@ export default class Deploy extends CloudCommand {
     let announced = ''
 
     await ui.task({ label: 'Deploying' }, async (log) => {
-      let sincePoll = POLL
+      let sincePoll = STATUS_POLL_MS
       let running = true
 
       while (running) {
-        if (sincePoll >= POLL) {
+        if (sincePoll >= STATUS_POLL_MS) {
           latest = await fetchDeployment(client, latest.id)
           sincePoll = 0
         }
@@ -170,8 +161,8 @@ export default class Deploy extends CloudCommand {
         running = !deploymentIsFinished(latest)
 
         if (running) {
-          await sleep(TICK)
-          sincePoll += TICK
+          await sleep(TICK_MS)
+          sincePoll += TICK_MS
         }
       }
     })
@@ -291,11 +282,6 @@ export default class Deploy extends CloudCommand {
     await this.runSubcommand('ship', [])
   }
 }
-
-const sleep = (ms: number): Promise<void> =>
-  new Promise((resolve) => {
-    setTimeout(resolve, ms)
-  })
 
 async function initiate(client: CloudClient, environmentId: string): Promise<Deployment> {
   const { data } = await client.POST('/environments/{environment}/deployments', {
