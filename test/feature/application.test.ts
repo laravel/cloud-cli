@@ -182,6 +182,32 @@ describe('application:update', () => {
   })
 })
 
+describe('application:delete-avatar', () => {
+  it('refuses without --force when nobody can confirm', async () => {
+    const run = await runCloud(['application:delete-avatar', 'app-1'], {
+      ...ORGANIZATION,
+      ...READ,
+      'DELETE /applications/{application}/avatar': { status: 204 },
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error).toMatchObject({ code: 'force_required' })
+    expect(run.to('DELETE /applications/{application}/avatar')).toHaveLength(0)
+  })
+
+  it('deletes the avatar once --force is given', async () => {
+    const run = await runCloud(['application:delete-avatar', 'app-1', '--force'], {
+      ...ORGANIZATION,
+      ...READ,
+      'DELETE /applications/{application}/avatar': { status: 204 },
+    })
+
+    succeeded(run)
+    expect(run.payload).toEqual({ message: 'Avatar deleted.' })
+    expect(run.to('DELETE /applications/{application}/avatar')).toHaveLength(1)
+  })
+})
+
 describe('application:delete', () => {
   it('calls DELETE once --force is given', async () => {
     const run = await runCloud(['application:delete', 'app-1', '--force'], {

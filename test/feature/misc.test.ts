@@ -46,6 +46,35 @@ describe('dedicated-cluster:list', () => {
   })
 })
 
+describe('edge-network:list', () => {
+  it('emits the contract shape', async () => {
+    const run = await runCloud(['edge-network:list'], {
+      ...ORGANIZATION,
+      'GET /edge-networks': many([
+        res('edge_networks', 'edge-1', {
+          name: 'Shared',
+          domain: 'laravel.cloud',
+          tenancy_type: 'shared',
+          status: 'available',
+          created_at: '2026-01-01T00:00:00Z',
+        }),
+      ]),
+    })
+
+    succeeded(run)
+    expect(run.payload).toEqual([
+      {
+        id: 'edge-1',
+        name: 'Shared',
+        domain: 'laravel.cloud',
+        tenancyType: 'shared',
+        status: 'available',
+        createdAt: '2026-01-01T00:00:00Z',
+      },
+    ])
+  })
+})
+
 describe('an empty list', () => {
   it('succeeds and emits an empty array rather than failing to resolve', async () => {
     // An empty list is not a failed lookup. `*:list` finding nothing succeeds; `*:get` finding

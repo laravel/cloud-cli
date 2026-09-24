@@ -325,6 +325,15 @@ export type DedicatedCluster = {
   status: string
 }
 
+export type EdgeNetwork = {
+  id: string
+  name: string
+  domain: string
+  tenancyType: string
+  status: string
+  createdAt: string | null
+}
+
 export type ManagedQueueFailedJob = {
   id: string
   name: string

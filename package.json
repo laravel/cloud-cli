@@ -178,6 +178,9 @@
       "domain": {
         "description": "Manage domains"
       },
+      "edge-network": {
+        "description": "View edge networks"
+      },
       "environment": {
         "description": "Manage environments"
       },

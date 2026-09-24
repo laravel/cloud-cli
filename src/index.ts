@@ -6,6 +6,7 @@ import commandNotFound from './hooks/command-not-found.js'
 import CloudHelp from './ui/help.js'
 import ApplicationCreate from './commands/application/create.js'
 import ApplicationDelete from './commands/application/delete.js'
+import ApplicationDeleteAvatar from './commands/application/delete-avatar.js'
 import ApplicationGet from './commands/application/get.js'
 import ApplicationList from './commands/application/list.js'
 import ApplicationUpdate from './commands/application/update.js'
@@ -68,6 +69,7 @@ import DomainGet from './commands/domain/get.js'
 import DomainList from './commands/domain/list.js'
 import DomainUpdate from './commands/domain/update.js'
 import DomainVerify from './commands/domain/verify.js'
+import EdgeNetworkList from './commands/edge-network/list.js'
 import EnvironmentCreate from './commands/environment/create.js'
 import EnvironmentDelete from './commands/environment/delete.js'
 import EnvironmentGet from './commands/environment/get.js'
@@ -124,6 +126,7 @@ import WebsocketClusterUpdate from './commands/websocket-cluster/update.js'
 export const COMMANDS = {
   'application:create': ApplicationCreate,
   'application:delete': ApplicationDelete,
+  'application:delete-avatar': ApplicationDeleteAvatar,
   'application:get': ApplicationGet,
   'application:list': ApplicationList,
   'application:update': ApplicationUpdate,
@@ -186,6 +189,7 @@ export const COMMANDS = {
   'domain:list': DomainList,
   'domain:update': DomainUpdate,
   'domain:verify': DomainVerify,
+  'edge-network:list': EdgeNetworkList,
   'environment-secret:attach': EnvironmentSecretAttach,
   'environment-secret:list': EnvironmentSecretList,
   'environment:create': EnvironmentCreate,
