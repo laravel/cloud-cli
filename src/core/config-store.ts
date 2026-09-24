@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { z } from 'zod'
@@ -56,6 +56,8 @@ export class ConfigStore {
   }
 
   protected static load(path: string): CloudConfig {
+    tightenPermissions(path)
+
     let contents: string
 
     try {
@@ -126,5 +128,19 @@ export class ConfigStore {
 
     writeFileSync(temporary, `${JSON.stringify(this.config, null, 4)}`, { mode: 0o600 })
     renameSync(temporary, this.path)
+  }
+}
+
+/**
+ * `save` only sets modes on what it creates, so a directory or token file left group-readable by
+ * the CLI this replaced stayed that way — and on macOS every local account is in `staff`. The
+ * directory alone would be enough to shut others out; the file is tightened too in case it moves.
+ */
+function tightenPermissions(path: string): void {
+  try {
+    chmodSync(dirname(path), 0o700)
+    chmodSync(path, 0o600)
+  } catch {
+    // Missing, or not ours to change: either way the read that follows decides what happens.
   }
 }
