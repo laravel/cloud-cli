@@ -346,7 +346,7 @@ export function table(options: {
   )
 }
 
-/** `php` is highlighted and titled Code; anything else is output, shown as it came. */
+/** A language `highlight.ts` registers is highlighted and titled Code; anything else is output, shown as it came. */
 export function codeBlock(
   code: string,
   language = 'php',

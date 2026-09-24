@@ -50,7 +50,6 @@
     "audit:commands": "node scripts/audit-command-tests.mjs"
   },
   "dependencies": {
-    "@inkjs/ui": "2.0.0",
     "@noble/ciphers": "2.4.0",
     "@noble/curves": "2.4.0",
     "@noble/hashes": "2.4.0",
@@ -58,17 +57,14 @@
     "@oclif/plugin-commands": "5.0.0",
     "@oclif/plugin-warn-if-update-available": "4.0.0",
     "ansis": "4.3.1",
-    "cli-highlight": "2.1.11",
-    "date-fns": "4.4.0",
     "execa": "10.0.1",
-    "get-port": "7.2.0",
+    "highlight.js": "11.12.0",
     "ink": "7.1.1",
     "open": "11.0.2",
     "openapi-fetch": "0.17.0",
-    "p-retry": "8.0.1",
     "react": "19.3.0",
     "string-width": "8.2.2",
-    "supports-hyperlinks": "^4.5.0",
+    "supports-hyperlinks": "4.5.0",
     "zod": "4.6.1"
   },
   "devDependencies": {

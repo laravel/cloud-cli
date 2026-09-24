@@ -98,7 +98,9 @@ function isUrl(value: string): boolean {
   }
 }
 
-export type Avatar = { bytes: Uint8Array; extension: string }
+// `ArrayBuffer`, not `ArrayBufferLike`: Node's `Blob` refuses a view that might sit on a
+// `SharedArrayBuffer`, and a `Buffer` from `readFileSync` is typed as one.
+export type Avatar = { bytes: Uint8Array<ArrayBuffer>; extension: string }
 
 /** The bytes to upload, from a local path or a URL — both of which the prompt accepts. */
 export async function loadAvatar(path: string): Promise<Avatar> {
@@ -113,7 +115,7 @@ export async function loadAvatar(path: string): Promise<Avatar> {
   }
 
   if (!isUrl(path)) {
-    return { bytes: readFileSync(path), extension }
+    return { bytes: new Uint8Array(readFileSync(path)), extension }
   }
 
   const response = await fetch(path)

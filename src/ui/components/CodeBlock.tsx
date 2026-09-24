@@ -1,7 +1,7 @@
 // oxlint-disable-next-line no-restricted-imports -- highlighted lines carry our own escapes
 import { Text as InkText } from 'ink'
-import { highlight } from 'cli-highlight'
 import { glyph } from '../glyphs.js'
+import { canHighlight, highlight } from '../highlight.js'
 import { printable } from '../printable.js'
 import { wrapLines } from '../wrap.js'
 import { Gutter } from './Gutter.js'
@@ -10,13 +10,13 @@ import { TitledBox } from './TitledBox.js'
 /**
  * Code, or what running it produced.
  *
- * The source is wrapped and handed straight to highlight.js, which needs no opening tag to
+ * The source is wrapped and handed straight to the highlighter, which needs no opening tag to
  * recognize the language.
  */
 
 export type CodeBlockProps = {
   code: string
-  /** `php` is highlighted and titled Code; anything else is output, shown as it came. */
+  /** A language `highlight.ts` registers is highlighted and titled Code; anything else is output, shown as it came. */
   language?: string
   /** Output's title, when `Result` does not say whose it is. */
   title?: string
@@ -48,7 +48,7 @@ export function CodeBlock({
   empty,
   width,
 }: CodeBlockProps) {
-  const isCode = language === 'php'
+  const isCode = canHighlight(language)
 
   // Wrapped before highlighting, or the escape sequences would be counted as width.
   // Cleaned here rather than by `Text`, since the highlighted lines carry escapes of our own.
@@ -57,7 +57,7 @@ export function CodeBlock({
     .map((line) => line.text)
     .join('\n')
 
-  const rendered = isCode ? highlight(wrapped, { language }) : wrapped
+  const rendered = isCode ? highlight(wrapped, language) : wrapped
   // Nothing to show is `empty` or no body at all, never one blank line.
   const lines = source === '' ? [] : rendered.split('\n')
 
