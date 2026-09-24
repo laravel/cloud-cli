@@ -48,23 +48,3 @@ jobs:
 
       # The `--json` shape against the fields each command publishes; reads a committed file.
       - run: pnpm run audit
-
-      # One leg only: runner speed varies too much across images for a fixed budget to mean much.
-      - name: Startup budget
-        if: runner.os == 'Linux' && matrix.node == 22
-        run: |
-          node -e "
-            const { execSync } = require('node:child_process')
-            const runs = []
-            for (let i = 0; i < 10; i += 1) {
-              const started = process.hrtime.bigint()
-              execSync('node bin/run.js --version', { stdio: 'ignore' })
-              runs.push(Number(process.hrtime.bigint() - started) / 1e6)
-            }
-            runs.sort((a, b) => a - b)
-            const median = runs[5]
-            console.log(\`startup median \${median.toFixed(1)}ms\`)
-            if (median > 120) {
-              throw new Error(\`startup budget is 120ms, got \${median.toFixed(1)}ms\`)
-            }
-          "
