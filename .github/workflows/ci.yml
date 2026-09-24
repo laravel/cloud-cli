@@ -1,12 +1,14 @@
 name: CI
 
-# Manual only while the app is being reshaped — the checks are noise against a surface that is
-# still moving. Uncomment the two triggers to turn it back on.
 on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
-  # push:
-  #   branches: [main]
-  # pull_request:
+
+permissions:
+  contents: read
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -14,18 +16,32 @@ concurrency:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        node: [22, 24]
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: pnpm/action-setup@v4
-
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 22
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: ${{ matrix.node }}
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
+
+      # The sealed-box test skips itself without libsodium, and it is the only check that Cloud
+      # can open what `secret:create` sends. Fail here rather than pass without it.
+      - name: libsodium is reachable
+        if: runner.os == 'Linux'
+        run: |
+          php -r 'exit(function_exists("sodium_crypto_box_seal_open") ? 0 : 1);'
 
       # Build, the lazy-UI guard, format, lint, types and tests.
       - run: pnpm run verify
@@ -33,7 +49,9 @@ jobs:
       # The `--json` shape against the fields each command publishes; reads a committed file.
       - run: pnpm run audit
 
+      # One leg only: runner speed varies too much across images for a fixed budget to mean much.
       - name: Startup budget
+        if: runner.os == 'Linux' && matrix.node == 22
         run: |
           node -e "
             const { execSync } = require('node:child_process')

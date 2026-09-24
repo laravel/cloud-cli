@@ -29,8 +29,12 @@
   ],
   "type": "module",
   "exports": "./dist/index.js",
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build": "vp pack && oclif manifest",
+    "prepack": "pnpm run build",
     "dev": "tsx bin/dev.ts",
     "manifest": "oclif manifest",
     "api:fetch": "curl -sSL https://cloud.laravel.com/api-docs/api.json -o openapi/cloud-api.json",

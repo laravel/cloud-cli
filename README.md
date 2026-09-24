@@ -11,7 +11,19 @@ Deploy and manage applications on [Laravel Cloud](https://cloud.laravel.com) fro
 ## Installation
 
 ```sh
+brew install laravel/tap/cloud
+```
+
+or with npm:
+
+```sh
 npm install -g @laravel/cloud-cli
+```
+
+To run it once without installing, as in a CI job:
+
+```sh
+npx @laravel/cloud-cli deploy
 ```
 
 ### Upgrading from the PHP version
