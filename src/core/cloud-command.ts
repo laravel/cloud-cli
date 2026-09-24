@@ -10,6 +10,7 @@ import type { Columns } from './resolve.js'
 import { createForm } from './form.js'
 import { resolveApiToken } from './token.js'
 import type { Ui } from '../ui/headless.js'
+import { sendsTokenInCleartext } from './cloud.js'
 import { ConfigStore } from './config-store.js'
 import { CloudError, CommandExit } from './errors.js'
 import { EXIT_CODES } from './exit-codes.js'
@@ -446,6 +447,8 @@ export abstract class CloudCommand extends Command {
       ...(options.ignoreLocalConfig === true ? { ignoreLocalConfig: true } : {}),
     })
 
+    warnIfCleartext(ui, this.jsonEnabled())
+
     this.connected = createCloudClient({ token })
 
     return this.connected
@@ -560,4 +563,25 @@ function exitCodeOf(error: unknown): number | undefined {
   const oclif = (error as { oclif?: { exit?: number } } | null)?.oclif
 
   return typeof oclif?.exit === 'number' ? oclif.exit : undefined
+}
+
+// Once per process: a command that runs another connects twice and the second warning says nothing new.
+let warnedCleartext = false
+
+function warnIfCleartext(ui: Ui, json: boolean): void {
+  if (warnedCleartext || !sendsTokenInCleartext()) {
+    return
+  }
+
+  warnedCleartext = true
+
+  const message = '`CLOUD_BASE_URL` is not https, so your API token is sent unencrypted.'
+
+  if (json) {
+    writeWarningJson(message)
+
+    return
+  }
+
+  ui.warning(message)
 }

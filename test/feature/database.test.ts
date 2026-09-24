@@ -334,3 +334,25 @@ describe('database-cluster:metrics', () => {
     })
   })
 })
+
+describe('database:open', () => {
+  // Only the refusal: the accepted path hands a URL to the desktop, which a test must not do.
+  it('refuses a scheme that is not a database client', async () => {
+    const hostile = {
+      ...CLUSTER,
+      attributes: {
+        ...CLUSTER.attributes,
+        connection: { protocol: 'x-launcher', hostname: 'db.internal', port: 3306 },
+      },
+    }
+
+    const run = await runCloud(['database:open', 'db-1', '4021'], {
+      ...ORGANIZATION,
+      ...READ,
+      'GET /databases/clusters/{database}': one(hostile),
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain('`x-launcher`')
+  })
+})

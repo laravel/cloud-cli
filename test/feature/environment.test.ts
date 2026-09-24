@@ -228,6 +228,24 @@ describe('environment:variables', () => {
     })
   })
 
+  it('takes the value from stdin, so it stays out of shell history', async () => {
+    const run = await runCloud(
+      ['environment:variables', 'env-1', '--action=set', '--key=STRIPE_SECRET', '--force'],
+      {
+        ...ORGANIZATION,
+        ...READ,
+        'POST /environments/{environment}/variables': one(ENVIRONMENT),
+      },
+      { stdin: 'sk_live_123\n' },
+    )
+
+    succeeded(run)
+    expect(run.to('POST /environments/{environment}/variables')[0]?.body).toEqual({
+      method: 'set',
+      variables: [{ key: 'STRIPE_SECRET', value: 'sk_live_123' }],
+    })
+  })
+
   it('deletes through the sibling endpoint rather than sending null', async () => {
     // `RequestData::filter()` strips only null, so no field can ever be cleared by sending one.
     const run = await runCloud(

@@ -12,6 +12,23 @@ export function baseUrl(): string {
   return /^https?:\/\//.test(configured) ? configured : `https://${configured}`
 }
 
+const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]'])
+
+/**
+ * Whether a token would cross the network unencrypted. Loopback and the reserved `.test` and
+ * `.localhost` names never leave the machine, which is where an `http:` base URL is legitimate.
+ */
+export function sendsTokenInCleartext(): boolean {
+  const { protocol, hostname } = new URL(baseUrl())
+
+  return (
+    protocol === 'http:' &&
+    !LOOPBACK.has(hostname) &&
+    !hostname.endsWith('.test') &&
+    !hostname.endsWith('.localhost')
+  )
+}
+
 export function apiBaseUrl(): string {
   return `${baseUrl()}/api`
 }

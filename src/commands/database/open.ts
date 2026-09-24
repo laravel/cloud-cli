@@ -28,11 +28,24 @@ export default class DatabaseOpen extends CloudCommand {
     const cluster = await resolveDatabaseCluster(context, args.cluster)
     const database = await resolveDatabase(context, args.database, { cluster })
 
+    const { protocol } = connectionOf(cluster)
+
+    // The URL goes to whatever the OS has registered for its scheme, so an unexpected one could
+    // launch any handler on the machine rather than a database client.
+    if (!PROTOCOLS.includes(protocol)) {
+      this.failAndExit(
+        `Could not open a \`${protocol}\` connection. Expected \`mysql\` or \`postgres\`.`,
+      )
+    }
+
     await openUrl(buildUrl(cluster, database))
 
     ui.success(`Database \`${database.name}\` opened.`)
   }
 }
+
+/** What `DatabaseType::protocol()` answers in Cloud. */
+const PROTOCOLS = ['mysql', 'postgres']
 
 type Connection = {
   protocol: string

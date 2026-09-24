@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { Readable } from 'node:stream'
 import { stubApi, type RecordedRequest, type StubRoutes } from './stub-api.js'
 
 /**
@@ -64,7 +65,7 @@ process.on('exit', () => rmSync(SCRATCH, { recursive: true, force: true }))
 export async function runCloud(
   args: readonly string[],
   routes: StubRoutes = {},
-  options: { git?: boolean; repo?: string; tokens?: readonly string[] } = {},
+  options: { git?: boolean; repo?: string; tokens?: readonly string[]; stdin?: string } = {},
 ): Promise<CloudRun> {
   const api = await stubApi(routes)
   const home = join(SCRATCH, String(++runs))
@@ -111,6 +112,15 @@ export async function runCloud(
 
   process.chdir(home)
 
+  const stdin = Object.getOwnPropertyDescriptor(process, 'stdin')
+
+  if (options.stdin !== undefined) {
+    Object.defineProperty(process, 'stdin', {
+      value: Readable.from([Buffer.from(options.stdin)]),
+      configurable: true,
+    })
+  }
+
   try {
     const result = await runCommand([...args.map(quoted), '--json', '--no-interaction'], {
       root: ROOT,
@@ -134,6 +144,10 @@ export async function runCloud(
       written: (file) => JSON.parse(readFileSync(join(home, file), 'utf8')) as unknown,
     }
   } finally {
+    if (stdin !== undefined) {
+      Object.defineProperty(process, 'stdin', stdin)
+    }
+
     process.chdir(wasIn)
     process.env = previous
     await api.close()

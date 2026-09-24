@@ -5,6 +5,7 @@ import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '../../core/examples.js'
 import type { Form } from '../../core/form.js'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
+import { readPipedInput } from '../../core/stdin.js'
 import type { Environment } from '../../models/types.js'
 import type { Ui } from '../../ui/headless.js'
 
@@ -30,19 +31,24 @@ export default class EnvironmentVariables extends CloudCommand {
   static override examples = cli(
     'environment:variables',
     'environment:variables --action=set --key=APP_ENV --value=production',
+    'environment:variables --action=set --key=STRIPE_SECRET < secret.txt',
     'environment:variables --action=delete --key=OLD_KEY,OTHER_KEY',
   )
 
   static override flags = {
     action: Flags.string({ description: 'append, set, or delete' }),
     key: Flags.string({ description: 'Variable key, or a comma-separated list when deleting' }),
-    value: Flags.string({ description: 'Variable value' }),
+    value: Flags.string({ description: 'Variable value (may also be piped to STDIN)' }),
     force: Flags.boolean({ description: 'Force update without confirmation' }),
   }
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(EnvironmentVariables)
     const { ui, client, context } = await this.begin('Update Environment Variables', flags)
+
+    // Piped in rather than typed, so the value never lands in shell history or the process list.
+    flags.value ??= (await readPipedInput()) ?? undefined
+
     const form = this.form(ui, { flags, args })
 
     const environment = await resolveEnvironment(context, args.environment)
