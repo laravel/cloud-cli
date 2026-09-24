@@ -26,17 +26,25 @@ export default class InstanceSizes extends CloudCommand {
       this.exit(1)
     }
 
+    // The group is part of the answer: a size from the wrong one is refused on create with "The
+    // size value is invalid." and nothing more.
+    const rows = [
+      ...sizes.categories.general.map((size) => ({ size, group: 'General' })),
+      ...sizes.categories.managed_queue.map((size) => ({ size, group: 'Managed queue' })),
+    ]
+
     await ui.dataTable({
-      headers: ['Name', 'Label', 'CPU Type', 'Compute Class', 'CPU Count', 'Memory (MiB)'],
-      rows: all.map((size) => [
+      headers: ['Name', 'Group', 'Label', 'CPU Type', 'Compute Class', 'CPU Count', 'Memory (MiB)'],
+      rows: rows.map(({ size, group }) => [
         size.name,
+        group,
         size.label,
         size.cpuType,
         size.computeClass,
         String(size.cpuCount),
         String(size.memoryMib),
       ]),
-      describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'Size' }),
+      describe: (row) => ({ value: row[2] ?? '', info: row[0], title: 'Size' }),
     })
   }
 }

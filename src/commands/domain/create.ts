@@ -8,6 +8,7 @@ import { resolveEnvironment } from '../../core/resolve-environment.js'
 import { DomainModel } from '../../models/domain.js'
 import type { Domain } from '../../models/types.js'
 import { booleanFlag, isTrue } from '../../core/booleans.js'
+import { domainRedirectValues } from '../../api/schema.js'
 
 type CreateDomain = components['schemas']['CreateDomainRequest']
 
@@ -46,7 +47,9 @@ export default class DomainCreate extends CloudCommand {
 
   static override flags = {
     name: Flags.string({ description: 'The domain name' }),
-    'www-redirect': Flags.string({ description: 'The redirect strategy' }),
+    'www-redirect': Flags.string({
+      description: `The redirect strategy (${domainRedirectValues.join(', ')})`,
+    }),
     'wildcard-enabled': booleanFlag({ description: 'Whether to enable wildcard' }),
     'verification-method': Flags.string({
       description: 'Force a verification method (pre_verification, real_time)',

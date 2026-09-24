@@ -67,10 +67,14 @@ export default class InstanceUpdate extends CloudCommand {
   static override examples = cli('instance:update', 'instance:update web --max-replicas=4')
 
   static override flags = {
-    size: Flags.string({ description: 'Instance size' }),
+    size: Flags.string({
+      description: "Instance size (see the instance's group in cloud instance:sizes)",
+    }),
     'min-replicas': Flags.string({ description: 'Minimum replicas' }),
     'max-replicas': Flags.string({ description: 'Maximum replicas' }),
-    'scaling-type': Flags.string({ description: 'Scaling type' }),
+    'scaling-type': Flags.string({
+      description: `Scaling type (${SCALING_TYPES.map((type) => type.value).join(', ')})`,
+    }),
     'uses-scheduler': booleanFlag({ description: 'Uses scheduler' }),
     'scaling-cpu-threshold-percentage': Flags.string({
       description: 'Scaling CPU threshold percentage',

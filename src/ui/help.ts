@@ -1,4 +1,4 @@
-import { Help, type Command, type Config, type Interfaces } from '@oclif/core'
+import { CommandHelp, Help, type Command, type Config, type Interfaces } from '@oclif/core'
 import ansis from 'ansis'
 
 /**
@@ -11,11 +11,33 @@ import ansis from 'ansis'
  * Every id pads to one width so the summaries form a single column down the whole page, and the
  * topic prefix is dim under its own heading so the verb is what the eye lands on.
  */
+/**
+ * Flag help with the commands it points to picked out: `Cache type (see cloud cache:types)`.
+ *
+ * The descriptions stay plain strings, because they also reach the completion scripts and
+ * `cloud commands --json`, where a backtick would print as itself. Colored before oclif wraps the
+ * column, so a reference split across two lines keeps its color on both.
+ */
+class CloudCommandHelp extends CommandHelp {
+  protected override flags(flags: Command.Flag.Any[]): [string, string | undefined][] | undefined {
+    const reference = new RegExp(`\\b${this.config.bin} [a-z][a-z-]*(?::[a-z-]+)*`, 'g')
+
+    return super
+      .flags(flags)
+      ?.map(([label, description]) => [
+        label,
+        description?.replace(reference, (command) => ansis.cyan(command)),
+      ])
+  }
+}
+
 export default class CloudHelp extends Help {
   // ansis turns color on for `COLORTERM=truecolor` whether or not stdout is a terminal, which
   // leaves escape codes in `cloud --help | grep`.
   constructor(config: Config, options: Partial<Interfaces.HelpOptions> = {}) {
     super(config, { ...options, stripAnsi: options.stripAnsi ?? process.stdout.isTTY !== true })
+
+    this.CommandHelpClass = CloudCommandHelp
   }
 
   protected override async showRootHelp(): Promise<void> {

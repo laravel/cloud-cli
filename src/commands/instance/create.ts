@@ -34,8 +34,12 @@ export default class InstanceCreate extends CloudCommand {
       description: 'Instance type. Only service — a worker cluster — is creatable here',
       default: 'service',
     }),
-    size: Flags.string({ description: 'Instance size' }),
-    'scaling-type': Flags.string({ description: 'Autoscaling type (none|custom)' }),
+    size: Flags.string({
+      description: 'Instance size (see the General group in cloud instance:sizes)',
+    }),
+    'scaling-type': Flags.string({
+      description: `Autoscaling type (${SCALING_TYPES.join(', ')})`,
+    }),
     'min-replicas': Flags.string({ description: 'Minimum replicas' }),
     'max-replicas': Flags.string({ description: 'Maximum replicas' }),
     'scaling-cpu-threshold-percentage': Flags.string({

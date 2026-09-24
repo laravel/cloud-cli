@@ -28,16 +28,18 @@ export default class CacheTypes extends CloudCommand {
     }
 
     ui.table({
-      headers: ['Type', 'Auto Upgrade', 'Regions', 'Sizes'],
+      // Values, not labels: this is where `--type` and `--size` send people to look them up.
+      headers: ['Type', 'Name', 'Auto Upgrade', 'Regions', 'Sizes'],
       rows: types.map((type, index) => {
         const isLast = index === types.length - 1
 
         return [
+          type.type,
           type.label,
           type.supportsAutoUpgrade ? 'Yes' : 'No',
           stack(type.regions, isLast),
           stack(
-            type.sizes.map((size) => size.label),
+            type.sizes.map((size) => size.value),
             isLast,
           ),
         ]

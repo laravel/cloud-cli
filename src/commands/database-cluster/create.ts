@@ -44,10 +44,12 @@ export default class DatabaseClusterCreate extends CloudCommand {
 
   static override flags = {
     name: Flags.string({ description: 'Database cluster name' }),
-    type: Flags.string({ description: 'Database type' }),
+    type: Flags.string({ description: 'Database type (see cloud database-cluster:types)' }),
     // Not `--version`: that is the CLI's own, and a command may not shadow it.
-    'db-version': Flags.string({ description: 'Database engine version' }),
-    region: Flags.string({ description: 'Database region' }),
+    'db-version': Flags.string({
+      description: 'Database engine version (see cloud database-cluster:types)',
+    }),
+    region: Flags.string({ description: 'Database region (see cloud region:list)' }),
   }
 
   static override jsonModel = DatabaseClusterModel

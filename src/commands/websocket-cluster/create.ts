@@ -21,7 +21,7 @@ export default class WebsocketClusterCreate extends CloudCommand {
 
   static override flags = {
     name: Flags.string({ description: 'Cluster name' }),
-    region: Flags.string({ description: 'Region' }),
+    region: Flags.string({ description: 'Region (see cloud region:list)' }),
     'max-connections': Flags.string({ description: 'Maximum connections per server' }),
   }
 

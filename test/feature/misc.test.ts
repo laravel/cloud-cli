@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { application, many, ORGANIZATION, organization, res } from '../helpers/fixtures.js'
+import { application, many, ORGANIZATION, organization, REGIONS, res } from '../helpers/fixtures.js'
 import { runCloud, succeeded } from '../helpers/run-cloud.js'
 
 describe('ip:addresses', () => {
@@ -184,5 +184,17 @@ describe('a usage error', () => {
     expect(run.exitCode).toBe(2)
     expect(run.error?.code).toBe('invalid_usage')
     expect(run.requests).toHaveLength(0)
+  })
+})
+
+describe('region:list', () => {
+  it('emits each region under the name every --region flag takes', async () => {
+    const run = await runCloud(['region:list'], { ...ORGANIZATION, ...REGIONS })
+
+    succeeded(run)
+    expect(run.payload).toEqual([
+      { region: 'us-east-2', label: 'US East (Ohio)' },
+      { region: 'eu-west-1', label: 'Europe (Ireland)' },
+    ])
   })
 })

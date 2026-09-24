@@ -193,11 +193,11 @@ export default class CacheUpdate extends CloudCommand {
 
   static override flags = {
     name: Flags.string({ description: 'Cache name' }),
-    size: Flags.string({ description: 'Cache size' }),
+    size: Flags.string({ description: 'Cache size (see cloud cache:types)' }),
     'auto-upgrade-enabled': booleanFlag({ description: 'Enable auto upgrade' }),
     'is-public': booleanFlag({ description: 'Whether cache is public' }),
     'eviction-policy': Flags.string({
-      description: 'Eviction policy (Valkey and ElastiCache only)',
+      description: `Eviction policy, Valkey and ElastiCache only (${POLICY_VALUES.join(', ')})`,
     }),
     'scale-to-zero': Flags.string({
       description:

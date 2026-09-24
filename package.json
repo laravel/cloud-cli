@@ -193,6 +193,9 @@
       "managed-queue": {
         "description": "Manage managed queues and failed jobs"
       },
+      "region": {
+        "description": "View the regions Laravel Cloud runs in"
+      },
       "repo": {
         "description": "Configure defaults for the current repository"
       },

@@ -34,12 +34,14 @@ export default class CacheCreate extends CloudCommand {
 
   static override flags = {
     name: Flags.string({ description: 'Cache name' }),
-    type: Flags.string({ description: 'Cache type' }),
-    region: Flags.string({ description: 'Cache region' }),
-    size: Flags.string({ description: 'Cache size' }),
+    type: Flags.string({ description: 'Cache type (see cloud cache:types)' }),
+    region: Flags.string({ description: 'Cache region (see cloud region:list)' }),
+    size: Flags.string({ description: 'Cache size (see cloud cache:types)' }),
     'auto-upgrade-enabled': booleanFlag({ description: 'Auto upgrade enabled' }),
     'is-public': booleanFlag({ description: 'Is public' }),
-    'eviction-policy': Flags.string({ description: 'Eviction policy' }),
+    'eviction-policy': Flags.string({
+      description: `Eviction policy (${EVICTION_POLICIES.map((policy) => policy.value).join(', ')})`,
+    }),
     'scale-to-zero': Flags.string({
       description: 'Minutes of inactivity before the cache sleeps, or false to keep it awake',
     }),

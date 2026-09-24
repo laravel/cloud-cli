@@ -44,6 +44,7 @@ import DatabaseClusterDelete from './commands/database-cluster/delete.js'
 import DatabaseClusterGet from './commands/database-cluster/get.js'
 import DatabaseClusterList from './commands/database-cluster/list.js'
 import DatabaseClusterMetrics from './commands/database-cluster/metrics.js'
+import DatabaseClusterTypes from './commands/database-cluster/types.js'
 import DatabaseClusterUpdate from './commands/database-cluster/update.js'
 import DatabaseCreate from './commands/database/create.js'
 import DatabaseDelete from './commands/database/delete.js'
@@ -96,6 +97,7 @@ import ManagedQueuePurge from './commands/managed-queue/purge.js'
 import ManagedQueueResume from './commands/managed-queue/resume.js'
 import ManagedQueueRetryFailedJob from './commands/managed-queue/retry-failed-job.js'
 import ManagedQueueSetDefault from './commands/managed-queue/set-default.js'
+import RegionList from './commands/region/list.js'
 import RepoConfig from './commands/repo/config.js'
 import SecretCreate from './commands/secret/create.js'
 import SecretDelete from './commands/secret/delete.js'
@@ -161,6 +163,7 @@ export const COMMANDS = {
   'database-cluster:get': DatabaseClusterGet,
   'database-cluster:list': DatabaseClusterList,
   'database-cluster:metrics': DatabaseClusterMetrics,
+  'database-cluster:types': DatabaseClusterTypes,
   'database-cluster:update': DatabaseClusterUpdate,
   'database-restore:create': DatabaseRestoreCreate,
   'database-snapshot:create': DatabaseSnapshotCreate,
@@ -213,6 +216,7 @@ export const COMMANDS = {
   'managed-queue:resume': ManagedQueueResume,
   'managed-queue:retry-failed-job': ManagedQueueRetryFailedJob,
   'managed-queue:set-default': ManagedQueueSetDefault,
+  'region:list': RegionList,
   'repo:config': RepoConfig,
   'secret:create': SecretCreate,
   'secret:delete': SecretDelete,

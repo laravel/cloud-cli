@@ -5,6 +5,11 @@ import { cli } from '../../core/examples.js'
 import { BUCKET_COLUMNS, fetchBuckets } from '../../core/resolve-bucket.js'
 import { announceOrganization } from '../../core/resolvers.js'
 import { BucketModel } from '../../models/bucket.js'
+import {
+  filesystemStatusValues,
+  filesystemTypeValues,
+  filesystemVisibilityValues,
+} from '../../api/schema.js'
 
 export default class BucketList extends CloudCommand {
   static override description = 'List object storage buckets'
@@ -13,9 +18,13 @@ export default class BucketList extends CloudCommand {
 
   static override flags = {
     ...listFlags,
-    type: Flags.string({ description: 'Filter by type' }),
-    status: Flags.string({ description: 'Filter by status' }),
-    visibility: Flags.string({ description: 'Filter by visibility' }),
+    type: Flags.string({ description: `Filter by type (${filesystemTypeValues.join(', ')})` }),
+    status: Flags.string({
+      description: `Filter by status (${filesystemStatusValues.join(', ')})`,
+    }),
+    visibility: Flags.string({
+      description: `Filter by visibility (${filesystemVisibilityValues.join(', ')})`,
+    }),
   }
 
   static override jsonModel = BucketModel

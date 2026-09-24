@@ -52,7 +52,9 @@ export default class ManagedQueueCreate extends CloudCommand {
 
   static override flags = {
     name: Flags.string({ description: 'Queue name' }),
-    size: Flags.string({ description: 'Instance size' }),
+    size: Flags.string({
+      description: 'Instance size (see the Managed queue group in cloud instance:sizes)',
+    }),
     'max-workers': Flags.string({ description: 'Maximum number of workers' }),
     'visibility-timeout': Flags.string({
       description: 'Visibility timeout in seconds (0-43200)',

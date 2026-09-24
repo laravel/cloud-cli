@@ -67,7 +67,9 @@ export default class Ship extends CloudCommand {
       description: `Preset tier for the database (${PRESET_NAMES.join(', ').toLowerCase()}). Default: dev`,
     }),
     name: Flags.string({ description: 'Application name. Default: derived from the repository' }),
-    region: Flags.string({ description: 'Region. Default: most-used, or us-east-2' }),
+    region: Flags.string({
+      description: 'Region (see cloud region:list). Default: most-used, or us-east-2',
+    }),
     'root-directory': Flags.string({
       description: 'Repository subdirectory containing the app (monorepos)',
     }),

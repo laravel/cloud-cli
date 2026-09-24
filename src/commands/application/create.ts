@@ -31,7 +31,7 @@ export default class ApplicationCreate extends CloudCommand {
       description:
         'Source provider (github, gitlab, gitlab_self_hosted, bitbucket). Default: detected from the origin remote',
     }),
-    region: Flags.string({ description: 'Application region' }),
+    region: Flags.string({ description: 'Application region (see cloud region:list)' }),
     'root-directory': Flags.string({
       description: 'Repository subdirectory containing the app (monorepos)',
     }),

@@ -47,7 +47,7 @@ export default class BucketCreate extends CloudCommand {
 
   static override flags = {
     name: Flags.string({ description: 'Bucket name' }),
-    region: Flags.string({ description: 'Region' }),
+    region: Flags.string({ description: 'Region (see cloud region:list)' }),
     visibility: Flags.string({ description: 'Visibility (private or public)' }),
     jurisdiction: Flags.string({ description: 'Jurisdiction (default, eu, or us)' }),
     'key-name': Flags.string({ description: 'Key name (required for S3 compatible buckets)' }),

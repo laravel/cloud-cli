@@ -13,7 +13,7 @@ export default class IpAddresses extends CloudCommand {
 
   static override flags = {
     copy: Flags.boolean({ description: 'Copy to clipboard' }),
-    region: Flags.string({ description: 'Filter by region' }),
+    region: Flags.string({ description: 'Filter by region (see cloud region:list)' }),
   }
 
   async run(): Promise<void> {

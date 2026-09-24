@@ -356,3 +356,26 @@ describe('database:open', () => {
     expect(run.error?.message).toContain('`x-launcher`')
   })
 })
+
+describe('database-cluster:types', () => {
+  it('emits every type the API sent, retired ones included', async () => {
+    const retired = {
+      type: 'neon_serverless_postgres_16',
+      label: 'Retired',
+      versions: [],
+      regions: [],
+      config_schema: [],
+    }
+
+    const run = await runCloud(['database-cluster:types'], {
+      ...ORGANIZATION,
+      'GET /databases/types': { data: [...TYPES['GET /databases/types'].data, retired] },
+    })
+
+    succeeded(run)
+    expect(run.payload).toMatchObject([
+      { type: 'laravel_mysql', label: 'Laravel MySQL', versions: ['8.0', '8.4'] },
+      { type: 'neon_serverless_postgres_16', versions: [] },
+    ])
+  })
+})
