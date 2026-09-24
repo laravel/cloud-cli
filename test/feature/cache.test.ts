@@ -105,7 +105,7 @@ describe('cache:create', () => {
     })
   })
 
-  it('reads yes and no the way the PHP CLI did, and refuses anything else', async () => {
+  it('reads yes and no in their usual spellings, and refuses anything else', async () => {
     const routes = { ...ORGANIZATION, ...REGIONS, ...TYPES, ...READ, 'POST /caches': one(CACHE) }
     const base = [
       'cache:create',
@@ -125,7 +125,7 @@ describe('cache:create', () => {
       is_public: true,
     })
 
-    // `FILTER_VALIDATE_BOOLEAN` read this as false; a typo is not an answer.
+    // Read loosely, this would be false. A typo is not an answer.
     const typo = await runCloud([...base, '--is-public=ture'], routes)
 
     expect(typo.exitCode).toBe(2)
@@ -177,7 +177,7 @@ describe('cache:create', () => {
   })
 
   it('sends scale to zero even where our own rule says the type cannot, and reports the 422', async () => {
-    // Which type can sleep is mirrored from `CacheType::supportsHibernation()`, and a mirrored
+    // Which type can sleep is a hard-coded rule, and a hard-coded
     // rule goes stale. It decides what is asked; Cloud decides what is allowed.
     const run = await runCloud(
       [
@@ -328,8 +328,8 @@ describe('cache:update', () => {
   })
 
   it('allows an eviction policy on ElastiCache, which is not only a Valkey setting', async () => {
-    // `CacheType::supportsEvictionPolicy()` is true for Valkey and both ElastiCache types. A
-    // Valkey-only rule here refused two the API accepts.
+    // The API allows an eviction policy on Valkey and both ElastiCache types. A Valkey-only rule
+    // here refused two the API accepts.
     const elasticache = res('caches', 'cache-3', {
       ...CACHE.attributes,
       type: 'aws_elasticache_redis',

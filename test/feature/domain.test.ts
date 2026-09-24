@@ -22,7 +22,7 @@ const DOMAIN = res(
     origin_status: 'active',
     stage: 'origin',
     redirect: null,
-    // An object keyed by stage, read from `DnsRecordSet` in the Cloud application: `ssl` is an
+    // An object keyed by stage: `ssl` is an
     // array, the rest are a single record or null. The fixture used to be a bare array, which
     // agreed with our reader and with nothing else.
     dns_records: {

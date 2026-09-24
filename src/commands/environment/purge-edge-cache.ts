@@ -101,7 +101,7 @@ export default class EnvironmentPurgeEdgeCache extends CloudCommand {
     this.emitJsonAndExit(updated)
 
     // Queued, not done: the purge runs as a job, and Cloud drops a repeat of the same purge within
-    // a minute while still answering 200 — see API-NOTES. "Purged" would claim more than is known.
+    // a minute while still answering 200. "Purged" would claim more than is known.
     ui.success(`Edge cache purge for \`${environment.name}\` queued.`)
   }
 }

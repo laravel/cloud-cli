@@ -4,7 +4,7 @@ import type { CacheMetrics } from './types.js'
 
 /**
  * Hand-rolled, for `environment-metrics.ts`'s reason. Hits and misses and throughput arrive as
- * several lines; size and bandwidth as one each, whatever the spec says (see `API-NOTES.md`).
+ * several lines; size and bandwidth as one each, whatever the spec says.
  */
 
 const FIELDS = [

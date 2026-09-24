@@ -69,7 +69,7 @@ describe('--fields', () => {
   })
 
   it('emits [] rather than {} when a filter matches nothing', async () => {
-    // `Arr::undot([])` json_encodes as `[]`. Kept on purpose.
+    // `[]`, not `{}`, is what this has always emitted. Kept on purpose.
     const run = await runCloud(['application:get', 'app-1', '--fields=nonsense'], {
       ...ORGANIZATION,
       'GET /applications/{application}': { data: application(), included: [organization()] },

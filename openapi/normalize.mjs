@@ -64,7 +64,7 @@ const dropDanglingDiscriminatorMappings = (node, path) => {
 }
 
 /**
- * Laravel's `mergeWhen()` emits a conditional group of fields that merge inline into the parent
+ * A conditional group of fields merges inline into the parent
  * object, or serialize as `[]` when the condition is false. The spec generator can't name that
  * group, so it lands as a property called `""` shaped `anyOf: [{the real fields}, {empty array}]`,
  * with a matching `null` in `required`.

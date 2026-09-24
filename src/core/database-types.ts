@@ -128,9 +128,7 @@ export function byVersion(a: string, b: string): number {
  * MySQL does not: its `retention_days` governs snapshots, and the API rejects a `restore_time`
  * for it outright. Every other type does.
  *
- * Mirrored from `DatabaseType::supportsPitr()` in the Cloud app, because the public API does not
- * say — `supports_pitr` and `earliest_restore_time` are both on the Dashboard resource only. Worth
- * asking for on the public resource; until then this is a rule that can drift, and the API stays
- * the authority.
+ * Hard-coded, because the public API does not say which types support it. That makes this a
+ * rule that can drift, and the API stays the authority.
  */
 export const supportsPointInTime = (type: string): boolean => type !== 'laravel_mysql'

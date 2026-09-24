@@ -29,7 +29,7 @@ release. Add a tool name to select part of the graph. For example, run
 # Cloud CLI (TypeScript)
 
 The command line for Laravel Cloud. Internals are ours to shape. The public surface — `--json`,
-`--fields`, exit codes, the config file — is a contract with consumers that predate this code.
+`--fields`, exit codes, the config file — is a contract with its consumers.
 
 ## Read this before you start
 
@@ -298,7 +298,7 @@ lives:
   much to carry for an icon format. Stock Laravel icons are skipped by digest against
   `assets/stock-avatars/`.
 
-Settled with Joe, and not to be undone:
+Settled, and not to be undone:
 
 - **The intro comes first, above the client.** Building the client before the title means that with
   several tokens stored you are asked which organization before being told what the command is —
@@ -527,12 +527,11 @@ and no command passes any of them. `--type` and `--query` are the obvious next f
 
 **A code execution is not a command.** They look identical and they are separate resources with
 separate endpoints — `POST /environments/{environment}/code-executions` and
-`GET /code-executions/{codeExecution}`, ids prefixed `cexe-`. Neither is in the spec and neither
-ever will be: `CodeExecutionController` is `#[ExcludeAllRoutesFromDocs]` in the Cloud application,
-so `src/api/undocumented.ts` is their permanent home rather than a placeholder. They do share
+`GET /code-executions/{codeExecution}`, ids prefixed `cexe-`. Neither is in the public spec, so
+`src/api/undocumented.ts` declares them by hand. They do share
 `CommandStatus`, which is why `statusIsFinished` takes a status rather than a model.
 
-**`CodeExecutionResource` has no `code` attribute.** The snippet is not on the resource at all, so
+**A code execution has no `code` attribute.** The snippet is not on the resource at all, so
 anything reading `code` off the response publishes an empty string. `tinker` knows what it
 submitted, so the model takes the code from the caller and fills in the one thing it is certain
 of. That is a hand-rolled
@@ -1063,8 +1062,8 @@ in `browse`, which is the point.
 every list here until it was fixed: an application past the first hundred could not be found by
 name or by git remote, and `--json` handed back a hundred deployments of twenty thousand. The spec
 declares no `page` at all, so `normalize.mjs` adds `page` and `per_page` to every operation whose
-200 is a "Paginated set". `per_page=100` goes out on every request though the API ignores it —
-`paginate(100)` is a literal in each controller — so it keeps working the day that changes.
+200 is a "Paginated set". `per_page=100` goes out on every request though the API ignores it, so
+it keeps working the day that changes.
 
 `src/api/pages.ts` is the wire half (`pageQuery`, `toPage`); `src/core/listing.ts` walks the
 pages. **A fetcher returns one `Page`, never an array** — `fetchCaches(context, page)` — and the
@@ -1082,7 +1081,7 @@ caller decides how far to go:
   to go.
 - **Where the endpoint filters, the lookup does not walk at all.** `filtersByName` on a
   `Resolvable` says the fetcher honors `name` — `filter[name]`, `filter[key]` on secrets,
-  `filter[command]` on commands. Spatie's filters are partial matches, so the exact one is still
+  `filter[command]` on commands. The API's filters are partial matches, so the exact one is still
   picked out afterwards: asking for `api` returns `api-staging` too. Applications try the name,
   then the slug, since the API filters on either and not both.
 - **`allOf` is for code that needs the whole set to work with** — what is attached, what a delete
@@ -1140,16 +1139,16 @@ true/false depending on what the instance is. Two flags for two fields would hav
 learn the split to use either.
 
 The same rule is why the four type-specific settings are filtered rather than always offered.
-`UpdateInstance` runs hibernation, Octane and Inertia inside `if ($instance->type === APP)` and
-unsets them for everyone else, and `sleep_with_app` is excluded for anything but a service — all
-silently, 200 with nothing changed. Each descriptor carries the types it applies to; a flag naming
+The API applies hibernation, Octane and Inertia only to an app instance and drops them for
+everyone else, and drops `sleep_with_app` for anything but a service — all silently, 200 with
+nothing changed. Each descriptor carries the types it applies to; a flag naming
 one the instance does not have is refused with a sentence, not dropped.
 
 **Refuse it here only where the API would say nothing.** That is the whole reason the rule above
 exists, and it does not travel. `cache:update` has the same shape — which type has an eviction
 policy or scale to zero — and Cloud answers a wrong one with a 422 naming the field, so there is
-something to report and no reason to get there first. Our list of which type has what is mirrored
-from `app/Enums/CacheType.php` and **was wrong once**: eviction policy was Valkey-only for months
+something to report and no reason to get there first. Our list of which type has what is hard-coded
+and **was wrong once**: eviction policy was Valkey-only for months
 while the API also allowed both ElastiCache types, and the mirror is what refused it. So a
 mirrored capability decides what is **offered** — the questions asked interactively — and never
 what is refused. Being wrong then costs a question nobody was asked, not a setting nobody could
@@ -1170,8 +1169,8 @@ side and offered every queue size to instances that can never take one. The grou
 name now and the flat list is gone.
 
 **A model field that comes from a relationship needs that relationship in the `include`.**
-`timacdonald/json-api` serializes relationships `->only($this->requestedIncludes($request))`, so a
-resource fetched without `?include=` has no `relationships` key at all — not empty, absent. An id
+The API serializes a relationship only when it was asked for, so a resource fetched without
+`?include=` has no `relationships` key at all — not empty, absent. An id
 the model declares and the fetch never asks for is permanently null, and nothing in the response
 says so. Eight models were in that state; `environment:update` was the one it broke rather than
 merely blanked, since it reads `cacheId` and friends to decide what is attached.
@@ -1227,7 +1226,7 @@ managed queue, for the reason `instance:update` filters its settings.
 stage — `ssl` an array, `dcv`/`origin`/`origin_cname`/`pre_verification` each a single record or
 null — and the model read it with `undeclaredArray`, which answers `[]` for anything that is not an
 array. The feature test agreed with the reader and with nothing else, which is the fourth time a
-hand-written fixture has done that: the shape here came from `DnsRecordSet` in `~/Herd/cloud`.
+hand-written fixture has done that.
 
 **A `dataList` leads with the human handle, then the id.** The name is what someone recognizes;
 the id is a qualifier. That is already the grammar of the `answered` box drawn directly above it —
@@ -1274,17 +1273,17 @@ through it. The component originally called the `Date` constructor in `onSubmit`
 arguments as local time: the prompt showed `14:12 UTC` and posted `18:12Z` on a machine in EDT.
 The test pins it, and `TZ=Asia/Tokyo vp test` is the way to catch that class of bug.
 
-**Point-in-time is a property of the database type, not of its config.** `DatabaseType::
-supportsPitr()` is `false` for `laravel_mysql` and true for everything else — MySQL's
+**Point-in-time is a property of the database type, not of its config.** Every type but
+`laravel_mysql` keeps history — MySQL's
 `retention_days` governs _snapshots_, and the API rejects a `restore_time` for it outright. So
 `database-restore:create` offers the choice only when the type keeps history, and a MySQL cluster
 with no snapshots is told to take one rather than shown a picker that cannot produce a valid
 answer.
 
-`supportsPointInTime` mirrors that rule, and mirroring is the weak part: **`supports_pitr` and
-`earliest_restore_time` are both Dashboard-only**, so the public API says neither. Worth asking for
-on the public resource — until then this is a hard-coded rule of exactly the kind that has drifted
-twice already in this file, and the API stays the authority.
+`supportsPointInTime` hard-codes that rule, and that is the weak part: **the public API says
+neither which types keep history nor how far back one goes.** Until it does, this is a hard-coded
+rule of exactly the kind that has drifted twice already in this file, and the API stays the
+authority.
 
 `answered()` is the canonical resolved-value presentation: label in the top border, identifier in
 the bottom. A selected table row collapses into exactly this box, so a value reads the same however
@@ -1437,10 +1436,6 @@ all. Six are exempt with the reason written down: the three that open a browser,
 - **Human output has no tests and that is deliberate for now.** The contract is pinned; the look is
   still moving.
 
-`docs/manual-runbook.md` is the other half: what only a person can check, command by command —
-that a flow reads well, that the API accepts what we send, and that the thing we said we created
-exists. Nothing in it has been run against a real API yet.
-
 ## House style
 
 **American spellings everywhere — copy, comments, identifiers, this file.** `color` not `colour`,
@@ -1487,41 +1482,13 @@ the refresh branch. The question a reviewer answers is "do we want `cloud edge-n
 "here are nine unrelated commands".
 
 What the drift check deliberately does **not** report is an endpoint that has been in the spec all
-along with no command behind it. That standing list lives in `API-AUDIT.md`, and a bot that
-re-proposed it every Monday would be muted by the second week.
+along with no command behind it: a bot that re-proposed those every Monday would be muted by the
+second week.
 
-## Recording what the API gets wrong
+## Trusting what the API sends
 
-**`API-NOTES.md` is the running list**, and every gap goes in it: a spec that disagrees with the
-API, a field the dashboard has and the public resource does not, behavior the CLI relies on that
-nothing promises. Add the entry when you find it, with what it broke and what the CLI does instead
-— the point is that the list can be handed to the API team rather than rediscovered one bug at a
-time.
-
-The entries that matter most are the ones marked **worked around**, because a workaround is a
-hard-coded rule that can drift, and two of them already have: the preset sizes and the database
-type names both went stale silently.
-
-## Checking against Cloud itself
-
-The Cloud application is at `~/Herd/cloud`, and it is the authority when the spec is ambiguous or
-wrong. It answered in minutes what the spec could not:
-
-- `app/Enums/DatabaseType.php` — the four current type names, and that each pairs with a version
-  enum. `versions()` is **oldest first**, so the newest creatable one is `.at(-1)`.
-- `app/Http/Controllers/Api/Public/DatabaseTypesController.php` — `/databases/types` returns the
-  current types _and_ the retired ones, the latter with `versions: []`.
-- `app/Http/Requests/Api/Public/StoreDatabaseRequest.php` — `version` is
-  `['required', 'string', Rule::in($creatable)]`, and `prepareForValidation` rewrites a retired
-  type to its current one and fills the version it implied.
-- `app/ValueObjects/Database/Config/*Config.php` — the config schema each preset has to satisfy,
-  with the bounds and enums.
-
-Read it before guessing at API behavior. The spec is generated from it and is sometimes wrong;
-this is not.
-
-**But do not hard-code what the API already sends.** Almost everything above arrives at run time —
-the type names, which versions are creatable, the config schema with its bounds and enums. Two
+**Do not hard-code what the API already sends.** Almost everything arrives at run time — the
+type names, which versions are creatable, the config schema with its bounds and enums. Two
 things did not, and both are now checked rather than trusted:
 
 - **Version order.** `/databases/types` sends them oldest first, and nothing promises that: the
@@ -1542,13 +1509,11 @@ with.
 copy of `toConfigField` that happened to coerce, so it passed while production compared a string
 with a number. `toConfigField` is exported for that reason.
 
-`test/unit/database-schemas.json` is **generated, never written by hand**:
-`generate-database-schemas.php` dumps what `/databases/types` serves, straight from the config
-classes. The first version of that test transcribed the bounds instead and passed while every
+`test/unit/database-schemas.json` is **a recording of what `/databases/types` serves, never written
+by hand**. The first version of that test transcribed the bounds instead and passed while every
 MySQL preset named a size the API had retired — `db-flex.m-1vcpu-512mb` where it now wants
-`mysql-flex-512mb`. Those legacy names are converted server-side, but only for an organization
-with the hibernation feature, so the presets worked for some accounts and failed for others. This
-is the third time a hand-written fixture has agreed with the code and disagreed with reality.
+`mysql-flex-512mb`, and the presets worked for some accounts and failed for others. This is the
+third time a hand-written fixture has agreed with the code and disagreed with reality.
 
 ## The spec
 
@@ -1556,7 +1521,7 @@ is the third time a hand-written fixture has agreed with the code and disagreed 
 each, so the output goes quiet when they are fixed upstream:
 
 1. Database `config` discriminators map to schemas never emitted — hard bundle error.
-2. Laravel `mergeWhen()` groups serialize as a property named `""`. Left alone,
+2. Conditional field groups serialize as a property named `""`. Left alone,
    `environment_variables`, connection `username`/`password` and websocket `key`/`secret` vanish
    from the generated types.
 3. `null` entries in `required`.
@@ -1587,11 +1552,4 @@ Five routes are missing from the spec entirely — `/ip` behind `ip:addresses`,
 `/cli/auth-sessions` with its `/exchange` sibling behind `auth`, and the two `code-executions`
 routes behind `tinker`. `src/api/undocumented.ts` declares them by hand and merges them into
 `paths`, so calling one still goes through the same client, headers and error handling as
-everything else. Delete an entry when the spec catches up — **except the code-execution pair**,
-which never will: its controller is `#[ExcludeAllRoutesFromDocs]`.
-
-# Joe Notes
-
-what parts of this are php specific and should be adjusted as we move into multilang
-commands
-tinker
+everything else. Delete an entry when the spec catches up.

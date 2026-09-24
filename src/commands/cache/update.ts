@@ -144,7 +144,7 @@ function fieldsFor(context: ResolverContext, cache: Cache): Field[] {
       label: 'Eviction policy',
       flag: 'eviction-policy',
       types: EVICTION_POLICY_TYPES,
-      // `CacheResource` does not carry it, so there is no previous value to report — see API-NOTES.
+      // `CacheResource` does not carry it, so there is no previous value to report.
       was: null,
       write: (body, value) => {
         const policy = oneOf(POLICY_VALUES, String(value))

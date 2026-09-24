@@ -23,8 +23,7 @@ const AWS_SDK = 'aws/aws-sdk-php'
  * first, and which of the two an organization may create is decided by a feature flag the public
  * API never exposes — so the CLI cannot narrow the list and the API answers a wrong-generation
  * size with "The size value is invalid." What it can do is open the picker on a current size and
- * send the body that generation takes. The test is the one Cloud applies in
- * `InstanceSize::isManagedQueueV2()`: the current names are dot-separated.
+ * send the body that generation takes. The current generation's names are the dot-separated ones.
  */
 const isCurrentGeneration = (size: string): boolean => size.startsWith('mq.')
 

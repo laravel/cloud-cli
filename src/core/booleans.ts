@@ -3,8 +3,8 @@ import { Flags } from '@oclif/core'
 /**
  * The words a flag may use for yes and no.
  *
- * The PHP CLI read these with `FILTER_VALIDATE_BOOLEAN`, so `--is-public=yes` has always worked in
- * a script. Unlike that filter, a word outside the list is refused rather than read as false.
+ * The common spellings, so `--is-public=yes` works in a script as well as `--is-public=true`. A
+ * word outside the list is refused rather than read as false: a typo is not an answer.
  */
 const WORDS = new Map<string, boolean>([
   ['true', true],

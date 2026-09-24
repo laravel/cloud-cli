@@ -3,7 +3,7 @@
  * is `src/core/listing.ts`.
  */
 
-/** What every list endpoint serves today — `paginate(100)` is a literal in each controller. */
+/** What every list endpoint serves today, whatever `per_page` asks for. */
 export const PER_PAGE = 100
 
 /**

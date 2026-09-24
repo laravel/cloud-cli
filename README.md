@@ -26,10 +26,6 @@ To run it once without installing, as in a CI job:
 npx @laravel/cloud-cli deploy
 ```
 
-### Upgrading from the PHP version
-
-Versions up to 0.6 were a PHP application installed from this repository. This version reads the same `~/.config/cloud/config.json`, so your tokens carry over. Remove the old `cloud` alias from your shell config so it doesn't shadow the new binary.
-
 ## Authentication
 
 ```sh

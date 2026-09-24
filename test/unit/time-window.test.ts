@@ -40,9 +40,9 @@ describe('timeWindow', () => {
     expect(hours(window)).toBe(24)
   })
 
-  it('refuses what Carbon used to guess at', () => {
-    // `CarbonImmutable::parse()` took `2 hours ago`, `yesterday` and `last tuesday`. Nothing in
-    // JS does, and resolving them to whatever `new Date()` makes of them would be worse.
+  it('refuses natural-language dates', () => {
+    // Nothing in JS parses `2 hours ago`, `yesterday` or `last tuesday`, and resolving them to
+    // whatever `new Date()` makes of them would be worse.
     for (const value of ['2 hours ago', 'yesterday', 'last tuesday', '', 'soon']) {
       expect(() => timeWindow({ from: value }, NOW)).toThrow(/30m/)
     }

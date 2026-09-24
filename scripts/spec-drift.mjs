@@ -20,8 +20,8 @@ import { join } from 'node:path'
  *   commands".
  *
  * Note what this deliberately does **not** report: an endpoint that has been in the vendored spec
- * all along with no command behind it. That standing list lives in `API-AUDIT.md`, and a bot that
- * re-proposed it every Monday would be muted by the second week.
+ * all along with no command behind it. A bot that re-proposed those every Monday would be muted by
+ * the second week.
  *
  *   node scripts/spec-drift.mjs            # report, exit 1 when something substantive moved
  *   node scripts/spec-drift.mjs --write    # also replace the vendored copy

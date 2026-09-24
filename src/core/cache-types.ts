@@ -42,10 +42,9 @@ export function requireSize(sizes: readonly CacheTypeSize[], value: string): Cac
 }
 
 /**
- * Which settings a cache type has. Both rules are mirrored from `app/Enums/CacheType.php`, and
- * neither is discoverable: `/caches/types` publishes `supports_auto_upgrade` and nothing else,
- * while `supportsEvictionPolicy()` and `supportsHibernation()` reach only the dashboard's own
- * resource. That is the kind of rule that has gone stale here twice — see API-NOTES.
+ * Which settings a cache type has. Neither rule is discoverable — `/caches/types` publishes
+ * `supports_auto_upgrade` and nothing else — so both are hard-coded, and a hard-coded rule is the
+ * kind that has gone stale here twice.
  *
  * Getting one wrong is a setting nobody can reach, or a flag refused on a cache that has it.
  */

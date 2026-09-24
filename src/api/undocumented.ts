@@ -18,8 +18,8 @@ export type IpAddressesByRegion = Record<string, { ipv4: string[]; ipv6: string[
 export type CliAuthToken = { organization_name: string; token: string }
 
 /**
- * What `CodeExecutionResource` puts in `attributes`, read from the Cloud application rather than
- * guessed at — the spec will never carry it, since the controller is `#[ExcludeAllRoutesFromDocs]`.
+ * What a code execution puts in `attributes`. Neither code-execution route is in the public spec,
+ * so this is declared by hand.
  *
  * **There is no `code`.** The snippet you sent is not on the resource at all, so it cannot be
  * read back. `tinker` knows what it submitted and fills it in.

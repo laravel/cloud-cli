@@ -9,9 +9,8 @@ import type { StubRoutes } from './stub-api.js'
  * asserts is the *mapping*, so an attribute key spelled wrong shows up as a missing value rather
  * than as a passing test.
  *
- * **A relationship is only present when it was asked for.** `timacdonald/json-api` serializes
- * `->only($this->requestedIncludes($request))`, so a resource fetched without `?include=` carries
- * no `relationships` key at all. Pass them explicitly, the way the API would.
+ * **A relationship is only present when it was asked for.** A resource fetched without
+ * `?include=` carries no `relationships` key at all. Pass them explicitly, the way the API would.
  */
 
 export type Resource = {

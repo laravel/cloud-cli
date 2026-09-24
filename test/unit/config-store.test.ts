@@ -7,7 +7,7 @@ import { ConfigStore } from '../../src/core/config-store.js'
 const mode = (path: string): number => statSync(path).mode & 0o777
 
 describe.skipIf(process.platform === 'win32')('ConfigStore', () => {
-  it('tightens a directory and token file left readable by the CLI it replaced', () => {
+  it('tightens a directory and token file left readable', () => {
     const directory = join(mkdtempSync(join(tmpdir(), 'cloud-config-')), '.config', 'cloud')
     const path = join(directory, 'config.json')
 

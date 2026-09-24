@@ -5,8 +5,8 @@ import { z } from 'zod'
 import { baseUrl, DEFAULT_URL } from './cloud.js'
 
 /**
- * The on-disk format is shared with the CLI this replaced, so both can be installed at once and
- * a user can switch between them without re-authenticating. Do not restructure it.
+ * The on-disk format is a contract: existing installs and scripts read this file, so do not
+ * restructure it.
  */
 const ConfigSchema = z
   .object({
@@ -32,9 +32,9 @@ export function configFileName(): string {
 }
 
 /**
- * `$HOME/.config/cloud`, and deliberately **not** `$XDG_CONFIG_HOME`: the CLI this replaced does
- * not read it, so honoring it would put the two on different files for anyone who sets it — and
- * the whole point of the format is that both read the same one. To isolate a test, set `HOME`.
+ * `$HOME/.config/cloud`, and deliberately **not** `$XDG_CONFIG_HOME`: the path is part of the
+ * contract, and honoring XDG would silently move the token file for anyone who sets it. To isolate
+ * a test, set `HOME`.
  */
 export function configDirectory(): string {
   const home = process.env.HOME?.trim() || process.env.USERPROFILE?.trim() || homedir()
@@ -132,8 +132,8 @@ export class ConfigStore {
 }
 
 /**
- * `save` only sets modes on what it creates, so a directory or token file left group-readable by
- * the CLI this replaced stayed that way — and on macOS every local account is in `staff`. The
+ * `save` only sets modes on what it creates, so a directory or token file created looser, by an
+ * older install or by hand, stayed that way — and on macOS every local account is in `staff`. The
  * directory alone would be enough to shut others out; the file is tightened too in case it moves.
  */
 function tightenPermissions(path: string): void {

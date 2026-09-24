@@ -4,7 +4,7 @@ import type { WebsocketClusterMetrics } from './types.js'
 
 /**
  * Hand-rolled, for `environment-metrics.ts`'s reason. Both metrics arrive as one line, whatever
- * the spec says (see `API-NOTES.md`). An application's metrics are the same two, so
+ * the spec says. An application's metrics are the same two, so
  * `websocket-application-metrics.ts` reads them with this.
  */
 

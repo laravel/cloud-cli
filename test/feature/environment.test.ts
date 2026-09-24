@@ -247,7 +247,7 @@ describe('environment:variables', () => {
   })
 
   it('deletes through the sibling endpoint rather than sending null', async () => {
-    // `RequestData::filter()` strips only null, so no field can ever be cleared by sending one.
+    // A request body drops nulls, so no field can ever be cleared by sending one.
     const run = await runCloud(
       ['environment:variables', 'env-1', '--action=delete', '--key=APP_DEBUG', '--force'],
       {

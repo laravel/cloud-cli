@@ -1,10 +1,11 @@
 ---
 name: deploying-to-cloud
-description: "Deploys and manages Laravel applications on Laravel Cloud using the `cloud` CLI. Use when the user wants to deploy an app, ship to cloud, create/manage applications, environments, databases, caches, object storage, queues, domains, instances, background processes, secrets, compute, scheduled tasks, check billing/usage/spend, or any Laravel Cloud infrastructure. Triggers on deploy, ship, cloud management, environment setup, database provisioning, billing/usage queries, the `cloud` CLI, and troubleshooting Laravel Cloud deployments."
+description: 'Deploys and manages Laravel applications on Laravel Cloud using the `cloud` CLI. Use when the user wants to deploy an app, ship to cloud, create/manage applications, environments, databases, caches, object storage, queues, domains, instances, background processes, secrets, compute, scheduled tasks, check billing/usage/spend, or any Laravel Cloud infrastructure. Triggers on deploy, ship, cloud management, environment setup, database provisioning, billing/usage queries, the `cloud` CLI, and troubleshooting Laravel Cloud deployments.'
 license: MIT
 metadata:
   author: laravel
 ---
+
 # Deploying with Laravel Cloud
 
 Use the [Laravel Cloud documentation](https://cloud.laravel.com/docs/llms.txt) for detailed and current feature behavior. Use the Cloud CLI for Cloud operations rather than guessing dashboard or API workflows. It is a Node package and needs Node 22 or later; see [Setup](#setup).
@@ -80,6 +81,7 @@ Never hardcode command signatures. Always run `cloud <command> -h` to discover o
 Always add `-n` to every command — prevents the CLI from hanging.
 
 Flag combos per operation:
+
 - Read (`:list`, `:get`) → `--json -n`
 - Create (`:create`) → `--json -n`
 - Update (`:update`) → `--json -n --force`
@@ -94,6 +96,7 @@ Determine the task and follow the matching path:
 First deploy? → inspect `cloud ship -h`, confirm with the user (it creates billable infrastructure), then run `cloud ship -n` with all required values
 
 Existing app? →
+
 ```shell
 cloud deploy {app_name} {environment} -n
 ```
@@ -133,6 +136,7 @@ If a deployment fails, the last line of `deploy`'s output carries the failure re
 Delegate high-output operations to subagents (using the Task tool) to keep the main context window small. Only the summary comes back — verbose output stays in the subagent's context.
 
 Delegate these to a subagent:
+
 - `cloud deploy -n` — it runs until the deployment finishes and prints every status change
 - `cloud deploy:monitor -n` — deployment logs can be very long
 - `cloud deployment:get --json -n` — full deployment details
@@ -142,6 +146,7 @@ Delegate these to a subagent:
 - Fetching docs from https://cloud.laravel.com/docs/llms.txt via `WebFetch`
 
 Keep in the main context:
+
 - Short commands like `:create`, `:delete`, `:update` — output is small
 - `cloud deploy --no-wait -n` — when you need the deployment ID immediately
 - Any command where you need the result for the next step right away
@@ -149,6 +154,7 @@ Keep in the main context:
 ### Rules
 
 Follow exact steps:
+
 - Flag selection — always use the documented combos above
 - Deploy sequence — let `deploy -n` run to completion and read how it ended; never assume a deployment succeeded
 - Billable provisioning — `ship` creates an application, a database cluster, and a WebSocket cluster when Reverb is installed. Confirm with the user first.
@@ -156,6 +162,7 @@ Follow exact steps:
 - Error loop — diagnose, fix once, ask user if it fails again
 
 Use your judgment:
+
 - Instance sizes, regions, cluster types — ask the user if not specified
 - Which resources to provision — based on what the user describes
 - Order of provisioning — no strict sequence required

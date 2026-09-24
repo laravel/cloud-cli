@@ -207,7 +207,7 @@ describe('websocket-application:list and :delete', () => {
   })
 })
 
-// One line each — the shape `WebsocketServerUsage::toArray` builds, not the labelled series the
+// One line each — what the API sends, not the labelled series the
 // spec describes. An application answers with the same two.
 const WEBSOCKET_METRICS = {
   data: {

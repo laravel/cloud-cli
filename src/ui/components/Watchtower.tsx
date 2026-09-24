@@ -379,7 +379,7 @@ const ms = (value: number | null): string =>
 
 const rate = (value: number): string => (value >= 10 ? value.toFixed(0) : value.toFixed(1))
 
-/** Past a second at p95 is a problem and past 300ms worth a look, the PHP first pass's lines. */
+/** Past a second at p95 is a problem and past 300ms worth a look. */
 const latencyColor = (value: number | null): string =>
   value !== null && value >= 1000 ? 'red' : value !== null && value >= 300 ? 'yellow' : 'green'
 

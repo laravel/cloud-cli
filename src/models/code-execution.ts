@@ -5,11 +5,11 @@ import type { CodeExecution } from './types.js'
 /**
  * A snippet `tinker` ran, and what it printed.
  *
- * Hand-rolled rather than a `defineModel`: the resource is `#[ExcludeAllRoutesFromDocs]` in the
- * Cloud application, so `code_executions` is not one of the types the generated schema knows and
- * there is nothing for `ResourceOfType` to resolve.
+ * Hand-rolled rather than a `defineModel`: code executions are not in the public spec, so
+ * `code_executions` is not one of the types the generated schema knows and there is nothing for
+ * `ResourceOfType` to resolve.
  *
- * **`code` comes from the caller, not the wire.** `CodeExecutionResource` has no `code` attribute
+ * **`code` comes from the caller, not the wire.** The resource has no `code` attribute
  * — the snippet is not on the resource at all — so anything reading it off the response gets an
  * empty string. `tinker` knows what it submitted, so it fills in the one thing it is certain of.
  */

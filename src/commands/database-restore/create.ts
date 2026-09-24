@@ -129,8 +129,8 @@ export default class DatabaseRestoreCreate extends CloudCommand {
 /**
  * How far back the picker may go.
  *
- * The API's real bound is `earliest_restore_time`, which it does not expose publicly — so the
- * retention the cluster was configured with is the closest the CLI can get. It is an
+ * The public API does not say how far back a cluster's history goes, so the retention the
+ * cluster was configured with is the closest the CLI can get. It is an
  * approximation, generous at the far end: a cluster younger than its retention, or one that had
  * recovery switched on part way through, has less history than this. The API decides.
  */

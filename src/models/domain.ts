@@ -52,7 +52,7 @@ export const isPrimaryDomain = (domain: Domain): boolean => domain.type === 'roo
  * The records still to be added, flattened for display: one line per record, labelled by the stage
  * that wants it. For a pending domain this is the whole reason to look at one.
  *
- * The shape is read from the Cloud application, not guessed: `ssl` is an array and `dcv`,
+ * The shape: `ssl` is an array and `dcv`,
  * `origin`, `origin_cname` and `pre_verification` are each a single record or null. Handle both.
  */
 export function dnsRecordLines(domain: Domain): string[] {

@@ -31,9 +31,8 @@ import { fetchUsage, type Usage } from './usage.js'
 /**
  * Everything `watchtower` reads, and how often it reads each of it.
  *
- * Each source has its own clock. The PHP first pass fetched one per tick because its requests
- * blocked the render loop; here a request never blocks a frame, so each simply runs on its own
- * interval and the view repaints whenever one lands.
+ * Each source has its own clock. A request never blocks a frame, so each runs on its own interval
+ * and the view repaints whenever one lands.
  */
 
 export type Watch = {

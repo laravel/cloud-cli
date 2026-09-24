@@ -8,9 +8,9 @@ import { CloudError } from './errors.js'
 /**
  * A bucket's CORS rule, one setting at a time.
  *
- * Cloud merges: `UpdateFilesystemRequest::corsSettings` starts from what the bucket has and
- * replaces only the keys that were sent, and a create starts from `CorsSettings::default()` — every
- * method, `*` for headers. So both commands send what was asked for and nothing else.
+ * Cloud merges: an update starts from what the bucket has and replaces only the keys that were
+ * sent, and a create starts from every method and `*` for headers. So both commands send what was
+ * asked for and nothing else.
  *
  * Lists are comma-separated on the way in, which is how every list flag here already reads. An
  * empty value clears a list, and clears the max age; methods cannot be cleared, and the API says

@@ -83,8 +83,8 @@ describe('environment:logs --no-interaction', () => {
   })
 
   it('refuses a window it cannot read rather than guessing at one', async () => {
-    // Carbon took `2 hours ago` and `last tuesday`; nothing in JS does, and resolving those to
-    // whatever `new Date()` makes of them would be worse than saying so.
+    // Nothing in JS parses `2 hours ago` or `last tuesday`, and resolving those to whatever
+    // `new Date()` makes of them would be worse than saying so.
     const run = await runCloud([...LOGS, '--from=last tuesday'], READ)
 
     expect(run.exitCode).not.toBe(0)

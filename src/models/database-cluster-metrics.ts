@@ -4,7 +4,7 @@ import type { DatabaseClusterMetrics } from './types.js'
 
 /**
  * Hand-rolled, for `environment-metrics.ts`'s reason. Every metric arrives as one line, whatever
- * the spec says (see `API-NOTES.md`), and each carries a different summary beside it.
+ * the spec says, and each carries a different summary beside it.
  *
  * `replica_lag` is left out: the public route never names a replica, so Cloud always sends `[]`.
  */

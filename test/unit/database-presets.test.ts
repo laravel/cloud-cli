@@ -8,9 +8,8 @@ import schemas from './database-schemas.json' with { type: 'json' }
  * Two guards against the same thing: something hard-coded here drifting from something the API
  * already says. Neither fails loudly on its own, which is why they are pinned.
  *
- * `database-schemas.json` is generated, never written by hand —
- * `test/unit/generate-database-schemas.php` dumps what `/databases/types` serves as
- * `config_schema`. The first version of this test transcribed those bounds instead and passed
+ * `database-schemas.json` is a recording of what `/databases/types` serves as `config_schema`,
+ * never written by hand. The first version of this test transcribed those bounds instead and passed
  * while every MySQL preset named a size the API had retired.
  */
 

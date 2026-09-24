@@ -204,8 +204,7 @@ function withDeprecatedFlags(flags: Record<string, unknown>): Record<string, unk
  * Minutes, when scale to zero is switched on and nothing says how many.
  *
  * Nothing can: `hibernation_timeout` is writable and is on no resource the public API serves, so
- * the value in force cannot be read back and the prompt has nothing to open on. 5 is the figure
- * Cloud's own request docblock gives as its example.
+ * the value in force cannot be read back and the prompt has nothing to open on. It opens on 5.
  */
 const DEFAULT_TIMEOUT = 5
 
@@ -403,10 +402,10 @@ function fieldsFor(instance: Instance): Field[] {
 /**
  * The two timeouts a managed queue keeps, and only a managed queue.
  *
- * Set on create and uneditable until now. Both are `Rule::excludeIf` on anything that is not a
- * queue, so `types` is what keeps them from being sent somewhere they would be dropped without a
- * word — and on a current-generation queue they are dropped again unless the organization has the
- * advanced managed queues entitlement, which is what `ignoredTimeouts` looks for afterwards.
+ * Set on create and uneditable until now. The API drops both without a word on anything that is
+ * not a queue, so `types` is what keeps them from being sent there — and on a current-generation
+ * queue it drops them again unless the organization has the advanced managed queues entitlement,
+ * which is what `ignoredTimeouts` looks for afterwards.
  */
 const queueSeconds = (
   key: 'visibility_timeout' | 'shutdown_timeout',

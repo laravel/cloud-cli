@@ -89,7 +89,7 @@ export type Environment = {
   createdAt: string | null
   updatedAt: string | null
   application: Application | null
-  /** Always null — `Environment::createFromResponse` never populates it. Kept for parity. */
+  /** Always null: nothing populates it. Kept because it is part of the `--json` shape. */
   branchId: string | null
   deploymentIds: string[]
   currentDeploymentId: string | null

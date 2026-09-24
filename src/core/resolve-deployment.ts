@@ -104,7 +104,7 @@ async function fromList(
   return deployment === undefined ? null : { deployment, announced: true }
 }
 
-/** Newest first — `orderBy('id', 'desc')` in the controller. */
+/** Newest first, the order the API sends them in. */
 export async function fetchDeployments(
   context: ResolverContext,
   environmentId: string,

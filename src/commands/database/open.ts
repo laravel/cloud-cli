@@ -44,7 +44,7 @@ export default class DatabaseOpen extends CloudCommand {
   }
 }
 
-/** What `DatabaseType::protocol()` answers in Cloud. */
+/** The protocols a Cloud database connection uses. Anything else is refused, not opened. */
 const PROTOCOLS = ['mysql', 'postgres']
 
 type Connection = {

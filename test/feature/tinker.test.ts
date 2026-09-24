@@ -4,9 +4,8 @@ import { runCloud, succeeded } from '../helpers/run-cloud.js'
 
 /**
  * A code execution is not a command: separate resource, separate endpoints, and neither is in the
- * spec — the controller is `#[ExcludeAllRoutesFromDocs]`, so `src/api/undocumented.ts` declares
- * them by hand. The shape here is the Cloud application's `CodeExecutionResource`, which notably
- * carries **no `code`**.
+ * public spec, so `src/api/undocumented.ts` declares them by hand. The resource notably carries
+ * **no `code`**.
  */
 const execution = (attributes: Record<string, unknown> = {}) =>
   res('code_executions', 'cexe-1', {

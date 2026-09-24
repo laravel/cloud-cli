@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { booleanWord, isTrue } from '../../src/core/booleans.js'
 
 describe('booleanWord', () => {
-  it('reads the words FILTER_VALIDATE_BOOLEAN did, in any case', () => {
+  it('reads the usual words for yes, in any case', () => {
     for (const word of ['true', 'TRUE', '1', 'yes', 'Yes', 'on', ' on ']) {
       expect(booleanWord(word), word).toBe(true)
     }
