@@ -1,10 +1,9 @@
 import { CloudCommand } from '../../core/cloud-command.js'
-import { pageQuery, toPage, type Page } from '../../api/pages.js'
 import { listFlags } from '../../core/list-flags.js'
 import { cli } from '../../core/examples.js'
+import { fetchEdgeNetworks } from '../../core/resolve-edge-network.js'
 import { announceOrganization } from '../../core/resolvers.js'
 import { EdgeNetworkModel } from '../../models/edge-network.js'
-import type { EdgeNetwork } from '../../models/types.js'
 
 export default class EdgeNetworkList extends CloudCommand {
   static override description = 'List the edge networks available to the organization'
@@ -18,19 +17,11 @@ export default class EdgeNetworkList extends CloudCommand {
 
   async run(): Promise<void> {
     const { flags } = await this.parse(EdgeNetworkList)
-    const { ui, client, context } = await this.begin('Edge Networks', flags)
+    const { ui, context } = await this.begin('Edge Networks', flags)
 
     await announceOrganization(context)
 
-    const fetchPage = async (page: number): Promise<Page<EdgeNetwork>> => {
-      const { data } = await client.GET('/edge-networks', {
-        params: { query: pageQuery(page) },
-      })
-
-      return toPage(data, (resource) => EdgeNetworkModel.fromResource(resource))
-    }
-
-    await this.browse(ui, fetchPage, {
+    await this.browse(ui, (page) => fetchEdgeNetworks(context, page), {
       label: 'Edge network',
       fetching: 'Fetching edge networks...',
       empty: 'No edge networks found.',

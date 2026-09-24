@@ -76,6 +76,22 @@ describe('environment:list', () => {
   })
 })
 
+const edgeNetwork = (id: string, name: string, tenancy: string) =>
+  res('edge_networks', id, {
+    name,
+    domain: `${name.toLowerCase()}.example.com`,
+    tenancy_type: tenancy,
+    status: 'available',
+    created_at: null,
+  })
+
+const EDGE_NETWORKS = {
+  'GET /edge-networks': many([
+    edgeNetwork('edge-1', 'Shared', 'shared'),
+    edgeNetwork('edge-2', 'Private', 'dedicated'),
+  ]),
+}
+
 describe('environment:create', () => {
   it('sends the body the API takes', async () => {
     const run = await runCloud(
@@ -88,10 +104,58 @@ describe('environment:create', () => {
     )
 
     succeeded(run)
-    expect(run.to('POST /applications/{application}/environments')[0]?.body).toMatchObject({
+    expect(run.to('POST /applications/{application}/environments')[0]?.body).toEqual({
       name: 'staging',
       branch: 'develop',
     })
+    expect(run.to('GET /edge-networks')).toHaveLength(0)
+  })
+
+  it('sends the id of an edge network named by --edge-network', async () => {
+    const run = await runCloud(
+      [
+        'environment:create',
+        'app-1',
+        '--name=staging',
+        '--branch=develop',
+        '--edge-network=Private',
+      ],
+      {
+        ...ORGANIZATION,
+        ...READ,
+        ...EDGE_NETWORKS,
+        'POST /applications/{application}/environments': one(ENVIRONMENT, [application()]),
+      },
+    )
+
+    succeeded(run)
+    expect(run.to('POST /applications/{application}/environments')[0]?.body).toEqual({
+      name: 'staging',
+      branch: 'develop',
+      edge_network_id: 'edge-2',
+    })
+  })
+
+  it('refuses an edge network that does not exist, before creating anything', async () => {
+    const run = await runCloud(
+      [
+        'environment:create',
+        'app-1',
+        '--name=staging',
+        '--branch=develop',
+        '--edge-network=nowhere',
+      ],
+      {
+        ...ORGANIZATION,
+        ...READ,
+        ...EDGE_NETWORKS,
+        'POST /applications/{application}/environments': one(ENVIRONMENT, [application()]),
+      },
+    )
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain('No edge network `nowhere`.')
+    expect(run.to('POST /applications/{application}/environments')).toHaveLength(0)
   })
 })
 

@@ -1,8 +1,10 @@
 import { Args, Flags } from '@oclif/core'
 import type { CloudClient } from '../../api/client.js'
+import type { RequestBody } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '../../core/examples.js'
 import { CloudError } from '../../core/errors.js'
+import { findEdgeNetwork } from '../../core/resolve-edge-network.js'
 import { resolveApplication } from '../../core/resolvers.js'
 import { applicationUrl } from '../../models/application.js'
 import { EnvironmentModel } from '../../models/environment.js'
@@ -20,11 +22,16 @@ export default class EnvironmentCreate extends CloudCommand {
   static override examples = cli(
     'environment:create',
     'environment:create my-app --name=staging --branch=develop',
+    'environment:create my-app --name=staging --branch=develop --edge-network=my-edge',
   )
 
   static override flags = {
     name: Flags.string({ description: 'Environment name' }),
     branch: Flags.string({ description: 'Git branch' }),
+    'edge-network': Flags.string({
+      description:
+        "Edge network ID or name, if not the organization's preferred one (see cloud edge-network:list)",
+    }),
   }
 
   static override jsonModel = EnvironmentModel
@@ -36,6 +43,15 @@ export default class EnvironmentCreate extends CloudCommand {
     const form = this.form(ui, { flags, args })
 
     const application = await resolveApplication(context, args.application)
+
+    // Resolved before anything is asked, so a mistyped network fails before the prompts rather
+    // than after them.
+    const edgeNetwork =
+      flags['edge-network'] === undefined
+        ? undefined
+        : await ui.spin('Fetching edge networks...', () =>
+            findEdgeNetwork(context, flags['edge-network'] ?? ''),
+          )
 
     const environment = await form.submit(async () => {
       const branch = await this.currentBranch()
@@ -52,8 +68,16 @@ export default class EnvironmentCreate extends CloudCommand {
         fallback: () => (branch === '' ? undefined : branch),
       })
 
+      form.declare('edge_network_id', { flag: 'edge-network' })
+
+      const body: RequestBody<'/applications/{application}/environments', 'post'> = {
+        name,
+        branch: onBranch,
+        ...(edgeNetwork === undefined ? {} : { edge_network_id: edgeNetwork.id }),
+      }
+
       return ui.spin('Creating environment...', () =>
-        this.createEnvironment(client, application.id, name, onBranch),
+        this.createEnvironment(client, application.id, body),
       )
     })
 
@@ -75,12 +99,11 @@ export default class EnvironmentCreate extends CloudCommand {
   protected async createEnvironment(
     client: CloudClient,
     applicationId: string,
-    name: string,
-    branch: string,
+    body: RequestBody<'/applications/{application}/environments', 'post'>,
   ): Promise<Environment> {
     const { data } = await client.POST('/applications/{application}/environments', {
       params: { path: { application: applicationId } },
-      body: { name, branch },
+      body,
     })
 
     if (data === undefined) {
