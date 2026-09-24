@@ -21,9 +21,16 @@ export default class WebsocketApplicationCreate extends CloudCommand {
 
   static override flags = {
     name: Flags.string({ description: 'Application name' }),
-    'ping-interval': Flags.string({ description: 'Ping interval in seconds' }),
-    'activity-timeout': Flags.string({ description: 'Activity timeout in seconds' }),
-    'allowed-origins': Flags.string({ description: 'Allowed origins (newline-separated)' }),
+    'ping-interval': Flags.string({
+      description: 'Seconds between pings from the server to each client',
+    }),
+    'activity-timeout': Flags.string({
+      description: 'Seconds to wait for a message before closing a connection',
+    }),
+    'allowed-origins': Flags.string({
+      description:
+        'Origins allowed to connect, one per line, with the protocol (https://). * allows all',
+    }),
   }
 
   static override jsonModel = WebsocketApplicationModel

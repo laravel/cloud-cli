@@ -23,7 +23,7 @@ export default class EnvironmentVanityDomain extends CloudCommand {
     name: Flags.string({
       description: 'The part before the Laravel Cloud domain, such as my-store',
     }),
-    force: Flags.boolean({ description: 'Update without confirmation' }),
+    force: Flags.boolean({ description: 'Skip confirmation' }),
   }
 
   static override jsonModel = EnvironmentModel

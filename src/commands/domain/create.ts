@@ -50,12 +50,15 @@ export default class DomainCreate extends CloudCommand {
     'www-redirect': Flags.string({
       description: `The redirect strategy (${domainRedirectValues.join(', ')})`,
     }),
-    'wildcard-enabled': booleanFlag({ description: 'Whether to enable wildcard' }),
+    'wildcard-enabled': booleanFlag({
+      description: 'Also accept traffic for every subdomain (*.example.com)',
+    }),
     'verification-method': Flags.string({
       description: 'Force a verification method (pre_verification, real_time)',
     }),
     'allow-downtime': booleanFlag({
-      description: 'Allow downtime while the domain is verified',
+      description:
+        'Point the domain without pre-verifying it; false pre-verifies it before traffic moves',
     }),
     'cloudflare-strategy': Flags.string({
       description: 'The Cloudflare integration strategy (dns_proxy, dns, none)',

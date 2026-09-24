@@ -55,12 +55,18 @@ export default class ManagedQueueCreate extends CloudCommand {
     size: Flags.string({
       description: 'Instance size (see the Managed queue group in cloud instance:sizes)',
     }),
-    'max-workers': Flags.string({ description: 'Maximum number of workers' }),
+    'max-workers': Flags.string({
+      description: 'Most workers to run at once under load; the queue scales to zero when idle',
+    }),
     'visibility-timeout': Flags.string({
       description: 'Visibility timeout in seconds (0-43200)',
     }),
-    'polling-interval': Flags.string({ description: 'Polling interval in seconds (0-60)' }),
-    'shutdown-timeout': Flags.string({ description: 'Shutdown timeout in seconds' }),
+    'polling-interval': Flags.string({
+      description: 'Seconds between checks for whether to scale (1-60)',
+    }),
+    'shutdown-timeout': Flags.string({
+      description: 'Seconds a worker has to finish its job before it is stopped',
+    }),
   }
 
   static override jsonModel = InstanceModel

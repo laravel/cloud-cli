@@ -566,8 +566,10 @@ export default class EnvironmentUpdate extends CloudCommand {
     slug: Flags.string({ description: 'Environment slug' }),
     color: Flags.string({ description: `Color (${listed(COLORS.map((c) => c.value))})` }),
     branch: Flags.string({ description: 'Git branch' }),
-    'build-command': Flags.string({ description: 'Build command' }),
-    'deploy-command': Flags.string({ description: 'Deploy command' }),
+    'build-command': Flags.string({ description: 'Commands run to build the application' }),
+    'deploy-command': Flags.string({
+      description: 'Commands run after the build, while the environment is deployed',
+    }),
     'php-version': Flags.string({ description: 'PHP version, such as 8.4' }),
     'node-version': Flags.string({
       description: `Node version (${listed(NODE_VERSIONS.map((v) => v.value))})`,
@@ -579,9 +581,11 @@ export default class EnvironmentUpdate extends CloudCommand {
     'wake-up-interval': Flags.string({
       description: 'Minutes between wake-ups while scaled to zero, or false to stop waking',
     }),
-    'push-to-deploy': trueOrFalse('Deploy on every push'),
-    'deploy-hook': trueOrFalse('Enable the deploy hook'),
-    'vanity-domain': trueOrFalse('Use a vanity domain'),
+    'push-to-deploy': trueOrFalse('Deploy automatically when the branch is pushed to'),
+    'deploy-hook': trueOrFalse(
+      'Enable a URL that starts a deployment when it receives a POST request',
+    ),
+    'vanity-domain': trueOrFalse('Serve the environment on its free Laravel Cloud domain'),
     'nightwatch-token': Flags.string({ description: 'Nightwatch token (empty string to remove)' }),
     'cache-strategy': Flags.string({
       description: `Edge cache strategy (${listed(CACHE_STRATEGIES.map((s) => s.value))})`,
@@ -603,7 +607,7 @@ export default class EnvironmentUpdate extends CloudCommand {
     'websocket-application-id': Flags.string({
       description: 'WebSocket application ID to attach (empty string to detach)',
     }),
-    force: Flags.boolean({ description: 'Force update without confirmation' }),
+    force: Flags.boolean({ description: 'Skip confirmation' }),
   }
 
   static override jsonModel = EnvironmentModel

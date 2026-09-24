@@ -6,6 +6,7 @@ import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '../../core/examples.js'
 import { CloudError } from '../../core/errors.js'
 import { WebsocketClusterModel } from '../../models/websocket-cluster.js'
+import { websocketServerMaxConnectionValues } from '../../api/schema.js'
 
 const MAX_CONNECTIONS = [100, 200, 500, 2000, 5000, 10000]
 
@@ -22,7 +23,9 @@ export default class WebsocketClusterCreate extends CloudCommand {
   static override flags = {
     name: Flags.string({ description: 'Cluster name' }),
     region: Flags.string({ description: 'Region (see cloud region:list)' }),
-    'max-connections': Flags.string({ description: 'Maximum connections per server' }),
+    'max-connections': Flags.string({
+      description: `Most concurrent connections (${websocketServerMaxConnectionValues.join(', ')})`,
+    }),
   }
 
   static override jsonModel = WebsocketClusterModel

@@ -93,7 +93,7 @@ export default class BucketUpdate extends CloudCommand {
     name: Flags.string({ description: 'Bucket name' }),
     visibility: Flags.string({ description: 'Visibility (private or public)' }),
     ...CORS_FLAGS,
-    force: Flags.boolean({ description: 'Force update without confirmation' }),
+    force: Flags.boolean({ description: 'Skip confirmation' }),
   }
 
   static override jsonModel = BucketModel

@@ -12,7 +12,7 @@ export default class IpAddresses extends CloudCommand {
   static override examples = cli('ip:addresses', 'ip:addresses --region=us-east --copy')
 
   static override flags = {
-    copy: Flags.boolean({ description: 'Copy to clipboard' }),
+    copy: Flags.boolean({ description: 'Copy the addresses to the clipboard' }),
     region: Flags.string({ description: 'Filter by region (see cloud region:list)' }),
   }
 

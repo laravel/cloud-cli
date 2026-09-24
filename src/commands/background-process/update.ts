@@ -113,8 +113,11 @@ export default class BackgroundProcessUpdate extends CloudCommand {
     sleep: Flags.string({ description: 'Seconds to sleep when no jobs (worker only)' }),
     rest: Flags.string({ description: 'Seconds to rest between jobs (worker only)' }),
     timeout: Flags.string({ description: 'Job timeout in seconds (worker only)' }),
-    'run-in-maintenance': booleanFlag({ description: 'Run in maintenance mode (worker only)' }),
-    force: Flags.boolean({ description: 'Force update without confirmation' }),
+    'run-in-maintenance': booleanFlag({
+      description:
+        'Keep processing jobs while the application is in maintenance mode (worker only)',
+    }),
+    force: Flags.boolean({ description: 'Skip confirmation' }),
   }
 
   static override jsonModel = BackgroundProcessModel

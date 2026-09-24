@@ -40,15 +40,15 @@ export default class InstanceCreate extends CloudCommand {
     'scaling-type': Flags.string({
       description: `Autoscaling type (${SCALING_TYPES.join(', ')})`,
     }),
-    'min-replicas': Flags.string({ description: 'Minimum replicas' }),
-    'max-replicas': Flags.string({ description: 'Maximum replicas' }),
+    'min-replicas': Flags.string({ description: 'Fewest replicas to run' }),
+    'max-replicas': Flags.string({ description: 'Most replicas to scale up to' }),
     'scaling-cpu-threshold-percentage': Flags.string({
-      description: 'CPU threshold for custom scaling',
+      description: 'CPU use, in percent, that adds a replica (50-95)',
     }),
     'scaling-memory-threshold-percentage': Flags.string({
-      description: 'Memory threshold for custom scaling',
+      description: 'Memory use, in percent, that adds a replica (50-95)',
     }),
-    'uses-scheduler': booleanFlag({ description: 'Enable scheduler' }),
+    'uses-scheduler': booleanFlag({ description: 'Run the Laravel scheduler' }),
     'scale-to-zero': booleanFlag({
       description: 'Scale to zero with the app cluster, waking on traffic',
     }),

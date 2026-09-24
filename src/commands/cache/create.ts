@@ -37,8 +37,12 @@ export default class CacheCreate extends CloudCommand {
     type: Flags.string({ description: 'Cache type (see cloud cache:types)' }),
     region: Flags.string({ description: 'Cache region (see cloud region:list)' }),
     size: Flags.string({ description: 'Cache size (see cloud cache:types)' }),
-    'auto-upgrade-enabled': booleanFlag({ description: 'Auto upgrade enabled' }),
-    'is-public': booleanFlag({ description: 'Is public' }),
+    'auto-upgrade-enabled': booleanFlag({
+      description: 'Move to the next size automatically when storage or bandwidth runs out',
+    }),
+    'is-public': booleanFlag({
+      description: 'Enable a public endpoint, so the cache is reachable from outside Laravel Cloud',
+    }),
     'eviction-policy': Flags.string({
       description: `Eviction policy (${EVICTION_POLICIES.map((policy) => policy.value).join(', ')})`,
     }),

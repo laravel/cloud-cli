@@ -40,7 +40,7 @@ export default class WebsocketApplicationUpdate extends CloudCommand {
 
   static override flags = {
     name: Flags.string({ description: 'Application name' }),
-    force: Flags.boolean({ description: 'Force update without confirmation' }),
+    force: Flags.boolean({ description: 'Skip confirmation' }),
   }
 
   static override jsonModel = WebsocketApplicationModel

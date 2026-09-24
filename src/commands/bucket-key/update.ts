@@ -16,7 +16,7 @@ export default class BucketKeyUpdate extends CloudCommand {
 
   static override flags = {
     name: Flags.string({ description: 'Key name' }),
-    force: Flags.boolean({ description: 'Force update without confirmation' }),
+    force: Flags.boolean({ description: 'Skip confirmation' }),
   }
 
   static override jsonModel = BucketKeyModel

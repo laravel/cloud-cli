@@ -114,18 +114,28 @@ export default class BackgroundProcessCreate extends CloudCommand {
   static override flags = {
     type: Flags.string({ description: 'Process type (worker|custom)' }),
     command: Flags.string({ description: 'The command to run (only for custom processes)' }),
-    connection: Flags.string({ description: 'Queue connection', default: 'database' }),
-    queue: Flags.string({ description: 'Queue name', default: 'default' }),
-    backoff: Flags.string({ description: 'Backoff time', default: '30' }),
-    sleep: Flags.string({ description: 'Sleep time', default: '10' }),
-    rest: Flags.string({ description: 'Rest time', default: '0' }),
-    timeout: Flags.string({ description: 'Timeout time', default: '60' }),
-    tries: Flags.string({ description: 'Number of tries', default: '1' }),
+    connection: Flags.string({
+      description: 'Queue connection (worker only)',
+      default: 'database',
+    }),
+    queue: Flags.string({
+      description: 'Queue name(s), comma-separated (worker only)',
+      default: 'default',
+    }),
+    backoff: Flags.string({ description: 'Seconds before retry (worker only)', default: '30' }),
+    sleep: Flags.string({
+      description: 'Seconds to sleep when no jobs (worker only)',
+      default: '10',
+    }),
+    rest: Flags.string({ description: 'Seconds to rest between jobs (worker only)', default: '0' }),
+    timeout: Flags.string({ description: 'Job timeout in seconds (worker only)', default: '60' }),
+    tries: Flags.string({ description: 'Number of job attempts (worker only)', default: '1' }),
     force: booleanFlag({
-      description: 'Force the process to run in maintenance mode',
+      description:
+        'Keep processing jobs while the application is in maintenance mode (worker only)',
       default: 'false',
     }),
-    processes: Flags.string({ description: 'Number of processes', default: '1' }),
+    processes: Flags.string({ description: 'Number of processes (1-10)', default: '1' }),
   }
 
   static override jsonModel = BackgroundProcessModel

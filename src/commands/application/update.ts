@@ -171,7 +171,7 @@ export default class ApplicationUpdate extends CloudCommand {
       description: 'Source provider (github, gitlab, gitlab_self_hosted, bitbucket)',
     }),
     avatar: Flags.string({ description: 'Avatar URL or full path to a file' }),
-    force: Flags.boolean({ description: 'Force update without confirmation' }),
+    force: Flags.boolean({ description: 'Skip confirmation' }),
   }
 
   static override jsonModel = ApplicationModel

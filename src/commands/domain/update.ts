@@ -30,7 +30,7 @@ export default class DomainUpdate extends CloudCommand {
     'verification-method': Flags.string({
       description: 'Verification method (pre_verification or real_time)',
     }),
-    force: Flags.boolean({ description: 'Force update without confirmation' }),
+    force: Flags.boolean({ description: 'Skip confirmation' }),
   }
 
   static override jsonModel = DomainModel

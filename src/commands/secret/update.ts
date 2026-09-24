@@ -38,7 +38,7 @@ export default class SecretUpdate extends CloudCommand {
     name: Flags.string({ description: 'The secret name, e.g. STRIPE_KEY' }),
     value: Flags.string({ description: 'A new secret value (may also be piped to STDIN)' }),
     notes: Flags.string({ description: 'Notes describing the secret (max 500 characters)' }),
-    force: Flags.boolean({ description: 'Force update without confirmation' }),
+    force: Flags.boolean({ description: 'Skip confirmation' }),
   }
 
   static override jsonModel = SecretModel

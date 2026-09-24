@@ -70,20 +70,24 @@ export default class InstanceUpdate extends CloudCommand {
     size: Flags.string({
       description: "Instance size (see the instance's group in cloud instance:sizes)",
     }),
-    'min-replicas': Flags.string({ description: 'Minimum replicas' }),
-    'max-replicas': Flags.string({ description: 'Maximum replicas' }),
+    'min-replicas': Flags.string({ description: 'Fewest replicas to run' }),
+    'max-replicas': Flags.string({ description: 'Most replicas to scale up to' }),
     'scaling-type': Flags.string({
       description: `Scaling type (${SCALING_TYPES.map((type) => type.value).join(', ')})`,
     }),
-    'uses-scheduler': booleanFlag({ description: 'Uses scheduler' }),
+    'uses-scheduler': booleanFlag({ description: 'Run the Laravel scheduler' }),
     'scaling-cpu-threshold-percentage': Flags.string({
-      description: 'Scaling CPU threshold percentage',
+      description: 'CPU use, in percent, that adds a replica (50-95)',
     }),
     'scaling-memory-threshold-percentage': Flags.string({
-      description: 'Scaling memory threshold percentage',
+      description: 'Memory use, in percent, that adds a replica (50-95)',
     }),
-    'uses-octane': booleanFlag({ description: 'Uses Octane' }),
-    'uses-inertia-ssr': booleanFlag({ description: 'Uses Inertia SSR' }),
+    'uses-octane': booleanFlag({
+      description: 'Serve the application with Laravel Octane (app clusters only)',
+    }),
+    'uses-inertia-ssr': booleanFlag({
+      description: 'Pre-render Inertia pages on the server (app clusters only)',
+    }),
     'scale-to-zero': Flags.string({
       description:
         'Scale to zero when idle. An app cluster takes the minutes of quiet; a worker cluster takes true or false',
@@ -100,7 +104,7 @@ export default class InstanceUpdate extends CloudCommand {
     'hibernation-timeout': Flags.string({
       description: 'Deprecated alias for --scale-to-zero-timeout',
     }),
-    force: Flags.boolean({ description: 'Force update without confirmation' }),
+    force: Flags.boolean({ description: 'Skip confirmation' }),
   }
 
   static override jsonModel = InstanceModel

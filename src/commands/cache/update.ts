@@ -194,8 +194,12 @@ export default class CacheUpdate extends CloudCommand {
   static override flags = {
     name: Flags.string({ description: 'Cache name' }),
     size: Flags.string({ description: 'Cache size (see cloud cache:types)' }),
-    'auto-upgrade-enabled': booleanFlag({ description: 'Enable auto upgrade' }),
-    'is-public': booleanFlag({ description: 'Whether cache is public' }),
+    'auto-upgrade-enabled': booleanFlag({
+      description: 'Move to the next size automatically when storage or bandwidth runs out',
+    }),
+    'is-public': booleanFlag({
+      description: 'Enable a public endpoint, so the cache is reachable from outside Laravel Cloud',
+    }),
     'eviction-policy': Flags.string({
       description: `Eviction policy, Valkey and ElastiCache only (${POLICY_VALUES.join(', ')})`,
     }),
@@ -203,7 +207,7 @@ export default class CacheUpdate extends CloudCommand {
       description:
         'Minutes of inactivity before the cache sleeps, or false to keep it awake (Valkey only)',
     }),
-    force: Flags.boolean({ description: 'Force update without confirmation' }),
+    force: Flags.boolean({ description: 'Skip confirmation' }),
   }
 
   static override jsonModel = CacheModel

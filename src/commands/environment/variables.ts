@@ -36,10 +36,13 @@ export default class EnvironmentVariables extends CloudCommand {
   )
 
   static override flags = {
-    action: Flags.string({ description: 'append, set, or delete' }),
+    action: Flags.string({
+      description:
+        'append adds without checking for duplicates, set replaces existing keys, delete removes them',
+    }),
     key: Flags.string({ description: 'Variable key, or a comma-separated list when deleting' }),
     value: Flags.string({ description: 'Variable value (may also be piped to STDIN)' }),
-    force: Flags.boolean({ description: 'Force update without confirmation' }),
+    force: Flags.boolean({ description: 'Skip confirmation' }),
   }
 
   async run(): Promise<void> {
