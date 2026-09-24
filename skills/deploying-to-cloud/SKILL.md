@@ -7,7 +7,7 @@ metadata:
 ---
 # Deploying with Laravel Cloud
 
-Use the [Laravel Cloud documentation](https://cloud.laravel.com/docs/llms.txt) for detailed and current feature behavior. Use the Cloud CLI for Cloud operations rather than guessing dashboard or API workflows. Install it in the project and invoke it as `./vendor/bin/cloud` by default; use a globally installed `cloud` command only as a fallback. Commands below are written as `cloud` for brevity — run them as `./vendor/bin/cloud` unless falling back to the global installation.
+Use the [Laravel Cloud documentation](https://cloud.laravel.com/docs/llms.txt) for detailed and current feature behavior. Use the Cloud CLI for Cloud operations rather than guessing dashboard or API workflows. It is a Node package and needs Node 22 or later; see [Setup](#setup).
 
 ## Application Setup
 
@@ -57,19 +57,19 @@ Use the [Laravel Cloud documentation](https://cloud.laravel.com/docs/llms.txt) f
 ### Setup
 
 ```shell
-composer require --dev laravel/cloud-cli
-./vendor/bin/cloud auth -n
+npm install -g @laravel/cloud-cli
+cloud auth -n
 ```
 
-If a project-local installation is not available, install the CLI globally with `composer global require laravel/cloud-cli` and invoke it as `cloud`.
+With Homebrew, `brew install laravel/tap/cloud` installs it along with Node. Where nothing can be installed globally, run any command through npx: `npx -y @laravel/cloud-cli <command>`.
 
-`cloud auth` opens a browser. Where that isn't possible, set `LARAVEL_CLOUD_TOKEN` in the environment — it overrides any saved token and writes nothing to disk. To save a token instead: `cloud auth:token --add --token=<token> -n`, or pipe it: `echo "$TOKEN" | cloud auth:token --add -n`.
+`cloud auth` opens a browser for the user to sign in and prints nothing while it waits, for up to five minutes. Tell the user to finish signing in there. Where no browser is available, set `LARAVEL_CLOUD_TOKEN` in the environment — it overrides any saved token and writes nothing to disk. To save a token instead: `cloud auth:token --add --token=<token> -n`, or pipe it: `echo "$TOKEN" | cloud auth:token --add -n`.
 
 ### Commands
 
 Commands follow a CRUD pattern: `resource:list`, `resource:get`, `resource:create`, `resource:update`, `resource:delete`.
 
-Available resources: `application`, `environment`, `instance`, `database-cluster`, `database`, `cache`, `bucket`, `domain`, `websocket-cluster`, `background-process`, `secret`, `command`, `deployment`.
+Available resources: `application`, `environment`, `instance`, `database-cluster`, `database`, `database-snapshot`, `database-restore`, `cache`, `bucket`, `bucket-key`, `domain`, `websocket-cluster`, `websocket-application`, `managed-queue`, `background-process`, `secret`, `environment-secret`, `command`, `deployment`, `dedicated-cluster`.
 
 Some resources have additional commands (e.g., `domain:verify`, `database:open`, `instance:sizes`, `cache:types`). Discover these via `cloud -h`.
 
@@ -78,7 +78,6 @@ Never hardcode command signatures. Always run `cloud <command> -h` to discover o
 ### CLI Flags
 
 Always add `-n` to every command — prevents the CLI from hanging.
-Never use `-q` or `--silent` — they suppress all output.
 
 Flag combos per operation:
 - Read (`:list`, `:get`) → `--json -n`
@@ -92,15 +91,18 @@ Flag combos per operation:
 
 Determine the task and follow the matching path:
 
-First deploy? → inspect `cloud ship -h`, then run `cloud ship -n` with all required values
+First deploy? → inspect `cloud ship -h`, confirm with the user (it creates billable infrastructure), then run `cloud ship -n` with all required values
 
 Existing app? →
 ```shell
-cloud deploy {app_name} {environment} -n --open
-cloud deploy:monitor -n
+cloud deploy {app_name} {environment} -n
 ```
 
-Environment variables? → `cloud environment:variables -n --force`
+`deploy -n` waits until the deployment finishes. It prints a line of JSON each time the status changes, ends with how the deployment went, and exits non-zero if it failed. It needs the checkout to have a Git remote, even when the application and environment are named. In a repository that is not a Cloud application yet, it prints `{"status":"redirect","command":"ship"}` and exits non-zero — offer `ship` instead.
+
+Watching a deployment started elsewhere (push-to-deploy, or `deploy --no-wait`)? → `cloud deploy:monitor {app_name} {environment} -n`. It waits up to `--timeout` seconds (default 300) for a deployment to be in progress, and exits non-zero if none is. Do not run it after a `deploy -n` that has already finished.
+
+Environment variables? → `echo "$VALUE" | cloud environment:variables {environment} --action=set --key=NAME -n --force` (`--action` is `append`, `set` or `delete`)
 
 Secrets? → `echo "$VALUE" | cloud secret:create --name=NAME --json -n` then `cloud environment-secret:attach`
 
@@ -124,13 +126,14 @@ Not sure what the user needs? → ask them before running anything.
 4. Fix the issue, re-run the command
 5. If the same error repeats after one fix, stop and ask the user rather than repeating the same operation
 
-Always run `cloud deploy:monitor -n` after every deploy. If it fails, inspect the deployment status and logs and show the user what went wrong before attempting a fix.
+If a deployment fails, the last line of `deploy`'s output carries the failure reason and the failed step. Show the user what went wrong before attempting a fix; `cloud deployment:get` and `cloud deployment:logs` have the rest.
 
 ### Subagent Delegation
 
 Delegate high-output operations to subagents (using the Task tool) to keep the main context window small. Only the summary comes back — verbose output stays in the subagent's context.
 
 Delegate these to a subagent:
+- `cloud deploy -n` — it runs until the deployment finishes and prints every status change
 - `cloud deploy:monitor -n` — deployment logs can be very long
 - `cloud deployment:get --json -n` — full deployment details
 - `cloud <resource>:list --json -n` — listing many resources produces large JSON
@@ -140,14 +143,15 @@ Delegate these to a subagent:
 
 Keep in the main context:
 - Short commands like `:create`, `:delete`, `:update` — output is small
-- `cloud deploy -n` — you need the deployment ID immediately
+- `cloud deploy --no-wait -n` — when you need the deployment ID immediately
 - Any command where you need the result for the next step right away
 
 ### Rules
 
 Follow exact steps:
 - Flag selection — always use the documented combos above
-- Deploy sequence — deploy then monitor, never skip monitoring
+- Deploy sequence — let `deploy -n` run to completion and read how it ended; never assume a deployment succeeded
+- Billable provisioning — `ship` creates an application, a database cluster, and a WebSocket cluster when Reverb is installed. Confirm with the user first.
 - Destructive commands — always confirm with the user first, show the command and wait for approval. This includes deleting applications, environments, databases, caches, buckets, domains, or secrets.
 - Error loop — diagnose, fix once, ask user if it fails again
 
@@ -170,17 +174,15 @@ cloud environment-secret:list {environment} --json -n
 
 Pipe the value in. `--value=` works, but leaves the plaintext in shell history and the process list.
 
-`secret:update`, `secret:delete`, and `environment-secret:attach` take secret IDs, not names — names are not unique. Read IDs from `cloud secret:list --json -n`.
+`secret:update` and `secret:delete` accept an ID or a name, but names are not unique, so prefer IDs. `environment-secret:attach` takes IDs. Read them from `cloud secret:list --json -n`.
 
 There is no `secret:get`, and no way to detach a secret from a single environment. `secret:delete` removes it and detaches it everywhere.
-
-Secrets need the `sodium` PHP extension. No other command does.
 
 Redeploy affected environments after creating, updating, attaching, or deleting a secret.
 
 ### Remote Access
 
-#### Tinker (>= v0.2.0)
+#### Tinker
 
 Run PHP code directly in a Cloud environment:
 
@@ -244,7 +246,7 @@ Pass the application to `repo:config` — without it the command has to ask, and
 
 Multiple organizations means multiple stored API tokens. Every command reads `organization_id` from `.cloud/config.json` to pick one; if it isn't set, they fail. Set it with `cloud repo:config {application} --organization=<id|name|slug> -n`.
 
-`LARAVEL_CLOUD_TOKEN` holds one token, so it picks the organization on its own. Naming a different one with `--organization` fails rather than falling back to the token's organization.
+`LARAVEL_CLOUD_TOKEN` holds one token, so it picks the organization on its own. `repo:config --organization` naming a different organization fails rather than falling back to the token's.
 
 ## Documentation
 
@@ -262,5 +264,5 @@ When the user asks how something works or needs an explanation of a Laravel Clou
 
 1. Confirm the target application and environment before changing or deploying anything.
 2. Check staged environment changes and required resources before deployment.
-3. Monitor every deployment to completion with `cloud deploy:monitor -n`.
+3. Let every deployment run to completion and check how it ended.
 4. For production changes, verify the application URL, logs, queues, scheduled tasks, and relevant resource health.
