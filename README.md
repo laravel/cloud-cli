@@ -78,9 +78,11 @@ In CI, under a coding agent, when stdin isn't a terminal, or with `-n` / `--no-i
 
 ```sh
 cloud application:get my-app --json --fields=id,name,environments.name
-cloud command:run "php artisan migrate --force" -n | jq .exitCode
+cloud command:run production --cmd="php artisan migrate --force" -n | tail -n1 | jq .exitCode
 echo "$VALUE" | cloud environment:variables --action=set --key=API_SECRET -n
 ```
+
+`command:run` and `deploy` print a line of JSON each time the status changes, then how it ended on the last line. Both exit non-zero when what they ran failed.
 
 - `--fields` filters the output by dot-separated paths. Unknown fields are ignored.
 - Sensitive values (tokens, connection credentials, environment variables) are masked. `--show-sensitive` reveals them.
