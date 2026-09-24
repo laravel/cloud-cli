@@ -1,4 +1,4 @@
-import { mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vite-plus/test'
@@ -20,6 +20,17 @@ const packageJson = (dependencies: Record<string, string>, devDependencies = {})
 describe('detectProject', () => {
   it('finds nothing in a directory Cloud cannot build', async () => {
     expect(await detectProject(checkout({ 'README.md': '# hi' }))).toBeNull()
+  })
+
+  it('reads a checkout once per process, however its path is spelled', async () => {
+    const root = checkout({ 'composer.json': '{}' })
+    const first = await detectProject(root)
+
+    writeFileSync(join(root, 'go.mod'), 'module example.com/app\n')
+    rmSync(join(root, 'composer.json'))
+
+    expect(await detectProject(`${root}/`)).toBe(first)
+    expect(await detectProject(join(root, 'sub', '..'))).toBe(first)
   })
 
   describe('php', () => {

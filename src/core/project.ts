@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 
 /**
  * What the checkout is: which runtime Cloud will build it on, which framework it uses, and what it
@@ -68,11 +68,30 @@ const DENO_FILES = ['deno.json', 'deno.lock']
 type Files = Map<string, string | null>
 
 /**
+ * One answer per checkout per process. A command that runs another — a `*:list` opening a
+ * `*:get` — would otherwise read the same manifests again, and the checkout does not change
+ * mid-run.
+ */
+const detected = new Map<string, Promise<Project | null>>()
+
+/**
  * Null when nothing here is something Cloud can build. Each caller decides what that means for
  * it; guessing a runtime would put Laravel questions in front of a Go app, which is the problem
  * this exists to solve.
  */
-export async function detectProject(root: string): Promise<Project | null> {
+export function detectProject(root: string): Promise<Project | null> {
+  const key = resolve(root)
+  let pending = detected.get(key)
+
+  if (pending === undefined) {
+    pending = detect(key)
+    detected.set(key, pending)
+  }
+
+  return pending
+}
+
+async function detect(root: string): Promise<Project | null> {
   const files = await readAll(root, [
     'composer.json',
     'go.mod',
