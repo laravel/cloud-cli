@@ -6,6 +6,7 @@ import { resolveBackgroundProcess } from '../../core/resolve-background-process.
 import type { ResolverContext } from '../../core/resolvers.js'
 import { BackgroundProcessModel } from '../../models/background-process.js'
 import type { BackgroundProcess } from '../../models/types.js'
+import { booleanFlag, isTrue } from '../../core/booleans.js'
 
 type Value = string | number | boolean
 
@@ -112,7 +113,7 @@ export default class BackgroundProcessUpdate extends CloudCommand {
     sleep: Flags.string({ description: 'Seconds to sleep when no jobs (worker only)' }),
     rest: Flags.string({ description: 'Seconds to rest between jobs (worker only)' }),
     timeout: Flags.string({ description: 'Job timeout in seconds (worker only)' }),
-    'run-in-maintenance': Flags.string({ description: 'Run in maintenance mode (worker only)' }),
+    'run-in-maintenance': booleanFlag({ description: 'Run in maintenance mode (worker only)' }),
     force: Flags.boolean({ description: 'Force update without confirmation' }),
   }
 
@@ -227,7 +228,7 @@ function fieldsFor(process: BackgroundProcess): Field[] {
       was: was === null ? '' : String(was),
       write: (_body, config, value) => {
         if (setting.kind === 'boolean') {
-          config.force = value === true || value === 'true' || value === '1'
+          config.force = isTrue(value)
 
           return
         }
@@ -246,7 +247,7 @@ function fieldsFor(process: BackgroundProcess): Field[] {
         if (setting.kind === 'boolean') {
           return context.ui.confirm({
             label: 'Run in maintenance mode?',
-            defaultValue: value === true || value === 'true' || value === '1',
+            defaultValue: isTrue(value),
             hint,
           })
         }

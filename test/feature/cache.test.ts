@@ -105,6 +105,33 @@ describe('cache:create', () => {
     })
   })
 
+  it('reads yes and no the way the PHP CLI did, and refuses anything else', async () => {
+    const routes = { ...ORGANIZATION, ...REGIONS, ...TYPES, ...READ, 'POST /caches': one(CACHE) }
+    const base = [
+      'cache:create',
+      '--name=sessions',
+      '--type=laravel_valkey',
+      '--size=valkey-flex-250mb',
+      '--region=us-east-2',
+      '--eviction-policy=allkeys-lru',
+      '--auto-upgrade-enabled=NO',
+    ]
+
+    const yes = await runCloud([...base, '--is-public=yes'], routes)
+
+    succeeded(yes)
+    expect(yes.to('POST /caches')[0]?.body).toMatchObject({
+      auto_upgrade_enabled: false,
+      is_public: true,
+    })
+
+    // `FILTER_VALIDATE_BOOLEAN` read this as false; a typo is not an answer.
+    const typo = await runCloud([...base, '--is-public=ture'], routes)
+
+    expect(typo.exitCode).not.toBe(0)
+    expect(typo.to('POST /caches')).toHaveLength(0)
+  })
+
   it('sends scale to zero as the two fields it is to the API', async () => {
     const run = await runCloud(
       [
@@ -203,6 +230,18 @@ describe('cache:update', () => {
     succeeded(run)
     expect(run.to('GET /caches/types')).toHaveLength(1)
     expect(run.to('PATCH /caches/{cache}')[0]?.body).toEqual({ size: 'valkey-flex-1gb' })
+  })
+
+  it('sends false when the flag says false, rather than taking it as not passed', async () => {
+    const run = await runCloud(['cache:update', 'cache-1', '--is-public=false', '--force'], {
+      ...ORGANIZATION,
+      ...TYPES,
+      ...READ,
+      'PATCH /caches/{cache}': one(CACHE),
+    })
+
+    succeeded(run)
+    expect(run.to('PATCH /caches/{cache}')[0]?.body).toEqual({ is_public: false })
   })
 
   it('refuses a size the type does not offer, and names the ones it does', async () => {

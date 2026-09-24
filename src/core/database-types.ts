@@ -1,4 +1,5 @@
 import type { ResolverContext } from './resolvers.js'
+import { isTrue } from './booleans.js'
 
 /**
  * What a database cluster can be. `configSchema` is the interesting part: the API describes each
@@ -90,7 +91,7 @@ export const coerceConfigValue = (field: DatabaseConfigField, value: unknown): u
       return Number(value)
     }
     case 'boolean': {
-      return typeof value === 'boolean' ? value : value === 'true' || value === '1'
+      return isTrue(value)
     }
     default: {
       return value

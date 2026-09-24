@@ -15,6 +15,7 @@ import { resolveInstance } from '../../core/resolve-instance.js'
 import type { ResolverContext } from '../../core/resolvers.js'
 import { InstanceModel } from '../../models/instance.js'
 import type { Environment, Instance } from '../../models/types.js'
+import { booleanFlag, booleanWord, isTrue } from '../../core/booleans.js'
 
 type Value = string | number | boolean
 
@@ -70,15 +71,15 @@ export default class InstanceUpdate extends CloudCommand {
     'min-replicas': Flags.string({ description: 'Minimum replicas' }),
     'max-replicas': Flags.string({ description: 'Maximum replicas' }),
     'scaling-type': Flags.string({ description: 'Scaling type' }),
-    'uses-scheduler': Flags.string({ description: 'Uses scheduler' }),
+    'uses-scheduler': booleanFlag({ description: 'Uses scheduler' }),
     'scaling-cpu-threshold-percentage': Flags.string({
       description: 'Scaling CPU threshold percentage',
     }),
     'scaling-memory-threshold-percentage': Flags.string({
       description: 'Scaling memory threshold percentage',
     }),
-    'uses-octane': Flags.string({ description: 'Uses Octane' }),
-    'uses-inertia-ssr': Flags.string({ description: 'Uses Inertia SSR' }),
+    'uses-octane': booleanFlag({ description: 'Uses Octane' }),
+    'uses-inertia-ssr': booleanFlag({ description: 'Uses Inertia SSR' }),
     'scale-to-zero': Flags.string({
       description:
         'Scale to zero when idle. An app cluster takes the minutes of quiet; a worker cluster takes true or false',
@@ -238,11 +239,13 @@ function foldScaleToZero(flags: Record<string, unknown>): Record<string, unknown
  * is someone reaching for the app cluster's setting on the wrong instance.
  */
 function followsApp(value: Value): boolean {
-  if (value === true || value === 'true' || value === '1') {
+  const word = typeof value === 'string' ? booleanWord(value) : undefined
+
+  if (value === true || word === true) {
     return true
   }
 
-  if (value === false || value === 'false' || value === '' || value === '0') {
+  if (value === false || value === '' || word === false) {
     return false
   }
 
@@ -253,12 +256,15 @@ function followsApp(value: Value): boolean {
 
 /** `null` turns hibernation off; anything else is the minutes of quiet before it starts. */
 function hibernationTimeout(value: Value): number | null {
-  if (value === false || value === 'false' || value === '') {
+  // A digit is minutes here, not a yes or no: `--scale-to-zero=1` is one minute of quiet.
+  const word = typeof value === 'string' && !/^\d+$/.test(value) ? booleanWord(value) : undefined
+
+  if (value === false || value === '' || word === false) {
     return null
   }
 
   // `true` is not a duration, and `Number(true)` is 1 — which would quietly mean one minute.
-  const minutes = value === true ? Number.NaN : Number(value)
+  const minutes = value === true || word === true ? Number.NaN : Number(value)
 
   if (!Number.isInteger(minutes) || minutes < 1 || minutes > 60) {
     throw new CloudError(
@@ -274,7 +280,7 @@ const parseValue = (raw: string): Value =>
   raw === 'true' || raw === 'false' ? raw === 'true' : raw
 
 const asBoolean = (value: Value | undefined, fallback: boolean): boolean =>
-  value === undefined ? fallback : value === true || value === 'true' || value === '1'
+  value === undefined ? fallback : isTrue(value)
 
 const asNumber = (value: Value | undefined, fallback: number): number =>
   value === undefined || value === '' ? fallback : Number(value)
@@ -574,7 +580,7 @@ const toggle = (
   flag,
   label,
   write: (body, value) => {
-    body[key] = value === true || value === 'true' || value === '1'
+    body[key] = isTrue(value)
   },
   was: options.was === null ? '' : String(options.was),
   ask: (context, _instance, value) =>

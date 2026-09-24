@@ -7,6 +7,7 @@ import { CloudError } from '../../core/errors.js'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 import { DomainModel } from '../../models/domain.js'
 import type { Domain } from '../../models/types.js'
+import { booleanFlag, isTrue } from '../../core/booleans.js'
 
 type CreateDomain = components['schemas']['CreateDomainRequest']
 
@@ -34,8 +35,6 @@ const CLOUDFLARE = [
   },
 ]
 
-const asBoolean = (raw: string): boolean => raw === 'true' || raw === '1'
-
 export default class DomainCreate extends CloudCommand {
   static override description = 'Create a new domain'
 
@@ -48,11 +47,11 @@ export default class DomainCreate extends CloudCommand {
   static override flags = {
     name: Flags.string({ description: 'The domain name' }),
     'www-redirect': Flags.string({ description: 'The redirect strategy' }),
-    'wildcard-enabled': Flags.string({ description: 'Whether to enable wildcard' }),
+    'wildcard-enabled': booleanFlag({ description: 'Whether to enable wildcard' }),
     'verification-method': Flags.string({
       description: 'Force a verification method (pre_verification, real_time)',
     }),
-    'allow-downtime': Flags.string({
+    'allow-downtime': booleanFlag({
       description: 'Allow downtime while the domain is verified',
     }),
     'cloudflare-strategy': Flags.string({
@@ -89,7 +88,7 @@ export default class DomainCreate extends CloudCommand {
         prompt: (current) =>
           ui.confirm({ label: 'Enable wildcard?', defaultValue: current ?? false }),
         fallback: () => false,
-        parse: asBoolean,
+        parse: isTrue,
       })
 
       const cloudflareStrategy = await form.field<string>('cloudflare_strategy', {
@@ -111,7 +110,7 @@ export default class DomainCreate extends CloudCommand {
             hint: 'Answer no to pre-verify the domain before traffic moves to it.',
           }),
         fallback: () => true,
-        parse: asBoolean,
+        parse: isTrue,
       })
 
       return ui.spin('Creating domain...', () =>

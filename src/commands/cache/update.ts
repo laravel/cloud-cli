@@ -23,6 +23,7 @@ import { memoize } from '../../core/memoize.js'
 import { oneOf } from '../../api/requests.js'
 import { CloudError } from '../../core/errors.js'
 import type { ResolverContext } from '../../core/resolvers.js'
+import { booleanFlag } from '../../core/booleans.js'
 
 type UpdateCache = components['schemas']['UpdateCacheRequest']
 
@@ -193,8 +194,8 @@ export default class CacheUpdate extends CloudCommand {
   static override flags = {
     name: Flags.string({ description: 'Cache name' }),
     size: Flags.string({ description: 'Cache size' }),
-    'auto-upgrade-enabled': Flags.string({ description: 'Enable auto upgrade' }),
-    'is-public': Flags.string({ description: 'Whether cache is public' }),
+    'auto-upgrade-enabled': booleanFlag({ description: 'Enable auto upgrade' }),
+    'is-public': booleanFlag({ description: 'Whether cache is public' }),
     'eviction-policy': Flags.string({
       description: 'Eviction policy (Valkey and ElastiCache only)',
     }),

@@ -21,6 +21,7 @@ import { MASK } from '../../core/sensitive.js'
 import { EnvironmentModel } from '../../models/environment.js'
 import type { Environment } from '../../models/types.js'
 import type { Ui } from '../../ui/headless.js'
+import { booleanFlag, isTrue } from '../../core/booleans.js'
 
 type Schemas = components['schemas']
 type UpdateBody = Schemas['UpdateEnvironmentRequest']
@@ -105,20 +106,6 @@ const inSentence = (label: string): string =>
 const listed = (values: readonly string[]): string =>
   values.map((value) => (value.includes(' ') ? `"${value}"` : value)).join(', ')
 
-function booleanFrom(flag: string) {
-  return (raw: string): boolean => {
-    if (raw === 'true' || raw === '1') {
-      return true
-    }
-
-    if (raw === 'false' || raw === '0') {
-      return false
-    }
-
-    throw new CloudError(`--${flag} takes true or false, not "${raw}".`)
-  }
-}
-
 // Only the shape is checked here; the range is the API's, and its message names the bounds.
 function integerFrom(flag: string) {
   return (raw: string): number => {
@@ -167,7 +154,7 @@ function toggle(
     key,
     flag,
     label,
-    parse: booleanFrom(flag),
+    parse: isTrue,
     write: (body, value) => {
       body[key] = value === true
     },
@@ -557,8 +544,7 @@ const FIELDS: readonly Field[] = [
   },
 ]
 
-const trueOrFalse = (description: string) =>
-  Flags.string({ description: `${description} (true or false)` })
+const trueOrFalse = (description: string) => booleanFlag({ description })
 
 export default class EnvironmentUpdate extends CloudCommand {
   static override description = 'Update an environment'

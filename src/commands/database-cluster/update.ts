@@ -14,6 +14,7 @@ import { resolveDatabaseCluster } from '../../core/resolve-database-cluster.js'
 import { DatabaseClusterModel } from '../../models/database-cluster.js'
 import type { DatabaseCluster } from '../../models/types.js'
 import type { Ui } from '../../ui/headless.js'
+import { booleanFlag } from '../../core/booleans.js'
 
 /**
  * Which settings a cluster has is the API's business, not ours: the fields, their types and their
@@ -38,14 +39,14 @@ export default class DatabaseClusterUpdate extends CloudCommand {
     size: Flags.string({ description: 'Instance size' }),
     storage: Flags.string({ description: 'Storage in GB' }),
     'retention-days': Flags.string({ description: 'Days to retain backups' }),
-    'is-public': Flags.string({ description: 'Whether publicly accessible' }),
-    'uses-scheduled-snapshots': Flags.string({
+    'is-public': booleanFlag({ description: 'Whether publicly accessible' }),
+    'uses-scheduled-snapshots': booleanFlag({
       description: 'Whether scheduled backups are enabled',
     }),
     'cu-min': Flags.string({ description: 'Minimum compute units (Neon)' }),
     'cu-max': Flags.string({ description: 'Maximum compute units (Neon)' }),
     'suspend-seconds': Flags.string({ description: 'Seconds before scale to zero (Neon)' }),
-    'uses-pitr': Flags.string({ description: 'Whether point-in-time recovery is enabled' }),
+    'uses-pitr': booleanFlag({ description: 'Whether point-in-time recovery is enabled' }),
     'maintenance-window': Flags.string({ description: 'UTC maintenance window' }),
     'deployment-option': Flags.string({ description: 'single-az or multi-az' }),
     force: Flags.boolean({ description: 'Force update without confirmation' }),

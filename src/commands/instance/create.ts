@@ -11,6 +11,7 @@ import { resolveEnvironment } from '../../core/resolve-environment.js'
 import { InstanceModel } from '../../models/instance.js'
 import type { Instance } from '../../models/types.js'
 import type { Ui } from '../../ui/headless.js'
+import { booleanFlag, isTrue } from '../../core/booleans.js'
 
 const SCALING_TYPES: InstanceScalingType[] = ['none', 'custom', 'auto']
 
@@ -43,9 +44,9 @@ export default class InstanceCreate extends CloudCommand {
     'scaling-memory-threshold-percentage': Flags.string({
       description: 'Memory threshold for custom scaling',
     }),
-    'uses-scheduler': Flags.string({ description: 'Enable scheduler (true|false)' }),
-    'scale-to-zero': Flags.string({
-      description: 'Scale to zero with the app cluster, waking on traffic (true|false)',
+    'uses-scheduler': booleanFlag({ description: 'Enable scheduler' }),
+    'scale-to-zero': booleanFlag({
+      description: 'Scale to zero with the app cluster, waking on traffic',
     }),
   }
 
@@ -139,7 +140,7 @@ export default class InstanceCreate extends CloudCommand {
       const usesScheduler = await form.field<boolean>('uses_scheduler', {
         prompt: () => ui.confirm({ label: 'Use scheduler?', defaultValue: false }),
         fallback: () => false,
-        parse: (raw) => raw === 'true' || raw === '1',
+        parse: isTrue,
       })
 
       // This makes a worker cluster, and a worker cluster's scale-to-zero has no delay of its
@@ -156,7 +157,7 @@ export default class InstanceCreate extends CloudCommand {
             defaultValue: environment.usesHibernation,
           }),
         fallback: () => environment.usesHibernation,
-        parse: (raw) => raw === 'true' || raw === '1',
+        parse: isTrue,
       })
 
       return ui.spin('Creating instance...', () =>

@@ -1,5 +1,6 @@
 import { CloudError } from './errors.js'
 import type { Ui } from '../ui/headless.js'
+import { booleanWord } from './booleans.js'
 
 /**
  * Scale to zero on a cache: one setting to a person, two fields to the API.
@@ -18,11 +19,9 @@ const MAX = 60
 /** Minutes, when it is switched on and nothing says how many. */
 const DEFAULT_MINUTES = 5
 
-const OFF = new Set(['false', '', '0', 'no'])
-
 /** `--scale-to-zero=false` turns it off; anything else has to be the delay. */
 export function scaleToZeroFromFlag(raw: string): number | null {
-  if (OFF.has(raw.trim().toLowerCase())) {
+  if (raw.trim() === '' || booleanWord(raw) === false) {
     return null
   }
 

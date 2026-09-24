@@ -20,10 +20,9 @@ import { cli } from '../../core/examples.js'
 import { CloudError } from '../../core/errors.js'
 import { CacheModel } from '../../models/cache.js'
 import type { Cache } from '../../models/types.js'
+import { booleanFlag, isTrue } from '../../core/booleans.js'
 
 type StoreCache = components['schemas']['StoreCacheRequest']
-
-const asBoolean = (raw: string): boolean => raw === 'true' || raw === '1'
 
 export default class CacheCreate extends CloudCommand {
   static override description = 'Create a new cache'
@@ -38,8 +37,8 @@ export default class CacheCreate extends CloudCommand {
     type: Flags.string({ description: 'Cache type' }),
     region: Flags.string({ description: 'Cache region' }),
     size: Flags.string({ description: 'Cache size' }),
-    'auto-upgrade-enabled': Flags.string({ description: 'Auto upgrade enabled' }),
-    'is-public': Flags.string({ description: 'Is public' }),
+    'auto-upgrade-enabled': booleanFlag({ description: 'Auto upgrade enabled' }),
+    'is-public': booleanFlag({ description: 'Is public' }),
     'eviction-policy': Flags.string({ description: 'Eviction policy' }),
     'scale-to-zero': Flags.string({
       description: 'Minutes of inactivity before the cache sleeps, or false to keep it awake',
@@ -110,14 +109,14 @@ export default class CacheCreate extends CloudCommand {
           ? await form.field<boolean>('auto_upgrade_enabled', {
               prompt: (current) =>
                 ui.confirm({ label: 'Enable auto upgrade?', defaultValue: current ?? true }),
-              parse: asBoolean,
+              parse: isTrue,
             })
           : false
 
       const isPublic = await form.field<boolean>('is_public', {
         prompt: (current) =>
           ui.confirm({ label: 'Make cache public?', defaultValue: current ?? false }),
-        parse: asBoolean,
+        parse: isTrue,
       })
 
       // Which type has which setting is mirrored from Cloud's enums, so it decides what is

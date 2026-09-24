@@ -10,6 +10,7 @@ import { resolveInstance } from '../../core/resolve-instance.js'
 import { BackgroundProcessModel } from '../../models/background-process.js'
 import type { BackgroundProcess } from '../../models/types.js'
 import type { Ui } from '../../ui/headless.js'
+import { booleanFlag, isTrue } from '../../core/booleans.js'
 
 /**
  * A worker's settings all have flag defaults, and those defaults are shown before anyone is asked
@@ -120,9 +121,9 @@ export default class BackgroundProcessCreate extends CloudCommand {
     rest: Flags.string({ description: 'Rest time', default: '0' }),
     timeout: Flags.string({ description: 'Timeout time', default: '60' }),
     tries: Flags.string({ description: 'Number of tries', default: '1' }),
-    force: Flags.string({
+    force: booleanFlag({
       description: 'Force the process to run in maintenance mode',
-      default: '0',
+      default: 'false',
     }),
     processes: Flags.string({ description: 'Number of processes', default: '1' }),
   }
@@ -241,7 +242,7 @@ export default class BackgroundProcessCreate extends CloudCommand {
   }
 }
 
-const isForced = (value: string | undefined): boolean => Number(value ?? 0) === 1
+const isForced = (value: unknown): boolean => isTrue(value)
 
 async function askWorkerSettings(ui: Ui, form: Form, given: Flags): Promise<void> {
   for (const setting of WORKER_SETTINGS) {

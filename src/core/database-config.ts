@@ -1,5 +1,6 @@
 import type { Ui } from '../ui/headless.js'
 import type { DatabaseConfigField } from './database-types.js'
+import { isTrue } from './booleans.js'
 
 /**
  * A cluster's settings are described by the API rather than known in advance, so both
@@ -52,7 +53,7 @@ export async function askConfigField(
   if (kind === 'boolean') {
     const answer = await ui.confirm({
       label,
-      defaultValue: defaultValue === 'true' || defaultValue === '1',
+      defaultValue: isTrue(defaultValue),
       hint,
     })
 
