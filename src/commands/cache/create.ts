@@ -106,6 +106,9 @@ export default class CacheCreate extends CloudCommand {
           }),
       })
 
+      // Not asked where the type has no auto upgrade, but a flag that asks for it is still sent:
+      // replacing `true` with `false` would create a cache that is not what was asked for, and
+      // the API's 422 says why it cannot be.
       const autoUpgrade =
         type?.supportsAutoUpgrade === true
           ? await form.field<boolean>('auto_upgrade_enabled', {
@@ -113,7 +116,7 @@ export default class CacheCreate extends CloudCommand {
                 ui.confirm({ label: 'Enable auto upgrade?', defaultValue: current ?? true }),
               parse: isTrue,
             })
-          : false
+          : isTrue(form.declare('auto_upgrade_enabled'))
 
       const isPublic = await form.field<boolean>('is_public', {
         prompt: (current) =>

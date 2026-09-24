@@ -215,6 +215,52 @@ describe('cache:create', () => {
   })
 })
 
+describe('cache:create on a type without auto upgrade', () => {
+  it('sends --auto-upgrade-enabled as given, and reports the 422', async () => {
+    // It used to be replaced with `false` in silence, creating a cache nobody asked for.
+    const run = await runCloud(
+      [
+        'cache:create',
+        '--name=sessions',
+        '--type=upstash_redis',
+        '--size=upstash-250mb',
+        '--region=us-east-2',
+        '--auto-upgrade-enabled=true',
+        '--is-public=false',
+      ],
+      {
+        ...ORGANIZATION,
+        ...REGIONS,
+        'GET /caches/types': {
+          data: [
+            {
+              type: 'upstash_redis',
+              label: 'Upstash Redis',
+              sizes: [{ value: 'upstash-250mb', label: '250 MB' }],
+              regions: ['us-east-2'],
+              supports_auto_upgrade: false,
+            },
+          ],
+        },
+        'POST /caches': {
+          status: 422,
+          body: {
+            message: 'Automatically upsize is not available for this cache type.',
+            errors: {
+              auto_upgrade_enabled: ['Automatically upsize is not available for this cache type.'],
+            },
+          },
+        },
+      },
+    )
+
+    expect(run.to('POST /caches')).toHaveLength(1)
+    expect(run.to('POST /caches')[0]?.body).toMatchObject({ auto_upgrade_enabled: true })
+    expect(run.exitCode).toBe(5)
+    expect(run.error?.message).toContain('Automatically upsize is not available')
+  })
+})
+
 describe('cache:update', () => {
   it('reads the allowed sizes from the API rather than a list of its own', async () => {
     // A hard-coded list here held the retired names and rejected every resize with
