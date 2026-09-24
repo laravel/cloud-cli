@@ -128,7 +128,8 @@ describe('cache:create', () => {
     // `FILTER_VALIDATE_BOOLEAN` read this as false; a typo is not an answer.
     const typo = await runCloud([...base, '--is-public=ture'], routes)
 
-    expect(typo.exitCode).not.toBe(0)
+    expect(typo.exitCode).toBe(2)
+    expect(typo.error?.code).toBe('invalid_usage')
     expect(typo.to('POST /caches')).toHaveLength(0)
   })
 

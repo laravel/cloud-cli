@@ -508,6 +508,16 @@ export abstract class CloudCommand extends Command {
       return this.report(error.message, error.exitCode, undefined, error.tone)
     }
 
+    if (isUsageError(error)) {
+      if (this.jsonEnabled()) {
+        writeErrorJson({ message: error.message, code: 'invalid_usage' })
+
+        return this.exit(EXIT_CODES.usage) as never
+      }
+
+      return this.report(error.message, EXIT_CODES.usage)
+    }
+
     const message = error instanceof Error ? error.message : String(error)
 
     if (this.jsonEnabled()) {
@@ -585,3 +595,14 @@ function warnIfCleartext(ui: Ui, json: boolean): void {
 
   ui.warning(message)
 }
+
+/**
+ * Something the parser refused, which `package.json`'s `exitCodes` says ends in 2.
+ *
+ * oclif's own parse errors all carry `parse`. A flag whose `parse` threw — `booleanFlag` refusing
+ * `ture` — is a plain error the parser tags with `failedFlagParsing` instead. Matching the tag is
+ * safe only because `exitCodes.default` is 1: every other `CLIError` would otherwise carry 2 too.
+ */
+const isUsageError = (error: unknown): error is Error =>
+  error instanceof Error &&
+  ('parse' in error || (error as { oclif?: { exit?: number } }).oclif?.exit === EXIT_CODES.usage)

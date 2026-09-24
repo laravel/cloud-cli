@@ -175,3 +175,14 @@ describe('auth:token --list', () => {
     expect(run.payload).toMatchObject([{ token: '*****aaaa', organization: '' }])
   })
 })
+
+describe('a usage error', () => {
+  // `package.json` says parse failures exit 2; `catch` used to drop that and exit 1.
+  it('exits 2 with invalid_usage for a flag that does not exist', async () => {
+    const run = await runCloud(['cache:list', '--bogus'], ORGANIZATION)
+
+    expect(run.exitCode).toBe(2)
+    expect(run.error?.code).toBe('invalid_usage')
+    expect(run.requests).toHaveLength(0)
+  })
+})

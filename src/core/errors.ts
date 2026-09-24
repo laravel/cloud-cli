@@ -14,6 +14,8 @@ export type ErrorCode =
   | 'unknown_field'
   /** A walk reached `CEILING` in `listing.ts` with more behind it. */
   | 'too_many_results'
+  /** A flag or argument oclif's parser refused: unknown, missing, or a value it cannot take. */
+  | 'invalid_usage'
 
 export class CommandExit extends Error {
   constructor(
