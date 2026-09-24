@@ -1,0 +1,46 @@
+name: Bug Report
+description: "Report something that's broken."
+body:
+  - type: markdown
+    attributes:
+      value: 'Please read [our full contribution guide](https://laravel.com/docs/contributions#bug-reports) before submitting bug reports.'
+  - type: input
+    attributes:
+      label: Laravel Cloud CLI Version
+      description: Provide the version that `cloud --version` prints.
+      placeholder: 0.7.0
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Node Version
+      description: Provide the Node version that you are using.
+      placeholder: 22.20.0
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Operating System & Version
+      description: Provide the operating system and version you are using.
+      placeholder: 'macOS 26.0'
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Terminal Application
+      description: Provide the name of the terminal application you are using, or the CI service or coding agent running the command.
+      placeholder: 'iTerm'
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Description
+      description: Provide a detailed description of the issue you are facing.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Steps To Reproduce
+      description: Provide the command you ran and the output it printed. Remove any tokens, secrets or environment variables first.
+    validations:
+      required: true
