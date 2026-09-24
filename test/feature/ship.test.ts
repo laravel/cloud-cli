@@ -93,6 +93,8 @@ const ROUTES = {
 
 const SHIP = ['ship', '--name=My Store', '--region=us-east-2', '--source-provider=github']
 
+const composer = (require: Record<string, string>): string => JSON.stringify({ require })
+
 describe('ship --no-interaction', () => {
   it('creates the application from the repository and the flags', async () => {
     const run = await runCloud(SHIP, ROUTES, { repo: 'laravel/store' })
@@ -129,13 +131,69 @@ describe('ship --no-interaction', () => {
   })
 
   it('switches the scheduler on and leaves Octane alone without the package', async () => {
-    const run = await runCloud(SHIP, ROUTES, { repo: 'laravel/store' })
+    const run = await runCloud(SHIP, ROUTES, {
+      repo: 'laravel/store',
+      files: { 'composer.json': composer({ 'laravel/framework': '^12.0' }) },
+    })
 
     succeeded(run)
     expect(run.to('PATCH /instances/{instance}')[0]?.body).toEqual({
       uses_scheduler: true,
       uses_octane: false,
     })
+  })
+
+  it('switches Octane on when a Laravel app requires it', async () => {
+    const run = await runCloud(SHIP, ROUTES, {
+      repo: 'laravel/store',
+      files: {
+        'composer.json': composer({ 'laravel/framework': '^12.0', 'laravel/octane': '^2.0' }),
+      },
+    })
+
+    succeeded(run)
+    expect(run.to('PATCH /instances/{instance}')[0]?.body).toEqual({
+      uses_scheduler: true,
+      uses_octane: true,
+    })
+  })
+
+  it('leaves Octane off for Symfony, which Cloud still schedules', async () => {
+    const run = await runCloud(SHIP, ROUTES, {
+      repo: 'laravel/store',
+      files: {
+        'composer.json': composer({
+          'symfony/framework-bundle': '7.3.*',
+          'laravel/octane': '^2.0',
+        }),
+      },
+    })
+
+    succeeded(run)
+    expect(run.to('PATCH /instances/{instance}')[0]?.body).toEqual({
+      uses_scheduler: true,
+      uses_octane: false,
+    })
+  })
+
+  it('sends no PHP settings for a Node app', async () => {
+    const run = await runCloud(SHIP, ROUTES, {
+      repo: 'laravel/store',
+      files: {
+        'package.json': JSON.stringify({ dependencies: { next: '15.0.0' } }),
+        'package-lock.json': '{}',
+      },
+    })
+
+    succeeded(run)
+    expect(run.to('PATCH /instances/{instance}')).toHaveLength(0)
+  })
+
+  it('sends no PHP settings when it cannot tell what the project is', async () => {
+    const run = await runCloud(SHIP, ROUTES, { repo: 'laravel/store' })
+
+    succeeded(run)
+    expect(run.to('PATCH /instances/{instance}')).toHaveLength(0)
   })
 
   it('takes --database=mysql at the named preset', async () => {

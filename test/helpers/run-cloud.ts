@@ -65,13 +65,24 @@ process.on('exit', () => rmSync(SCRATCH, { recursive: true, force: true }))
 export async function runCloud(
   args: readonly string[],
   routes: StubRoutes = {},
-  options: { git?: boolean; repo?: string; tokens?: readonly string[]; stdin?: string } = {},
+  options: {
+    git?: boolean
+    repo?: string
+    tokens?: readonly string[]
+    stdin?: string
+    files?: Record<string, string>
+  } = {},
 ): Promise<CloudRun> {
   const api = await stubApi(routes)
   const home = join(SCRATCH, String(++runs))
   const previous = { ...process.env }
 
   mkdirSync(home, { recursive: true })
+
+  // The checkout a command inspects: `ship` decides what to offer from the runtime it finds here.
+  for (const [name, contents] of Object.entries(options.files ?? {})) {
+    writeFileSync(join(home, name), contents)
+  }
 
   // `repo:config` writes at the git root and says so when there is not one; `deploy` and `ship`
   // refuse to run without an origin remote, which is where the repository name comes from.
