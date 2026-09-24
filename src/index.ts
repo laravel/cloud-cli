@@ -3,6 +3,7 @@
  * lets the CLI be bundled into a single file and keeps startup off the disk.
  */
 import commandNotFound from './hooks/command-not-found.js'
+import CloudHelp from './ui/help.js'
 import ApplicationCreate from './commands/application/create.js'
 import ApplicationDelete from './commands/application/delete.js'
 import ApplicationGet from './commands/application/get.js'
@@ -239,3 +240,6 @@ export const COMMANDS = {
 
 /** Declared in `package.json` under `oclif.hooks`, resolved the same way `COMMANDS` is. */
 export const COMMAND_NOT_FOUND = commandNotFound
+
+/** Declared in `package.json` as `oclif.helpClass`, resolved the same way. */
+export const HELP = CloudHelp

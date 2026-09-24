@@ -104,6 +104,10 @@
       "requiredArgs": 2,
       "unexpectedArgs": 2
     },
+    "helpClass": {
+      "identifier": "HELP",
+      "target": "./dist/index.js"
+    },
     "hooks": {
       "command_not_found": {
         "identifier": "COMMAND_NOT_FOUND",
@@ -114,7 +118,97 @@
       "@oclif/plugin-commands",
       "@oclif/plugin-warn-if-update-available"
     ],
-    "topicSeparator": ":"
+    "theme": {
+      "alias": "dim",
+      "bin": "cyan",
+      "command": "cyan",
+      "dollarSign": "dim",
+      "flag": "cyan",
+      "flagDefaultValue": "dim",
+      "flagOptions": "dim",
+      "flagSeparator": "dim",
+      "sectionHeader": "bold",
+      "topic": "cyan",
+      "version": "dim"
+    },
+    "topicSeparator": ":",
+    "topics": {
+      "application": {
+        "description": "Manage applications"
+      },
+      "auth": {
+        "description": "Sign in and manage API tokens"
+      },
+      "background-process": {
+        "description": "Manage background processes"
+      },
+      "bucket": {
+        "description": "Manage object storage buckets"
+      },
+      "bucket-key": {
+        "description": "Manage bucket access keys"
+      },
+      "cache": {
+        "description": "Manage caches"
+      },
+      "command": {
+        "description": "Run commands and view past runs"
+      },
+      "database": {
+        "description": "Manage databases inside a cluster"
+      },
+      "database-cluster": {
+        "description": "Manage database clusters"
+      },
+      "database-restore": {
+        "description": "Restore a database cluster"
+      },
+      "database-snapshot": {
+        "description": "Manage database snapshots"
+      },
+      "dedicated-cluster": {
+        "description": "View dedicated clusters"
+      },
+      "deploy": {
+        "description": "Deploy an application and watch deployments"
+      },
+      "deployment": {
+        "description": "View deployments and their logs"
+      },
+      "domain": {
+        "description": "Manage domains"
+      },
+      "environment": {
+        "description": "Manage environments"
+      },
+      "environment-secret": {
+        "description": "Attach secrets to environments"
+      },
+      "instance": {
+        "description": "Manage instances"
+      },
+      "ip": {
+        "description": "View Laravel Cloud IP addresses"
+      },
+      "managed-queue": {
+        "description": "Manage managed queues and failed jobs"
+      },
+      "repo": {
+        "description": "Configure defaults for the current repository"
+      },
+      "secret": {
+        "description": "Manage secrets"
+      },
+      "skills": {
+        "description": "Install agent skills"
+      },
+      "websocket-application": {
+        "description": "Manage WebSocket applications"
+      },
+      "websocket-cluster": {
+        "description": "Manage WebSocket clusters"
+      }
+    }
   },
   "engines": {
     "node": ">=22"
