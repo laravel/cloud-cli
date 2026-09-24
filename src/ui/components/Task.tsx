@@ -1,4 +1,5 @@
-import { Box, Text, useAnimation } from 'ink'
+import { Box, useAnimation } from 'ink'
+import { Text } from './Text.js'
 import { useSyncExternalStore } from 'react'
 import { glyph, RAIL_COLOR } from '../glyphs.js'
 import type { TaskMessageType, TaskStore } from '../task-log.js'

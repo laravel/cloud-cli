@@ -34,6 +34,19 @@ export default defineConfig({
       // Blank lines around declarations, control flow and returns. oxlint has no
       // padding-line-between-statements, so this is a local plugin.
       'house-style/padded-statements': 'error',
+      // Ink's `Text` prints API strings raw; ours strips what a terminal would act on.
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'ink',
+              importNames: ['Text'],
+              message: 'Import Text from src/ui/components/Text.tsx, which cleans API strings.',
+            },
+          ],
+        },
+      ],
     },
   },
 

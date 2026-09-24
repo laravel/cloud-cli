@@ -1,4 +1,5 @@
-import { Box, Static, Text, useAnimation, useInput } from 'ink'
+import { Box, Static, useAnimation, useInput } from 'ink'
+import { Text } from './Text.js'
 import { useEffect, useState } from 'react'
 import stringWidth from 'string-width'
 import { dateTime, duration } from '../../core/format.js'

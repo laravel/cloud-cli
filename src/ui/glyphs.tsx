@@ -1,4 +1,4 @@
-import { Text } from 'ink'
+import { Text } from './components/Text.js'
 
 /** The rail, its connectors and the box borders all share this, so they read as one line. */
 export const RAIL_COLOR = 'gray'

@@ -1,4 +1,4 @@
-import { Text } from 'ink'
+import { Text } from './Text.js'
 import type { Edit } from '../edit.js'
 import type { TextInputProps } from './TextInput.js'
 import { TextInput } from './TextInput.js'

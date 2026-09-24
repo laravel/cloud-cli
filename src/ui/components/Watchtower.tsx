@@ -1,4 +1,5 @@
-import { Box, Text, useAnimation, useInput } from 'ink'
+import { Box, useAnimation, useInput } from 'ink'
+import { Text } from './Text.js'
 import type { ReactNode } from 'react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { centsToDollars, duration, relativeTime } from '../../core/format.js'

@@ -1,4 +1,5 @@
-import { Box, Text, useAnimation } from 'ink'
+import { Box, useAnimation } from 'ink'
+import { Text } from './Text.js'
 import { useEffect, useMemo } from 'react'
 import stringWidth from 'string-width'
 import type { Font } from '../font.js'

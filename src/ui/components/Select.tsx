@@ -1,4 +1,5 @@
-import { Box, Text, useInput } from 'ink'
+import { Box, useInput } from 'ink'
+import { Text } from './Text.js'
 import { useState } from 'react'
 import { glyph } from '../glyphs.js'
 import { ctrl, graphemes, isCancel, isEnter, keystrokes } from '../keys.js'

@@ -1,6 +1,8 @@
-import { Text } from 'ink'
+// oxlint-disable-next-line no-restricted-imports -- highlighted lines carry our own escapes
+import { Text as InkText } from 'ink'
 import { highlight } from 'cli-highlight'
 import { glyph } from '../glyphs.js'
+import { printable } from '../printable.js'
 import { wrapLines } from '../wrap.js'
 import { Gutter } from './Gutter.js'
 import { TitledBox } from './TitledBox.js'
@@ -49,21 +51,23 @@ export function CodeBlock({
   const isCode = language === 'php'
 
   // Wrapped before highlighting, or the escape sequences would be counted as width.
-  const wrapped = wrapLines(code.trim(), width - CHROME)
+  // Cleaned here rather than by `Text`, since the highlighted lines carry escapes of our own.
+  const source = printable(code).trim()
+  const wrapped = wrapLines(source, width - CHROME)
     .map((line) => line.text)
     .join('\n')
 
   const rendered = isCode ? highlight(wrapped, { language }) : wrapped
   // Nothing to show is `empty` or no body at all, never one blank line.
-  const lines = code.trim() === '' ? [] : rendered.split('\n')
+  const lines = source === '' ? [] : rendered.split('\n')
 
   return (
     <Gutter isBox={true} symbol={isCode ? glyph.prompt : STATE_GLYPH[state]}>
       <TitledBox title={isCode ? 'Code' : (title ?? 'Result')} footer={footer} width={width}>
-        {lines.length === 0 && empty !== undefined ? <Text dimColor>{empty}</Text> : null}
+        {lines.length === 0 && empty !== undefined ? <InkText dimColor>{empty}</InkText> : null}
         {lines.map((line, index) => (
           // Ink gives an empty Text no height, which would close up the blank lines output uses.
-          <Text key={`line-${index}`}>{line === '' ? ' ' : line}</Text>
+          <InkText key={`line-${index}`}>{line === '' ? ' ' : line}</InkText>
         ))}
       </TitledBox>
     </Gutter>

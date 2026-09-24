@@ -1,4 +1,5 @@
-import { Box, Text, useInput } from 'ink'
+import { Box, useInput } from 'ink'
+import { Text } from './Text.js'
 import { useState } from 'react'
 import type { Edit, EditKey } from '../edit.js'
 import { edit } from '../edit.js'

@@ -1,3 +1,4 @@
+// oxlint-disable-next-line no-restricted-imports -- this test is about Ink itself
 import { Box, renderToString, Text } from 'ink'
 import { describe, expect, it } from 'vite-plus/test'
 

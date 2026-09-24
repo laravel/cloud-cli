@@ -1,4 +1,6 @@
-import { Box, Text, Transform } from 'ink'
+import { Box, Transform } from 'ink'
+import { Text } from './Text.js'
+import { printable } from '../printable.js'
 import type { ReactNode } from 'react'
 import stringWidth from 'string-width'
 import supportsHyperlinks from 'supports-hyperlinks'
@@ -184,7 +186,8 @@ function Link({
   }
 
   return (
-    <Transform transform={(line) => `\u001B]8;;${url}\u001B\\${line}\u001B]8;;\u001B\\`}>
+    // An ESC or BEL in the URL would end the sequence early and print the rest as text.
+    <Transform transform={(line) => `\u001B]8;;${printable(url)}\u001B\\${line}\u001B]8;;\u001B\\`}>
       <Text color="cyan" underline wrap="wrap">
         {label ?? url}
       </Text>

@@ -1,4 +1,5 @@
-import { Box, Text } from 'ink'
+import { Box } from 'ink'
+import { Text } from './Text.js'
 import type { ReactElement, ReactNode } from 'react'
 import { glyph, RAIL_COLOR } from '../glyphs.js'
 

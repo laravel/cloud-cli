@@ -1,4 +1,5 @@
-import { Box, Text } from 'ink'
+import { Box } from 'ink'
+import { Text } from './Text.js'
 import { wrapProse } from '../wrap.js'
 import { CodeSpans } from './Code.js'
 

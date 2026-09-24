@@ -1,4 +1,5 @@
-import { Box, Text, useAnimation } from 'ink'
+import { Box, useAnimation } from 'ink'
+import { Text } from './Text.js'
 import { glyph } from '../glyphs.js'
 import { CodeSpans } from './Code.js'
 import { Gutter } from './Gutter.js'

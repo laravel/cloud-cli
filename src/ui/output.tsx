@@ -1,6 +1,7 @@
 import type { Instance } from 'ink'
 import type { ReactElement } from 'react'
-import { render, renderToString, Text } from 'ink'
+import { render, renderToString } from 'ink'
+import { Text } from './components/Text.js'
 import type { ReactNode } from 'react'
 import { EXIT_CODES } from '../core/exit-codes.js'
 import { AutoComplete } from './components/AutoComplete.js'

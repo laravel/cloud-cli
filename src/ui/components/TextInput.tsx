@@ -1,4 +1,5 @@
-import { Box, Text, useInput } from 'ink'
+import { Box, useInput } from 'ink'
+import { Text } from './Text.js'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import stringWidth from 'string-width'

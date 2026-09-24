@@ -1,4 +1,5 @@
-import { Box, Text } from 'ink'
+import { Box } from 'ink'
+import { Text } from './Text.js'
 import { Fragment } from 'react'
 import { cell } from '../cell.js'
 import { computeColumnWidths } from '../column-widths.js'
