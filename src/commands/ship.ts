@@ -7,7 +7,7 @@ import type { components } from '../api/schema.js'
 import { updateCommands } from '../core/build-deploy-commands.js'
 import { CloudCommand } from '../core/cloud-command.js'
 import { cli } from '../core/examples.js'
-import { customKeys, readEnvFile } from '../core/env-file.js'
+import { customVariables } from '../core/env-file.js'
 import { CloudError } from '../core/errors.js'
 import {
   createDatabaseCluster,
@@ -324,20 +324,19 @@ export default class Ship extends CloudCommand {
     }
   }
 
-  /**
-   * The variables someone added to their own `.env`, offered to go up with the application.
-   *
-   * A stock Laravel key is never offered: Cloud sets its own `DB_*` and the rest, and pushing a
-   * local `DB_HOST` of `127.0.0.1` would be actively wrong.
-   */
+  /** The variables someone added to their own environment file, offered to go up with the application. */
   protected async pushEnvironmentVariables(
     ui: Ui,
     client: CloudClient,
     environment: Environment,
     rootDirectory: string | null,
   ): Promise<void> {
-    const variables = await readEnvFile(join(await projectPath(rootDirectory), '.env'))
-    const custom = customKeys(variables)
+    const variables = await customVariables(
+      await projectPath(rootDirectory),
+      await detect(rootDirectory),
+    )
+
+    const custom = [...variables.keys()]
 
     if (custom.length === 0) {
       return
