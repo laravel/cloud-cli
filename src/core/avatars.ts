@@ -5,6 +5,7 @@ import { extname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Ui } from '../ui/headless.js'
 import { getRoot } from './git.js'
+import { detectProject, type Project } from './project.js'
 
 /**
  * Finding an icon in the project to use as the application's avatar.
@@ -23,6 +24,34 @@ const CANDIDATES = [
   'favicon.jpeg',
 ]
 
+/** Next.js's own names for an icon in the `app` directory, which it serves in place of a favicon. */
+const NEXT_CANDIDATES = ['icon.png', 'apple-icon.png', 'icon.jpg', 'icon.jpeg', ...CANDIDATES]
+
+/** Where each kind of project keeps its public files, most specific first. */
+function iconDirectories(project: Project | null): Array<[string, readonly string[]]> {
+  if (project?.framework === 'nextjs') {
+    return [
+      ['app', NEXT_CANDIDATES],
+      ['src/app', NEXT_CANDIDATES],
+      ['public', CANDIDATES],
+    ]
+  }
+
+  if (project?.runtime === 'python') {
+    return [['static', CANDIDATES]]
+  }
+
+  if (project?.runtime === 'go') {
+    return [
+      ['static', CANDIDATES],
+      ['public', CANDIDATES],
+      ['assets', CANDIDATES],
+    ]
+  }
+
+  return [['public', CANDIDATES]]
+}
+
 /** What the API takes directly; everything else would need converting. */
 const UPLOADABLE = new Set(['.png', '.jpg', '.jpeg', '.webp'])
 
@@ -39,8 +68,9 @@ function isStock(path: string): boolean {
 }
 
 /**
- * Icons under `public/` that are worth offering, newest-looking first. `root` is the directory to
- * search from — the git root, unless a command knows the application lives in a subdirectory.
+ * Icons in the project's public files that are worth offering, newest-looking first. `root` is the
+ * directory to search from — the git root, unless a command knows the application lives in a
+ * subdirectory.
  */
 export async function avatarCandidates(root?: string): Promise<string[]> {
   const base = root ?? (await getRoot())
@@ -49,7 +79,10 @@ export async function avatarCandidates(root?: string): Promise<string[]> {
     return []
   }
 
-  return CANDIDATES.map((name) => join(base, 'public', name))
+  const directories = iconDirectories(await detectProject(base))
+
+  return directories
+    .flatMap(([directory, names]) => names.map((name) => join(base, directory, name)))
     .filter((path) => existsSync(path))
     .filter((path) => UPLOADABLE.has(extname(path).toLowerCase()))
     .filter((path) => !isStock(path))
