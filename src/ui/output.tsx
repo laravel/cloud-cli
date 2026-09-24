@@ -166,8 +166,7 @@ const release = (): void => {
  * written. A caller that does not own the screen still runs its work, it just does not draw.
  *
  * **Nothing in `test/` can reach any of this**: `spin` and `task` return early when stdout is not
- * a TTY, so the claim is never taken. `playground:task` ends on a confirm for exactly that reason
- * — the sequence that broke is the one it draws.
+ * a TTY, so the claim is never taken.
  */
 async function withScreen<T>(
   mount: () => Instance,

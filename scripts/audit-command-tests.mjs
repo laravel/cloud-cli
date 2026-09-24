@@ -29,7 +29,7 @@ const tests = readdirSync(directory)
   .map((file) => readFileSync(join(directory, file), 'utf8'))
   .join('\n')
 
-const ids = Object.keys(manifest.commands).filter((id) => !id.startsWith('playground'))
+const ids = Object.keys(manifest.commands)
 const missing = ids.filter((id) => !tests.includes(`'${id}'`) && !Object.hasOwn(EXEMPT, id))
 
 if (missing.length > 0) {

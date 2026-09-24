@@ -120,7 +120,6 @@ import WebsocketClusterGet from './commands/websocket-cluster/get.js'
 import WebsocketClusterList from './commands/websocket-cluster/list.js'
 import WebsocketClusterMetrics from './commands/websocket-cluster/metrics.js'
 import WebsocketClusterUpdate from './commands/websocket-cluster/update.js'
-import { PLAYGROUND_COMMANDS } from './commands/playground.js'
 
 export const COMMANDS = {
   'application:create': ApplicationCreate,
@@ -239,7 +238,6 @@ export const COMMANDS = {
   'websocket-cluster:list': WebsocketClusterList,
   'websocket-cluster:metrics': WebsocketClusterMetrics,
   'websocket-cluster:update': WebsocketClusterUpdate,
-  ...PLAYGROUND_COMMANDS,
 }
 
 /** Declared in `package.json` under `oclif.hooks`, resolved the same way `COMMANDS` is. */

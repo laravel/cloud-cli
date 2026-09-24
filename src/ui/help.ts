@@ -6,7 +6,7 @@ import ansis from 'ansis'
  *
  * oclif's own root lists only topics, labeled — before `oclif.topics` existed — with their first
  * command's description, so finding `cache:types` meant knowing to ask `cloud cache`. Its `all`
- * option would list everything but also reveals hidden commands, `playground` among them.
+ * option would list everything but also reveals hidden commands.
  *
  * Every id pads to one width so the summaries form a single column down the whole page, and the
  * topic prefix is dim under its own heading so the verb is what the eye lands on.

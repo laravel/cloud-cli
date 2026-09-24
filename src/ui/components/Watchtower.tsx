@@ -51,9 +51,9 @@ import { closedContentWidth, TitledBox } from './TitledBox.js'
  * An environment on one screen, kept current.
  *
  * `deploy:monitor`'s split: the component owns the clocks, the keys and the layout; the caller
- * owns the fetching and hands it over as `read`, so the playground can drive it with no API behind
- * it. Each source runs on its own interval, and one that fails keeps what it last had — a blip
- * must not blank the screen — while the footer says which one failed.
+ * owns the fetching and hands it over as `read`. Each source runs on its own interval, and one
+ * that fails keeps what it last had — a blip must not blank the screen — while the footer says
+ * which one failed.
  *
  * The only view here that is not on the timeline. It is drawn on the terminal's alternate screen,
  * full width, and sized to the height: whole panels drop out when the terminal is short, rather
@@ -70,8 +70,6 @@ export type WatchtowerProps = {
   onDone: () => void
   /** A source that could not be read on the way in, said until it next succeeds. */
   failed?: Failure | null | undefined
-  /** Ms between sources' fetches, by source. Only the playground changes them. */
-  everyMs?: Record<Source, number> | undefined
 }
 
 /** Four tiles need about twenty columns each to say anything useful. */
@@ -94,7 +92,6 @@ export function WatchtowerView({
   includeProbes: probesAtStart,
   onDone,
   failed = null,
-  everyMs = EVERY_MS,
 }: WatchtowerProps) {
   const { frame } = useAnimation({ interval: INTERVAL })
   const [watch, setWatch] = useState(initial)
@@ -183,12 +180,12 @@ export function WatchtowerView({
       }
 
       if (!stopped) {
-        schedule(source, everyMs[source])
+        schedule(source, EVERY_MS[source])
       }
     }
 
     for (const source of SOURCES) {
-      schedule(source, generation === 0 ? everyMs[source] : 0)
+      schedule(source, generation === 0 ? EVERY_MS[source] : 0)
     }
 
     return () => {

@@ -49,8 +49,8 @@ Traps that have already cost turns here:
   drain the pty — expect only reads inside an `expect` command — so a frame big enough to fill
   the buffer blocks the child mid-write and the prompt looks frozen or the output looks lost.
   That cost ~20 tool calls chasing a raw-mode bug in oclif that did not exist. When a TUI result
-  looks wrong, suspect the harness, give it one or two turns, then ask the user to run
-  `pnpm dev playground:<thing>` and say what they see.
+  looks wrong, suspect the harness, give it one or two turns, then ask the user to run the
+  command and say what they see.
 - **`expect` sends faster than the app starts reading.** Everything coalesces into one chunk and
   the whole script runs as a single event. Always `expect` a rendered string before sending keys.
 - **The agent env vars are set in this session.** Any capture of the CLI will print JSON unless the
@@ -79,7 +79,6 @@ Traps that have already cost turns here:
 
 ```sh
 pnpm dev <command>      # from src
-pnpm dev playground     # the UI components, each state, no API
 pnpm run verify         # build + lazy-UI guard + vp check + tests
 pnpm run fix            # vp lint --fix && vp fmt — order matters
 pnpm run audit          # the --json shape and every command's test coverage
@@ -394,8 +393,8 @@ useless.
 The same events as `deploy`, watched rather than started. It is the first live view that takes
 input, and the split it settles is the one every monitor after it should copy: **the component
 owns the clock and the keys, the caller owns the fetching.** `DeployMonitor` takes a `poll`
-closure and knows nothing about deployments beyond what it draws, which is what makes
-`playground:monitor` and the tests possible with no API behind them.
+closure and knows nothing about deployments beyond what it draws, which is what makes the tests
+possible with no API behind them.
 
 **A finished deployment goes in `<Static>`.** Ink writes those above the live frame once and never
 redraws them, and they survive the unmount — so a session that watched three deployments leaves
@@ -1095,8 +1094,7 @@ caller decides how far to go:
 
 **The table loads as you scroll.** `DataTable` takes a `feed` — `more`, `total`, `done`, and
 optionally `search` — and asks for the next page within a screen of the end. The component owns
-the viewport and the caller owns the fetching, `DeployMonitor`'s split again, which is what lets
-`playground:pagedtable` exist with no API. Column widths come from the first page so the table
+the viewport and the caller owns the fetching, `DeployMonitor`'s split again. Column widths come from the first page so the table
 does not reflow as pages land; a later cell that is wider is truncated.
 
 **Search asks the server when it can** and loads the rest when it cannot. With a `search`, a query
@@ -1436,8 +1434,6 @@ all. Six are exempt with the reason written down: the three that open a browser,
 - **`fields-contract.json` and `agent-parity.json` are recorded, not written.** They hold what
   `--fields` and agent detection have always answered, case by case. Never edit one to make a test
   pass — a case changing there is a consumer breaking somewhere.
-- `pnpm dev playground` renders every component in each of its states with no API behind it.
-  That is the fastest way to get a human to look, and a human looking beats a pty capture.
 - **Human output has no tests and that is deliberate for now.** The contract is pinned; the look is
   still moving.
 
