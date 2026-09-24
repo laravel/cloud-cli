@@ -652,28 +652,10 @@ async function projectPath(rootDirectory: string | null): Promise<string> {
 }
 
 /** Package detection is a convenience, so a project we cannot read simply has no packages. */
-async function installedPackages(rootDirectory: string | null): Promise<Set<string>> {
-  const { readFile } = await import('node:fs/promises')
-  const path = join(await projectPath(rootDirectory), 'composer.json')
-  const contents = await readFile(path, 'utf8').catch(() => null)
+async function installedPackages(rootDirectory: string | null): Promise<ReadonlySet<string>> {
+  const { detectProject } = await import('../core/project.js')
 
-  if (contents === null) {
-    return new Set()
-  }
-
-  try {
-    const parsed = JSON.parse(contents) as {
-      require?: Record<string, string>
-      'require-dev'?: Record<string, string>
-    }
-
-    return new Set([
-      ...Object.keys(parsed.require ?? {}),
-      ...Object.keys(parsed['require-dev'] ?? {}),
-    ])
-  } catch {
-    return new Set()
-  }
+  return (await detectProject(await projectPath(rootDirectory)))?.packages ?? new Set()
 }
 
 const isStillSettling = (error: unknown): boolean =>
