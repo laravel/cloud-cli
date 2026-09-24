@@ -1,7 +1,16 @@
-import { CloudError } from '../core/errors.js'
+import { CloudError, type ErrorCode } from '../core/errors.js'
 import { EXIT_CODES } from '../core/exit-codes.js'
 
 type ValidationFields = Record<string, string[]>
+
+const codeFor = (status: number): ErrorCode =>
+  status === 401
+    ? 'auth_required'
+    : status === 404
+      ? 'resource_not_found'
+      : status === 422
+        ? 'validation_failed'
+        : 'command_failed'
 
 /** A non-2xx response. Every one throws; nothing checks a status code by hand. */
 export class CloudApiError extends CloudError {
@@ -11,13 +20,15 @@ export class CloudApiError extends CloudError {
     options: { fields?: ValidationFields; body?: unknown } = {},
   ) {
     super(message, {
-      code:
-        status === 404
-          ? 'resource_not_found'
-          : status === 422
-            ? 'validation_failed'
-            : 'command_failed',
-      exitCode: status === 422 ? EXIT_CODES.validation : EXIT_CODES.failure,
+      code: codeFor(status),
+      // A 401 is the token, wherever it surfaces: a bad `LARAVEL_CLOUD_TOKEN` never passes the
+      // stored-token ladder that would otherwise have caught it.
+      exitCode:
+        status === 422
+          ? EXIT_CODES.validation
+          : status === 401
+            ? EXIT_CODES.authRequired
+            : EXIT_CODES.failure,
       ...(options.fields ? { fields: options.fields } : {}),
     })
     this.name = 'CloudApiError'

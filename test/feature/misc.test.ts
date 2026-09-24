@@ -88,8 +88,10 @@ describe('a token the API rejects', () => {
       'GET /caches': { status: 401, body: { message: 'Unauthenticated.' } },
     })
 
-    expect(run.exitCode).not.toBe(0)
-    expect(run.error?.error).toBe(true)
+    // `LARAVEL_CLOUD_TOKEN` skips the stored-token ladder, so this 401 comes from the command's
+    // own request. It exited 1 with `command_failed` while the README promises 4.
+    expect(run.exitCode).toBe(4)
+    expect(run.error?.code).toBe('auth_required')
   })
 
   it('does not follow a redirect to the web app and call it success', async () => {
