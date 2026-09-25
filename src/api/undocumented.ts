@@ -45,11 +45,20 @@ export type UndocumentedPaths = {
     put?: never
     post: {
       parameters: Empty
-      requestBody: { content: { 'application/json': { port: number } } }
+      requestBody: {
+        content: {
+          'application/json': {
+            port: number
+            code_challenge: string
+            code_challenge_method: 'S256'
+          }
+        }
+      }
       responses: {
         201: {
           headers: Record<string, unknown>
-          content: { 'application/json': { redirect_url: string } }
+          // `state` is absent from a server that predates PKCE.
+          content: { 'application/json': { redirect_url: string; state?: string } }
         }
       }
     }
@@ -65,7 +74,9 @@ export type UndocumentedPaths = {
     put?: never
     post: {
       parameters: Empty
-      requestBody: { content: { 'application/json': { exchange_code: string } } }
+      requestBody: {
+        content: { 'application/json': { exchange_code: string; code_verifier: string } }
+      }
       responses: {
         200: {
           headers: Record<string, unknown>

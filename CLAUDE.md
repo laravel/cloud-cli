@@ -800,6 +800,18 @@ in 04:32` shows only when idle.
   token per organization.
 - **The port scan starts at 49513**, because the port builds the redirect URI and Cloud may only
   accept known ones. Never switch to `port: 0`.
+- **The exchange carries a PKCE verifier, and the callback must carry the `state` the API
+  returned with the session** (`pkce` in `src/core/auth-server.ts`; the state is the session's
+  URI token). The port is predictable, so any page in the browser can hit it; without the
+  verifier, a code from someone else's login signs you into their organization, and without the
+  state, a stray request ends the wait. A request without the right `state` gets the failure page
+  and the wait goes on. Never fall back to waiting when the API returns no `state` — that is
+  accepting a code from anyone.
+- **Accepted risk, not a finding:** the server binds a session to the first account that views
+  it, so a URI token learned afterwards cannot be used to complete it. What is left is a token
+  leaked _before_ that first view, which is moments after the CLI opens the browser. CLIs that
+  predate PKCE stay exposed until the server refuses sessions without a challenge; that is a
+  rollout step, also not a finding here.
 - **The success page sends `Connection: close`** and the server waits for the response to finish;
   closing early resets the connection.
 - **Tokens are keyed by organization.** Signing in again replaces that organization's token; a

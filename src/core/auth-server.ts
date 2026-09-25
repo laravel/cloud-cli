@@ -1,3 +1,4 @@
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import { createServer } from 'node:http'
 import { createServer as createSocketServer } from 'node:net'
 import { FAILURE_HTML, SUCCESS_HTML } from './auth-pages.js'
@@ -38,15 +39,35 @@ function isFree(port: number): Promise<boolean> {
 }
 
 /**
- * Serves until the browser comes back with a code, or until it gives up waiting. Resolves with
- * `null` on a timeout, which is what "canceled" looks like from here.
+ * PKCE (RFC 7636) for the loopback redirect.
+ *
+ * The port is predictable and any page open in the browser can request it, so without this a code
+ * from someone else's login is exchanged for tokens to *their* organization. The verifier lets the
+ * API refuse a code issued to a session this process did not create. The `state` the API returns
+ * with the session is what lets the callback ignore everyone else's requests in the meantime.
  */
-export function waitForExchangeCode(port: number): Promise<string | null> {
+export type Pkce = { verifier: string; challenge: string }
+
+export function pkce(): Pkce {
+  const verifier = randomBytes(32).toString('base64url')
+
+  return { verifier, challenge: createHash('sha256').update(verifier).digest('base64url') }
+}
+
+/**
+ * Serves until the browser comes back with a code and the `state` the API gave this session, or
+ * until it gives up waiting. Resolves with `null` on a timeout, which is what "canceled" looks
+ * like from here.
+ *
+ * Anything else is answered and ignored rather than ending the wait, so a stray request cannot
+ * cancel a sign-in in progress.
+ */
+export function waitForExchangeCode(port: number, state: string): Promise<string | null> {
   return new Promise((resolve) => {
     let settled = false
 
     const server = createServer((request, response) => {
-      const code = codeFrom(request.url ?? '')
+      const code = codeFrom(request.url ?? '', state)
 
       // `Connection: close` so the socket ends with the body rather than lingering on keep-alive
       // and holding `server.close()` open. Without it the page has to be torn out from under the
@@ -86,14 +107,30 @@ export function waitForExchangeCode(port: number): Promise<string | null> {
   })
 }
 
-function codeFrom(url: string): string | null {
+function codeFrom(url: string, expected: string): string | null {
   const query = url.indexOf('?')
 
   if (query === -1) {
     return null
   }
 
-  const code = new URLSearchParams(url.slice(query + 1)).get('exchange_code')
+  const params = new URLSearchParams(url.slice(query + 1))
+  const code = params.get('exchange_code')
 
-  return code === null || code === '' ? null : code
+  if (code === null || code === '' || !sameState(params.get('state'), expected)) {
+    return null
+  }
+
+  return code
+}
+
+function sameState(given: string | null, expected: string): boolean {
+  if (given === null) {
+    return false
+  }
+
+  const a = Buffer.from(given)
+  const b = Buffer.from(expected)
+
+  return a.length === b.length && timingSafeEqual(a, b)
 }
