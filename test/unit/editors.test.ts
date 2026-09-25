@@ -17,6 +17,9 @@ describe('editors', () => {
     expect(editorUrl(editorHref('phpstorm'), '/tmp/x/tinker.php', 3)).toBe(
       'phpstorm://open?file=/tmp/x/tinker.php&line=3',
     )
+    expect(editorUrl(editorHref('zed'), '/tmp/x/tinker.php', 3)).toBe(
+      'zed://file//tmp/x/tinker.php:3',
+    )
   })
 
   it('names what it will take rather than falling back to one', () => {

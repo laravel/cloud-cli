@@ -1,17 +1,22 @@
 import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import type { Project } from './project.js'
 
 /**
- * A project's own `.env`, and which of its keys are worth offering.
+ * A project's own environment file, and which of its variables are worth offering.
  *
- * `ship` reads the file to ask whether the variables a person added themselves should go up with
- * the application. The ones a fresh Laravel install ships with are not interesting — Cloud sets
- * its own `DB_*`, `REDIS_*` and the rest, and pushing a local `DB_HOST` of `127.0.0.1` would be
- * actively wrong — so those are subtracted and what is left is what someone chose to add.
- *
- * The list is Laravel's stock `.env.example`. It dates: a key Laravel adds later will be offered
- * until this is updated, which is a harmless extra option rather than a wrong one.
+ * `ship` reads it to ask whether the variables a person added themselves should go up with the
+ * application. Two kinds are never offered. A key the framework's starter ships with is not
+ * interesting — Cloud sets its own `DB_*`, `REDIS_*` and the rest. And a value pointing at the
+ * local machine would be actively wrong on Cloud, whatever the key is called: a `DB_HOST` of
+ * `127.0.0.1`, a `DATABASE_URL` at `localhost`.
  */
-export const LARAVEL_ENV_KEYS: ReadonlySet<string> = new Set([
+
+/**
+ * Laravel's stock `.env.example`. It dates: a key Laravel adds later will be offered until this is
+ * updated, which is a harmless extra option rather than a wrong one.
+ */
+const LARAVEL_ENV_KEYS: ReadonlySet<string> = new Set([
   'APP_NAME',
   'APP_ENV',
   'APP_KEY',
@@ -114,6 +119,89 @@ export async function readEnvFile(path: string): Promise<Map<string, string>> {
   return variables
 }
 
-/** What someone added on top of a stock install. */
-export const customKeys = (variables: ReadonlyMap<string, string>): string[] =>
-  [...variables.keys()].filter((key) => !LARAVEL_ENV_KEYS.has(key))
+const SYMFONY_ENV_KEYS: ReadonlySet<string> = new Set([
+  'APP_ENV',
+  'APP_SECRET',
+  'DATABASE_URL',
+  'MESSENGER_TRANSPORT_DSN',
+  'MAILER_DSN',
+  'CORS_ALLOW_ORIGIN',
+])
+
+/** Cloud sets the port, and a local `NODE_ENV` is almost always `development`. */
+const NODE_ENV_KEYS: ReadonlySet<string> = new Set(['NODE_ENV', 'PORT'])
+
+function stockKeys(project: Project | null): ReadonlySet<string> {
+  switch (project?.framework) {
+    case 'laravel':
+      return LARAVEL_ENV_KEYS
+    case 'symfony':
+      return SYMFONY_ENV_KEYS
+    case 'django':
+      return new Set(['DEBUG', 'ALLOWED_HOSTS'])
+    case 'flask':
+      return new Set(['FLASK_APP', 'FLASK_DEBUG'])
+  }
+
+  switch (project?.runtime) {
+    case 'node':
+    case 'bun':
+    case 'deno':
+      return NODE_ENV_KEYS
+    case 'go':
+      return new Set(['PORT'])
+    default:
+      return new Set()
+  }
+}
+
+/**
+ * Read in order, a later file overriding an earlier one, the way each framework loads them.
+ *
+ * Symfony commits `.env` and deploys it with the code, so only the uncommitted `.env.local` holds
+ * anything worth pushing. Next.js, TanStack Start and Bun load `.env.local` over `.env`.
+ */
+function envFiles(project: Project | null): string[] {
+  if (project?.framework === 'symfony') {
+    return ['.env.local']
+  }
+
+  if (
+    project?.framework === 'nextjs' ||
+    project?.framework === 'tanstack-start' ||
+    project?.runtime === 'bun'
+  ) {
+    return ['.env', '.env.local']
+  }
+
+  return ['.env']
+}
+
+/** The host names that mean "this machine"; a hostname that merely contains one is left alone. */
+const LOCAL_HOST =
+  /(?<![\w.-])(?:localhost|127\.0\.0\.1|0\.0\.0\.0|host\.docker\.internal)(?![\w.-])|(?<![\w:])(?:\[::1\]|::1)(?![\w:])/i
+
+export const pointsAtLocalMachine = (value: string): boolean => LOCAL_HOST.test(value)
+
+/** What someone added on top of the framework's starter, with nothing that only works locally. */
+export async function customVariables(
+  root: string,
+  project: Project | null,
+): Promise<Map<string, string>> {
+  const stock = stockKeys(project)
+  const variables = new Map<string, string>()
+
+  for (const file of envFiles(project)) {
+    for (const [key, value] of await readEnvFile(join(root, file))) {
+      variables.set(key, value)
+    }
+  }
+
+  for (const [key, value] of variables) {
+    if (stock.has(key) || pointsAtLocalMachine(value)) {
+      variables.delete(key)
+    }
+  }
+
+  return variables
+}

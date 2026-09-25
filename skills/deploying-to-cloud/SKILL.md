@@ -70,7 +70,7 @@ With Homebrew, `brew install laravel/tap/cloud` installs it along with Node. Whe
 
 Commands follow a CRUD pattern: `resource:list`, `resource:get`, `resource:create`, `resource:update`, `resource:delete`.
 
-Available resources: `application`, `environment`, `instance`, `database-cluster`, `database`, `database-snapshot`, `database-restore`, `cache`, `bucket`, `bucket-key`, `domain`, `websocket-cluster`, `websocket-application`, `managed-queue`, `background-process`, `secret`, `environment-secret`, `command`, `deployment`, `dedicated-cluster`.
+Available resources: `application`, `environment`, `instance`, `database-cluster`, `database`, `database-snapshot`, `database-restore`, `cache`, `bucket`, `bucket-key`, `domain`, `edge-network`, `websocket-cluster`, `websocket-application`, `managed-queue`, `background-process`, `secret`, `environment-secret`, `command`, `deployment`, `dedicated-cluster`.
 
 Some resources have additional commands (e.g., `domain:verify`, `database:open`, `instance:sizes`, `cache:types`). Discover these via `cloud -h`.
 

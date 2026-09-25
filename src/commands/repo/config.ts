@@ -3,7 +3,7 @@ import ansis from 'ansis'
 import type { CloudClient } from '../../api/client.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '../../core/examples.js'
-import { getRoot, isRepo } from '../../core/git.js'
+import { getRoot, isRepo, remoteRepo } from '../../core/git.js'
 import { localApplicationId, setLocalConfig } from '../../core/local-config.js'
 import { OrganizationModel } from '../../models/organization.js'
 import type { Application, Organization } from '../../models/types.js'
@@ -96,8 +96,12 @@ export default class RepoConfig extends CloudCommand {
     client: CloudClient,
     identifier?: string,
   ): Promise<Application> {
-    const applications = await ui.spin('Fetching applications...', () =>
-      allOf((page) => fetchApplications(client, page), 'applications'),
+    const [applications, current, repository] = await ui.spin('Fetching applications...', () =>
+      Promise.all([
+        allOf((page) => fetchApplications(client, page), 'applications'),
+        localApplicationId(),
+        remoteRepo().catch(() => ''),
+      ]),
     )
 
     const [sole] = applications
@@ -134,11 +138,16 @@ export default class RepoConfig extends CloudCommand {
       )
     }
 
-    const current = await localApplicationId()
+    // A default already written wins; failing that, the application deployed from this checkout.
+    const preselected =
+      applications.find((application) => application.id === current) ??
+      (repository === ''
+        ? undefined
+        : applications.find((application) => application.repositoryFullName === repository))
 
     const chosen = await ui.select({
       label: 'Application',
-      defaultValue: applications.find((application) => application.id === current)?.id ?? '',
+      defaultValue: preselected?.id ?? '',
       options: applications.map((application) => ({
         value: application.id,
         label:

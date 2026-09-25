@@ -31,6 +31,7 @@ export const EDITOR_HREFS: Record<string, string> = {
   vscodium: 'vscodium://file/{file}:{line}',
   windsurf: 'windsurf://file/{file}:{line}',
   xdebug: 'xdebug://{file}@{line}',
+  zed: 'zed://file/{file}:{line}',
 }
 
 /** What people type, or what `$EDITOR` holds, against what the table is keyed on. */

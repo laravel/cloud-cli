@@ -67,6 +67,7 @@
     "open": "11.0.2",
     "openapi-fetch": "0.17.0",
     "react": "19.3.0",
+    "smol-toml": "1.9.0",
     "string-width": "8.2.2",
     "supports-hyperlinks": "4.5.0",
     "zod": "4.6.1"
@@ -177,6 +178,9 @@
       },
       "domain": {
         "description": "Manage domains"
+      },
+      "edge-network": {
+        "description": "View edge networks"
       },
       "environment": {
         "description": "Manage environments"

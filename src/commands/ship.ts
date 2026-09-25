@@ -7,7 +7,7 @@ import type { components } from '../api/schema.js'
 import { updateCommands } from '../core/build-deploy-commands.js'
 import { CloudCommand } from '../core/cloud-command.js'
 import { cli } from '../core/examples.js'
-import { customKeys, readEnvFile } from '../core/env-file.js'
+import { customVariables } from '../core/env-file.js'
 import { CloudError } from '../core/errors.js'
 import {
   createDatabaseCluster,
@@ -20,6 +20,7 @@ import {
   PRESET_NAMES,
   presetFrom,
 } from '../core/provision.js'
+import type { Project } from '../core/project.js'
 import { fetchRegions } from '../core/regions.js'
 import { ensureRemoteGitRepo } from '../core/remote-repo.js'
 import { resolveEnvironment } from '../core/resolve-environment.js'
@@ -37,7 +38,7 @@ import { fetchApplications } from '../core/resolvers.js'
  *
  * Two quite different runs live in here. **Interactively** it creates the application and then
  * asks what to switch on, offering a database and a WebSocket cluster only when the project looks
- * like it wants them. **Headlessly** it decides for you — scheduler on, Octane if the project has
+ * like it wants them. **Headlessly** it decides for you — scheduler on for PHP, Octane if the project has
  * it, a database cluster at the Dev preset, a WebSocket cluster if Reverb is installed — because
  * a script has nobody to ask and an application with no database is not shipped.
  *
@@ -323,20 +324,19 @@ export default class Ship extends CloudCommand {
     }
   }
 
-  /**
-   * The variables someone added to their own `.env`, offered to go up with the application.
-   *
-   * A stock Laravel key is never offered: Cloud sets its own `DB_*` and the rest, and pushing a
-   * local `DB_HOST` of `127.0.0.1` would be actively wrong.
-   */
+  /** The variables someone added to their own environment file, offered to go up with the application. */
   protected async pushEnvironmentVariables(
     ui: Ui,
     client: CloudClient,
     environment: Environment,
     rootDirectory: string | null,
   ): Promise<void> {
-    const variables = await readEnvFile(join(await projectPath(rootDirectory), '.env'))
-    const custom = customKeys(variables)
+    const variables = await customVariables(
+      await projectPath(rootDirectory),
+      await detect(rootDirectory),
+    )
+
+    const custom = [...variables.keys()]
 
     if (custom.length === 0) {
       return
@@ -370,19 +370,15 @@ export default class Ship extends CloudCommand {
     environment: Environment,
     rootDirectory: string | null,
   ): Promise<void> {
-    const packages = await installedPackages(rootDirectory)
+    const offer = offered(await detect(rootDirectory))
 
     const options = [
-      { value: 'scheduler', label: 'Laravel Scheduler' },
+      ...(offer.scheduler ? [{ value: 'scheduler', label: 'Scheduler' }] : []),
       { value: 'scale_to_zero', label: 'Scale to zero' },
       { value: 'database', label: 'Database cluster' },
-      ...(packages.has('inertiajs/inertia-laravel')
-        ? [{ value: 'inertia_ssr', label: 'Inertia SSR' }]
-        : []),
-      ...(packages.has('laravel/octane') ? [{ value: 'octane', label: 'Laravel Octane' }] : []),
-      ...(packages.has('laravel/reverb')
-        ? [{ value: 'websockets', label: 'WebSocket cluster' }]
-        : []),
+      ...(offer.inertiaSsr ? [{ value: 'inertia_ssr', label: 'Inertia SSR' }] : []),
+      ...(offer.octane ? [{ value: 'octane', label: 'Laravel Octane' }] : []),
+      ...(offer.websockets ? [{ value: 'websockets', label: 'WebSocket cluster' }] : []),
     ]
 
     const picked = await ui.multiselect({ label: 'Enable any of these?', options })
@@ -439,12 +435,11 @@ export default class Ship extends CloudCommand {
     rootDirectory: string | null,
     flags: Record<string, unknown>,
   ): Promise<void> {
-    const packages = await installedPackages(rootDirectory)
+    const offer = offered(await detect(rootDirectory))
 
-    const instance: UpdateInstance = {
-      uses_scheduler: true,
-      uses_octane: packages.has('laravel/octane'),
-    }
+    const instance: UpdateInstance = offer.scheduler
+      ? { uses_scheduler: true, uses_octane: offer.octane }
+      : {}
 
     const environmentBody: UpdateEnvironment = {}
     const word = databaseWordFrom(asString(flags.database))
@@ -478,7 +473,7 @@ export default class Ship extends CloudCommand {
 
     environmentBody.database_schema_id = schema.id
 
-    if (packages.has('laravel/reverb')) {
+    if (offer.websockets) {
       const websocketCluster = await ui.spin('Creating WebSocket cluster...', () =>
         createWebsocketCluster(context.client, {
           name: derivedName(application.name, 'websockets'),
@@ -651,28 +646,30 @@ async function projectPath(rootDirectory: string | null): Promise<string> {
   return join((await getRoot()) ?? process.cwd(), rootDirectory)
 }
 
-/** Package detection is a convenience, so a project we cannot read simply has no packages. */
-async function installedPackages(rootDirectory: string | null): Promise<Set<string>> {
-  const { readFile } = await import('node:fs/promises')
-  const path = join(await projectPath(rootDirectory), 'composer.json')
-  const contents = await readFile(path, 'utf8').catch(() => null)
+async function detect(rootDirectory: string | null): Promise<Project | null> {
+  const { detectProject } = await import('../core/project.js')
 
-  if (contents === null) {
-    return new Set()
-  }
+  return detectProject(await projectPath(rootDirectory))
+}
 
-  try {
-    const parsed = JSON.parse(contents) as {
-      require?: Record<string, string>
-      'require-dev'?: Record<string, string>
-    }
+/**
+ * Cloud runs scheduled tasks for PHP applications only, and Octane and Inertia SSR are Laravel
+ * packages. Anywhere else they are settings that do nothing, and offering one reads as a feature.
+ */
+function offered(project: Project | null): {
+  scheduler: boolean
+  octane: boolean
+  inertiaSsr: boolean
+  websockets: boolean
+} {
+  const laravel = project?.framework === 'laravel'
+  const packages = project?.packages ?? new Set<string>()
 
-    return new Set([
-      ...Object.keys(parsed.require ?? {}),
-      ...Object.keys(parsed['require-dev'] ?? {}),
-    ])
-  } catch {
-    return new Set()
+  return {
+    scheduler: project?.runtime === 'php',
+    octane: laravel && packages.has('laravel/octane'),
+    inertiaSsr: laravel && packages.has('inertiajs/inertia-laravel'),
+    websockets: packages.has('laravel/reverb'),
   }
 }
 

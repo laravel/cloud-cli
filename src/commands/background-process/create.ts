@@ -6,6 +6,9 @@ import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '../../core/examples.js'
 import { CloudError } from '../../core/errors.js'
 import type { Form, FormErrors } from '../../core/form.js'
+import { commandSuggestions, localCommands } from '../../core/local-commands.js'
+import { memoize } from '../../core/memoize.js'
+import { fetchEnvironment } from '../../core/resolve-environment.js'
 import { resolveInstance } from '../../core/resolve-instance.js'
 import { BackgroundProcessModel } from '../../models/background-process.js'
 import type { BackgroundProcess } from '../../models/types.js'
@@ -157,6 +160,19 @@ export default class BackgroundProcessCreate extends CloudCommand {
 
     const instance = await resolveInstance(context, args.instance)
 
+    // An instance carries its environment but not the application, and only the application can
+    // say whether this checkout is its own. Memoized so a rejected command does not fetch again.
+    const local = memoize(() =>
+      ui.spin('Reading local commands...', async () => {
+        const environment =
+          instance.environmentId === null
+            ? null
+            : await fetchEnvironment(context, instance.environmentId)
+
+        return localCommands(environment?.application ?? null)
+      }),
+    )
+
     const process = await form.submit(async (errors) => {
       const chosenType = await form.field<string>('type', {
         prompt: (current) =>
@@ -181,12 +197,18 @@ export default class BackgroundProcessCreate extends CloudCommand {
       const command =
         type === 'custom'
           ? await form.field<string>('command', {
-              prompt: (current) =>
-                ui.text({
+              prompt: async (current) => {
+                const commands = await local()
+
+                // Empty when the checkout cannot say, for `command:run`'s reason: a wrong prefix
+                // has to be noticed and deleted.
+                return ui.autocomplete({
                   label: 'Command',
-                  defaultValue: current ?? 'php artisan ',
+                  defaultValue: current ?? commands?.prefix ?? '',
+                  options: commands === null ? [] : (value) => commandSuggestions(value, commands),
                   required: true,
-                }),
+                })
+              },
             })
           : undefined
 
