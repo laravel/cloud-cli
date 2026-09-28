@@ -154,7 +154,7 @@ describe('environment:create', () => {
     )
 
     expect(run.exitCode).not.toBe(0)
-    expect(run.error?.message).toContain('No edge network `nowhere`.')
+    expect(run.error?.message).toContain('No edge network nowhere.')
     expect(run.to('POST /applications/{application}/environments')).toHaveLength(0)
   })
 })

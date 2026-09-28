@@ -353,7 +353,9 @@ describe('database:open', () => {
     })
 
     expect(run.exitCode).not.toBe(0)
-    expect(run.error?.message).toContain('`x-launcher`')
+    // Plain: backticks are for the human line, and this is the JSON one.
+    expect(run.error?.message).toContain('x-launcher')
+    expect(run.error?.message).not.toContain('`')
   })
 })
 

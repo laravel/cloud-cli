@@ -495,7 +495,8 @@ the thing (`Could not push: <stderr>`), or a spinner's `...`. Errors say "Could 
 - A delete names what it removed.
 - No `successfully`; the green `✔` says it.
 - A message that is also a `--json` payload is split: backticks and the stop belong to the human
-  line only. `destroy()` already has separate `json` and `done`.
+  line only. `destroy()` already has separate `json` and `done`. An error needs nothing: nib
+  writes a `CliError`'s `machineMessage`, which drops the backticks, so write the human line.
 - Exceptions: commands whose last word is a bare URL (`application:create`, `application:update`,
   `dashboard`, `browser`), and `ship`'s `Shipped!`.
 
@@ -850,8 +851,9 @@ in 04:32` shows only when idle.
 
 ### `completions`, the not-found hook, `skills:install`
 
-- **`completions` generates scripts from `this.config.commands`** for zsh, bash and fish
-  (`src/core/completions.ts`) and writes them where the shell already reads. Key aliases by id —
+- **`completions` is nib's `Completions` command**, subclassed only to take Cloud's global flags.
+  It generates scripts from `this.config.commands` for zsh, bash and fish (nib's
+  `src/completions.ts`) and writes them where the shell already reads. Key aliases by id —
   oclif lists each alias twice. zsh's `_arguments` needs `\\` on every line but the last; check
   with `zsh -n`.
 - **Don't add `@oclif/plugin-autocomplete` back.** Wrong command name, no fish, powershell errors
