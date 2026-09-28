@@ -1,6 +1,5 @@
-import type { Page } from '../api/pages.js'
+import { type Page, feedFor, listing, type Listing } from '@laravel/nib/contract'
 import { CloudError } from './errors.js'
-import { feedFor, listing, type Listing } from './listing.js'
 import type { ResolverContext } from './resolvers.js'
 
 /**

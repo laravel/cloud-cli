@@ -1,5 +1,6 @@
 import { nullIfNotFound } from '../api/errors.js'
-import { pageQuery, toPage, type Page } from '../api/pages.js'
+import type { Page } from '@laravel/nib/contract'
+import { pageQuery, toPage } from '../api/pages.js'
 import { CacheModel } from '../models/cache.js'
 import type { Cache } from '../models/types.js'
 import { ID_PREFIX } from './id-prefixes.js'

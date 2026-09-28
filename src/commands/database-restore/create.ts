@@ -10,7 +10,7 @@ import type { ResolverContext } from '../../core/resolvers.js'
 import { DatabaseClusterModel } from '../../models/database-cluster.js'
 import type { DatabaseCluster } from '../../models/types.js'
 import type { Ui } from '../../ui/headless.js'
-import { allOf } from '../../core/listing.js'
+import { allOf } from '@laravel/nib/contract'
 
 /** What a restore is built from: one or the other, never both. */
 type Source = { snapshotId?: string; pointInTime?: string }

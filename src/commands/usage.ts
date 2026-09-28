@@ -24,7 +24,7 @@ import { fetchUsage, periodDateRange } from '../core/usage.js'
 import type { Ui } from '../ui/headless.js'
 import type { DataListEntry } from '../ui/output.js'
 import { fetchApplications } from '../core/resolvers.js'
-import { allOf } from '../core/listing.js'
+import { allOf } from '@laravel/nib/contract'
 
 /** `--period` takes a word or an offset; the API only takes the offset. */
 const PERIODS: Record<string, number> = { current: 0, previous: 1, '1': 1, '2': 2, '3': 3 }

@@ -1,6 +1,8 @@
+import type { Page } from '@laravel/nib/contract'
+
 /**
- * The wire half of pagination: what to ask for and how to read what comes back. Walking the pages
- * is `src/core/listing.ts`.
+ * The wire half of pagination: what to ask for, and Laravel's paginator read into nib's `Page`.
+ * Walking the pages is nib's `listing`.
  */
 
 /** What every list endpoint serves today, whatever `per_page` asks for. */
@@ -14,14 +16,6 @@ export const pageQuery = (page: number): { page: number; per_page: number } => (
   page,
   per_page: PER_PAGE,
 })
-
-export type Page<T> = {
-  items: T[]
-  /** Nothing after this one. */
-  last: boolean
-  /** Across every page. Null when the response did not say. */
-  total: number | null
-}
 
 type Paginated<R> = {
   data?: readonly R[]

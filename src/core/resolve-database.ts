@@ -1,5 +1,6 @@
 import { nullIfNotFound } from '../api/errors.js'
-import { pageQuery, toPage, type Page } from '../api/pages.js'
+import type { Page } from '@laravel/nib/contract'
+import { pageQuery, toPage } from '../api/pages.js'
 import { DatabaseModel } from '../models/database.js'
 import { DatabaseSnapshotModel } from '../models/database-snapshot.js'
 import type { Database, DatabaseCluster, DatabaseSnapshot } from '../models/types.js'

@@ -1,4 +1,4 @@
-import { EXIT_CODES } from '@laravel/nib/contract'
+import { CliError } from '@laravel/nib/contract'
 
 /**
  * A stable machine-readable error identifier. Callers can branch on `code` instead of matching
@@ -17,46 +17,11 @@ export type ErrorCode =
   /** A flag or argument oclif's parser refused: unknown, missing, or a value it cannot take. */
   | 'invalid_usage'
 
-export class CommandExit extends Error {
-  constructor(
-    readonly exitCode: number,
-    message = '',
-  ) {
-    super(message)
-    this.name = 'CommandExit'
-  }
-}
-
-export class CloudError extends Error {
-  readonly code: ErrorCode
-  readonly exitCode: number
-  readonly fields: Record<string, string[]> | undefined
-  /**
-   * How it is drawn, which is not the same question as how it exits.
-   *
-   * "No snapshots found" is an empty state, not a failure: nothing went wrong, there simply are
-   * none, and `database-snapshot:list` already says it with a `▲`. The command still exits
-   * non-zero, because it could not do what was asked — the glyph follows the situation, the exit
-   * code follows the outcome.
-   */
-  readonly tone: 'error' | 'warning'
-
-  constructor(
-    message: string,
-    options: {
-      code?: ErrorCode
-      exitCode?: number
-      fields?: Record<string, string[]>
-      cause?: unknown
-      tone?: 'error' | 'warning'
-    } = {},
-  ) {
-    super(message, options.cause === undefined ? undefined : { cause: options.cause })
+/** Cloud's errors: nib's, with `code` narrowed to the codes above. */
+export class CloudError extends CliError<ErrorCode> {
+  constructor(message: string, options: ConstructorParameters<typeof CliError<ErrorCode>>[1] = {}) {
+    super(message, options)
     this.name = 'CloudError'
-    this.code = options.code ?? 'command_failed'
-    this.exitCode = options.exitCode ?? EXIT_CODES.failure
-    this.fields = options.fields
-    this.tone = options.tone ?? 'error'
   }
 }
 

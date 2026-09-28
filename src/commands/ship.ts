@@ -30,7 +30,7 @@ import { ApplicationModel, applicationUrl } from '../models/application.js'
 import type { Application, Environment } from '../models/types.js'
 import { link } from '@laravel/nib/elements'
 import type { Ui } from '../ui/headless.js'
-import { allOf } from '../core/listing.js'
+import { allOf } from '@laravel/nib/contract'
 import { fetchApplications } from '../core/resolvers.js'
 
 /**

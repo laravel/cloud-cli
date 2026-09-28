@@ -7,7 +7,7 @@ import { fetchSecrets } from '../../core/resolve-secret.js'
 import type { ResolverContext } from '../../core/resolvers.js'
 import { EnvironmentModel } from '../../models/environment.js'
 import type { Environment, Secret } from '../../models/types.js'
-import { allOf } from '../../core/listing.js'
+import { allOf } from '@laravel/nib/contract'
 
 export default class EnvironmentSecretAttach extends CloudCommand {
   static override description = 'Attach secrets to an environment'

@@ -1,19 +1,9 @@
-import { Command, Flags } from '@oclif/core'
-import { ExitError } from '@oclif/core/errors'
-import type { CloudClient } from '../api/client.js'
-import { createCloudClient } from '../api/client.js'
-import type { AnyModel } from '../models/define-model.js'
-import type { Form } from './form.js'
-import type { ResolverContext } from './resolvers.js'
-import type { Page } from '../api/pages.js'
-import type { Columns } from './resolve.js'
-import { createForm } from './form.js'
-import { resolveApiToken } from './token.js'
-import type { Ui } from '../ui/headless.js'
-import { sendsTokenInCleartext } from './cloud.js'
-import { ConfigStore } from './config-store.js'
-import { CloudError, CommandExit } from './errors.js'
 import {
+  CliError,
+  type Form,
+  type Page,
+  createForm,
+  CommandExit,
   EXIT_CODES,
   isInteractive,
   wantsJson,
@@ -21,9 +11,23 @@ import {
   writeErrorJson,
   writeJson,
   writeWarningJson,
+  feedFor,
+  listing,
+  type Listing,
 } from '@laravel/nib/contract'
+import { Command, Flags } from '@oclif/core'
+import { ExitError } from '@oclif/core/errors'
+import type { CloudClient } from '../api/client.js'
+import { createCloudClient } from '../api/client.js'
+import type { AnyModel } from '../models/define-model.js'
+import type { ResolverContext } from './resolvers.js'
+import type { Columns } from './resolve.js'
+import { resolveApiToken } from './token.js'
+import type { Ui } from '../ui/headless.js'
+import { sendsTokenInCleartext } from './cloud.js'
+import { ConfigStore } from './config-store.js'
+import { CloudError } from './errors.js'
 import { limitFrom, truncatedMessage } from './list-flags.js'
-import { feedFor, listing, type Listing } from './listing.js'
 
 /**
  * oclif's JSON convention is inverted from ours — it emits `run()`'s return value, last,
@@ -500,7 +504,8 @@ export abstract class CloudCommand extends Command {
       return this.exit(error.oclif.exit ?? EXIT_CODES.failure) as never
     }
 
-    if (error instanceof CloudError) {
+    // The base class, not `CloudError`: nib's `form` and `listing` raise their own.
+    if (error instanceof CliError) {
       if (this.jsonEnabled()) {
         writeErrorJson({
           message: error.message,

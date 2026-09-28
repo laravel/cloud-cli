@@ -1,5 +1,6 @@
 import { nullIfNotFound } from '../api/errors.js'
-import { pageQuery, toPage, type Page } from '../api/pages.js'
+import type { Page } from '@laravel/nib/contract'
+import { pageQuery, toPage } from '../api/pages.js'
 import { DeploymentModel } from '../models/deployment.js'
 import { failedStep, fromResponse, type FailedStep } from '../models/deployment-logs.js'
 import type { Deployment, DeploymentLogs, Environment } from '../models/types.js'

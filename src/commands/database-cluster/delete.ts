@@ -4,7 +4,7 @@ import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '../../core/examples.js'
 import { resolveDatabaseCluster } from '../../core/resolve-database-cluster.js'
 import { fetchDatabases } from '../../core/resolve-database.js'
-import { allOf } from '../../core/listing.js'
+import { allOf } from '@laravel/nib/contract'
 
 /** The API asks for a moment between deletes; this is how long it is given. */
 const PAUSE_MS = 5000

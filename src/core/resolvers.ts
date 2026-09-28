@@ -1,12 +1,12 @@
+import { CliError, type Page, feedFor, listing, type Listing } from '@laravel/nib/contract'
 import { nullIfNotFound } from '../api/errors.js'
 import type { CloudClient } from '../api/client.js'
-import { pageQuery, toPage, type Page } from '../api/pages.js'
+import { pageQuery, toPage } from '../api/pages.js'
 import { ApplicationModel } from '../models/application.js'
 import type { Application } from '../models/types.js'
 import type { Ui } from '../ui/headless.js'
 import { CloudError } from './errors.js'
 import { ID_PREFIX } from './id-prefixes.js'
-import { feedFor, listing, type Listing } from './listing.js'
 import { localApplicationId } from './local-config.js'
 
 /**
@@ -106,7 +106,7 @@ async function emptyIsNull(work: () => Promise<Resolved | null>): Promise<Resolv
     return await work()
   } catch (error) {
     if (
-      error instanceof CloudError &&
+      error instanceof CliError &&
       error.code === 'resource_not_found' &&
       error.tone === 'warning'
     ) {

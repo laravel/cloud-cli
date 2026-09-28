@@ -21,7 +21,7 @@ import {
   fetchDatabaseTypes,
 } from '../../core/database-types.js'
 import { CloudError } from '../../core/errors.js'
-import type { Form } from '../../core/form.js'
+import type { Form } from '@laravel/nib/contract'
 import { DatabaseClusterModel } from '../../models/database-cluster.js'
 import type { DatabaseCluster } from '../../models/types.js'
 import type { Ui } from '../../ui/headless.js'

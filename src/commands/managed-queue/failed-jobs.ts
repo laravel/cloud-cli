@@ -1,8 +1,8 @@
 import { Args } from '@oclif/core'
-import { pageQuery, toPage, type Page } from '../../api/pages.js'
+import { type Page, feedFor } from '@laravel/nib/contract'
+import { pageQuery, toPage } from '../../api/pages.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { listFlags } from '../../core/list-flags.js'
-import { feedFor } from '../../core/listing.js'
 import { cli } from '../../core/examples.js'
 import { resolveInstance } from '../../core/resolve-instance.js'
 import {

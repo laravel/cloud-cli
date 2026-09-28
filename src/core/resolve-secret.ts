@@ -1,9 +1,9 @@
-import { pageQuery, toPage, type Page } from '../api/pages.js'
+import { type Page, listing } from '@laravel/nib/contract'
+import { pageQuery, toPage } from '../api/pages.js'
 import { SecretModel } from '../models/secret.js'
 import type { Secret } from '../models/types.js'
 import { dateTime } from './format.js'
 import { ID_PREFIX } from './id-prefixes.js'
-import { listing } from './listing.js'
 import { resolver } from './resolve.js'
 import type { ResolverContext } from './resolvers.js'
 

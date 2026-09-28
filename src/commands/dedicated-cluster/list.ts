@@ -1,5 +1,6 @@
 import { CloudCommand } from '../../core/cloud-command.js'
-import { pageQuery, toPage, type Page } from '../../api/pages.js'
+import type { Page } from '@laravel/nib/contract'
+import { pageQuery, toPage } from '../../api/pages.js'
 import { listFlags } from '../../core/list-flags.js'
 import { cli } from '../../core/examples.js'
 import { announceOrganization } from '../../core/resolvers.js'

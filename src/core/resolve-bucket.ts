@@ -1,6 +1,7 @@
 import { nullIfNotFound } from '../api/errors.js'
 import { sameResource } from '../api/jsonapi.js'
-import { pageQuery, toPage, type Page } from '../api/pages.js'
+import type { Page } from '@laravel/nib/contract'
+import { pageQuery, toPage } from '../api/pages.js'
 import { BucketKeyModel } from '../models/bucket-key.js'
 import { BucketModel } from '../models/bucket.js'
 import type { Bucket, BucketKey } from '../models/types.js'

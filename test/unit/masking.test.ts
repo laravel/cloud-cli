@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { createForm } from '../../src/core/form.js'
+import { createForm, MASK } from '@laravel/nib/contract'
 import { headlessUi } from '../../src/ui/headless.js'
-import { MASK } from '@laravel/nib/contract'
 import { maskConnection } from '../../src/core/sensitive.js'
 import { maskEnvironmentVariables } from '../../src/models/environment.js'
 

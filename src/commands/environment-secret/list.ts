@@ -1,7 +1,7 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
 import type { Secret } from '../../models/types.js'
-import type { Page } from '../../api/pages.js'
+import type { Page } from '@laravel/nib/contract'
 import { listFlags } from '../../core/list-flags.js'
 import { cli } from '../../core/examples.js'
 import { resolveEnvironment } from '../../core/resolve-environment.js'

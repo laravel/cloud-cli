@@ -152,6 +152,9 @@ expect eof
   nib colors only languages a CLI registers, and Cloud registers PHP in `src/ui/output.tsx`. The
   `shell` blocks in `completions` are code but stay uncolored.
 - **Rebuild nib after changing it** (`pnpm run dev` there watches). Cloud reads its `dist`.
+- **Errors are nib's `CliError`.** `CloudError` subclasses it to narrow `code` to Cloud's codes,
+  and `CloudCommand.catch` matches the base class, since nib's `form` and `listing` throw their
+  own. `CloudApiError` sets `rejected` on a 422, which is what `form` asks again about.
 - **Only nib's screen writes human output to stdout.** Cloud's views go through its
   `writeBlock` and `withScreen`, so they take turns with nib's prompts and spinners.
 - **JSON runs never load Ink.** `CloudCommand.ui()` returns `headlessUi`, a no-op surface, so
@@ -310,8 +313,8 @@ await this.browse(ui, (page) => fetchCaches(context, page), {
 Every list endpoint pages at 100. `normalize.mjs` adds `page` and `per_page` to every paginated
 operation; `per_page=100` goes out on every request even though the API ignores it today.
 
-- **A fetcher returns one `Page`, never an array** (`src/api/pages.ts` for the wire,
-  `src/core/listing.ts` to walk). The caller decides how far to go.
+- **A fetcher returns one `Page`, never an array** (`src/api/pages.ts` reads Laravel's paginator
+  into nib's `Page`; nib's `listing` walks). The caller decides how far to go.
 - **Printing stops at `--limit`** (default 1000, `0` for all). A JSON run that stopped short warns
   with `writeWarningJson` and still emits a bare array; a person is told before the table. Use
   `listing`, `emitListingAndExit` and `sayIfLimited` on `CloudCommand`.
@@ -346,7 +349,7 @@ operation; `per_page=100` goes out on every request even though the API ignores 
 
 ### Writes: forms
 
-`src/core/form.ts` holds a command's inputs. The body goes inside `form.submit(...)` and re-runs on
+nib's `createForm` holds a command's inputs. The body goes inside `form.submit(...)` and re-runs on
 a 422: resolved fields return instantly, and only fields the API named are asked again, seeded with
 the rejected value.
 

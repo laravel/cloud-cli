@@ -9,7 +9,7 @@ import { OrganizationModel } from '../../models/organization.js'
 import type { Application, Organization } from '../../models/types.js'
 import type { Ui } from '../../ui/headless.js'
 import { fetchApplications } from '../../core/resolvers.js'
-import { allOf } from '../../core/listing.js'
+import { allOf } from '@laravel/nib/contract'
 
 /**
  * What this repository should default to. Writes `.cloud/config.json` at the git root, which is

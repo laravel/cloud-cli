@@ -1,5 +1,5 @@
 import { Flags } from '@oclif/core'
-import { DEFAULT_LIMIT } from './listing.js'
+import { DEFAULT_LIMIT } from '@laravel/nib/contract'
 
 /** Every `*:list` takes these. */
 export const listFlags = {

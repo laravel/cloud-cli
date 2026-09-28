@@ -1,8 +1,8 @@
-import { pageQuery, toPage, type Page } from '../api/pages.js'
+import { type Page, allOf } from '@laravel/nib/contract'
+import { pageQuery, toPage } from '../api/pages.js'
 import { EdgeNetworkModel } from '../models/edge-network.js'
 import type { EdgeNetwork } from '../models/types.js'
 import { CloudError } from './errors.js'
-import { allOf } from './listing.js'
 import type { ResolverContext } from './resolvers.js'
 
 export const fetchEdgeNetworks = async (
