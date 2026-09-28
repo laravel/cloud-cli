@@ -140,21 +140,28 @@ expect eof
   `src/index.ts` is generated from both shapes.
 - **Generated types stay behind `src/api/`.** `schema.ts` is the wire format; `src/models/` maps it
   to what we print.
-- **The UI kit is `@laravel/nib`**, a separate package in `../nib`, linked with `link:`. Its
+- **The framework is `@laravel/nib`**, a separate package in `../nib`, linked with `link:`. Its
   entries: `@laravel/nib` (the surface) and `/components` (pieces for views) load Ink; `/contract`
-  (`wantsJson`, `--fields`, masking, exit codes, JSON writers), `/headless`, `/elements`,
-  `/highlight` and `/utils` never do, so JSON paths may import them statically. `src/ui/` keeps
+  (`wantsJson`, `--fields`, masking, exit codes, JSON writers, errors, `form`, `listing`),
+  `/oclif` (`BaseCommand`, list flags), `/headless`, `/elements`, `/highlight` and `/utils` never
+  do, so JSON paths may import them statically. `src/ui/` keeps
   only what is Cloud's: `DeployMonitor`, `LogView`, `Watchtower` and oclif's `help.ts`.
-- **A linked nib must share Cloud's React and Ink.** It resolves both from `../nib/node_modules`,
-  so `pnpm-workspace.yaml` overrides `react` and `ink` to those copies. Two copies of React fail
-  every hook in Cloud's views ("Invalid hook call"). Remove the overrides when nib is published.
+- **A linked nib must share Cloud's React, Ink and oclif.** It resolves them from
+  `../nib/node_modules`, so `pnpm-workspace.yaml` overrides `react`, `ink` and `@oclif/core` to
+  those copies. Two copies of React fail every hook in Cloud's views ("Invalid hook call"); two of
+  oclif run commands on a different copy from the `BaseCommand` they extend. Remove the overrides
+  when nib is published.
+- **`CloudCommand` is nib's `BaseCommand`** (`@laravel/nib/oclif`, the one nib entry that imports
+  oclif) plus `connect`/`begin`/`client`, the config store, the cleartext-token warning, and
+  Cloud's own surface from `ui()`. Emitting, masking, `browse`, `destroy`, `fieldsToChange`,
+  `runSubcommand` and `catch` are nib's; so are `listFlags` and the `--limit` wording.
 - **`codeBlock` holds output with no language, `output` or `result`; any other language is code.**
   nib colors only languages a CLI registers, and Cloud registers PHP in `src/ui/output.tsx`. The
   `shell` blocks in `completions` are code but stay uncolored.
 - **Rebuild nib after changing it** (`pnpm run dev` there watches). Cloud reads its `dist`.
 - **Errors are nib's `CliError`.** `CloudError` subclasses it to narrow `code` to Cloud's codes,
-  and `CloudCommand.catch` matches the base class, since nib's `form` and `listing` throw their
-  own. `CloudApiError` sets `rejected` on a 422, which is what `form` asks again about.
+  and nib's `BaseCommand.catch` matches the base class, since nib's `form` and `listing` throw
+  their own. `CloudApiError` sets `rejected` on a 422, which is what `form` asks again about.
 - **Only nib's screen writes human output to stdout.** Cloud's views go through its
   `writeBlock` and `withScreen`, so they take turns with nib's prompts and spinners.
 - **JSON runs never load Ink.** `CloudCommand.ui()` returns `headlessUi`, a no-op surface, so

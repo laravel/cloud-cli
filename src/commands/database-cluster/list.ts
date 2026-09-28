@@ -1,5 +1,5 @@
 import { CloudCommand } from '../../core/cloud-command.js'
-import { listFlags } from '../../core/list-flags.js'
+import { listFlags } from '@laravel/nib/oclif'
 import { cli } from '../../core/examples.js'
 import {
   DATABASE_CLUSTER_COLUMNS,

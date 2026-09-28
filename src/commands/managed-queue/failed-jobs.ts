@@ -2,7 +2,7 @@ import { Args } from '@oclif/core'
 import { type Page, feedFor } from '@laravel/nib/contract'
 import { pageQuery, toPage } from '../../api/pages.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { listFlags } from '../../core/list-flags.js'
+import { listFlags } from '@laravel/nib/oclif'
 import { cli } from '../../core/examples.js'
 import { resolveInstance } from '../../core/resolve-instance.js'
 import {

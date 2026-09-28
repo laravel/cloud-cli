@@ -1,7 +1,7 @@
 import { CloudCommand } from '../../core/cloud-command.js'
 import type { Page } from '@laravel/nib/contract'
 import { pageQuery, toPage } from '../../api/pages.js'
-import { listFlags } from '../../core/list-flags.js'
+import { listFlags } from '@laravel/nib/oclif'
 import { cli } from '../../core/examples.js'
 import { announceOrganization } from '../../core/resolvers.js'
 import { DedicatedClusterModel } from '../../models/dedicated-cluster.js'

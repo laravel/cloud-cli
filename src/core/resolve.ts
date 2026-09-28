@@ -1,3 +1,4 @@
+import type { Columns } from '@laravel/nib/oclif'
 import { type Page, feedFor, listing, type Listing } from '@laravel/nib/contract'
 import { CloudError } from './errors.js'
 import type { ResolverContext } from './resolvers.js'
@@ -12,8 +13,6 @@ import type { ResolverContext } from './resolvers.js'
 /** A table's shape. The id is not in `row` — it leads every row and is added by whoever draws it. */
 /** One table row, the id first. */
 type DataTableRow = readonly string[]
-
-export type Columns<T> = { headers: readonly string[]; row: (item: T) => readonly string[] }
 
 /** Only the departures a lowercased label cannot give: a capital, an irregular plural. */
 export type ResourceWords = {
