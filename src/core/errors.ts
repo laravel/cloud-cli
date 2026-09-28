@@ -1,4 +1,4 @@
-import { EXIT_CODES } from './exit-codes.js'
+import { EXIT_CODES } from '@laravel/nib/contract'
 
 /**
  * A stable machine-readable error identifier. Callers can branch on `code` instead of matching

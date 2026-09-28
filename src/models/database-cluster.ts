@@ -1,4 +1,4 @@
-import { maskSensitiveKeys } from '../core/sensitive.js'
+import { maskSensitiveKeys } from '@laravel/nib/contract'
 import { resolveIncludedCollection } from '../api/jsonapi.js'
 import { DatabaseModel } from './database.js'
 import { defineModel } from './define-model.js'

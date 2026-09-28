@@ -6,7 +6,7 @@ import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '../../core/examples.js'
 import { CloudError } from '../../core/errors.js'
 import { resolveBucket } from '../../core/resolve-bucket.js'
-import { mask } from '../../core/sensitive.js'
+import { mask } from '@laravel/nib/contract'
 import { BucketKeyModel } from '../../models/bucket-key.js'
 
 const PERMISSIONS: { value: BucketKeyPermission; label: string }[] = [

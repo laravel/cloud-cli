@@ -1,7 +1,5 @@
 import type { Hook } from '@oclif/core'
-import { EXIT_CODES } from '../core/exit-codes.js'
-import { isInteractive, wantsJson } from '../core/interactivity.js'
-import { writeErrorJson } from '../core/json-output.js'
+import { EXIT_CODES, isInteractive, wantsJson, writeErrorJson } from '@laravel/nib/contract'
 
 /**
  * A mistyped command — the most common error anyone will hit, and the only one that used to be

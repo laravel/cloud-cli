@@ -97,8 +97,8 @@ describe('--fields', () => {
     expect(run.payload).toEqual([{ name: 'Store' }, { name: 'Blog' }])
   })
 
-  it('emits [] rather than {} when a filter matches nothing', async () => {
-    // `[]`, not `{}`, is what this has always emitted. Kept on purpose.
+  it('emits {} when a filter matches nothing', async () => {
+    // It emitted `[]` until nib took over `--fields`, a leftover of PHP's one array type.
     const run = await runCloud(['application:get', 'app-1', '--fields=nonsense'], {
       ...ORGANIZATION,
       'GET /applications/{application}': { data: application(), included: [organization()] },
@@ -106,7 +106,7 @@ describe('--fields', () => {
     })
 
     succeeded(run)
-    expect(run.payload).toEqual([])
+    expect(run.payload).toEqual({})
   })
 })
 

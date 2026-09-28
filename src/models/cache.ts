@@ -1,4 +1,4 @@
-import { maskSensitiveKeys } from '../core/sensitive.js'
+import { maskSensitiveKeys } from '@laravel/nib/contract'
 import { relationshipIds } from '../api/jsonapi.js'
 import { defineModel } from './define-model.js'
 import { undeclaredRecord } from './read.js'

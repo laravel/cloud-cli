@@ -4,7 +4,7 @@ import { cli } from '../../core/examples.js'
 import { resolveDatabaseCluster } from '../../core/resolve-database-cluster.js'
 import { DatabaseClusterModel } from '../../models/database-cluster.js'
 import { recordLines } from '../../core/format.js'
-import { maskSensitiveKeys } from '../../core/sensitive.js'
+import { maskSensitiveKeys } from '@laravel/nib/contract'
 
 export default class DatabaseClusterGet extends CloudCommand {
   static override description = 'Get database cluster details'

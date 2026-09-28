@@ -4,7 +4,7 @@ import {
   resolveIncluded,
   resolveIncludedCollection,
 } from '../api/jsonapi.js'
-import { maskEnvironmentVariables } from '../core/sensitive.js'
+import { MASK } from '@laravel/nib/contract'
 import { ApplicationModel } from './application.js'
 import type { Model } from './define-model.js'
 import { defineModel } from './define-model.js'
@@ -122,3 +122,15 @@ export const EnvironmentModel: Model<Environment, 'environments'> = defineModel<
     }
   },
 })
+
+/** Every value blanked; the keys stay, since which variables exist is not a secret. */
+export function maskEnvironmentVariables<T extends { value: string }>(
+  items: readonly T[],
+  reveal: boolean,
+): T[] {
+  if (reveal) {
+    return [...items]
+  }
+
+  return items.map((item) => ({ ...item, value: MASK }))
+}

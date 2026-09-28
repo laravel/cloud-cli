@@ -141,12 +141,16 @@ expect eof
 - **Generated types stay behind `src/api/`.** `schema.ts` is the wire format; `src/models/` maps it
   to what we print.
 - **The UI kit is `@laravel/nib`**, a separate package in `../nib`, linked with `link:`. Its
-  entries: `@laravel/nib` (the surface) and `/components` (pieces for views) load Ink; `/headless`,
-  `/elements` and `/utils` never do, so JSON paths may import them statically. `src/ui/` keeps
+  entries: `@laravel/nib` (the surface) and `/components` (pieces for views) load Ink; `/contract`
+  (`wantsJson`, `--fields`, masking, exit codes, JSON writers), `/headless`, `/elements`,
+  `/highlight` and `/utils` never do, so JSON paths may import them statically. `src/ui/` keeps
   only what is Cloud's: `DeployMonitor`, `LogView`, `Watchtower` and oclif's `help.ts`.
 - **A linked nib must share Cloud's React and Ink.** It resolves both from `../nib/node_modules`,
   so `pnpm-workspace.yaml` overrides `react` and `ink` to those copies. Two copies of React fail
   every hook in Cloud's views ("Invalid hook call"). Remove the overrides when nib is published.
+- **`codeBlock` holds output with no language, `output` or `result`; any other language is code.**
+  nib colors only languages a CLI registers, and Cloud registers PHP in `src/ui/output.tsx`. The
+  `shell` blocks in `completions` are code but stay uncolored.
 - **Rebuild nib after changing it** (`pnpm run dev` there watches). Cloud reads its `dist`.
 - **Only nib's screen writes human output to stdout.** Cloud's views go through its
   `writeBlock` and `withScreen`, so they take turns with nib's prompts and spinners.
@@ -168,15 +172,12 @@ ignored, not an error), exit codes, and `~/.config/cloud/config.json`. A non-def
   a model's `fields` must match its own type, since `fields` drives `--fields` and the type drives
   the payload.
 - **`audit:commands` fails a command with no feature test.**
-- **`fields-contract.json` and `agent-parity.json` are recordings.** Never edit one to pass a test;
-  a changed case is a consumer breaking.
 - **The design is a product decision.** Which questions get asked, in what order, with which
   component, what each defaults to, what is announced and when — changing that means saying so and
   waiting.
 
 ### Quirks kept on purpose — these look like bugs
 
-- A `--fields` filter matching nothing emits `[]`, not `{}`.
 - `Environment.branchId` is always null.
 - `application:list` carries less than `application:get`, so `defaultEnvironmentId` is null there.
 - Agent detection is presence-based: `CLAUDECODE=""` and `CURSOR_AGENT=0` both count.
@@ -585,16 +586,16 @@ a dim title.
 
 - **Shown to a person as `2026-09-16 08:49:12 UTC`**, via `dateTime` in `src/core/format.ts`.
   `--json` keeps ISO 8601.
-- **Always UTC.** Cloud runs in UTC, and the `dateTime` prompt writes UTC; converting only what is
-  read would restore a database to the wrong hour.
+- **Always UTC.** Cloud runs in UTC, so every `ui.dateTime` passes `utc: true` (nib's prompt is
+  local time otherwise); converting only what is read would restore a database to the wrong hour.
 - **Detail views add relative time**, trailing dim: `timestamp()` gives
   `2026-09-16 08:49:12 UTC 3 hours ago`. Tables and picker labels stay on `dateTime()`.
 - **`relativeTime`** (nib's `src/time.ts`) is the one wording; `core/format.ts` re-exports it and
   nib's `moment.ts` delegates to it.
 - **The `dateTime` prompt is a bounded moment edited a field at a time**, not a calendar. Its rules
   live in nib's `src/moment.ts`; read it before changing the component.
-- **Turn a moment into a `Date` only through `toDate`** (`Date.UTC`). The `Date` constructor reads
-  local time. Catch this class of bug with `TZ=Asia/Tokyo vp test`.
+- **Turn a moment into a `Date` only through `toDate`**, which takes the zone. The `Date`
+  constructor always reads local time. Catch this class of bug with `TZ=Asia/Tokyo vp test`.
 
 ## Masking
 

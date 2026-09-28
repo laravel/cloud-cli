@@ -2,6 +2,10 @@
 
 ## [Unreleased](https://github.com/laravel/cloud-cli/compare/v0.6.0...main)
 
+### Breaking
+
+- `--fields` now emits `{}` for an object it matches nothing in, where it used to emit `[]`. A filtered list keeps one type throughout: `[{"database":{"name":"main"}},{},{}]` rather than `[{"database":{"name":"main"}},[],[]]`.
+
 ## [v0.6.0](https://github.com/laravel/cloud-cli/compare/v0.5.3...v0.6.0) - 2026-09-04
 
 ### What's Changed

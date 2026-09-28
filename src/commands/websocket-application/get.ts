@@ -7,7 +7,7 @@ import {
 } from '../../core/resolve-websocket.js'
 import { WebsocketApplicationModel } from '../../models/websocket-application.js'
 import { timestamp } from '../../core/format.js'
-import { mask } from '../../core/sensitive.js'
+import { mask } from '@laravel/nib/contract'
 
 export default class WebsocketApplicationGet extends CloudCommand {
   static override description = 'Get WebSocket application details'

@@ -167,6 +167,8 @@ async function askPointInTime(ui: Ui, cluster: DatabaseCluster): Promise<string>
       label: 'Point-in-time',
       ...window,
       hint: `↓ earlier · ↑ later · ←→ move · ${retention} ${retention === 1 ? 'day' : 'days'} of retention`,
+      // Cloud's timestamps are all UTC, so the one typed in here has to be too.
+      utc: true,
     })
   ).toISOString()
 }

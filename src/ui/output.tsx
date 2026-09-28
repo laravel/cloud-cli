@@ -1,3 +1,5 @@
+import { registerLanguage } from '@laravel/nib/highlight'
+import php from 'highlight.js/lib/languages/php'
 import { render } from 'ink'
 import {
   boxWidth,
@@ -17,6 +19,10 @@ import { WatchtowerView, type WatchtowerProps } from './components/Watchtower.js
  * screen, so these take the same turns as its prompts and spinners.
  */
 export * from '@laravel/nib'
+
+// `tinker` shows the PHP it runs. Registered here because only a run with a person watching loads
+// this module.
+registerLanguage('php', php)
 
 /** Everything that was already in the window, as one block. */
 export function logs(entries: readonly EnvironmentLog[]): void {

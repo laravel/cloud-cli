@@ -7,7 +7,7 @@ import { applicationUrl } from '../../models/application.js'
 import { EnvironmentModel, statusLabel } from '../../models/environment.js'
 import type { DataListEntry } from '@laravel/nib/components'
 import type { Environment } from '../../models/types.js'
-import { maskEnvironmentVariables } from '../../core/sensitive.js'
+import { maskEnvironmentVariables } from '../../models/environment.js'
 
 export default class EnvironmentGet extends CloudCommand {
   static override description = 'Get environment details'

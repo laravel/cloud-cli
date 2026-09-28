@@ -1,5 +1,5 @@
 import { relationshipId, resolveIncluded } from '../api/jsonapi.js'
-import { mask } from '../core/sensitive.js'
+import { mask } from '@laravel/nib/contract'
 import { defineModel } from './define-model.js'
 import { WebsocketClusterModel } from './websocket-cluster.js'
 import { undeclaredArray, undeclaredString } from './read.js'

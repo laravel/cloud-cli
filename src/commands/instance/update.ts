@@ -5,7 +5,7 @@ import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '../../core/examples.js'
 import { CloudError } from '../../core/errors.js'
 import { orList } from '../../core/format.js'
-import { writeWarningJson } from '../../core/json-output.js'
+import { writeWarningJson } from '@laravel/nib/contract'
 import {
   categoryForInstanceType,
   fetchInstanceSizes,

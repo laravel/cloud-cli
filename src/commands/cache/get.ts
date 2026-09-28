@@ -5,7 +5,7 @@ import { resolveCache } from '../../core/resolve-cache.js'
 import { CacheModel } from '../../models/cache.js'
 import { plural, recordLines, timestamp } from '../../core/format.js'
 import type { Cache } from '../../models/types.js'
-import { maskSensitiveKeys } from '../../core/sensitive.js'
+import { maskSensitiveKeys } from '@laravel/nib/contract'
 
 export default class CacheGet extends CloudCommand {
   static override description = 'Get cache details'

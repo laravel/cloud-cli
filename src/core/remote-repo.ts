@@ -1,5 +1,5 @@
 import { CloudError, CommandExit } from './errors.js'
-import { EXIT_CODES } from './exit-codes.js'
+import { EXIT_CODES } from '@laravel/nib/contract'
 import { addAll, commit, currentDirectoryName, hasRemote, initRepo, isRepo, push } from './git.js'
 import type { RepositoryCreator } from './repository-creators.js'
 import { repositoryCreators } from './repository-creators.js'

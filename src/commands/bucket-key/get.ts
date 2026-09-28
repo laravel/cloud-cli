@@ -3,7 +3,7 @@ import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '../../core/examples.js'
 import { fetchBucketKey, resolveBucket, resolveBucketKey } from '../../core/resolve-bucket.js'
 import { BucketKeyModel } from '../../models/bucket-key.js'
-import { mask } from '../../core/sensitive.js'
+import { mask } from '@laravel/nib/contract'
 import { timestamp } from '../../core/format.js'
 
 export default class BucketKeyGet extends CloudCommand {

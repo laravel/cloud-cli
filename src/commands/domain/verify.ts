@@ -3,7 +3,7 @@ import { CloudApiError } from '../../api/errors.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '../../core/examples.js'
 import { CommandExit } from '../../core/errors.js'
-import { EXIT_CODES } from '../../core/exit-codes.js'
+import { EXIT_CODES } from '@laravel/nib/contract'
 import { resolveDomain } from '../../core/resolve-domain.js'
 import { DomainModel } from '../../models/domain.js'
 

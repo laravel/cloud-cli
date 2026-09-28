@@ -1,9 +1,7 @@
 import { CloudApiError } from '../api/errors.js'
-import { MASK } from './sensitive.js'
+import { MASK, EXIT_CODES, writeErrorJson } from '@laravel/nib/contract'
 import type { Ui } from '../ui/headless.js'
 import { CloudError, CommandExit } from './errors.js'
-import { EXIT_CODES } from './exit-codes.js'
-import { writeErrorJson } from './json-output.js'
 
 /**
  * A command's inputs, and the loop that runs it again when the API rejects one of them.

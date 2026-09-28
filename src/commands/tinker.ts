@@ -12,7 +12,7 @@ import {
   editorUrl,
 } from '../core/editors.js'
 import { CloudError } from '../core/errors.js'
-import { EXIT_CODES } from '../core/exit-codes.js'
+import { EXIT_CODES } from '@laravel/nib/contract'
 import { duration } from '../core/format.js'
 import { TICK_MS } from '../core/polling.js'
 import { resolveEnvironment } from '../core/resolve-environment.js'
@@ -178,7 +178,7 @@ export default class Tinker extends CloudCommand {
 
         modified = (await modifiedAt(file)) ?? modified
 
-        ui.codeBlock(code)
+        ui.codeBlock(code, 'php')
       }
 
       const started = await this.start(context, environment, code)

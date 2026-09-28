@@ -6,7 +6,7 @@ import type { Ui } from '../ui/headless.js'
 import { API_TOKEN_ENV_VAR, apiTokenFromEnvironment } from './cloud.js'
 import type { ConfigStore } from './config-store.js'
 import { CloudError } from './errors.js'
-import { EXIT_CODES } from './exit-codes.js'
+import { EXIT_CODES } from '@laravel/nib/contract'
 import { localConfig } from './local-config.js'
 
 /**

@@ -13,9 +13,15 @@ import type { Ui } from '../ui/headless.js'
 import { sendsTokenInCleartext } from './cloud.js'
 import { ConfigStore } from './config-store.js'
 import { CloudError, CommandExit } from './errors.js'
-import { EXIT_CODES } from './exit-codes.js'
-import { isInteractive, wantsJson } from './interactivity.js'
-import { toJsonPayload, writeErrorJson, writeJson, writeWarningJson } from './json-output.js'
+import {
+  EXIT_CODES,
+  isInteractive,
+  wantsJson,
+  toJsonPayload,
+  writeErrorJson,
+  writeJson,
+  writeWarningJson,
+} from '@laravel/nib/contract'
 import { limitFrom, truncatedMessage } from './list-flags.js'
 import { feedFor, listing, type Listing } from './listing.js'
 
@@ -186,7 +192,7 @@ export abstract class CloudCommand extends Command {
     return { ui, ...(await this.connect(ui, options)) }
   }
 
-  /** Masking is a parameter, never global state — see `src/core/sensitive.ts`. */
+  /** Masking is a parameter, never global state — see nib's `src/sensitive.ts`. */
   protected maskForOutput(data: unknown): unknown {
     const model = (this.constructor as typeof CloudCommand).jsonModel
 

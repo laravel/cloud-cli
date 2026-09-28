@@ -5,7 +5,7 @@ import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '../../core/examples.js'
 import type { Form } from '../../core/form.js'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
-import { readPipedInput } from '../../core/stdin.js'
+import { readPipedInput } from '@laravel/nib/contract'
 import type { Environment } from '../../models/types.js'
 import type { Ui } from '../../ui/headless.js'
 

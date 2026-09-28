@@ -1,4 +1,4 @@
-import { mask } from '../core/sensitive.js'
+import { mask } from '@laravel/nib/contract'
 import { defineModel } from './define-model.js'
 import type { BucketKey } from './types.js'
 
