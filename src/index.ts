@@ -2,7 +2,7 @@
  * oclif's `strategy: 'explicit'` reads this instead of scanning the filesystem, which is what
  * lets the CLI be bundled into a single file and keeps startup off the disk.
  */
-import commandNotFound from './hooks/command-not-found.js'
+import { commandNotFound } from '@laravel/nib/oclif'
 import CloudHelp from './ui/help.js'
 import ApplicationCreate from './commands/application/create.js'
 import ApplicationDelete from './commands/application/delete.js'

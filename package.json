@@ -120,19 +120,6 @@
       "@oclif/plugin-commands",
       "@oclif/plugin-warn-if-update-available"
     ],
-    "theme": {
-      "alias": "dim",
-      "bin": "cyan",
-      "command": "cyan",
-      "dollarSign": "dim",
-      "flag": "cyan",
-      "flagDefaultValue": "dim",
-      "flagOptions": "dim",
-      "flagSeparator": "dim",
-      "sectionHeader": "bold",
-      "topic": "cyan",
-      "version": "dim"
-    },
     "topicSeparator": ":",
     "topics": {
       "application": {

@@ -144,8 +144,10 @@ expect eof
   entries: `@laravel/nib` (the surface) and `/components` (pieces for views) load Ink; `/contract`
   (`wantsJson`, `--fields`, masking, exit codes, JSON writers, errors, `form`, `listing`),
   `/oclif` (`BaseCommand`, list flags), `/headless`, `/elements`, `/highlight` and `/utils` never
-  do, so JSON paths may import them statically. `src/ui/` keeps
-  only what is Cloud's: `DeployMonitor`, `LogView`, `Watchtower` and oclif's `help.ts`.
+  do, so JSON paths may import them statically. `src/ui/` keeps only what is Cloud's:
+  `DeployMonitor`, `LogView`, `Watchtower`, and `help.ts`, which is nib's `BaseHelp` retitled
+  "Laravel Cloud CLI". nib supplies help's colors, so `package.json` has no `oclif.theme`; adding
+  one overrides nib's key by key.
 - **A linked nib must share Cloud's React, Ink and oclif.** It resolves them from
   `../nib/node_modules`, so `pnpm-workspace.yaml` overrides `react`, `ink` and `@oclif/core` to
   those copies. Two copies of React fail every hook in Cloud's views ("Invalid hook call"); two of
@@ -855,9 +857,10 @@ in 04:32` shows only when idle.
 - **Don't add `@oclif/plugin-autocomplete` back.** Wrong command name, no fish, powershell errors
   on `:`, and it installs into oclif's cache. `@oclif/plugin-commands` stays; the surface diff reads
   `cloud commands --json`.
-- **`src/hooks/command-not-found.ts` replaces `@oclif/plugin-not-found`**, so the error draws on
-  our timeline and no second prompt library reads stdin. Declared in `package.json` under
-  `oclif.hooks`. Exit code 127. Suggestions cap at edit distance `max(2, length / 3)`.
+- **nib's `commandNotFound` replaces `@oclif/plugin-not-found`**, so the error draws on our
+  timeline and no second prompt library reads stdin. `src/index.ts` exports it as
+  `COMMAND_NOT_FOUND`, declared in `package.json` under `oclif.hooks`. Exit code 127. Suggestions
+  cap at edit distance `max(2, length / 3)`. With none to offer it points at `cloud --help`.
 - `skills:install` downloads `laravel/agent-skills` at run time. Skip and `--force` write files
   byte-identical to the archive.
 
