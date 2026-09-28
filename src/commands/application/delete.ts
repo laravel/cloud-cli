@@ -1,7 +1,7 @@
 import { Args, Flags } from '@oclif/core'
 import type { CloudClient } from '../../api/client.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { resolveApplication } from '../../core/resolvers.js'
 
 export default class ApplicationDelete extends CloudCommand {
@@ -29,7 +29,7 @@ export default class ApplicationDelete extends CloudCommand {
 
     await ui.spin('Deleting application...', () => this.deleteApplication(client, application.id))
 
-    this.emitJsonAndExit('Application deleted.')
+    this.respond('Application deleted.')
 
     ui.success(`Application \`${application.name}\` deleted.`)
   }

@@ -1,7 +1,7 @@
 import { Args, Flags } from '@oclif/core'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { duration } from '../../core/format.js'
 import { notify } from '../../core/notify.js'
 import { STATUS_POLL_MS } from '../../core/polling.js'
@@ -22,6 +22,7 @@ import {
 } from '../../models/deployment.js'
 import type { Deployment, Environment } from '../../models/types.js'
 import type { FinishedDeployment, Poll, RunningDeployment } from '../../ui/output.js'
+import { CloudError } from '../../core/errors.js'
 
 /** How long to sit with nothing happening before giving up, headless or not. */
 const GIVE_UP_SECONDS = 300
@@ -123,7 +124,7 @@ export default class DeployMonitor extends CloudCommand {
             ? await fetchFailedStep(context, deployment.id)
             : null
 
-          this.emitJsonAndExit({
+          this.respond({
             deployment_id: deployment.id,
             status: deployment.status,
             message: label,
@@ -146,7 +147,7 @@ export default class DeployMonitor extends CloudCommand {
       await sleep(STATUS_POLL_MS)
     }
 
-    this.failAndExit('No active deployment found after waiting.')
+    throw new CloudError('No active deployment found after waiting.')
   }
 }
 

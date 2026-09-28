@@ -3,7 +3,7 @@ import type { CloudClient } from '../../api/client.js'
 import type { components } from '../../api/schema.js'
 import { oneOf } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { fetchRegions } from '../../core/regions.js'
 import { CloudError } from '../../core/errors.js'
 import { ApplicationModel, applicationUrl } from '../../models/application.js'
@@ -89,7 +89,7 @@ export default class ApplicationCreate extends CloudCommand {
       )
     })
 
-    this.emitJsonAndExit(application)
+    this.respond(application)
 
     ui.success(applicationUrl(await this.refetch(ui, application.id)))
   }
@@ -124,7 +124,7 @@ export default class ApplicationCreate extends CloudCommand {
       const named = oneOf(Object.values(SOURCE_PROVIDERS), flag)
 
       if (named === undefined) {
-        this.failAndExit(
+        throw new CloudError(
           `Unknown source provider [${flag}]. Use one of: ${Object.values(SOURCE_PROVIDERS).join(', ')}`,
         )
       }

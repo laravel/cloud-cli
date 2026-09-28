@@ -1,8 +1,8 @@
 import { Args, Flags } from '@oclif/core'
 import type { RequestBody } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
-import type { Form } from '@laravel/nib/contract'
+import { cli } from '@laravel/nib/oclif'
+import type { Form } from '@laravel/nib/core'
 import { resolveWebsocketApplication } from '../../core/resolve-websocket.js'
 import type { ResolverContext } from '../../core/resolvers.js'
 import { WebsocketApplicationModel } from '../../models/websocket-application.js'
@@ -61,7 +61,7 @@ export default class WebsocketApplicationUpdate extends CloudCommand {
     )
 
     if (typeof flags.name === 'string') {
-      this.reportChange(ui, 'Name', application.name, flags.name)
+      ui.change('Name', application.name, flags.name)
     }
 
     await this.confirmUpdate(ui, 'websocket application', fromFlags)
@@ -79,7 +79,7 @@ export default class WebsocketApplicationUpdate extends CloudCommand {
       )
     })
 
-    this.emitJsonAndExit(updated)
+    this.respond(updated)
 
     ui.success(`WebSocket application \`${updated.name}\` updated.`)
   }

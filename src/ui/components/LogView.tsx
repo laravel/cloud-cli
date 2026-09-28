@@ -1,5 +1,5 @@
 import { Box, Static, useAnimation, useInput } from 'ink'
-import { Text } from '@laravel/nib/components'
+import { Text, glyph, isCancel, Gutter, FRAMES, INTERVAL } from '@laravel/nib/components'
 import { useEffect, useState } from 'react'
 import stringWidth from 'string-width'
 import { dateTime, duration } from '../../core/format.js'
@@ -13,10 +13,6 @@ import {
   typeColor,
 } from '../../models/environment-log.js'
 import type { EnvironmentLog } from '../../models/types.js'
-import { glyph } from '@laravel/nib/components'
-import { isCancel } from '@laravel/nib/utils'
-import { Gutter } from '@laravel/nib/components'
-import { FRAMES, INTERVAL } from '@laravel/nib/components'
 
 /**
  * An environment's logs, printed once or tailed.

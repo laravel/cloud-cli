@@ -1,6 +1,6 @@
 import { Args, Flags } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { fetchLogs } from '../../core/environment-logs.js'
 import { dateTime } from '../../core/format.js'
 import { resolveApplication } from '../../core/resolvers.js'
@@ -73,14 +73,14 @@ export default class EnvironmentLogs extends CloudCommand {
       // with something in it is a bare array, which is inconsistent and is what a script already
       // reads. And this exits 0 on a JSON run: a quiet window is not a failed command, and only a
       // human sees the non-zero code below.
-      this.emitJsonAndExit({ logs: [] })
+      this.respond({ logs: [] })
 
       ui.warning('No logs found.')
 
       return this.exit(1)
     }
 
-    this.emitJsonAndExit(found)
+    this.respond(found)
 
     ui.logs(found)
 

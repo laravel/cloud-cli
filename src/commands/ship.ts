@@ -2,11 +2,11 @@ import { Flags } from '@oclif/core'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import type { CloudClient } from '../api/client.js'
-import type { RequestBody } from '../api/requests.js'
+import { oneOf, type RequestBody } from '../api/requests.js'
 import type { components } from '../api/schema.js'
 import { updateCommands } from '../core/build-deploy-commands.js'
 import { CloudCommand } from '../core/cloud-command.js'
-import { cli } from '../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { customVariables } from '../core/env-file.js'
 import { CloudError } from '../core/errors.js'
 import {
@@ -22,15 +22,21 @@ import {
 } from '../core/provision.js'
 import type { Project } from '../core/project.js'
 import { fetchRegions } from '../core/regions.js'
+import { remoteRepo } from '../core/git.js'
+import {
+  detectProvider,
+  SOURCE_PROVIDER_LABELS,
+  SOURCE_PROVIDERS,
+} from '../core/source-providers.js'
 import { ensureRemoteGitRepo } from '../core/remote-repo.js'
 import { resolveEnvironment } from '../core/resolve-environment.js'
 import type { ResolverContext } from '../core/resolvers.js'
 import { resolveApplication } from '../core/resolvers.js'
 import { ApplicationModel, applicationUrl } from '../models/application.js'
 import type { Application, Environment } from '../models/types.js'
-import { link } from '@laravel/nib/elements'
+import { link } from '@laravel/nib/callout'
 import type { Ui } from '../ui/headless.js'
-import { allOf } from '@laravel/nib/contract'
+import { allOf } from '@laravel/nib/core'
 import { fetchApplications } from '../core/resolvers.js'
 
 /**
@@ -91,7 +97,6 @@ export default class Ship extends CloudCommand {
 
     await ensureRemoteGitRepo(ui, this.isInteractive)
 
-    const { remoteRepo } = await import('../core/git.js')
     const repository = await remoteRepo()
     const rootDirectory = normalizeRoot(flags['root-directory'])
 
@@ -174,16 +179,15 @@ export default class Ship extends CloudCommand {
         : `this repository with root directory \`${rootDirectory}\``
 
     if (!this.isInteractive) {
-      this.failAndExit(
+      throw new CloudError(
         `An application already exists for ${where}. Run \`cloud deploy\` to deploy it. Existing: ${existing
           .map((application) => application.id)
           .join(', ')}.`,
       )
     }
 
-    ui.note(
+    ui.info(
       `Found ${existing.length === 1 ? 'an application' : `${existing.length} applications`} for ${where}.`,
-      'info',
     )
 
     const picked = await ui.select({
@@ -236,11 +240,13 @@ export default class Ship extends CloudCommand {
         fallback: () => this.defaultRegion(context),
       })
 
-      const provider = await this.sourceProvider(
-        ui,
-        input.repository,
-        asString(input.flags['source-provider']),
-      )
+      // A field like the others, so a retry after a rejected name does not ask for it again.
+      const provider = await form.field<string>('source_control_provider_type', {
+        flag: 'source-provider',
+        parse: (raw) => this.namedProvider(raw),
+        prompt: async () => (await this.detectedProvider(input.repository)) ?? this.askProvider(ui),
+        fallback: async () => (await this.detectedProvider(input.repository)) ?? 'github',
+      })
 
       // Never asked for, but declared so a rejection can name the value we sent.
       form.declare('root_directory')
@@ -265,38 +271,25 @@ export default class Ship extends CloudCommand {
     return defaultRegion(context)
   }
 
-  protected async sourceProvider(
-    ui: Ui,
-    repository: string,
-    flag: string | undefined,
-  ): Promise<string> {
-    const { detectProvider, SOURCE_PROVIDERS, SOURCE_PROVIDER_LABELS } =
-      await import('../core/source-providers.js')
-    const { oneOf } = await import('../api/requests.js')
+  /** What `--source-provider` names, refused by name when it is none of them. */
+  protected namedProvider(flag: string): string {
+    const named = oneOf(Object.values(SOURCE_PROVIDERS), flag)
 
-    if (flag !== undefined) {
-      const named = oneOf(Object.values(SOURCE_PROVIDERS), flag)
-
-      if (named === undefined) {
-        this.failAndExit(
-          `Unknown source provider [${flag}]. Use one of: ${Object.values(SOURCE_PROVIDERS).join(', ')}`,
-        )
-      }
-
-      return named
+    if (named === undefined) {
+      throw new CloudError(
+        `Unknown source provider [${flag}]. Use one of: ${Object.values(SOURCE_PROVIDERS).join(', ')}`,
+      )
     }
 
-    const { remoteRepo } = await import('../core/git.js')
-    const detected = repository === (await remoteRepo()) ? await detectProvider() : null
+    return named
+  }
 
-    if (detected !== null) {
-      return detected
-    }
+  /** The provider the git remote points at, when the repository being shipped is this checkout. */
+  protected async detectedProvider(repository: string): Promise<string | null> {
+    return repository === (await remoteRepo()) ? detectProvider() : null
+  }
 
-    if (!this.isInteractive) {
-      return SOURCE_PROVIDERS.github
-    }
-
+  protected askProvider(ui: Ui): Promise<string> {
     return ui.select({
       label: 'Source provider',
       options: Object.entries(SOURCE_PROVIDER_LABELS).map(([value, label]) => ({ value, label })),
@@ -446,13 +439,13 @@ export default class Ship extends CloudCommand {
     const preset = presetFrom(asString(flags['database-preset']))
 
     if (word === null) {
-      this.failAndExit(
+      throw new CloudError(
         `Unknown --database value "${String(flags.database)}". Use one of: ${DATABASE_WORDS.join(', ')}.`,
       )
     }
 
     if (preset === null) {
-      this.failAndExit(
+      throw new CloudError(
         `Unknown --database-preset value "${String(flags['database-preset'])}". Use one of: ${PRESET_NAMES.join(', ')}.`,
       )
     }
@@ -612,7 +605,7 @@ export default class Ship extends CloudCommand {
           throw error
         }
 
-        ui.note('The database is still settling. Waiting a few seconds...', 'info')
+        ui.info('The database is still settling. Waiting a few seconds...')
 
         await sleep(SETTLE_MS)
       }

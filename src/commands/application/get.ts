@@ -1,6 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { resolveApplication } from '../../core/resolvers.js'
 import { ApplicationModel } from '../../models/application.js'
 import type { Application } from '../../models/types.js'
@@ -29,41 +29,48 @@ export default class ApplicationGet extends CloudCommand {
 
     const application = await resolveApplication(context, args.application, { announce: false })
 
-    this.emitJsonAndExit(application)
+    this.respond(application)
 
-    ui.dataList(await this.describe(application))
+    ui.details(await this.describe(application))
   }
 
   protected async describe(
     application: Application,
-  ): Promise<import('../../ui/output.js').DataListEntry[]> {
-    const entries: import('../../ui/output.js').DataListEntry[] = [
-      ['Name', application.name],
-      ['ID', application.id],
-      ['Region', application.region],
+  ): Promise<import('../../ui/output.js').DetailEntry[]> {
+    const entries: import('../../ui/output.js').DetailEntry[] = [
+      { label: 'Name', value: application.name },
+      { label: 'ID', value: application.id },
+      { label: 'Region', value: application.region },
     ]
 
     if (application.repositoryFullName !== null) {
       // Lazily imported: it shells out via execa, which JSON runs should not pay to load.
       const { repositoryUrl } = await import('../../core/source-providers.js')
 
-      entries.push(['Repository', await repositoryUrl(application.repositoryFullName)])
+      entries.push({
+        label: 'Repository',
+        value: await repositoryUrl(application.repositoryFullName),
+      })
     }
 
     if (application.rootDirectory !== null) {
-      entries.push(['Root Directory', application.rootDirectory])
+      entries.push({ label: 'Root Directory', value: application.rootDirectory })
     }
 
-    entries.push([
-      'Environments',
-      application.environments.map((environment) => [environment.name, environment.id] as const),
-    ])
+    entries.push({
+      label: 'Environments',
+      value: application.environments.map((environment) => ({
+        value: environment.name,
+        suffix: environment.id,
+      })),
+    })
 
     if (application.organization !== null) {
-      entries.push([
-        'Organization',
-        [[application.organization.name, application.organization.id] as const],
-      ])
+      entries.push({
+        label: 'Organization',
+        value: application.organization.name,
+        suffix: application.organization.id,
+      })
     }
 
     return entries

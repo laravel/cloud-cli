@@ -2,7 +2,7 @@ import { Args, Flags } from '@oclif/core'
 import type { CloudClient } from '../../api/client.js'
 import type { components } from '../../api/schema.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli, booleanFlag } from '@laravel/nib/oclif'
 import { resolveCache } from '../../core/resolve-cache.js'
 import { CacheModel } from '../../models/cache.js'
 import type { Cache } from '../../models/types.js'
@@ -23,7 +23,6 @@ import { memoize } from '../../core/memoize.js'
 import { oneOf } from '../../api/requests.js'
 import { CloudError } from '../../core/errors.js'
 import type { ResolverContext } from '../../core/resolvers.js'
-import { booleanFlag } from '../../core/booleans.js'
 
 type UpdateCache = components['schemas']['UpdateCacheRequest']
 
@@ -246,7 +245,7 @@ export default class CacheUpdate extends CloudCommand {
       const passed = given[flagFor(field)]
 
       if (typeof passed === 'string') {
-        this.reportChange(ui, field.label, field.was, passed)
+        ui.change(field.label, field.was, passed)
       }
     }
 
@@ -281,7 +280,7 @@ export default class CacheUpdate extends CloudCommand {
       return ui.spin('Updating cache...', () => this.update(client, ui, cache.id, body))
     })
 
-    this.emitJsonAndExit(updated)
+    this.respond(updated)
 
     ui.success(`Cache \`${updated.name}\` updated.`)
   }

@@ -1,6 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { resolveDatabaseCluster } from '../../core/resolve-database-cluster.js'
 import { DatabaseClusterModel } from '../../models/database-cluster.js'
 import { recordLines } from '../../core/format.js'
@@ -26,16 +26,16 @@ export default class DatabaseClusterGet extends CloudCommand {
     const cluster = await resolveDatabaseCluster(context, args.cluster, { announce: false })
     const reveal = flags['show-sensitive'] === true
 
-    this.emitJsonAndExit(cluster)
+    this.respond(cluster)
 
-    ui.dataList([
-      ['Name', cluster.name],
-      ['ID', cluster.id],
-      ['Type', cluster.type],
-      ['Status', cluster.status],
-      ['Region', cluster.region],
-      ['Schemas', cluster.schemas.map((schema) => schema.name)],
-      ['Connection', recordLines(maskConnection(cluster.connection, reveal))],
+    ui.details([
+      { label: 'Name', value: cluster.name },
+      { label: 'ID', value: cluster.id },
+      { label: 'Type', value: cluster.type },
+      { label: 'Status', value: cluster.status },
+      { label: 'Region', value: cluster.region },
+      { label: 'Schemas', value: cluster.schemas.map((schema) => schema.name) },
+      { label: 'Connection', value: recordLines(maskConnection(cluster.connection, reveal)) },
     ])
   }
 }

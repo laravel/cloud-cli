@@ -3,7 +3,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { CloudApiError } from '../api/errors.js'
 import type { CloudClient } from '../api/client.js'
 import { CloudCommand } from '../core/cloud-command.js'
-import { cli } from '../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import {
   canonicalEditor,
   EDITOR_NAMES,
@@ -12,7 +12,7 @@ import {
   editorUrl,
 } from '../core/editors.js'
 import { CloudError } from '../core/errors.js'
-import { EXIT_CODES } from '@laravel/nib/contract'
+import { EXIT_CODES } from '@laravel/nib/core'
 import { duration } from '../core/format.js'
 import { TICK_MS } from '../core/polling.js'
 import { resolveEnvironment } from '../core/resolve-environment.js'
@@ -103,7 +103,7 @@ export default class Tinker extends CloudCommand {
     timeout: number,
   ): Promise<void> {
     if (code === undefined) {
-      this.failAndExit('The --code option is required in non-interactive mode.')
+      throw new CloudError('The --code option is required in non-interactive mode.')
     }
 
     const started = await context.ui.spin('Running code...', () =>
@@ -113,7 +113,7 @@ export default class Tinker extends CloudCommand {
     const finished = await this.await(context, started, timeout)
     const failed = finished.failureReason !== null || (finished.exitCode ?? 0) !== 0
 
-    this.emitJsonAndExit(finished, failed ? EXIT_CODES.failure : EXIT_CODES.success)
+    this.respond(finished, failed ? EXIT_CODES.failure : EXIT_CODES.success)
 
     this.show(context, finished)
 

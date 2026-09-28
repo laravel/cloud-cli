@@ -3,15 +3,14 @@ import type { CloudClient } from '../../api/client.js'
 import type { InstanceScalingType, RequestBody } from '../../api/requests.js'
 import { asInstanceSize, oneOf } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli, booleanFlag, isTrue } from '@laravel/nib/oclif'
 import { CloudError } from '../../core/errors.js'
-import type { Form } from '@laravel/nib/contract'
+import type { Form } from '@laravel/nib/core'
 import { fetchInstanceSizes, sizeOption } from '../../core/instance-sizes.js'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 import { InstanceModel } from '../../models/instance.js'
 import type { Instance } from '../../models/types.js'
 import type { Ui } from '../../ui/headless.js'
-import { booleanFlag, isTrue } from '../../core/booleans.js'
 
 const SCALING_TYPES: InstanceScalingType[] = ['none', 'custom', 'auto']
 
@@ -179,7 +178,7 @@ export default class InstanceCreate extends CloudCommand {
       )
     })
 
-    this.emitJsonAndExit(instance)
+    this.respond(instance)
 
     ui.success(`Instance \`${instance.name}\` created.`)
   }

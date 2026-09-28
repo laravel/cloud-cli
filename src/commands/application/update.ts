@@ -3,12 +3,13 @@ import type { CloudClient } from '../../api/client.js'
 import { oneOf } from '../../api/requests.js'
 import type { components } from '../../api/schema.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { resolveApplication } from '../../core/resolvers.js'
 import { SOURCE_PROVIDER_LABELS, SOURCE_PROVIDERS } from '../../core/source-providers.js'
 import { ApplicationModel, applicationUrl } from '../../models/application.js'
 import type { Application } from '../../models/types.js'
 import type { Ui } from '../../ui/headless.js'
+import { CloudError } from '../../core/errors.js'
 
 type UpdateBody = components['schemas']['UpdateApplicationRequest']
 
@@ -196,7 +197,7 @@ export default class ApplicationUpdate extends CloudCommand {
       const passed = given[field.flag ?? field.key.replaceAll('_', '-')]
 
       if (typeof passed === 'string') {
-        this.reportChange(ui, field.label, field.was(application), passed)
+        ui.change(field.label, field.was(application), passed)
       }
     }
 
@@ -214,7 +215,7 @@ export default class ApplicationUpdate extends CloudCommand {
         const problem = field.check?.(value)
 
         if (problem !== undefined) {
-          this.failAndExit(problem)
+          throw new CloudError(problem)
         }
 
         if (field.key === 'avatar') {
@@ -246,7 +247,7 @@ export default class ApplicationUpdate extends CloudCommand {
       })
     })
 
-    this.emitJsonAndExit(updated)
+    this.respond(updated)
 
     ui.success(applicationUrl(updated))
   }

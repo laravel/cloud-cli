@@ -1,5 +1,5 @@
 import { nullIfNotFound } from '../api/errors.js'
-import type { Page } from '@laravel/nib/contract'
+import type { Page } from '@laravel/nib/core'
 import { pageQuery, toPage } from '../api/pages.js'
 import { DomainModel } from '../models/domain.js'
 import type { Domain, Environment } from '../models/types.js'
@@ -43,6 +43,7 @@ const fetchOne = (context: ResolverContext, id: string): Promise<Domain | null> 
 export const DOMAIN_COLUMNS = {
   headers: ['ID', 'Name', 'Status', 'Primary'],
   row: (domain: Domain) => [
+    domain.id,
     domain.name,
     domainStatus(domain),
     isPrimaryDomain(domain) ? 'Yes' : 'No',

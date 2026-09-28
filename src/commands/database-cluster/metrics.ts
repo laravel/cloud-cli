@@ -1,6 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { PERIOD_FLAG, periodQuery, showMetrics } from '../../core/metrics.js'
 import { resolveDatabaseCluster } from '../../core/resolve-database-cluster.js'
 import { DatabaseClusterMetricsModel, fromResponse } from '../../models/database-cluster-metrics.js'
@@ -38,7 +38,7 @@ export default class DatabaseClusterMetrics extends CloudCommand {
       return fromResponse(data ?? {}, cluster.name)
     })
 
-    this.emitJsonAndExit(metrics)
+    this.respond(metrics)
 
     showMetrics(
       ui,

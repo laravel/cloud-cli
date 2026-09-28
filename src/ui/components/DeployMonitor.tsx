@@ -1,15 +1,19 @@
 import { Box, Static, useAnimation, useInput } from 'ink'
-import { Text } from '@laravel/nib/components'
+import {
+  Text,
+  glyph,
+  isCancel,
+  Gutter,
+  Prose,
+  FRAMES,
+  INTERVAL,
+  contentWidth,
+  TitledBox,
+} from '@laravel/nib/components'
 import { useEffect, useState } from 'react'
 import { duration } from '../../core/format.js'
 import { STATUS_POLL_MS } from '../../core/polling.js'
-import { glyph } from '@laravel/nib/components'
-import { isCancel } from '@laravel/nib/utils'
 import { truncate } from '@laravel/nib/utils'
-import { Gutter } from '@laravel/nib/components'
-import { Prose } from '@laravel/nib/components'
-import { FRAMES, INTERVAL } from '@laravel/nib/components'
-import { contentWidth, TitledBox } from '@laravel/nib/components'
 
 /**
  * Watches an environment and says what is happening to it.

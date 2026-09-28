@@ -1,6 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { resolveBackgroundProcess } from '../../core/resolve-background-process.js'
 import { BackgroundProcessModel } from '../../models/background-process.js'
 import { timestamp } from '../../core/format.js'
@@ -29,24 +29,27 @@ export default class BackgroundProcessGet extends CloudCommand {
 
     const process = await resolveBackgroundProcess(context, args.process, { announce: false })
 
-    this.emitJsonAndExit(process)
+    this.respond(process)
 
-    ui.dataList([
-      ['Command', process.command],
-      ['ID', process.id],
-      ['Type', process.type],
-      ['Processes', String(process.processes)],
-      ['Strategy Type', process.strategyType],
-      ['Strategy Threshold', number(process.strategyThreshold)],
-      ['Connection', process.connection],
-      ['Queue', process.queue],
-      ['Tries', number(process.tries)],
-      ['Backoff', number(process.backoff)],
-      ['Sleep', number(process.sleep)],
-      ['Rest', number(process.rest)],
-      ['Timeout', number(process.timeout)],
-      ['Force (maintenance mode)', process.force === null ? '—' : process.force ? 'Yes' : 'No'],
-      ['Created At', timestamp(process.createdAt)],
+    ui.details([
+      { label: 'Command', value: process.command },
+      { label: 'ID', value: process.id },
+      { label: 'Type', value: process.type },
+      { label: 'Processes', value: String(process.processes) },
+      { label: 'Strategy Type', value: process.strategyType },
+      { label: 'Strategy Threshold', value: number(process.strategyThreshold) },
+      { label: 'Connection', value: process.connection },
+      { label: 'Queue', value: process.queue },
+      { label: 'Tries', value: number(process.tries) },
+      { label: 'Backoff', value: number(process.backoff) },
+      { label: 'Sleep', value: number(process.sleep) },
+      { label: 'Rest', value: number(process.rest) },
+      { label: 'Timeout', value: number(process.timeout) },
+      {
+        label: 'Force (maintenance mode)',
+        value: process.force === null ? '—' : process.force ? 'Yes' : 'No',
+      },
+      { label: 'Created At', value: timestamp(process.createdAt) },
     ])
   }
 }

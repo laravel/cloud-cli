@@ -3,10 +3,10 @@ import type { CloudClient } from '../../api/client.js'
 import type { RequestBody } from '../../api/requests.js'
 import { asInstanceSize } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { hasPackage, requirePackage } from '../../core/composer.js'
 import { CloudError } from '../../core/errors.js'
-import type { Form } from '@laravel/nib/contract'
+import type { Form } from '@laravel/nib/core'
 import { fetchInstanceSizes, type InstanceSize, sizeOption } from '../../core/instance-sizes.js'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 import { InstanceModel } from '../../models/instance.js'
@@ -203,7 +203,7 @@ export default class ManagedQueueCreate extends CloudCommand {
       )
     })
 
-    this.emitJsonAndExit(queue)
+    this.respond(queue)
 
     ui.success(`Managed queue \`${queue.name}\` created.`)
   }

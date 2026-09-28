@@ -1,6 +1,6 @@
 import { Args, Flags } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { resolveWebsocketCluster } from '../../core/resolve-websocket.js'
 
 export default class WebsocketClusterDelete extends CloudCommand {

@@ -1,6 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { resolveCache } from '../../core/resolve-cache.js'
 import { CacheModel } from '../../models/cache.js'
 import { plural, recordLines, timestamp } from '../../core/format.js'
@@ -25,20 +25,20 @@ export default class CacheGet extends CloudCommand {
     const cache = await resolveCache(context, args.cache, { announce: false })
     const reveal = flags['show-sensitive'] === true
 
-    this.emitJsonAndExit(cache)
+    this.respond(cache)
 
-    ui.dataList([
-      ['Name', cache.name],
-      ['ID', cache.id],
-      ['Type', cache.type],
-      ['Status', cache.status],
-      ['Region', cache.region],
-      ['Size', cache.size],
-      ['Auto Upgrade', cache.autoUpgradeEnabled ? 'Yes' : 'No'],
-      ['Public', cache.isPublic ? 'Yes' : 'No'],
-      ['Scale To Zero', scaleToZero(cache)],
-      ['Connection', recordLines(maskConnection(cache.connection, reveal))],
-      ['Created At', timestamp(cache.createdAt)],
+    ui.details([
+      { label: 'Name', value: cache.name },
+      { label: 'ID', value: cache.id },
+      { label: 'Type', value: cache.type },
+      { label: 'Status', value: cache.status },
+      { label: 'Region', value: cache.region },
+      { label: 'Size', value: cache.size },
+      { label: 'Auto Upgrade', value: cache.autoUpgradeEnabled ? 'Yes' : 'No' },
+      { label: 'Public', value: cache.isPublic ? 'Yes' : 'No' },
+      { label: 'Scale To Zero', value: scaleToZero(cache) },
+      { label: 'Connection', value: recordLines(maskConnection(cache.connection, reveal)) },
+      { label: 'Created At', value: timestamp(cache.createdAt) },
     ])
   }
 }

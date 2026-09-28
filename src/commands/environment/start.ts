@@ -1,10 +1,11 @@
 import { Args, Flags } from '@oclif/core'
 import type { RequestBody } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { fetchDeployment } from '../../core/resolve-deployment.js'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 import { DeploymentModel } from '../../models/deployment.js'
+import { CloudError } from '../../core/errors.js'
 
 export default class EnvironmentStart extends CloudCommand {
   static override description = 'Start a stopped environment, which deploys it'
@@ -49,10 +50,10 @@ export default class EnvironmentStart extends CloudCommand {
     })
 
     if (deployment === null) {
-      this.failAndExit(`Could not read the deployment that started \`${environment.name}\`.`)
+      throw new CloudError(`Could not read the deployment that started \`${environment.name}\`.`)
     }
 
-    this.emitJsonAndExit(deployment)
+    this.respond(deployment)
 
     ui.success(`Environment \`${environment.name}\` started.`)
     ui.info(`Deployment \`${deployment.id}\` is running. Watch it with \`cloud deploy:monitor\`.`)

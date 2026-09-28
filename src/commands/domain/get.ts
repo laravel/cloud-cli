@@ -1,6 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { resolveDomain } from '../../core/resolve-domain.js'
 import { dnsRecordLines, DomainModel, isPrimaryDomain } from '../../models/domain.js'
 import { timestamp } from '../../core/format.js'
@@ -22,21 +22,21 @@ export default class DomainGet extends CloudCommand {
 
     const domain = await resolveDomain(context, args.domain, { announce: false })
 
-    this.emitJsonAndExit(domain)
+    this.respond(domain)
 
-    ui.dataList([
-      ['Name', domain.name],
-      ['ID', domain.id],
-      ['Type', domain.type],
-      ['Status', domain.hostnameStatus],
-      ['SSL', domain.sslStatus],
-      ['Origin', domain.originStatus],
-      ['Stage', domain.stage],
-      ['Primary', isPrimaryDomain(domain) ? 'Yes' : 'No'],
-      ['Redirect', domain.redirect],
-      ['DNS Records', dnsRecordLines(domain)],
-      ['Created At', timestamp(domain.createdAt)],
-      ['Last Verified At', timestamp(domain.lastVerifiedAt)],
+    ui.details([
+      { label: 'Name', value: domain.name },
+      { label: 'ID', value: domain.id },
+      { label: 'Type', value: domain.type },
+      { label: 'Status', value: domain.hostnameStatus },
+      { label: 'SSL', value: domain.sslStatus },
+      { label: 'Origin', value: domain.originStatus },
+      { label: 'Stage', value: domain.stage },
+      { label: 'Primary', value: isPrimaryDomain(domain) ? 'Yes' : 'No' },
+      { label: 'Redirect', value: domain.redirect },
+      { label: 'DNS Records', value: dnsRecordLines(domain) },
+      { label: 'Created At', value: timestamp(domain.createdAt) },
+      { label: 'Last Verified At', value: timestamp(domain.lastVerifiedAt) },
     ])
   }
 }

@@ -1,7 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { listFlags } from '@laravel/nib/oclif'
-import { cli } from '../../core/examples.js'
+import { listFlags, cli } from '@laravel/nib/oclif'
 import {
   fetchWebsocketApplications,
   resolveWebsocketCluster,
@@ -23,7 +22,6 @@ export default class WebsocketApplicationList extends CloudCommand {
   static override flags = { ...listFlags }
 
   static override jsonModel = WebsocketApplicationModel
-  static override jsonModelIsCollection = true
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(WebsocketApplicationList)
@@ -38,6 +36,7 @@ export default class WebsocketApplicationList extends CloudCommand {
       columns: {
         headers: ['ID', 'Name', 'App ID', 'Max connections', 'Created At'],
         row: (application) => [
+          application.id,
           application.name,
           application.appId,
           String(application.maxConnections),

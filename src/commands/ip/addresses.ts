@@ -1,7 +1,7 @@
 import { Flags } from '@oclif/core'
 import type { IpAddressesByRegion } from '../../api/undocumented.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import type { Ui } from '../../ui/headless.js'
 
 type Addresses = { region: string; ipv4: string[]; ipv6: string[] }
@@ -35,27 +35,27 @@ export default class IpAddresses extends CloudCommand {
       this.exit(1)
     }
 
-    this.emitJsonAndExit(asObject(addresses))
+    this.respond(asObject(addresses))
 
-    const chosen = await ui.dataTable({
-      headers: ['Region', 'IPv4', 'IPv6'],
-      rows: addresses.map((entry, index) => {
-        // The table draws no row separators, so a stacked cell needs a blank line under it.
-        const gap = index === addresses.length - 1 ? [] : ['']
+    const selected = await ui.dataTable({
+      items: addresses,
+      columns: {
+        headers: ['Region', 'IPv4', 'IPv6'],
+        row: (entry) => {
+          // The table draws no row separators, so a stacked cell needs a blank line under it.
+          const gap = entry === addresses.at(-1) ? [] : ['']
 
-        return [
-          entry.region,
-          [...entry.ipv4, ...gap].join('\n'),
-          [...entry.ipv6, ...gap].join('\n'),
-        ]
-      }),
+          return [
+            entry.region,
+            [...entry.ipv4, ...gap].join('\n'),
+            [...entry.ipv6, ...gap].join('\n'),
+          ]
+        },
+      },
       describe: () => ({ value: 'Copy to clipboard', title: 'IP addresses' }),
     })
 
-    const selected =
-      chosen === null ? undefined : addresses.find((entry) => entry.region === chosen[0])
-
-    if (selected !== undefined) {
+    if (selected !== null) {
       await copyAddresses(ui, [selected])
 
       return

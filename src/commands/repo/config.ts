@@ -2,14 +2,15 @@ import { Args, Flags } from '@oclif/core'
 import ansis from 'ansis'
 import type { CloudClient } from '../../api/client.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { getRoot, isRepo, remoteRepo } from '../../core/git.js'
 import { localApplicationId, setLocalConfig } from '../../core/local-config.js'
 import { OrganizationModel } from '../../models/organization.js'
 import type { Application, Organization } from '../../models/types.js'
 import type { Ui } from '../../ui/headless.js'
 import { fetchApplications } from '../../core/resolvers.js'
-import { allOf } from '@laravel/nib/contract'
+import { allOf } from '@laravel/nib/core'
+import { CloudError } from '../../core/errors.js'
 
 /**
  * What this repository should default to. Writes `.cloud/config.json` at the git root, which is
@@ -35,11 +36,11 @@ export default class RepoConfig extends CloudCommand {
     const ui = await this.open('Configure Repository Defaults', flags)
 
     if (!(await isRepo())) {
-      this.failAndExit('This directory is not a Git repository.')
+      throw new CloudError('This directory is not a Git repository.')
     }
 
     if ((await getRoot()) === null) {
-      this.failAndExit('Could not determine Git repository root.')
+      throw new CloudError('Could not determine Git repository root.')
     }
 
     // The stored default is what this command is about to rewrite, so it is not consulted.
@@ -75,7 +76,7 @@ export default class RepoConfig extends CloudCommand {
     })
 
     if (organization === null) {
-      this.failAndExit('Unable to read the organization for this API token.')
+      throw new CloudError('Unable to read the organization for this API token.')
     }
 
     const matches =
@@ -83,7 +84,7 @@ export default class RepoConfig extends CloudCommand {
       [organization.id, organization.name, organization.slug].includes(requested)
 
     if (!matches) {
-      this.failAndExit(
+      throw new CloudError(
         `Unable to resolve organization [${requested}]. This API token belongs to ${organization.name}. Run \`cloud auth:token --list\` to see your tokens.`,
       )
     }
@@ -107,7 +108,7 @@ export default class RepoConfig extends CloudCommand {
     const [sole] = applications
 
     if (applications.length === 0) {
-      this.failAndExit('No applications found for this organization.')
+      throw new CloudError('No applications found for this organization.')
     }
 
     if (identifier !== undefined) {
@@ -116,24 +117,24 @@ export default class RepoConfig extends CloudCommand {
       )
 
       if (match === undefined) {
-        this.failAndExit(
+        throw new CloudError(
           `Unable to resolve application [${identifier}]. Run \`cloud application:list --json -n\` to see available applications.`,
         )
       }
 
-      ui.answered('Application', match.name)
+      ui.value('Application', match.name)
 
       return match
     }
 
     if (applications.length === 1 && sole !== undefined) {
-      ui.answered('Application', sole.name)
+      ui.value('Application', sole.name)
 
       return sole
     }
 
     if (!this.isInteractive) {
-      this.failAndExit(
+      throw new CloudError(
         'Multiple applications found. Provide an application ID or name: `cloud repo:config {application} -n`.',
       )
     }
@@ -160,7 +161,7 @@ export default class RepoConfig extends CloudCommand {
     const selected = applications.find((application) => application.id === chosen)
 
     if (selected === undefined) {
-      this.failAndExit('Unable to resolve the selected application.')
+      throw new CloudError('Unable to resolve the selected application.')
     }
 
     return selected

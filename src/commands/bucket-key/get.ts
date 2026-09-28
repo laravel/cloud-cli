@@ -1,9 +1,9 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { fetchBucketKey, resolveBucket, resolveBucketKey } from '../../core/resolve-bucket.js'
 import { BucketKeyModel } from '../../models/bucket-key.js'
-import { mask } from '@laravel/nib/contract'
+import { mask } from '@laravel/nib/core'
 import { timestamp } from '../../core/format.js'
 
 export default class BucketKeyGet extends CloudCommand {
@@ -29,18 +29,18 @@ export default class BucketKeyGet extends CloudCommand {
     const key =
       (await ui.spin('Fetching key...', () => fetchBucketKey(context, resolved.id))) ?? resolved
 
-    this.emitJsonAndExit(key)
+    this.respond(key)
 
-    ui.dataList([
-      ['Name', key.name],
-      ['ID', key.id],
-      ['Permission', key.permission],
-      ['Access Key ID', key.accessKeyId ?? '—'],
-      [
-        'Secret Access Key',
-        mask(key.secretAccessKey, this.parsedFlags?.['show-sensitive'] === true) ?? '—',
-      ],
-      ['Created At', timestamp(key.createdAt)],
+    ui.details([
+      { label: 'Name', value: key.name },
+      { label: 'ID', value: key.id },
+      { label: 'Permission', value: key.permission },
+      { label: 'Access Key ID', value: key.accessKeyId ?? '—' },
+      {
+        label: 'Secret Access Key',
+        value: mask(key.secretAccessKey, this.parsedFlags?.['show-sensitive'] === true) ?? '—',
+      },
+      { label: 'Created At', value: timestamp(key.createdAt) },
     ])
   }
 }

@@ -10,8 +10,9 @@ import {
   isGloballyInstalled,
 } from '../../core/agent-skills.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import type { Ui } from '../../ui/headless.js'
+import { CloudError } from '../../core/errors.js'
 
 export default class SkillsInstall extends CloudCommand {
   static override description =
@@ -36,7 +37,7 @@ export default class SkillsInstall extends CloudCommand {
     const skills = await ui.spin('Fetching skills from GitHub...', () => fetchSkills())
 
     if (skills.length === 0) {
-      this.failAndExit('No skills found in the repository.')
+      throw new CloudError('No skills found in the repository.')
     }
 
     const paths = await this.skillPaths(ui, flags)
@@ -61,7 +62,7 @@ export default class SkillsInstall extends CloudCommand {
 
     // Exits 0 on a JSON run even when nothing was installed: the payload says which skills were
     // skipped, and the exit code is part of the contract.
-    this.emitJsonAndExit({ installed, skipped })
+    this.respond({ installed, skipped })
 
     if (installed.length === 0 && skipped.length > 0) {
       ui.warning('All skills already installed. Use --force to overwrite.')

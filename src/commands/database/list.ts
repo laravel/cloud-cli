@@ -1,7 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { listFlags } from '@laravel/nib/oclif'
-import { cli } from '../../core/examples.js'
+import { listFlags, cli } from '@laravel/nib/oclif'
 import { resolveDatabaseCluster } from '../../core/resolve-database-cluster.js'
 import { fetchDatabases } from '../../core/resolve-database.js'
 import { DatabaseModel } from '../../models/database.js'
@@ -21,7 +20,6 @@ export default class DatabaseList extends CloudCommand {
   static override flags = { ...listFlags }
 
   static override jsonModel = DatabaseModel
-  static override jsonModelIsCollection = true
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(DatabaseList)
@@ -36,6 +34,7 @@ export default class DatabaseList extends CloudCommand {
       columns: {
         headers: ['ID', 'Name', 'Status', 'Created At'],
         row: (database) => [
+          database.id,
           database.name,
           database.status ?? '—',
           dateTime(database.createdAt) ?? '—',

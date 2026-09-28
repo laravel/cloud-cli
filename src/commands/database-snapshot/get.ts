@@ -1,6 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { fetchSnapshot, resolveDatabaseSnapshot } from '../../core/resolve-database.js'
 import { DatabaseSnapshotModel } from '../../models/database-snapshot.js'
 import { bytes, timestamp } from '../../core/format.js'
@@ -35,23 +35,26 @@ export default class DatabaseSnapshotGet extends CloudCommand {
     const snapshot =
       (await ui.spin('Fetching snapshot...', () => fetchSnapshot(context, resolved.id))) ?? resolved
 
-    this.emitJsonAndExit(snapshot)
+    this.respond(snapshot)
 
-    ui.dataList([
-      ['Name', snapshot.name],
-      ['ID', snapshot.id],
-      ['Description', snapshot.description],
-      ['Type', snapshot.type],
-      ['Status', snapshot.status],
-      ['Size', snapshot.storageBytes === null ? null : bytes(snapshot.storageBytes)],
-      ['Point-in-time Recovery', pointInTime(snapshot.pitrEnabled)],
+    ui.details([
+      { label: 'Name', value: snapshot.name },
+      { label: 'ID', value: snapshot.id },
+      { label: 'Description', value: snapshot.description },
+      { label: 'Type', value: snapshot.type },
+      { label: 'Status', value: snapshot.status },
+      {
+        label: 'Size',
+        value: snapshot.storageBytes === null ? null : bytes(snapshot.storageBytes),
+      },
+      { label: 'Point-in-time Recovery', value: pointInTime(snapshot.pitrEnabled) },
       // The window a point-in-time restore may land in runs from this snapshot to here, so it
       // says nothing on a snapshot that keeps no window.
       ...(snapshot.pitrEnabled === true
-        ? ([['Recoverable Until', timestamp(snapshot.pitrEndsAt)]] as const)
+        ? ([{ label: 'Recoverable Until', value: timestamp(snapshot.pitrEndsAt) }] as const)
         : []),
-      ['Completed At', timestamp(snapshot.completedAt)],
-      ['Created At', timestamp(snapshot.createdAt)],
+      { label: 'Completed At', value: timestamp(snapshot.completedAt) },
+      { label: 'Created At', value: timestamp(snapshot.createdAt) },
     ])
   }
 }

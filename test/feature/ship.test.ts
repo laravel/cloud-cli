@@ -245,3 +245,41 @@ describe('ship --no-interaction', () => {
     expect(run.json.at(-1)).toMatchObject({ status: 'deployment.succeeded' })
   })
 })
+
+describe('ship --source-provider', () => {
+  it('refuses one it does not know, before creating anything', async () => {
+    const run = await runCloud(
+      ['ship', '--name=My Store', '--region=us-east-2', '--source-provider=svn'],
+      ROUTES,
+      { repo: 'laravel/store' },
+    )
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain('Unknown source provider [svn]')
+    expect(run.to('POST /applications')).toHaveLength(0)
+  })
+
+  // A field of the form, so a rejection of it names the value that was sent, like any other.
+  it('is reported with what was sent when the API rejects it', async () => {
+    const run = await runCloud(
+      SHIP,
+      {
+        ...ROUTES,
+        'POST /applications': {
+          status: 422,
+          body: {
+            message: 'The source control provider type is invalid.',
+            errors: { source_control_provider_type: ['is not connected.'] },
+          },
+        },
+      },
+      { repo: 'laravel/store' },
+    )
+
+    expect(run.exitCode).toBe(5)
+    expect(run.error).toMatchObject({
+      code: 'validation_failed',
+      values: { source_control_provider_type: 'github' },
+    })
+  })
+})

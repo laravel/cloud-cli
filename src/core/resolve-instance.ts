@@ -1,5 +1,5 @@
 import { nullIfNotFound } from '../api/errors.js'
-import type { Page } from '@laravel/nib/contract'
+import type { Page } from '@laravel/nib/core'
 import { pageQuery, toPage } from '../api/pages.js'
 import { InstanceModel } from '../models/instance.js'
 import type { Environment, Instance } from '../models/types.js'
@@ -48,6 +48,7 @@ const fetchOne = (context: ResolverContext, id: string): Promise<Instance | null
 export const INSTANCE_COLUMNS = {
   headers: ['ID', 'Name', 'Type', 'Size', 'Replicas', 'Scheduler'],
   row: (instance: Instance) => [
+    instance.id,
     instance.name,
     instance.type,
     instance.size,

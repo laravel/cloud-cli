@@ -1,6 +1,6 @@
 import { Args, Flags } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { resolveInstance } from '../../core/resolve-instance.js'
 import { moment } from '../../core/time-window.js'
 import { failedJobFromResource } from '../../models/managed-queue-failed-job.js'
@@ -8,6 +8,7 @@ import type { ManagedQueueFailedJob } from '../../models/types.js'
 import type { Ui } from '../../ui/headless.js'
 import type { CloudClient } from '../../api/client.js'
 import { dateTime } from '../../core/format.js'
+import { CloudError } from '../../core/errors.js'
 
 export default class ManagedQueueFailedJobDelete extends CloudCommand {
   static override description = 'Delete failed jobs from a managed queue'
@@ -38,7 +39,7 @@ export default class ManagedQueueFailedJobDelete extends CloudCommand {
     const { ui, client, context } = await this.begin('Delete Failed Job', flags)
 
     if (args.job !== undefined && flags['failed-before'] !== undefined) {
-      this.failAndExit('Pass a job ID or --failed-before, not both.')
+      throw new CloudError('Pass a job ID or --failed-before, not both.')
     }
 
     // Read before anything is fetched, so a moment that cannot be read costs no request.
@@ -125,11 +126,11 @@ export default class ManagedQueueFailedJobDelete extends CloudCommand {
     )
 
     if (jobs.length === 0) {
-      this.failAndExit('No failed jobs found.')
+      throw new CloudError('No failed jobs found.')
     }
 
     if (!this.isInteractive) {
-      this.failAndExit('No failed jobs found. Provide a job ID.')
+      throw new CloudError('No failed jobs found. Provide a job ID.')
     }
 
     return [

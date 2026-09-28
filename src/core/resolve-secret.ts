@@ -1,4 +1,4 @@
-import { type Page, listing } from '@laravel/nib/contract'
+import { type Page, listing } from '@laravel/nib/core'
 import { pageQuery, toPage } from '../api/pages.js'
 import { SecretModel } from '../models/secret.js'
 import type { Secret } from '../models/types.js'
@@ -24,7 +24,12 @@ export const fetchSecrets = async (
 /** How a secret reads in a table — the list command and the picker share it. */
 export const SECRET_COLUMNS = {
   headers: ['ID', 'Name', 'Notes', 'Created At'],
-  row: (secret: Secret) => [secret.key, secret.notes ?? '—', dateTime(secret.createdAt) ?? '—'],
+  row: (secret: Secret) => [
+    secret.id,
+    secret.key,
+    secret.notes ?? '—',
+    dateTime(secret.createdAt) ?? '—',
+  ],
 }
 
 export const resolveSecret = resolver<Secret>({

@@ -1,5 +1,5 @@
 import type { ResolverContext } from './resolvers.js'
-import { isTrue } from './booleans.js'
+import { isTrue } from '@laravel/nib/oclif'
 
 /**
  * What a database cluster can be. `configSchema` is the interesting part: the API describes each

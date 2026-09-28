@@ -1,9 +1,8 @@
 import { Args } from '@oclif/core'
-import { type Page, feedFor } from '@laravel/nib/contract'
+import { type Page, feedFor } from '@laravel/nib/core'
 import { pageQuery, toPage } from '../../api/pages.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { listFlags } from '@laravel/nib/oclif'
-import { cli } from '../../core/examples.js'
+import { listFlags, cli } from '@laravel/nib/oclif'
 import { resolveInstance } from '../../core/resolve-instance.js'
 import {
   failedJobFromResource,
@@ -27,7 +26,6 @@ export default class ManagedQueueFailedJobList extends CloudCommand {
   static override flags = { ...listFlags }
 
   static override jsonModel = ManagedQueueFailedJobModel
-  static override jsonModelIsCollection = true
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(ManagedQueueFailedJobList)
@@ -42,7 +40,7 @@ export default class ManagedQueueFailedJobList extends CloudCommand {
       return toPage(data, failedJobFromResource)
     })
 
-    await this.emitListingAndExit(jobs)
+    await this.respondWithList(jobs)
     await ui.spin('Fetching failed jobs...', () => jobs.more())
 
     if (jobs.items.length === 0) {
@@ -51,42 +49,36 @@ export default class ManagedQueueFailedJobList extends CloudCommand {
       return
     }
 
-    this.sayIfLimited(ui, jobs)
+    this.explainLimit(ui, jobs)
 
-    const seen = new Map<string, ManagedQueueFailedJob>()
-
-    const toRows = (items: readonly ManagedQueueFailedJob[]): string[][] =>
-      items.map((job) => {
-        seen.set(job.id, job)
-
-        return [
+    const chosen = await ui.dataTable({
+      items: jobs.items,
+      columns: {
+        headers: ['ID', 'Name', 'Queue', 'Exception', 'Failed At'],
+        row: (job) => [
           job.id,
           job.name,
           job.queue,
           truncate(job.exception ?? '-', 30),
           dateTime(job.failedAt) ?? '—',
-        ]
-      })
-
-    const chosen = await ui.dataTable({
-      headers: ['ID', 'Name', 'Queue', 'Exception', 'Failed At'],
-      describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'Failed job' }),
+        ],
+      },
+      describe: (job) => ({ value: job.name, info: job.id, title: 'Failed job' }),
       actions: [
         { key: 'r', label: 'Retry' },
         { key: 'd', label: 'Delete' },
         { key: '↵', label: 'Details' },
       ],
-      rows: toRows(jobs.items),
-      feed: feedFor(jobs, toRows),
+      feed: feedFor(jobs),
       // The detail view below says all this again; the collapsed box would be noise.
       announce: false,
     })
 
-    const job = chosen === null ? undefined : seen.get(chosen.row[0] ?? '')
-
-    if (chosen === null || job === undefined) {
+    if (chosen === null) {
       return
     }
+
+    const job = chosen.item
 
     // The table has to come down before anything else draws, which `dataTable` has already done.
     if (chosen.action === 'r') {
@@ -101,16 +93,16 @@ export default class ManagedQueueFailedJobList extends CloudCommand {
       return
     }
 
-    ui.dataList([
-      ['ID', job.id],
-      ['Name', job.name],
-      ['Queue', job.queue],
-      ['Attempts', job.attempts === null ? '-' : String(job.attempts)],
-      ['Exception', job.exception ?? '-'],
-      ['Failed At', timestamp(job.failedAt)],
-      ['Started At', timestamp(job.startedAt)],
-      ['Retried At', timestamp(job.retriedAt)],
-      ['Retry Reserved Until', job.retryReservedUntil ?? '-'],
+    ui.details([
+      { label: 'ID', value: job.id },
+      { label: 'Name', value: job.name },
+      { label: 'Queue', value: job.queue },
+      { label: 'Attempts', value: job.attempts === null ? '-' : String(job.attempts) },
+      { label: 'Exception', value: job.exception ?? '-' },
+      { label: 'Failed At', value: timestamp(job.failedAt) },
+      { label: 'Started At', value: timestamp(job.startedAt) },
+      { label: 'Retried At', value: timestamp(job.retriedAt) },
+      { label: 'Retry Reserved Until', value: job.retryReservedUntil ?? '-' },
     ])
   }
 }

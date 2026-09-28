@@ -1,7 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { listFlags } from '@laravel/nib/oclif'
-import { cli } from '../../core/examples.js'
+import { listFlags, cli } from '@laravel/nib/oclif'
 import { fetchDeployments } from '../../core/resolve-deployment.js'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 import { DeploymentModel, deploymentStatusLabel } from '../../models/deployment.js'
@@ -22,7 +21,6 @@ export default class DeploymentList extends CloudCommand {
   static override flags = { ...listFlags }
 
   static override jsonModel = DeploymentModel
-  static override jsonModelIsCollection = true
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(DeploymentList)
@@ -38,6 +36,7 @@ export default class DeploymentList extends CloudCommand {
       columns: {
         headers: ['ID', 'Status', 'Branch', 'Commit', 'Started'],
         row: (deployment) => [
+          deployment.id,
           deploymentStatusLabel(deployment.status),
           deployment.branchName,
           deployment.commitHash === null ? 'N/A' : deployment.commitHash.slice(0, 7),
@@ -45,7 +44,10 @@ export default class DeploymentList extends CloudCommand {
         ],
       },
       opens: 'deployment:get',
-      describe: (row) => ({ value: row[0] ?? '', info: row[4] }),
+      describe: (deployment) => ({
+        value: deployment.id,
+        info: dateTime(deployment.startedAt) ?? '—',
+      }),
     })
   }
 }

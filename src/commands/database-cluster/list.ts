@@ -1,6 +1,5 @@
 import { CloudCommand } from '../../core/cloud-command.js'
-import { listFlags } from '@laravel/nib/oclif'
-import { cli } from '../../core/examples.js'
+import { listFlags, cli } from '@laravel/nib/oclif'
 import {
   DATABASE_CLUSTER_COLUMNS,
   fetchDatabaseClusters,
@@ -20,7 +19,6 @@ export default class DatabaseClusterList extends CloudCommand {
   static override flags = { ...listFlags }
 
   static override jsonModel = DatabaseClusterModel
-  static override jsonModelIsCollection = true
 
   async run(): Promise<void> {
     const { flags } = await this.parse(DatabaseClusterList)

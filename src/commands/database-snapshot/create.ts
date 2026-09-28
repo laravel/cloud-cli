@@ -1,6 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { CloudError } from '../../core/errors.js'
 import { resolveDatabaseCluster } from '../../core/resolve-database-cluster.js'
 import { DatabaseSnapshotModel } from '../../models/database-snapshot.js'
@@ -50,7 +50,7 @@ export default class DatabaseSnapshotCreate extends CloudCommand {
       })
     })
 
-    this.emitJsonAndExit(snapshot)
+    this.respond(snapshot)
 
     ui.success(`Database snapshot \`${snapshot.name}\` created.`)
   }

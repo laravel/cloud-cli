@@ -1,4 +1,4 @@
-import { CliError, type Page, feedFor, listing, type Listing } from '@laravel/nib/contract'
+import { CliError, type Page, feedFor, listing, type Listing } from '@laravel/nib/core'
 import { nullIfNotFound } from '../api/errors.js'
 import type { CloudClient } from '../api/client.js'
 import { pageQuery, toPage } from '../api/pages.js'
@@ -88,7 +88,7 @@ export async function findApplicationOrNull(
     return resolved.application
   }
 
-  context.ui.answered('Application', resolved.application.name, resolved.application.id)
+  context.ui.value('Application', resolved.application.name, resolved.application.id)
 
   return resolved.application
 }
@@ -231,34 +231,26 @@ async function pick(
     throw new CloudError(whenSeveral, { code: 'resource_not_found' })
   }
 
-  const seen = new Map<string, Application>()
-
-  const toRows = (items: readonly Application[]): string[][] =>
-    items.map((application) => {
-      seen.set(application.id, application)
-
-      return [application.id, ...APPLICATION_COLUMNS.row(application)]
-    })
-
-  const rows = toRows(applications)
-
-  const chosen = await context.ui.dataTable({
+  const application = await context.ui.dataTable({
     title: 'Application',
-    headers: APPLICATION_COLUMNS.headers,
-    describe: (row) => ({ value: row[1] ?? '', info: row[0], title: 'Application' }),
-    rows,
+    items: applications,
+    columns: APPLICATION_COLUMNS,
+    describe: (application) => ({
+      value: application.name,
+      info: application.id,
+      title: 'Application',
+    }),
     feed:
       'items' in source
-        ? feedFor(source, toRows, async (query) =>
-            toRows((await fetchApplications(context.client, 1, { name: query })).items),
+        ? feedFor(
+            source,
+            async (query) => (await fetchApplications(context.client, 1, { name: query })).items,
           )
         : undefined,
     announce,
   })
 
-  const application = chosen === null ? undefined : seen.get(chosen[0] ?? '')
-
-  return application === undefined ? null : { application, announced: true }
+  return application === null ? null : { application, announced: true }
 }
 
 let listed: Listing<Application> | undefined
@@ -316,7 +308,12 @@ async function fetchOne(client: CloudClient, id: string): Promise<Application | 
 export const APPLICATION_COLUMNS = {
   headers: ['ID', 'Name', 'Region', 'Repository'] as const,
   row: (application: Application) =>
-    [application.name, application.region, application.repositoryFullName ?? '—'] as const,
+    [
+      application.id,
+      application.name,
+      application.region,
+      application.repositoryFullName ?? '—',
+    ] as const,
 }
 
 /** Caches, secrets and clusters belong to the organization, so the lists name it up front. */
@@ -339,6 +336,6 @@ export async function announceOrganization(context: ResolverContext): Promise<vo
   )
 
   if (data !== undefined) {
-    context.ui.answered('Organization', OrganizationModel.fromResource(data.data).name)
+    context.ui.value('Organization', OrganizationModel.fromResource(data.data).name)
   }
 }

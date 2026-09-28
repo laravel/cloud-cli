@@ -16,11 +16,10 @@ import {
 import { defaultRegion } from '../../core/default-region.js'
 import { fetchRegions } from '../../core/regions.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli, booleanFlag, isTrue } from '@laravel/nib/oclif'
 import { CloudError } from '../../core/errors.js'
 import { CacheModel } from '../../models/cache.js'
 import type { Cache } from '../../models/types.js'
-import { booleanFlag, isTrue } from '../../core/booleans.js'
 
 type StoreCache = components['schemas']['StoreCacheRequest']
 
@@ -169,7 +168,7 @@ export default class CacheCreate extends CloudCommand {
       )
     })
 
-    this.emitJsonAndExit(cache)
+    this.respond(cache)
 
     ui.success(`Cache \`${cache.name}\` created.`)
   }

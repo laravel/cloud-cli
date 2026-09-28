@@ -1,5 +1,5 @@
 import { nullIfNotFound } from '../api/errors.js'
-import type { Page } from '@laravel/nib/contract'
+import type { Page } from '@laravel/nib/core'
 import { pageQuery, toPage } from '../api/pages.js'
 import { BackgroundProcessModel } from '../models/background-process.js'
 import type { BackgroundProcess, Environment, Instance } from '../models/types.js'
@@ -29,6 +29,7 @@ export const fetchBackgroundProcesses = async (
 export const BACKGROUND_PROCESS_COLUMNS = {
   headers: ['ID', 'Command', 'Type', 'Processes'],
   row: (process: BackgroundProcess) => [
+    process.id,
     truncate(process.command, 25),
     process.type,
     String(process.processes),

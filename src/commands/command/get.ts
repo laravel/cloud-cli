@@ -1,6 +1,6 @@
 import { Args, Flags } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { resolveCommand } from '../../core/resolve-command.js'
 import { CommandModel, commandStatusLabel } from '../../models/command.js'
 import { timestamp } from '../../core/format.js'
@@ -28,18 +28,18 @@ export default class CommandGet extends CloudCommand {
 
     const command = await resolveCommand(context, args.commandId, { announce: false })
 
-    this.emitJsonAndExit(command)
+    this.respond(command)
 
-    ui.dataList([
-      ['Command', command.code],
-      ['ID', command.id],
-      ['Status', commandStatusLabel(command.status)],
-      ['Exit Code', command.exitCode === null ? '—' : String(command.exitCode)],
-      ['Failure Reason', command.failureReason],
-      ['Output', command.output ?? '—'],
-      ['Started At', timestamp(command.startedAt)],
-      ['Finished At', timestamp(command.finishedAt)],
-      ['Created At', timestamp(command.createdAt)],
+    ui.details([
+      { label: 'Command', value: command.code },
+      { label: 'ID', value: command.id },
+      { label: 'Status', value: commandStatusLabel(command.status) },
+      { label: 'Exit Code', value: command.exitCode === null ? '—' : String(command.exitCode) },
+      { label: 'Failure Reason', value: command.failureReason },
+      { label: 'Output', value: command.output ?? '—' },
+      { label: 'Started At', value: timestamp(command.startedAt) },
+      { label: 'Finished At', value: timestamp(command.finishedAt) },
+      { label: 'Created At', value: timestamp(command.createdAt) },
     ])
 
     if (flags['copy-output'] === true) {

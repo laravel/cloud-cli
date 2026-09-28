@@ -1,7 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { listFlags } from '@laravel/nib/oclif'
-import { cli } from '../../core/examples.js'
+import { listFlags, cli } from '@laravel/nib/oclif'
 import { DOMAIN_COLUMNS, fetchDomains } from '../../core/resolve-domain.js'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 import { DomainModel } from '../../models/domain.js'
@@ -18,7 +17,6 @@ export default class DomainList extends CloudCommand {
   static override flags = { ...listFlags }
 
   static override jsonModel = DomainModel
-  static override jsonModelIsCollection = true
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(DomainList)

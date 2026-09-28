@@ -2,10 +2,10 @@ import { Args, Flags } from '@oclif/core'
 import type { InstanceScalingType, RequestBody } from '../../api/requests.js'
 import { asInstanceSize, oneOf } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli, booleanFlag, booleanWord, isTrue } from '@laravel/nib/oclif'
 import { CloudError } from '../../core/errors.js'
 import { orList } from '../../core/format.js'
-import { writeWarningJson } from '@laravel/nib/contract'
+import { writeWarningJson } from '@laravel/nib/core'
 import {
   categoryForInstanceType,
   fetchInstanceSizes,
@@ -15,7 +15,6 @@ import { resolveInstance } from '../../core/resolve-instance.js'
 import type { ResolverContext } from '../../core/resolvers.js'
 import { InstanceModel } from '../../models/instance.js'
 import type { Environment, Instance } from '../../models/types.js'
-import { booleanFlag, booleanWord, isTrue } from '../../core/booleans.js'
 
 type Value = string | number | boolean
 
@@ -125,7 +124,7 @@ export default class InstanceUpdate extends CloudCommand {
     const wrong = all.find((field) => !applies(field) && given[field.flag] !== undefined)
 
     if (wrong !== undefined) {
-      this.failAndExit(
+      throw new CloudError(
         `--${wrong.flag} applies only to ${orList(wrong.types ?? [])} instances, and ${instance.name} is ${article(instance.type)} ${instance.type} instance.`,
       )
     }
@@ -143,7 +142,7 @@ export default class InstanceUpdate extends CloudCommand {
       const passed = given[field.flag]
 
       if (typeof passed === 'string') {
-        this.reportChange(ui, field.label, field.was === '' ? null : field.was, passed)
+        ui.change(field.label, field.was === '' ? null : field.was, passed)
       }
     }
 
@@ -181,7 +180,7 @@ export default class InstanceUpdate extends CloudCommand {
       }
     }
 
-    this.emitJsonAndExit(updated)
+    this.respond(updated)
 
     ui.success(`Instance \`${updated.name}\` updated.`)
   }

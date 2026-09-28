@@ -1,10 +1,10 @@
 import { Flags } from '@oclif/core'
 import type { CloudClient } from '../../api/client.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { CloudError } from '../../core/errors.js'
 import { fetchPublicKey } from '../../core/secret-key.js'
-import { readPipedInput } from '@laravel/nib/contract'
+import { readPipedInput } from '@laravel/nib/core'
 import { SecretModel } from '../../models/secret.js'
 import type { Secret } from '../../models/types.js'
 import type { Ui } from '../../ui/headless.js'
@@ -79,7 +79,7 @@ export default class SecretCreate extends CloudCommand {
       )
     })
 
-    this.emitJsonAndExit(secret)
+    this.respond(secret)
 
     ui.success(`Secret \`${secret.key}\` created.`)
   }

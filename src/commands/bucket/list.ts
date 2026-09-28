@@ -1,7 +1,6 @@
 import { Flags } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { listFlags } from '@laravel/nib/oclif'
-import { cli } from '../../core/examples.js'
+import { listFlags, cli } from '@laravel/nib/oclif'
 import { BUCKET_COLUMNS, fetchBuckets } from '../../core/resolve-bucket.js'
 import { announceOrganization } from '../../core/resolvers.js'
 import { BucketModel } from '../../models/bucket.js'
@@ -28,7 +27,6 @@ export default class BucketList extends CloudCommand {
   }
 
   static override jsonModel = BucketModel
-  static override jsonModelIsCollection = true
 
   async run(): Promise<void> {
     const { flags } = await this.parse(BucketList)

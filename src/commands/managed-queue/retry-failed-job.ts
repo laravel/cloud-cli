@@ -1,12 +1,13 @@
 import { Args } from '@oclif/core'
 import type { CloudClient } from '../../api/client.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { resolveInstance } from '../../core/resolve-instance.js'
 import { failedJobFromResource } from '../../models/managed-queue-failed-job.js'
 import type { ManagedQueueFailedJob } from '../../models/types.js'
 import type { Ui } from '../../ui/headless.js'
 import { dateTime } from '../../core/format.js'
+import { CloudError } from '../../core/errors.js'
 
 export default class ManagedQueueFailedJobRetry extends CloudCommand {
   static override description = 'Retry a failed job on a managed queue'
@@ -42,7 +43,7 @@ export default class ManagedQueueFailedJobRetry extends CloudCommand {
       }
     })
 
-    this.emitJsonAndExit(`Failed ${label} queued for retry.`)
+    this.respond(`Failed ${label} queued for retry.`)
 
     ui.success(`Failed ${label} queued for retry.`)
   }
@@ -66,11 +67,11 @@ export default class ManagedQueueFailedJobRetry extends CloudCommand {
     )
 
     if (jobs.length === 0) {
-      this.failAndExit('No failed jobs found.')
+      throw new CloudError('No failed jobs found.')
     }
 
     if (!this.isInteractive) {
-      this.failAndExit('No failed jobs found. Provide a job ID.')
+      throw new CloudError('No failed jobs found. Provide a job ID.')
     }
 
     return [

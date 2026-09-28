@@ -1,8 +1,8 @@
 import { Args } from '@oclif/core'
 import { CloudApiError } from '../../api/errors.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
-import { CommandExit, EXIT_CODES } from '@laravel/nib/contract'
+import { cli } from '@laravel/nib/oclif'
+import { CommandExit, EXIT_CODES } from '@laravel/nib/core'
 import { resolveDomain } from '../../core/resolve-domain.js'
 import { DomainModel } from '../../models/domain.js'
 
@@ -31,7 +31,7 @@ export default class DomainVerify extends CloudCommand {
         return data === undefined ? domain : DomainModel.fromResource(data.data)
       })
 
-      this.emitJsonAndExit(verified)
+      this.respond(verified)
 
       ui.success(`Domain \`${verified.name}\` verification requested.`)
     } catch (error) {

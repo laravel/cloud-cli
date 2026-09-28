@@ -1,6 +1,6 @@
 import { Args, Flags } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 import { EnvironmentModel } from '../../models/environment.js'
 
@@ -42,7 +42,7 @@ export default class EnvironmentStop extends CloudCommand {
       })
     })
 
-    this.emitJsonAndExit(stopped)
+    this.respond(stopped)
 
     ui.success(`Environment \`${stopped.name}\` stopped.`)
   }

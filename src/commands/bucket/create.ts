@@ -10,7 +10,7 @@ import type {
 import { oneOf } from '../../api/requests.js'
 import { CORS_FLAGS, CORS_SETTINGS, type Cors } from '../../core/bucket-cors.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { CloudError } from '../../core/errors.js'
 import { BucketModel } from '../../models/bucket.js'
 import type { Bucket } from '../../models/types.js'
@@ -153,7 +153,7 @@ export default class BucketCreate extends CloudCommand {
       )
     })
 
-    this.emitJsonAndExit(bucket)
+    this.respond(bucket)
 
     ui.success(`Bucket \`${bucket.name}\` created.`)
   }
@@ -163,7 +163,7 @@ export default class BucketCreate extends CloudCommand {
     const narrowed = oneOf(allowed, value)
 
     if (narrowed === undefined) {
-      this.failAndExit(`Unknown ${label} [${value}]. Use one of: ${allowed.join(', ')}.`)
+      throw new CloudError(`Unknown ${label} [${value}]. Use one of: ${allowed.join(', ')}.`)
     }
 
     return narrowed

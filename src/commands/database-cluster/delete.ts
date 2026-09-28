@@ -1,10 +1,10 @@
 import { Args, Flags } from '@oclif/core'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { resolveDatabaseCluster } from '../../core/resolve-database-cluster.js'
 import { fetchDatabases } from '../../core/resolve-database.js'
-import { allOf } from '@laravel/nib/contract'
+import { allOf } from '@laravel/nib/core'
 
 /** The API asks for a moment between deletes; this is how long it is given. */
 const PAUSE_MS = 5000
@@ -39,7 +39,7 @@ export default class DatabaseClusterDelete extends CloudCommand {
     )
 
     if (schemas.length > 0) {
-      ui.dataList([['Schemas', schemas.map((schema) => schema.name)]])
+      ui.details([{ label: 'Schemas', value: schemas.map((schema) => schema.name) }])
     }
 
     await this.confirmDestructive(
@@ -87,7 +87,7 @@ export default class DatabaseClusterDelete extends CloudCommand {
       { shouldRetry: pleaseWait },
     )
 
-    this.emitJsonAndExit('Database cluster deleted.')
+    this.respond('Database cluster deleted.')
 
     ui.success(`Database cluster \`${cluster.name}\` deleted.`)
   }

@@ -1,6 +1,6 @@
 import { CloudCommand } from '../../core/cloud-command.js'
 import { byVersion, fetchDatabaseTypes } from '../../core/database-types.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 
 /** A blank line after every stacked cell but the last row's, since the table draws no separators. */
 const stack = (values: readonly string[], isLast: boolean): string =>
@@ -18,7 +18,7 @@ export default class DatabaseClusterTypes extends CloudCommand {
 
     // Everything the API sent, retired types included: `versions: []` is how it says so, and a
     // script reading this is better off seeing that than guessing why a type went missing.
-    this.emitJsonAndExit(types)
+    this.respond(types)
 
     // A retired type has no version to create, so a person is only shown what they can pick.
     const creatable = types.filter((type) => type.versions.length > 0)

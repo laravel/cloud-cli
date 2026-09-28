@@ -1,4 +1,4 @@
-import type { Page } from '@laravel/nib/contract'
+import type { Page } from '@laravel/nib/core'
 
 /**
  * The wire half of pagination: what to ask for, and Laravel's paginator read into nib's `Page`.

@@ -2,7 +2,7 @@ import { Args, Flags } from '@oclif/core'
 import type { CloudClient } from '../../api/client.js'
 import type { RequestBody } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { CloudError } from '../../core/errors.js'
 import { findEdgeNetwork } from '../../core/resolve-edge-network.js'
 import { resolveApplication } from '../../core/resolvers.js'
@@ -81,11 +81,11 @@ export default class EnvironmentCreate extends CloudCommand {
       )
     })
 
-    this.emitJsonAndExit(environment)
+    this.respond(environment)
 
-    ui.dataList([
-      ['Dashboard URL', applicationUrl(application, environment.name)],
-      ['Web URL', environment.url],
+    ui.details([
+      { label: 'Dashboard URL', value: applicationUrl(application, environment.name) },
+      { label: 'Web URL', value: environment.url },
     ])
   }
 

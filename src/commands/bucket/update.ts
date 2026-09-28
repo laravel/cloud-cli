@@ -4,7 +4,7 @@ import { oneOf } from '../../api/requests.js'
 import { CORS_FLAGS, CORS_SETTINGS } from '../../core/bucket-cors.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { CloudError } from '../../core/errors.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { resolveBucket } from '../../core/resolve-bucket.js'
 import { BucketModel } from '../../models/bucket.js'
 import type { Bucket } from '../../models/types.js'
@@ -118,7 +118,7 @@ export default class BucketUpdate extends CloudCommand {
       const passed = given[field.flag ?? field.key]
 
       if (typeof passed === 'string') {
-        this.reportChange(ui, field.label, field.was(bucket), passed)
+        ui.change(field.label, field.was(bucket), passed)
       }
     }
 
@@ -148,7 +148,7 @@ export default class BucketUpdate extends CloudCommand {
       return resolveBucket({ client, ui, interactive: false }, bucket.id, { announce: false })
     })
 
-    this.emitJsonAndExit(updated)
+    this.respond(updated)
 
     ui.success(`Bucket \`${updated.name}\` updated.`)
   }

@@ -1,7 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { listFlags } from '@laravel/nib/oclif'
-import { cli } from '../../core/examples.js'
+import { listFlags, cli } from '@laravel/nib/oclif'
 import { fetchBucketKeys, resolveBucket } from '../../core/resolve-bucket.js'
 import { BucketKeyModel } from '../../models/bucket-key.js'
 import { dateTime } from '../../core/format.js'
@@ -18,7 +17,6 @@ export default class BucketKeyList extends CloudCommand {
   static override flags = { ...listFlags }
 
   static override jsonModel = BucketKeyModel
-  static override jsonModelIsCollection = true
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(BucketKeyList)
@@ -32,7 +30,7 @@ export default class BucketKeyList extends CloudCommand {
       id: (key) => key.id,
       columns: {
         headers: ['ID', 'Name', 'Permission', 'Created At'],
-        row: (key) => [key.name, key.permission, dateTime(key.createdAt) ?? '—'],
+        row: (key) => [key.id, key.name, key.permission, dateTime(key.createdAt) ?? '—'],
       },
       opens: 'bucket-key:get',
       scope: [bucket.id],

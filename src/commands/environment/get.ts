@@ -1,11 +1,11 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 import { resolveApplication } from '../../core/resolvers.js'
 import { applicationUrl } from '../../models/application.js'
 import { EnvironmentModel, statusLabel } from '../../models/environment.js'
-import type { DataListEntry } from '@laravel/nib/components'
+import type { DetailEntry } from '@laravel/nib/components'
 import type { Environment } from '../../models/types.js'
 import { maskEnvironmentVariables } from '../../models/environment.js'
 
@@ -31,7 +31,7 @@ export default class EnvironmentGet extends CloudCommand {
 
     const environment = await resolveEnvironment(context, args.environment, { announce: false })
 
-    this.emitJsonAndExit(environment)
+    this.respond(environment)
 
     // Re-fetched whole for the dashboard URL: what the environment carries is a summary, and the
     // URL needs the organization slug.
@@ -41,29 +41,29 @@ export default class EnvironmentGet extends CloudCommand {
       { announce: false },
     )
 
-    ui.dataList(this.describe(environment, application, flags['show-sensitive'] === true))
+    ui.details(this.describe(environment, application, flags['show-sensitive'] === true))
   }
 
   protected describe(
     environment: Environment,
     application: Parameters<typeof applicationUrl>[0],
     reveal: boolean,
-  ): DataListEntry[] {
+  ): DetailEntry[] {
     return [
-      ['Name', environment.name],
-      ['ID', environment.id],
-      ['Branch', environment.branch],
-      ['Status', statusLabel(environment)],
-      ['Web URL', environment.url],
-      ['Dashboard URL', applicationUrl(application, environment.name)],
-      ['PHP Version', environment.phpMajorVersion],
-      ['Node Version', environment.nodeVersion],
+      { label: 'Name', value: environment.name },
+      { label: 'ID', value: environment.id },
+      { label: 'Branch', value: environment.branch },
+      { label: 'Status', value: statusLabel(environment) },
+      { label: 'Web URL', value: environment.url },
+      { label: 'Dashboard URL', value: applicationUrl(application, environment.name) },
+      { label: 'PHP Version', value: environment.phpMajorVersion },
+      { label: 'Node Version', value: environment.nodeVersion },
       // `deploy`'s failure hint sends you here to check these two, and they were not on the list.
-      ['Build Command', environment.buildCommand],
-      ['Deploy Command', environment.deployCommand],
-      ['Instances', String((environment.instances ?? []).length)],
+      { label: 'Build Command', value: environment.buildCommand },
+      { label: 'Deploy Command', value: environment.deployCommand },
+      { label: 'Instances', value: String((environment.instances ?? []).length) },
       // `environment:variables` can add, change and delete them; nothing could show them.
-      ['Environment Variables', variableLines(environment, reveal)],
+      { label: 'Environment Variables', value: variableLines(environment, reveal) },
     ]
   }
 }

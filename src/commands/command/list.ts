@@ -1,7 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { listFlags } from '@laravel/nib/oclif'
-import { cli } from '../../core/examples.js'
+import { listFlags, cli } from '@laravel/nib/oclif'
 import { fetchCommands } from '../../core/resolve-command.js'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 import { CommandModel, commandStatusLabel } from '../../models/command.js'
@@ -21,7 +20,6 @@ export default class CommandList extends CloudCommand {
   static override flags = { ...listFlags }
 
   static override jsonModel = CommandModel
-  static override jsonModelIsCollection = true
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(CommandList)
@@ -39,6 +37,7 @@ export default class CommandList extends CloudCommand {
       columns: {
         headers: ['ID', 'Command', 'Status', 'Exit Code', 'Started'],
         row: (command) => [
+          command.id,
           command.code.slice(0, 50),
           commandStatusLabel(command.status),
           command.exitCode === null ? '—' : String(command.exitCode),

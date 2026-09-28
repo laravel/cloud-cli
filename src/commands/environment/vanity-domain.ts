@@ -1,6 +1,6 @@
 import { Args, Flags } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 import { EnvironmentModel } from '../../models/environment.js'
 import type { Environment } from '../../models/types.js'
@@ -37,12 +37,7 @@ export default class EnvironmentVanityDomain extends CloudCommand {
     const zone = zoneOf(environment)
 
     if (flags.name !== undefined) {
-      this.reportChange(
-        ui,
-        'Vanity domain',
-        environment.vanityDomain || null,
-        full(flags.name, zone),
-      )
+      ui.change('Vanity domain', environment.vanityDomain || null, full(flags.name, zone))
     }
 
     // A flag-driven change confirms first, as every update here does, and this one more than most:
@@ -73,7 +68,7 @@ export default class EnvironmentVanityDomain extends CloudCommand {
       })
     })
 
-    this.emitJsonAndExit(updated)
+    this.respond(updated)
 
     ui.success(`Vanity domain \`${updated.vanityDomain}\` updated.`)
   }

@@ -1,6 +1,5 @@
 import { CloudCommand } from '../../core/cloud-command.js'
-import { listFlags } from '@laravel/nib/oclif'
-import { cli } from '../../core/examples.js'
+import { listFlags, cli } from '@laravel/nib/oclif'
 import { announceOrganization } from '../../core/resolvers.js'
 import { SecretModel } from '../../models/secret.js'
 import { fetchSecrets, SECRET_COLUMNS } from '../../core/resolve-secret.js'
@@ -13,7 +12,6 @@ export default class SecretList extends CloudCommand {
   static override flags = { ...listFlags }
 
   static override jsonModel = SecretModel
-  static override jsonModelIsCollection = true
 
   async run(): Promise<void> {
     const { flags } = await this.parse(SecretList)

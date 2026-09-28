@@ -1,5 +1,5 @@
 import { nullIfNotFound } from '../api/errors.js'
-import type { Page } from '@laravel/nib/contract'
+import type { Page } from '@laravel/nib/core'
 import { pageQuery, toPage } from '../api/pages.js'
 import { DeploymentModel } from '../models/deployment.js'
 import { failedStep, fromResponse, type FailedStep } from '../models/deployment-logs.js'
@@ -34,7 +34,7 @@ export async function resolveDeployment(
   }
 
   if (!found.announced && options.announce !== false) {
-    context.ui.answered(
+    context.ui.value(
       'Deployment',
       found.deployment.id,
       dateTime(found.deployment.startedAt) ?? undefined,

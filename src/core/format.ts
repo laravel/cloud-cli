@@ -1,5 +1,6 @@
 /** Turning values into the shapes a person reads: money, timestamps, durations, truncation. */
 
+import type { DetailItem } from '@laravel/nib/components'
 import { relativeTime } from '@laravel/nib/utils'
 
 export const centsToDollars = (cents: number): string =>
@@ -87,7 +88,7 @@ const pad = (value: number): string => String(value).padStart(2, '0')
  * The shape is the `dateTime` prompt's, with seconds: sortable, unambiguous in any locale, and the
  * same order of fields whether you are reading a moment or typing one.
  *
- * Null passes straight through so a `dataList` draws its own dim `—` rather than a green one, and
+ * Null passes straight through so a `details` draws its own dim `—` rather than a green one, and
  * an unparseable value is shown as it arrived rather than swallowed.
  *
  * **UTC, unconverted, and labeled.** Cloud runs in UTC and every timestamp it sends is UTC. The
@@ -119,7 +120,7 @@ export function dateTime(value: string | null): string | null {
 export { relativeTime } from '@laravel/nib/utils'
 
 /**
- * A timestamp for a `dataList`: the moment, with how long ago it was trailing dim behind it.
+ * A timestamp for a `details`: the moment, with how long ago it was trailing dim behind it.
  *
  * The absolute value is the fact; the relative one is usually the question — whether a deployment
  * finished before or after something else is a subtraction nobody should be doing in their head.
@@ -128,10 +129,7 @@ export { relativeTime } from '@laravel/nib/utils'
  *
  * Detail views only. A table column would have to carry both in one cell and neither would fit.
  */
-export function timestamp(
-  value: string | null,
-  now: Date = new Date(),
-): readonly (readonly [string, string?])[] | null {
+export function timestamp(value: string | null, now: Date = new Date()): DetailItem[] | null {
   const absolute = dateTime(value)
 
   if (value === null || absolute === null) {
@@ -140,7 +138,11 @@ export function timestamp(
 
   const at = new Date(value)
 
-  return Number.isNaN(at.getTime()) ? [[absolute]] : [[absolute, relativeTime(at, now)]]
+  return [
+    Number.isNaN(at.getTime())
+      ? { value: absolute }
+      : { value: absolute, suffix: relativeTime(at, now) },
+  ]
 }
 
 /**
@@ -176,7 +178,7 @@ export function duration(seconds: number): string {
 }
 
 /**
- * A passed-through record as `key  value` lines, for a `dataList` row that has to show one.
+ * A passed-through record as `key  value` lines, for a `details` row that has to show one.
  *
  * `cache:get`, `database-cluster:get` and `websocket-application:get` all carry a connection or a
  * secret that is masked *so that it can be shown* — mask by key first, then format.

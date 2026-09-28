@@ -3,7 +3,7 @@ import { defaultRegion } from '../../core/default-region.js'
 import { fetchRegions } from '../../core/regions.js'
 import { oneOf } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { CloudError } from '../../core/errors.js'
 import { WebsocketClusterModel } from '../../models/websocket-cluster.js'
 import { websocketServerMaxConnectionValues } from '../../api/schema.js'
@@ -59,7 +59,7 @@ export default class WebsocketClusterCreate extends CloudCommand {
       )
 
       if (region === undefined) {
-        this.failAndExit(
+        throw new CloudError(
           `Unknown region [${chosenRegion}]. Use one of: ${regions.map((candidate) => candidate.value).join(', ')}.`,
         )
       }
@@ -94,7 +94,7 @@ export default class WebsocketClusterCreate extends CloudCommand {
       })
     })
 
-    this.emitJsonAndExit(cluster)
+    this.respond(cluster)
 
     ui.success(`WebSocket cluster \`${cluster.name}\` created.`)
   }

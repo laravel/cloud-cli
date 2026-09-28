@@ -1,13 +1,14 @@
 import { Flags } from '@oclif/core'
 import { createCloudClient } from '../../api/client.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { API_TOKEN_ENV_VAR, apiTokenFromEnvironment } from '../../core/cloud.js'
-import { writeWarningJson, maskWithSuffix, readPipedInput } from '@laravel/nib/contract'
+import { writeWarningJson, maskWithSuffix, readPipedInput } from '@laravel/nib/core'
 import { revealFile } from '../../core/open.js'
 import { OrganizationModel } from '../../models/organization.js'
-import { link } from '@laravel/nib/elements'
+import { link } from '@laravel/nib/callout'
 import type { Ui } from '../../ui/headless.js'
+import { CloudError } from '../../core/errors.js'
 
 /** Where a token came from: the config file, or the environment variable that outranks it. */
 type Source = { token: string; source: string }
@@ -59,7 +60,7 @@ export default class AuthToken extends CloudCommand {
     }
 
     if (!this.isInteractive) {
-      this.failAndExit('Choose an action: --add, --remove, or --list.')
+      throw new CloudError('Choose an action: --add, --remove, or --list.')
     }
 
     const action = await ui.select({
@@ -87,7 +88,7 @@ export default class AuthToken extends CloudCommand {
 
     if (token === null) {
       if (!this.isInteractive) {
-        this.failAndExit('No API token given. Pass --token=<token> or pipe the token to STDIN.')
+        throw new CloudError('No API token given. Pass --token=<token> or pipe the token to STDIN.')
       }
 
       ui.callout('Documentation', [
@@ -118,18 +119,18 @@ export default class AuthToken extends CloudCommand {
 
   private async remove(ui: Ui, existing: readonly string[], given?: string): Promise<void> {
     if (existing.length === 0) {
-      this.failAndExit('No API tokens to remove.')
+      throw new CloudError('No API tokens to remove.')
     }
 
     let token = await tokenFromInput(given)
 
     if (token !== null && !existing.includes(token)) {
-      this.failAndExit(`Provided API token is not saved in ${this.configStore.path}.`)
+      throw new CloudError(`Provided API token is not saved in ${this.configStore.path}.`)
     }
 
     if (token === null) {
       if (!this.isInteractive) {
-        this.failAndExit('No API token given. Pass --token=<token> or pipe the token to STDIN.')
+        throw new CloudError('No API token given. Pass --token=<token> or pipe the token to STDIN.')
       }
 
       const options = await ui.spin('Fetching token details...', () =>
@@ -156,7 +157,7 @@ export default class AuthToken extends CloudCommand {
     ]
 
     if (sources.length === 0) {
-      this.failAndExit('No API tokens found.')
+      throw new CloudError('No API tokens found.')
     }
 
     const reveal = this.parsedFlags?.['show-sensitive'] === true
@@ -171,7 +172,7 @@ export default class AuthToken extends CloudCommand {
       ),
     )
 
-    this.emitJsonAndExit(rows)
+    this.respond(rows)
 
     ui.table({
       headers: ['Organization', 'API Token', 'Source'],

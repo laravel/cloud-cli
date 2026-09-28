@@ -1,6 +1,6 @@
 import { Args, Flags } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { actOnQueue } from '../../core/queue-action.js'
 import { resolveInstance } from '../../core/resolve-instance.js'
 import { InstanceModel } from '../../models/instance.js'
@@ -33,7 +33,7 @@ export default class ManagedQueuePause extends CloudCommand {
       actOnQueue(client, '/instances/{instance}/pause', instance.id),
     )
 
-    this.emitJsonAndExit(updated)
+    this.respond(updated)
 
     ui.success(`Managed queue \`${instance.name}\` paused.`)
   }

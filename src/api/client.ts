@@ -1,7 +1,7 @@
 import type { Client, Middleware } from 'openapi-fetch'
 import createClient from 'openapi-fetch'
 import { UnreadableResponseError } from '../core/errors.js'
-import { detectAgent } from '@laravel/nib/contract'
+import { detectAgent } from '@laravel/nib/core'
 import { apiBaseUrl } from '../core/cloud.js'
 import { terminal } from '../core/context.js'
 import { CLI_VERSION } from '../version.js'

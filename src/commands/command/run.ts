@@ -3,9 +3,9 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import type { CloudClient } from '../../api/client.js'
 import type { RequestBody } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { CloudError } from '../../core/errors.js'
-import { EXIT_CODES, type Form } from '@laravel/nib/contract'
+import { EXIT_CODES, type Form } from '@laravel/nib/core'
 import { duration } from '../../core/format.js'
 import { STATUS_POLL_MS, TICK_MS } from '../../core/polling.js'
 import { commandSuggestions, localCommands } from '../../core/local-commands.js'
@@ -59,7 +59,7 @@ export default class CommandRun extends CloudCommand {
     )
 
     if (flags['no-monitor'] === true) {
-      this.emitJsonAndExit(started)
+      this.respond(started)
 
       ui.success(`Command \`${started.id}\` started.`)
 
@@ -70,11 +70,11 @@ export default class CommandRun extends CloudCommand {
     const succeeded = commandSucceeded(command)
     const exitCode = succeeded ? EXIT_CODES.success : EXIT_CODES.failure
 
-    // Before the emit, not after it: `emitJsonAndExit` ends the process, so anything below it
+    // Before the emit, not after it: `respond` ends the process, so anything below it
     // never runs on a headless run.
     const copied = flags['copy-output'] === true && (await copyOutput(command.output ?? ''))
 
-    this.emitJsonAndExit(command, exitCode)
+    this.respond(command, exitCode)
 
     ui.callout(
       succeeded ? 'Command succeeded' : 'Command failed',

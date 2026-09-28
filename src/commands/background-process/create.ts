@@ -3,9 +3,9 @@ import type { CloudClient } from '../../api/client.js'
 import type { RequestBody } from '../../api/requests.js'
 import { oneOf } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli, booleanFlag, isTrue } from '@laravel/nib/oclif'
 import { CloudError } from '../../core/errors.js'
-import type { Form, FormErrors } from '@laravel/nib/contract'
+import type { Form, FormErrors } from '@laravel/nib/core'
 import { commandSuggestions, localCommands } from '../../core/local-commands.js'
 import { memoize } from '../../core/memoize.js'
 import { fetchEnvironment } from '../../core/resolve-environment.js'
@@ -13,7 +13,6 @@ import { resolveInstance } from '../../core/resolve-instance.js'
 import { BackgroundProcessModel } from '../../models/background-process.js'
 import type { BackgroundProcess } from '../../models/types.js'
 import type { Ui } from '../../ui/headless.js'
-import { booleanFlag, isTrue } from '../../core/booleans.js'
 
 /**
  * A worker's settings all have flag defaults, and those defaults are shown before anyone is asked
@@ -189,7 +188,7 @@ export default class BackgroundProcessCreate extends CloudCommand {
       const type = oneOf(PROCESS_TYPES, chosenType)
 
       if (type === undefined) {
-        this.failAndExit(
+        throw new CloudError(
           `Unknown process type [${chosenType}]. Use one of: ${PROCESS_TYPES.join(', ')}.`,
         )
       }
@@ -241,7 +240,7 @@ export default class BackgroundProcessCreate extends CloudCommand {
       )
     })
 
-    this.emitJsonAndExit(process)
+    this.respond(process)
 
     ui.success(`Background process \`${process.command}\` created.`)
   }
@@ -256,15 +255,16 @@ export default class BackgroundProcessCreate extends CloudCommand {
       return true
     }
 
-    ui.dataList(
-      WORKER_SETTINGS.map((setting) => [
-        setting.label,
-        setting.key === 'force'
-          ? isForced(given.force)
-            ? 'Yes'
-            : 'No'
-          : (given[setting.key] ?? ''),
-      ]),
+    ui.details(
+      WORKER_SETTINGS.map((setting) => ({
+        label: setting.label,
+        value:
+          setting.key === 'force'
+            ? isForced(given.force)
+              ? 'Yes'
+              : 'No'
+            : (given[setting.key] ?? ''),
+      })),
     )
 
     return ui.confirm({

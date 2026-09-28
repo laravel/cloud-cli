@@ -1,5 +1,5 @@
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { fetchInstanceSizeCategories } from '../../core/instance-sizes.js'
 
 export default class InstanceSizes extends CloudCommand {
@@ -16,7 +16,7 @@ export default class InstanceSizes extends CloudCommand {
       fetchInstanceSizeCategories(context),
     )
 
-    this.emitJsonAndExit(sizes)
+    this.respond(sizes)
 
     const all = Object.values(sizes.categories).flat()
 
@@ -34,17 +34,28 @@ export default class InstanceSizes extends CloudCommand {
     ]
 
     await ui.dataTable({
-      headers: ['Name', 'Group', 'Label', 'CPU Type', 'Compute Class', 'CPU Count', 'Memory (MiB)'],
-      rows: rows.map(({ size, group }) => [
-        size.name,
-        group,
-        size.label,
-        size.cpuType,
-        size.computeClass,
-        String(size.cpuCount),
-        String(size.memoryMib),
-      ]),
-      describe: (row) => ({ value: row[2] ?? '', info: row[0], title: 'Size' }),
+      items: rows,
+      columns: {
+        headers: [
+          'Name',
+          'Group',
+          'Label',
+          'CPU Type',
+          'Compute Class',
+          'CPU Count',
+          'Memory (MiB)',
+        ],
+        row: ({ size, group }) => [
+          size.name,
+          group,
+          size.label,
+          size.cpuType,
+          size.computeClass,
+          String(size.cpuCount),
+          String(size.memoryMib),
+        ],
+      },
+      describe: ({ size }) => ({ value: size.label, info: size.name, title: 'Size' }),
     })
   }
 }

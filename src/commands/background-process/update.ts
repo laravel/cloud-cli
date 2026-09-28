@@ -1,12 +1,11 @@
 import { Args, Flags } from '@oclif/core'
 import type { RequestBody } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli, booleanFlag, isTrue } from '@laravel/nib/oclif'
 import { resolveBackgroundProcess } from '../../core/resolve-background-process.js'
 import type { ResolverContext } from '../../core/resolvers.js'
 import { BackgroundProcessModel } from '../../models/background-process.js'
 import type { BackgroundProcess } from '../../models/types.js'
-import { booleanFlag, isTrue } from '../../core/booleans.js'
 
 type Value = string | number | boolean
 
@@ -141,7 +140,7 @@ export default class BackgroundProcessUpdate extends CloudCommand {
       const passed = given[field.flag]
 
       if (typeof passed === 'string') {
-        this.reportChange(ui, field.label, field.was === '' ? null : field.was, passed)
+        ui.change(field.label, field.was === '' ? null : field.was, passed)
       }
     }
 
@@ -169,7 +168,7 @@ export default class BackgroundProcessUpdate extends CloudCommand {
       return ui.spin('Updating background process...', () => update(context, process.id, body))
     })
 
-    this.emitJsonAndExit(updated)
+    this.respond(updated)
 
     ui.success(`Background process \`${updated.command}\` updated.`)
   }

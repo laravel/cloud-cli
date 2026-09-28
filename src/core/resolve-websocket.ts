@@ -1,5 +1,5 @@
 import { nullIfNotFound } from '../api/errors.js'
-import type { Page } from '@laravel/nib/contract'
+import type { Page } from '@laravel/nib/core'
 import { pageQuery, toPage } from '../api/pages.js'
 import { WebsocketApplicationModel } from '../models/websocket-application.js'
 import { WebsocketClusterModel } from '../models/websocket-cluster.js'
@@ -23,7 +23,7 @@ export const fetchWebsocketClusters = async (
 /** One definition, read by `websocket-cluster:list` and by the picker. */
 export const WEBSOCKET_CLUSTER_COLUMNS = {
   headers: ['ID', 'Name', 'Region', 'Status'],
-  row: (cluster: WebsocketCluster) => [cluster.name, cluster.region, cluster.status],
+  row: (cluster: WebsocketCluster) => [cluster.id, cluster.name, cluster.region, cluster.status],
 }
 
 export const resolveWebsocketCluster = resolver<WebsocketCluster>({

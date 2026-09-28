@@ -1,13 +1,13 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { CloudError } from '../../core/errors.js'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 import { fetchSecrets } from '../../core/resolve-secret.js'
 import type { ResolverContext } from '../../core/resolvers.js'
 import { EnvironmentModel } from '../../models/environment.js'
 import type { Environment, Secret } from '../../models/types.js'
-import { allOf } from '@laravel/nib/contract'
+import { allOf } from '@laravel/nib/core'
 
 export default class EnvironmentSecretAttach extends CloudCommand {
   static override description = 'Attach secrets to an environment'
@@ -46,7 +46,7 @@ export default class EnvironmentSecretAttach extends CloudCommand {
       ),
     )
 
-    this.emitJsonAndExit(attached)
+    this.respond(attached)
 
     ui.success(`Secrets ${secrets.map((secret) => `\`${secret.key}\``).join(', ')} attached.`)
   }
@@ -61,7 +61,7 @@ export default class EnvironmentSecretAttach extends CloudCommand {
     )
 
     if (secrets.length === 0) {
-      this.failAndExit('No secrets found. Create one with `cloud secret:create`.')
+      throw new CloudError('No secrets found. Create one with `cloud secret:create`.')
     }
 
     if (identifiers.length === 0) {
@@ -75,7 +75,7 @@ export default class EnvironmentSecretAttach extends CloudCommand {
       const secret = secrets.find((candidate) => candidate.id === identifier)
 
       if (secret === undefined) {
-        this.failAndExit(
+        throw new CloudError(
           `Unable to resolve secret: ${identifier}. Provide a secret ID; run \`cloud secret:list --json\` to see them.`,
         )
       }
@@ -91,7 +91,7 @@ export default class EnvironmentSecretAttach extends CloudCommand {
     secrets: readonly Secret[],
   ): Promise<Secret[]> {
     if (!this.isInteractive) {
-      this.failAndExit(
+      throw new CloudError(
         `At least one secret is required. Provide secret IDs as arguments. Available secrets: ${secrets.map((secret) => secret.id).join(', ')}.`,
       )
     }

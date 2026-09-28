@@ -1,6 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { PERIOD_FLAG, periodQuery, showMetrics } from '../../core/metrics.js'
 import { resolveCache } from '../../core/resolve-cache.js'
 import { CacheMetricsModel, fromResponse } from '../../models/cache-metrics.js'
@@ -44,7 +44,7 @@ export default class CacheMetrics extends CloudCommand {
       return fromResponse(data ?? {}, cache.name)
     })
 
-    this.emitJsonAndExit(metrics)
+    this.respond(metrics)
 
     showMetrics(
       ui,

@@ -1,6 +1,5 @@
 import { CloudCommand } from '../../core/cloud-command.js'
-import { listFlags } from '@laravel/nib/oclif'
-import { cli } from '../../core/examples.js'
+import { listFlags, cli } from '@laravel/nib/oclif'
 import { fetchWebsocketClusters, WEBSOCKET_CLUSTER_COLUMNS } from '../../core/resolve-websocket.js'
 import { announceOrganization } from '../../core/resolvers.js'
 import { WebsocketClusterModel } from '../../models/websocket-cluster.js'
@@ -15,7 +14,6 @@ export default class WebsocketClusterList extends CloudCommand {
   static override flags = { ...listFlags }
 
   static override jsonModel = WebsocketClusterModel
-  static override jsonModelIsCollection = true
 
   async run(): Promise<void> {
     const { flags } = await this.parse(WebsocketClusterList)

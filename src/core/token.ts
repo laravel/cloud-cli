@@ -6,7 +6,7 @@ import type { Ui } from '../ui/headless.js'
 import { API_TOKEN_ENV_VAR, apiTokenFromEnvironment } from './cloud.js'
 import type { ConfigStore } from './config-store.js'
 import { CloudError } from './errors.js'
-import { EXIT_CODES } from '@laravel/nib/contract'
+import { EXIT_CODES } from '@laravel/nib/core'
 import { localConfig } from './local-config.js'
 
 /**
@@ -135,7 +135,7 @@ async function selectApiToken(context: TokenContext): Promise<string> {
       announced = owners.get(token)?.name
 
       if (announced !== undefined) {
-        context.ui.answered('Organization', announced)
+        context.ui.value('Organization', announced)
       }
 
       return token

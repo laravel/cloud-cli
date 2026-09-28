@@ -1,7 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { listFlags } from '@laravel/nib/oclif'
-import { cli } from '../../core/examples.js'
+import { listFlags, cli } from '@laravel/nib/oclif'
 import {
   BACKGROUND_PROCESS_COLUMNS,
   fetchBackgroundProcesses,
@@ -23,7 +22,6 @@ export default class BackgroundProcessList extends CloudCommand {
   static override flags = { ...listFlags }
 
   static override jsonModel = BackgroundProcessModel
-  static override jsonModelIsCollection = true
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(BackgroundProcessList)

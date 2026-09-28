@@ -2,7 +2,7 @@ import { Args, Flags } from '@oclif/core'
 import type { CloudClient } from '../../api/client.js'
 import { asClusterConfig } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli, booleanFlag } from '@laravel/nib/oclif'
 import { askConfigField, updateKind } from '../../core/database-config.js'
 import type { DatabaseConfigField } from '../../core/database-types.js'
 import {
@@ -14,7 +14,6 @@ import { resolveDatabaseCluster } from '../../core/resolve-database-cluster.js'
 import { DatabaseClusterModel } from '../../models/database-cluster.js'
 import type { DatabaseCluster } from '../../models/types.js'
 import type { Ui } from '../../ui/headless.js'
-import { booleanFlag } from '../../core/booleans.js'
 import { databaseDeploymentOptionValues } from '../../api/schema.js'
 
 /**
@@ -94,7 +93,7 @@ export default class DatabaseClusterUpdate extends CloudCommand {
       const passed = given[setting.flag]
 
       if (typeof passed === 'string') {
-        this.reportChange(ui, setting.label, setting.was === '' ? null : setting.was, passed)
+        ui.change(setting.label, setting.was === '' ? null : setting.was, passed)
       }
     }
 
@@ -124,7 +123,7 @@ export default class DatabaseClusterUpdate extends CloudCommand {
       )
     })
 
-    this.emitJsonAndExit(updated)
+    this.respond(updated)
 
     ui.success(`Database cluster \`${updated.name}\` updated.`)
   }

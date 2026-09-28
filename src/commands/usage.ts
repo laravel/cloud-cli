@@ -2,7 +2,7 @@ import { Flags } from '@oclif/core'
 import ansis from 'ansis'
 import type { CloudClient } from '../api/client.js'
 import { CloudCommand } from '../core/cloud-command.js'
-import { cli } from '../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import {
   bytes,
   centsToDollars,
@@ -22,9 +22,10 @@ import type {
 } from '../core/usage.js'
 import { fetchUsage, periodDateRange } from '../core/usage.js'
 import type { Ui } from '../ui/headless.js'
-import type { DataListEntry } from '../ui/output.js'
+import type { DetailEntry } from '../ui/output.js'
 import { fetchApplications } from '../core/resolvers.js'
-import { allOf } from '@laravel/nib/contract'
+import { allOf } from '@laravel/nib/core'
+import { CloudError } from '../core/errors.js'
 
 /** `--period` takes a word or an offset; the API only takes the offset. */
 const PERIODS: Record<string, number> = { current: 0, previous: 1, '1': 1, '2': 2, '3': 3 }
@@ -73,9 +74,9 @@ export default class UsageCommand extends CloudCommand {
       fetchUsage(context, period, environmentId),
     )
 
-    this.emitJsonAndExit(usage)
+    this.respond(usage)
 
-    ui.dataList(summaryOf(usage, period))
+    ui.details(summaryOf(usage, period))
 
     if (environmentId !== null || flags.detailed === true) {
       renderEnvironments(ui, usage)
@@ -95,7 +96,7 @@ export default class UsageCommand extends CloudCommand {
     const period = PERIODS[given]
 
     if (period === undefined) {
-      this.failAndExit(
+      throw new CloudError(
         `Invalid --period value '${given}'. Must be one of: ${Object.keys(PERIODS).join(', ')}.`,
       )
     }
@@ -104,7 +105,7 @@ export default class UsageCommand extends CloudCommand {
   }
 }
 
-function summaryOf(usage: Usage, period: number): [string, string][] {
+function summaryOf(usage: Usage, period: number): DetailEntry[] {
   const periodLabel =
     periodDateRange(usage) ??
     (period === 0 ? 'Current' : period === 1 ? 'Previous' : `${period} periods ago`)
@@ -119,24 +120,24 @@ function summaryOf(usage: Usage, period: number): [string, string][] {
 
   const applications = `${centsToDollars(usage.applicationsTotalCostCents)} (${plural('app', usage.applicationCount, true)})`
 
-  const entries: (DataListEntry | null)[] = [
-    ['Period', periodLabel],
-    ['Total Spend', centsToDollars(usage.currentSpendCents)],
+  const entries: (DetailEntry | null)[] = [
+    { label: 'Period', value: periodLabel },
+    { label: 'Total Spend', value: centsToDollars(usage.currentSpendCents) },
     usage.credits === null
       ? null
-      : [
-          'Credits Applied',
-          `${centsToDollars(usage.credits.usedCents)} of ${centsToDollars(usage.credits.totalCents)}`,
-        ],
-    ['Applications', applications],
-    ['Resources', centsToDollars(usage.resourcesTotalCostCents)],
-    ['Add-ons', centsToDollars(usage.addonsTotalCostCents)],
-    ['Currency', usage.currency],
-    ['Bandwidth', bandwidth],
-    ['Last Updated', timestamp(usage.lastUpdatedAt)],
+      : {
+          label: 'Credits Applied',
+          value: `${centsToDollars(usage.credits.usedCents)} of ${centsToDollars(usage.credits.totalCents)}`,
+        },
+    { label: 'Applications', value: applications },
+    { label: 'Resources', value: centsToDollars(usage.resourcesTotalCostCents) },
+    { label: 'Add-ons', value: centsToDollars(usage.addonsTotalCostCents) },
+    { label: 'Currency', value: usage.currency },
+    { label: 'Bandwidth', value: bandwidth },
+    { label: 'Last Updated', value: timestamp(usage.lastUpdatedAt) },
   ]
 
-  return entries.filter((entry): entry is [string, string] => entry !== null)
+  return entries.filter((entry): entry is DetailEntry => entry !== null)
 }
 
 const heading = (ui: Ui, title: string, cents: number): void =>

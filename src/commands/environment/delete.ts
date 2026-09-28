@@ -1,7 +1,7 @@
 import { Args, Flags } from '@oclif/core'
 import type { CloudClient } from '../../api/client.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 
 export default class EnvironmentDelete extends CloudCommand {
@@ -32,7 +32,7 @@ export default class EnvironmentDelete extends CloudCommand {
 
     await ui.spin('Deleting environment...', () => this.deleteEnvironment(client, environment.id))
 
-    this.emitJsonAndExit('Environment deleted.')
+    this.respond('Environment deleted.')
 
     ui.success(`Environment \`${environment.name}\` deleted.`)
   }

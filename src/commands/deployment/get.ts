@@ -1,11 +1,11 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { resolveDeployment } from '../../core/resolve-deployment.js'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 import { DeploymentModel, deploymentStatusLabel } from '../../models/deployment.js'
 import type { Deployment } from '../../models/types.js'
-import type { DataListEntry } from '@laravel/nib/components'
+import type { DetailEntry } from '@laravel/nib/components'
 import { timestamp } from '../../core/format.js'
 
 export default class DeploymentGet extends CloudCommand {
@@ -25,7 +25,7 @@ export default class DeploymentGet extends CloudCommand {
 
     const deployment = await resolveDeployment(context, args.deployment)
 
-    this.emitJsonAndExit(deployment)
+    this.respond(deployment)
 
     // The deployment carries a summary of its environment; the repository lives on the
     // application above it, and the commit and branch links are built from that.
@@ -33,38 +33,38 @@ export default class DeploymentGet extends CloudCommand {
       announce: false,
     })
 
-    ui.dataList(
-      await this.describe(deployment, environment.application?.repositoryFullName ?? null),
-    )
+    ui.details(await this.describe(deployment, environment.application?.repositoryFullName ?? null))
   }
 
   protected async describe(
     deployment: Deployment,
     repository: string | null,
-  ): Promise<DataListEntry[]> {
+  ): Promise<DetailEntry[]> {
     const { branchUrl, commitUrl } = await import('../../core/source-providers.js')
 
     return [
-      ['Status', deploymentStatusLabel(deployment.status)],
-      ['ID', deployment.id],
-      [
-        'Branch',
-        repository === null
-          ? deployment.branchName
-          : await branchUrl(repository, deployment.branchName),
-      ],
-      [
-        'Commit',
-        repository === null || deployment.commitHash === null
-          ? (deployment.commitHash ?? '—')
-          : await commitUrl(repository, deployment.commitHash),
-      ],
-      ['Message', deployment.commitMessage],
-      ['Author', deployment.commitAuthor ?? '—'],
-      ['Started At', timestamp(deployment.startedAt)],
-      ['Finished At', timestamp(deployment.finishedAt)],
-      ['Duration', duration(deployment)],
-      ['Failure Reason', deployment.failureReason],
+      { label: 'Status', value: deploymentStatusLabel(deployment.status) },
+      { label: 'ID', value: deployment.id },
+      {
+        label: 'Branch',
+        value:
+          repository === null
+            ? deployment.branchName
+            : await branchUrl(repository, deployment.branchName),
+      },
+      {
+        label: 'Commit',
+        value:
+          repository === null || deployment.commitHash === null
+            ? (deployment.commitHash ?? '—')
+            : await commitUrl(repository, deployment.commitHash),
+      },
+      { label: 'Message', value: deployment.commitMessage },
+      { label: 'Author', value: deployment.commitAuthor ?? '—' },
+      { label: 'Started At', value: timestamp(deployment.startedAt) },
+      { label: 'Finished At', value: timestamp(deployment.finishedAt) },
+      { label: 'Duration', value: duration(deployment) },
+      { label: 'Failure Reason', value: deployment.failureReason },
     ]
   }
 }

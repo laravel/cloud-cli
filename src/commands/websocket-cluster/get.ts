@@ -1,6 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { resolveWebsocketCluster } from '../../core/resolve-websocket.js'
 import { WebsocketClusterModel } from '../../models/websocket-cluster.js'
 import { timestamp } from '../../core/format.js'
@@ -24,17 +24,17 @@ export default class WebsocketClusterGet extends CloudCommand {
 
     const cluster = await resolveWebsocketCluster(context, args.cluster, { announce: false })
 
-    this.emitJsonAndExit(cluster)
+    this.respond(cluster)
 
-    ui.dataList([
-      ['Name', cluster.name],
-      ['ID', cluster.id],
-      ['Region', cluster.region],
-      ['Status', cluster.status],
-      ['Type', cluster.type],
-      ['Hostname', cluster.hostname],
-      ['Max Connections', cluster.maxConnections],
-      ['Created At', timestamp(cluster.createdAt)],
+    ui.details([
+      { label: 'Name', value: cluster.name },
+      { label: 'ID', value: cluster.id },
+      { label: 'Region', value: cluster.region },
+      { label: 'Status', value: cluster.status },
+      { label: 'Type', value: cluster.type },
+      { label: 'Hostname', value: cluster.hostname },
+      { label: 'Max Connections', value: cluster.maxConnections },
+      { label: 'Created At', value: timestamp(cluster.createdAt) },
     ])
   }
 }

@@ -88,7 +88,7 @@ export async function resolveEnvironment(
   // The picker collapses into the same box on submit, so `announced` covers both paths and
   // `announce: false` silences whichever one was taken.
   if (!found.announced && options.announce !== false) {
-    context.ui.answered('Environment', environment.name, environment.id)
+    context.ui.value('Environment', environment.name, environment.id)
   }
 
   return environment

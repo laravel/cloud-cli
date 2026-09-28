@@ -1,5 +1,5 @@
 import { nullIfNotFound } from '../api/errors.js'
-import type { Page } from '@laravel/nib/contract'
+import type { Page } from '@laravel/nib/core'
 import { pageQuery, toPage } from '../api/pages.js'
 import { DatabaseClusterModel } from '../models/database-cluster.js'
 import type { DatabaseCluster } from '../models/types.js'
@@ -31,6 +31,7 @@ const fetchOne = (context: ResolverContext, id: string): Promise<DatabaseCluster
 export const DATABASE_CLUSTER_COLUMNS = {
   headers: ['ID', 'Name', 'Type', 'Status', 'Region', 'Schemas'],
   row: (cluster: DatabaseCluster) => [
+    cluster.id,
     cluster.name,
     cluster.type,
     cluster.status,

@@ -2,9 +2,10 @@ import { Args, Flags } from '@oclif/core'
 import type { DomainVerificationMethod } from '../../api/requests.js'
 import { oneOf } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { resolveDomain } from '../../core/resolve-domain.js'
 import { DomainModel } from '../../models/domain.js'
+import { CloudError } from '../../core/errors.js'
 
 const METHODS: { value: DomainVerificationMethod; label: string }[] = [
   {
@@ -47,7 +48,7 @@ export default class DomainUpdate extends CloudCommand {
     const passed = given['verification-method']
 
     if (typeof passed === 'string') {
-      this.reportChange(ui, 'Verification method', null, passed)
+      ui.change('Verification method', null, passed)
     }
 
     // One field, so there is nothing to choose between and no multiselect to choose it in.
@@ -69,7 +70,7 @@ export default class DomainUpdate extends CloudCommand {
       )
 
       if (chosen === undefined) {
-        this.failAndExit(
+        throw new CloudError(
           `Unknown verification method [${method}]. Use one of: ${METHODS.map((option) => option.value).join(', ')}.`,
         )
       }
@@ -86,7 +87,7 @@ export default class DomainUpdate extends CloudCommand {
       return resolveDomain({ client, ui, interactive: false }, domain.id, { announce: false })
     })
 
-    this.emitJsonAndExit(updated)
+    this.respond(updated)
 
     ui.success(`Domain \`${updated.name}\` updated.`)
   }

@@ -4,7 +4,7 @@ import type { CloudClient } from '../api/client.js'
 import { updateCommands } from '../core/build-deploy-commands.js'
 import { CloudCommand } from '../core/cloud-command.js'
 import { CloudError } from '../core/errors.js'
-import { cli } from '../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { duration } from '../core/format.js'
 import { STATUS_POLL_MS, TICK_MS } from '../core/polling.js'
 import { ensureRemoteGitRepo } from '../core/remote-repo.js'
@@ -21,7 +21,7 @@ import {
   deploymentSeconds,
 } from '../models/deployment.js'
 import type { Deployment, Environment } from '../models/types.js'
-import { link } from '@laravel/nib/elements'
+import { link } from '@laravel/nib/callout'
 import type { Ui } from '../ui/headless.js'
 
 /** What a failed deployment offers next. Named once, so an option and its branch cannot drift. */
@@ -76,7 +76,7 @@ export default class Deploy extends CloudCommand {
     })
 
     if (flags['no-wait'] === true) {
-      this.emitJsonAndExit({ deployment_id: started.id, status: started.status })
+      this.respond({ deployment_id: started.id, status: started.status })
 
       ui.success(`Deployment \`${started.id}\` started.`)
 
@@ -89,7 +89,7 @@ export default class Deploy extends CloudCommand {
       return this.reportFailure(ui, client, application.id, environment, finished, flags)
     }
 
-    this.emitJsonAndExit({
+    this.respond({
       status: finished.status,
       message: deploymentMonitorLabel(finished.status),
       timestamp: Math.floor(Date.now() / 1000),
@@ -183,7 +183,7 @@ export default class Deploy extends CloudCommand {
     flags: { open?: boolean },
   ): Promise<void> {
     // Before the fetch, so the spinner reads as fetching the details of a failure already named.
-    // A no-op on a JSON run, where the failure goes to stderr through `failAndExit` below.
+    // A no-op on a JSON run, where the failure goes to stderr through the error thrown below.
     ui.error(`Deployment failed: ${deployment.failureReason ?? 'no reason given'}`)
 
     const step = await ui.spin('Fetching deployment logs...', () =>
@@ -200,7 +200,7 @@ export default class Deploy extends CloudCommand {
     })
 
     if (!this.isInteractive) {
-      this.failAndExit(`Deployment failed: ${deployment.failureReason ?? 'no reason given'}`)
+      throw new CloudError(`Deployment failed: ${deployment.failureReason ?? 'no reason given'}`)
     }
 
     if (step !== null && step.output !== null && step.output.trim() !== '') {
@@ -270,13 +270,15 @@ export default class Deploy extends CloudCommand {
         command: 'ship',
       })
 
-      this.failAndExit('No application found for this repository. Run `cloud ship` to create one.')
+      throw new CloudError(
+        'No application found for this repository. Run `cloud ship` to create one.',
+      )
     }
 
     ui.warning('No Laravel Cloud application exists for this repository.')
 
     if (!(await ui.confirm({ label: 'Ship this application to Laravel Cloud?' }))) {
-      this.failAndExit('Canceled.')
+      throw new CloudError('Canceled.')
     }
 
     await this.runSubcommand('ship', [])

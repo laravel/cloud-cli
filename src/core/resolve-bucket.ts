@@ -1,6 +1,6 @@
 import { nullIfNotFound } from '../api/errors.js'
 import { sameResource } from '../api/jsonapi.js'
-import type { Page } from '@laravel/nib/contract'
+import type { Page } from '@laravel/nib/core'
 import { pageQuery, toPage } from '../api/pages.js'
 import { BucketKeyModel } from '../models/bucket-key.js'
 import { BucketModel } from '../models/bucket.js'
@@ -39,7 +39,14 @@ export const fetchBuckets = async (
 /** How a bucket reads in a table — the list command and the picker share it. */
 export const BUCKET_COLUMNS = {
   headers: ['ID', 'Name', 'Type', 'Status', 'Visibility', 'Region'],
-  row: (bucket: Bucket) => [bucket.name, bucket.type, bucket.status, bucket.visibility, '—'],
+  row: (bucket: Bucket) => [
+    bucket.id,
+    bucket.name,
+    bucket.type,
+    bucket.status,
+    bucket.visibility,
+    '—',
+  ],
 }
 
 export const resolveBucket = resolver<Bucket>({

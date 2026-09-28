@@ -64,7 +64,7 @@ describe('timestamp', () => {
 
   it('trails the moment with how long ago it was', () => {
     expect(timestamp('2026-09-16T08:49:12Z', now)).toEqual([
-      ['2026-09-16 08:49:12 UTC', '3 hours ago'],
+      { value: '2026-09-16 08:49:12 UTC', suffix: '3 hours ago' },
     ])
   })
 
@@ -73,6 +73,6 @@ describe('timestamp', () => {
   })
 
   it('leaves an unparseable value alone rather than dating it', () => {
-    expect(timestamp('whenever', now)).toEqual([['whenever']])
+    expect(timestamp('whenever', now)).toEqual([{ value: 'whenever' }])
   })
 })

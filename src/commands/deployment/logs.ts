@@ -1,6 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { duration } from '../../core/format.js'
 import { fetchDeploymentLogs, resolveDeployment } from '../../core/resolve-deployment.js'
 import {
@@ -32,7 +32,7 @@ export default class DeploymentLogs extends CloudCommand {
       fetchDeploymentLogs(context, deployment.id),
     )
 
-    this.emitJsonAndExit(logs)
+    this.respond(logs)
 
     if (!logs.build.available && !logs.deploy.available) {
       ui.info('No logs yet. The build has not started writing them.')
@@ -40,7 +40,7 @@ export default class DeploymentLogs extends CloudCommand {
       return
     }
 
-    ui.outputSteps([...phaseSteps('build', logs.build), ...phaseSteps('deploy', logs.deploy)])
+    ui.outputs([...phaseSteps('build', logs.build), ...phaseSteps('deploy', logs.deploy)])
   }
 }
 

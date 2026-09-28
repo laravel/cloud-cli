@@ -1,6 +1,6 @@
 import { CloudError } from './errors.js'
 import type { Ui } from '../ui/headless.js'
-import { booleanWord } from './booleans.js'
+import { booleanWord } from '@laravel/nib/oclif'
 
 /**
  * Scale to zero on a cache: one setting to a person, two fields to the API.

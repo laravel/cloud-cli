@@ -1,6 +1,6 @@
 import { Args, Flags } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { resolveBucket, resolveBucketKey } from '../../core/resolve-bucket.js'
 import { BucketKeyModel } from '../../models/bucket-key.js'
 
@@ -30,7 +30,7 @@ export default class BucketKeyUpdate extends CloudCommand {
     const key = await resolveBucketKey(context, bucket, args.key)
 
     if (typeof flags.name === 'string') {
-      this.reportChange(ui, 'Access key name', key.name, flags.name)
+      ui.change('Access key name', key.name, flags.name)
     }
 
     // One field, so there is no multiselect to stand in for a deliberate choice.
@@ -54,7 +54,7 @@ export default class BucketKeyUpdate extends CloudCommand {
       return resolveBucketKey({ client, ui, interactive: false }, bucket, key.id)
     })
 
-    this.emitJsonAndExit(updated)
+    this.respond(updated)
 
     ui.success(`Bucket key \`${updated.name}\` updated.`)
   }

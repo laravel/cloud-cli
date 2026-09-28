@@ -1,7 +1,7 @@
 import { Args, Flags } from '@oclif/core'
 import type { CloudClient } from '../../api/client.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { CloudError } from '../../core/errors.js'
 import { resolveDatabaseCluster } from '../../core/resolve-database-cluster.js'
 import { supportsPointInTime } from '../../core/database-types.js'
@@ -10,7 +10,7 @@ import type { ResolverContext } from '../../core/resolvers.js'
 import { DatabaseClusterModel } from '../../models/database-cluster.js'
 import type { DatabaseCluster } from '../../models/types.js'
 import type { Ui } from '../../ui/headless.js'
-import { allOf } from '@laravel/nib/contract'
+import { allOf } from '@laravel/nib/core'
 
 /** What a restore is built from: one or the other, never both. */
 type Source = { snapshotId?: string; pointInTime?: string }
@@ -56,7 +56,7 @@ export default class DatabaseRestoreCreate extends CloudCommand {
       )
     })
 
-    this.emitJsonAndExit(restored)
+    this.respond(restored)
 
     ui.success(`Database restore \`${restored.name}\` created.`)
   }

@@ -1,4 +1,4 @@
-import { writeWarningJson } from '@laravel/nib/contract'
+import { writeWarningJson } from '@laravel/nib/core'
 import { BaseCommand } from '@laravel/nib/oclif'
 import { Flags } from '@oclif/core'
 import type { CloudClient } from '../api/client.js'
@@ -22,8 +22,6 @@ export abstract class CloudCommand extends BaseCommand<Ui> {
       helpGroup: 'GLOBAL',
     }),
   }
-
-  static jsonModelIsCollection = false
 
   protected configStore = new ConfigStore()
 

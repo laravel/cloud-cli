@@ -1,5 +1,5 @@
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { fetchCacheTypes } from '../../core/cache-types.js'
 
 /**
@@ -19,7 +19,7 @@ export default class CacheTypes extends CloudCommand {
     const { ui, context } = await this.begin('Cache Types', flags)
     const types = await ui.spin('Fetching cache types...', () => fetchCacheTypes(context))
 
-    this.emitJsonAndExit(types)
+    this.respond(types)
 
     if (types.length === 0) {
       ui.warning('No cache types found.')

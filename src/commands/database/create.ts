@@ -1,6 +1,6 @@
 import { Args, Flags } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { CloudError } from '../../core/errors.js'
 import { resolveDatabaseCluster } from '../../core/resolve-database-cluster.js'
 import { DatabaseModel } from '../../models/database.js'
@@ -67,7 +67,7 @@ export default class DatabaseCreate extends CloudCommand {
       })
     })
 
-    this.emitJsonAndExit(database)
+    this.respond(database)
 
     ui.success(`Database \`${database.name}\` created.`)
   }

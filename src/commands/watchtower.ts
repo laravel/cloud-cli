@@ -1,6 +1,6 @@
 import { Args, Flags } from '@oclif/core'
 import { CloudCommand } from '../core/cloud-command.js'
-import { cli } from '../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { duration } from '../core/format.js'
 import { PERIOD_FLAG, periodQuery } from '../core/metrics.js'
 import { resolveEnvironment } from '../core/resolve-environment.js'
@@ -70,7 +70,7 @@ export default class Watchtower extends CloudCommand {
       look(context, emptyWatch(application, environment), options, this.jsonEnabled()),
     )
 
-    this.emitJsonAndExit(summarize(watch, options))
+    this.respond(summarize(watch, options))
 
     const started = Date.now()
 

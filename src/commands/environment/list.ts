@@ -1,10 +1,9 @@
 import { Args } from '@oclif/core'
 import type { CloudClient } from '../../api/client.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import type { Page } from '@laravel/nib/contract'
+import type { Page } from '@laravel/nib/core'
 import { pageQuery, toPage } from '../../api/pages.js'
-import { listFlags } from '@laravel/nib/oclif'
-import { cli } from '../../core/examples.js'
+import { listFlags, cli } from '@laravel/nib/oclif'
 import { resolveApplication } from '../../core/resolvers.js'
 import { EnvironmentModel, statusLabel } from '../../models/environment.js'
 import type { Environment } from '../../models/types.js'
@@ -26,7 +25,6 @@ export default class EnvironmentList extends CloudCommand {
   static override flags = { ...listFlags }
 
   static override jsonModel = EnvironmentModel
-  static override jsonModelIsCollection = true
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(EnvironmentList)
@@ -47,6 +45,7 @@ export default class EnvironmentList extends CloudCommand {
         columns: {
           headers: ['ID', 'Name', 'Branch', 'Status'],
           row: (environment) => [
+            environment.id,
             environment.name,
             environment.branch ?? '—',
             statusLabel(environment),

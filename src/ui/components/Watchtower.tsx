@@ -1,5 +1,14 @@
 import { Box, useAnimation, useInput } from 'ink'
-import { Text } from '@laravel/nib/components'
+import {
+  Text,
+  glyph,
+  graphemes,
+  isCancel,
+  FRAMES,
+  INTERVAL,
+  closedContentWidth,
+  TitledBox,
+} from '@laravel/nib/components'
 import type { ReactNode } from 'react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { centsToDollars, duration, relativeTime } from '../../core/format.js'
@@ -40,12 +49,7 @@ import type {
   EnvironmentStatus,
   MetricSeries,
 } from '../../models/types.js'
-import { glyph } from '@laravel/nib/components'
-import { graphemes, isCancel } from '@laravel/nib/utils'
-import { sparkline } from '@laravel/nib/utils'
-import { truncate } from '@laravel/nib/utils'
-import { FRAMES, INTERVAL } from '@laravel/nib/components'
-import { closedContentWidth, TitledBox } from '@laravel/nib/components'
+import { sparkline, truncate } from '@laravel/nib/utils'
 
 /**
  * An environment on one screen, kept current.

@@ -1,6 +1,6 @@
 import { Args, Flags } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { CloudError } from '../../core/errors.js'
 import { resolveWebsocketCluster } from '../../core/resolve-websocket.js'
 import { WebsocketApplicationModel } from '../../models/websocket-application.js'
@@ -106,7 +106,7 @@ export default class WebsocketApplicationCreate extends CloudCommand {
       })
     })
 
-    this.emitJsonAndExit(application)
+    this.respond(application)
 
     ui.success(`WebSocket application \`${application.name}\` created.`)
   }

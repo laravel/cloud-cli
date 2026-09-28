@@ -141,9 +141,9 @@ expect eof
 - **Generated types stay behind `src/api/`.** `schema.ts` is the wire format; `src/models/` maps it
   to what we print.
 - **The framework is `@laravel/nib`**, a separate package in `../nib`, linked with `link:`. Its
-  entries: `@laravel/nib` (the surface) and `/components` (pieces for views) load Ink; `/contract`
+  entries: `@laravel/nib` (the surface) and `/components` (pieces for views) load Ink; `/core`
   (`wantsJson`, `--fields`, masking, exit codes, JSON writers, errors, `form`, `listing`),
-  `/oclif` (`BaseCommand`, list flags), `/headless`, `/elements`, `/highlight` and `/utils` never
+  `/oclif` (`BaseCommand`, list flags), `/headless`, `/callout`, `/highlight` and `/utils` never
   do, so JSON paths may import them statically. `src/ui/` keeps only what is Cloud's:
   `DeployMonitor`, `LogView`, `Watchtower`, and `help.ts`, which is nib's `BaseHelp` retitled
   "Laravel Cloud CLI". nib supplies help's colors, so `package.json` has no `oclif.theme`; adding
@@ -168,8 +168,10 @@ expect eof
   `writeBlock` and `withScreen`, so they take turns with nib's prompts and spinners.
 - **JSON runs never load Ink.** `CloudCommand.ui()` returns `headlessUi`, a no-op surface, so
   commands call `ui.intro(...)` unconditionally. `Ui` is derived from `src/ui/output.tsx`'s exports
-  (nib's surface plus Cloud's views), never restated. `pnpm run check:lazy-ui` fails the build on
-  a static import of ink, react, yoga, `@laravel/nib` or `@laravel/nib/components`.
+  (nib's surface plus Cloud's views), never restated. `pnpm run check:lazy-ui` fails the build
+  when anything statically reachable from `dist/index.js` — every chunk, not just the entry —
+  imports ink, react, yoga, `@laravel/nib` or `@laravel/nib/components`. Loading them costs about
+  120ms of a 0.5s JSON run.
 
 ## The contract
 
@@ -232,7 +234,7 @@ slide-in sits between the two. `auth`, `auth:token`, `completions`, `repo:config
 - **`parse` stays at the call site.** It needs the concrete class to type its flags; a generic one
   in the base turns `flags.timeout` into `unknown`, which is the check that caught `min_replicas`
   going out as `"3"`.
-- **Examples go through `cli()`** in `src/core/examples.ts`:
+- **Examples go through nib's `cli()`** (`@laravel/nib/oclif`):
   `cli('cache:get', 'cache:get my-cache --json')`. Only examples that pipe _into_ the CLI spell
   `<%= config.bin %>` inline.
 - **Anything that costs a request says so:** `spin('Fetching applications...')`.
@@ -271,10 +273,10 @@ A resolver turns an argument (id or name), local config, or a pick into a resour
 - **A nested resource resolves its parent through `scope`**, never inside a fetcher. `resolve.ts`
   runs `scope` just before each spinner; inside `fetchOne` it would open a picker under a live
   spinner, which the UI cannot do. Memoize the scope (`src/core/memoize.ts`) and keep it lazy.
-- **`answered()` is how a resolved value is shown** — label in the top border, identifier in the
+- **`value()` is how a resolved value is shown** — label in the top border, identifier in the
   bottom. A picked table row collapses into the same box.
 - **`announce: false` silences both the announcement and the picker's collapse.** Pass it when the
-  command's `dataList` is about to say the same thing. A _parent_ still announces:
+  command's `details` is about to say the same thing. A _parent_ still announces:
   `bucket-key:get` names the bucket, because the key's details don't.
 - **Re-fetch after resolving from a list when the list is a summary.** `bucket-key:get`,
   `database-snapshot:get` and `websocket-application:get` do, because the list lacks secrets,
@@ -308,13 +310,16 @@ await this.browse(ui, (page) => fetchCaches(context, page), {
 ```
 
 - **One column definition per resource**, beside its resolver (`CACHE_COLUMNS`), read by both the
-  list and the picker in `resolve.ts`, so they can't drift.
+  list and the picker in `resolve.ts`, so they can't drift. Its `row` returns every cell, the id
+  first, so `headers` and cells line up; a pick collapses into the second cell, the name.
 - **`announce` follows `opens`.** A table that opens a detail view doesn't collapse into a box;
   one with nowhere to go (`secret:list`, `environment-secret:list`, `dedicated-cluster:list`) does.
 - `scope` carries the ids a nested detail command needs first (`database:get` takes the cluster).
   `describe` is the escape hatch; only `deployment:list` uses it.
+- **`dataTable` takes items and `Columns`, and returns the chosen item** — a server search result
+  included — so no caller maps a row back to what it drew.
 - `managed-queue:failed-jobs` is hand-written: it is the only table with row actions (`r` retry,
-  `d` delete). `DataTable` takes `actions` and `dataTable()` has an overload returning the key.
+  `d` delete). With `actions`, `dataTable()` returns `{ item, action }`.
 - `deployment` has its own picker in `resolve-deployment.ts`.
 
 ### Pagination
@@ -326,7 +331,7 @@ operation; `per_page=100` goes out on every request even though the API ignores 
   into nib's `Page`; nib's `listing` walks). The caller decides how far to go.
 - **Printing stops at `--limit`** (default 1000, `0` for all). A JSON run that stopped short warns
   with `writeWarningJson` and still emits a bare array; a person is told before the table. Use
-  `listing`, `emitListingAndExit` and `sayIfLimited` on `CloudCommand`.
+  `listing`, `respondWithList` and `explainLimit` on `CloudCommand`.
 - **A lookup walks as far as it must, and fails at `CEILING`** (5,000) with `too_many_results`.
   Giving up quietly would read as "not found". An explicit `--limit` has no ceiling.
 - **Where the endpoint filters, don't walk.** `filtersByName` on a `Resolvable` says the fetcher
@@ -345,9 +350,9 @@ operation; `per_page=100` goes out on every request even though the API ignores 
 
 ### Detail views
 
-- **A `dataList` leads with the human handle, then the id** — the same order as `answered` and
-  every table's `describe`. With no name, lead with what the table collapses to (the command, or a
-  deployment's status).
+- **A detail view (`details`) leads with the human handle, then the id** — the same order as `value`
+  and every table's `describe`. With no name, lead with what the table collapses to (the command, or
+  a deployment's status).
 - **Show what another command points at.** If a hint says "check X with `environment:get`", X must
   be there.
 - **A masked field is masked so it can be shown.** Run the record through `maskSensitiveKeys`, then
@@ -447,7 +452,8 @@ spec — that is how `websocket-cluster:create` came to omit a required `type`. 
 - **Run nested commands with `runSubcommand`**, never `this.config.runCommand`. It catches
   `ExitError`: zero returns, non-zero stops the caller with the same code. Every `*:list` →
   `*:get` hand-off uses it.
-- **`emitJsonAndExit` takes an exit code** for a command that finished while what it _ran_ failed.
+- **`respond` is a JSON run's answer, and does nothing for a person.** It takes an exit code for a
+  command that finished while what it _ran_ failed. To fail, throw a `CloudError`.
 - **Emitting JSON ends the process**, so anything a JSON run needs must happen before the emit.
 
 ## Output
@@ -490,7 +496,7 @@ the thing (`Could not push: <stderr>`), or a spinner's `...`. Errors say "Could 
 **A command's last word is ``Noun `name` verbed.``** — ``Cache `sessions` created.``,
 ``Domain `example.com` deleted.``
 
-- The handle is whatever the resource's `dataList` leads with: `name`, a secret's `key`, a
+- The handle is whatever the resource's `details` leads with: `name`, a secret's `key`, a
   background process's `command`. A deployment (and `command:run --no-monitor`) uses the id.
 - A delete names what it removed.
 - No `successfully`; the green `✔` says it.
@@ -523,11 +529,11 @@ a dim title.
 | asks a question | one options object           | `text({…})`, `select({…})`, `dataTable({…})`                                           |
 | wraps work      | subject first, callback last | `spin(label, work)`, `task(options, work)`                                             |
 
-- No `with*` or `run*` prefixes. `dataTable` is interactive; `dataList` is static.
+- No `with*` or `run*` prefixes. `dataTable` is interactive; `details` is static.
 - **`TitledBox` is the template for every boxed component.** Never hand-roll borders. Its header
   documents how to use it.
-- **`note` is one line; `callout` is a titled box for a message with steps.** Both take `info`,
-  `success`, `warning`, `error`. Callout content is a string or parts from `@laravel/nib/elements`,
+- **`info`, `success`, `warning` and `error` are one line; `callout` is a titled box for a message
+  with steps**, and takes the same four as its `type`. Callout content is a string or parts from `@laravel/nib/callout`,
   which holds no Ink, so commands import it statically:
 
   ```ts
@@ -536,8 +542,8 @@ a dim title.
     [
       'Nothing is deployed yet. Push a commit to `main`.',
       heading('Deploy it'),
-      numbered(['Run `cloud deploy`.', 'Watch it with `cloud deploy:monitor`.']),
-      keyValue({ Region: 'us-east-2', Environment: 'production' }),
+      steps(['Run `cloud deploy`.', 'Watch it with `cloud deploy:monitor`.']),
+      pairs({ Region: 'us-east-2', Environment: 'production' }),
       link('https://cloud.laravel.com/docs/deploying', 'Deployment docs'),
     ],
     { type: 'warning', info: 'app-a2249faa' },

@@ -1,6 +1,6 @@
 import type { Ui } from '../ui/headless.js'
 import type { DatabaseConfigField } from './database-types.js'
-import { isTrue } from './booleans.js'
+import { isTrue } from '@laravel/nib/oclif'
 
 /**
  * A cluster's settings are described by the API rather than known in advance, so both

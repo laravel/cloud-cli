@@ -1,5 +1,5 @@
 import type { Columns } from '@laravel/nib/oclif'
-import { type Page, feedFor, listing, type Listing } from '@laravel/nib/contract'
+import { type Page, feedFor, listing, type Listing } from '@laravel/nib/core'
 import { CloudError } from './errors.js'
 import type { ResolverContext } from './resolvers.js'
 
@@ -12,7 +12,6 @@ import type { ResolverContext } from './resolvers.js'
 
 /** A table's shape. The id is not in `row` — it leads every row and is added by whoever draws it. */
 /** One table row, the id first. */
-type DataTableRow = readonly string[]
 
 /** Only the departures a lowercased label cannot give: a capital, an irregular plural. */
 export type ResourceWords = {
@@ -129,7 +128,7 @@ export function resolver<T>(resource: Resolvable<T>) {
     }
 
     if (!found.announced && options.announce !== false) {
-      context.ui.answered(resource.label, resource.name(found.item), resource.id(found.item))
+      context.ui.value(resource.label, resource.name(found.item), resource.id(found.item))
     }
 
     return found.item
@@ -250,32 +249,23 @@ async function choose<T>(
     return items.find((item) => resource.id(item) === id) ?? null
   }
 
-  // Search results can be rows the table never loaded, so what it hands back is found by id here
-  // rather than by position.
-  const seen = new Map<string, T>()
-
-  const toRows = (items: readonly T[]): DataTableRow[] =>
-    items.map((item) => {
-      seen.set(resource.id(item), item)
-
-      return [resource.id(item), ...columns.row(item)]
-    })
-
   const search = resource.filtersByName
-    ? async (query: string) => toRows((await resource.fetchPage(context, 1, query)).items)
+    ? async (query: string) => (await resource.fetchPage(context, 1, query)).items
     : undefined
 
-  const chosen = await context.ui.dataTable({
+  return context.ui.dataTable({
     title: resource.label,
-    headers: columns.headers,
+    items: everything.items,
+    columns,
     // Collapses to the same box the select would, so the answer reads the same either way.
-    describe: (row) => ({ value: row[1] ?? '', info: row[0], title: resource.label }),
-    rows: toRows(everything.items),
-    feed: feedFor(everything, toRows, search),
+    describe: (item) => ({
+      value: columns.row(item)[1] ?? '',
+      info: resource.id(item),
+      title: resource.label,
+    }),
+    feed: feedFor(everything, search),
     announce,
   })
-
-  return chosen === null ? null : (seen.get(chosen[0] ?? '') ?? null)
 }
 
 async function fetching<T, R>(

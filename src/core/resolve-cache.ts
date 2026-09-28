@@ -1,5 +1,5 @@
 import { nullIfNotFound } from '../api/errors.js'
-import type { Page } from '@laravel/nib/contract'
+import type { Page } from '@laravel/nib/core'
 import { pageQuery, toPage } from '../api/pages.js'
 import { CacheModel } from '../models/cache.js'
 import type { Cache } from '../models/types.js'
@@ -27,7 +27,7 @@ const fetchCache = (context: ResolverContext, id: string): Promise<Cache | null>
 /** How a cache reads in a table — the list command and the picker share it. */
 export const CACHE_COLUMNS = {
   headers: ['ID', 'Name', 'Type', 'Status', 'Region', 'Size'],
-  row: (cache: Cache) => [cache.name, cache.type, cache.status, cache.region, cache.size],
+  row: (cache: Cache) => [cache.id, cache.name, cache.type, cache.status, cache.region, cache.size],
 }
 
 export const resolveCache = resolver<Cache>({

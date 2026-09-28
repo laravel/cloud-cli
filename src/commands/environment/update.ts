@@ -14,14 +14,13 @@ import {
 import { selectCache, selectDatabase, selectWebsocketApplication } from '../../core/attachments.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { CloudError } from '../../core/errors.js'
-import { cli } from '../../core/examples.js'
+import { cli, booleanFlag, isTrue } from '@laravel/nib/oclif'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 import type { ResolverContext } from '../../core/resolvers.js'
-import { MASK } from '@laravel/nib/contract'
+import { MASK } from '@laravel/nib/core'
 import { EnvironmentModel } from '../../models/environment.js'
 import type { Environment } from '../../models/types.js'
 import type { Ui } from '../../ui/headless.js'
-import { booleanFlag, isTrue } from '../../core/booleans.js'
 
 type Schemas = components['schemas']
 type UpdateBody = Schemas['UpdateEnvironmentRequest']
@@ -632,8 +631,7 @@ export default class EnvironmentUpdate extends CloudCommand {
       const passed = given[flagFor(field)]
 
       if (typeof passed === 'string') {
-        this.reportChange(
-          ui,
+        ui.change(
           field.label,
           field.sensitive === true ? null : field.was(environment),
           field.sensitive === true ? MASK : passed,
@@ -650,7 +648,9 @@ export default class EnvironmentUpdate extends CloudCommand {
         const value = await form.field<Value>(field.key, {
           flag: flagFor(field),
           prompt: (current) =>
-            field.ask(context, environment, current, (message) => this.failAndExit(message)),
+            field.ask(context, environment, current, (message) => {
+              throw new CloudError(message)
+            }),
           ...(field.parse === undefined ? {} : { parse: field.parse }),
           ...(field.sensitive === true ? { sensitive: true } : {}),
         })
@@ -661,7 +661,7 @@ export default class EnvironmentUpdate extends CloudCommand {
       return ui.spin('Updating environment...', () => this.update(client, ui, environment.id, body))
     })
 
-    this.emitJsonAndExit(updated)
+    this.respond(updated)
 
     ui.success(`Environment \`${updated.name}\` updated.`)
   }

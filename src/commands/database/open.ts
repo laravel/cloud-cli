@@ -1,10 +1,11 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { openUrl } from '../../core/open.js'
 import { resolveDatabaseCluster } from '../../core/resolve-database-cluster.js'
 import { resolveDatabase } from '../../core/resolve-database.js'
 import type { Database, DatabaseCluster } from '../../models/types.js'
+import { CloudError } from '../../core/errors.js'
 
 /**
  * Hands the cluster's connection string to whatever the desktop has registered for `mysql://` or
@@ -33,7 +34,7 @@ export default class DatabaseOpen extends CloudCommand {
     // The URL goes to whatever the OS has registered for its scheme, so an unexpected one could
     // launch any handler on the machine rather than a database client.
     if (!PROTOCOLS.includes(protocol)) {
-      this.failAndExit(
+      throw new CloudError(
         `Could not open a \`${protocol}\` connection. Expected \`mysql\` or \`postgres\`.`,
       )
     }

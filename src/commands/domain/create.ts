@@ -2,12 +2,11 @@ import { Args, Flags } from '@oclif/core'
 import type { CloudClient } from '../../api/client.js'
 import type { components } from '../../api/schema.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli, booleanFlag, isTrue } from '@laravel/nib/oclif'
 import { CloudError } from '../../core/errors.js'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 import { DomainModel } from '../../models/domain.js'
 import type { Domain } from '../../models/types.js'
-import { booleanFlag, isTrue } from '../../core/booleans.js'
 import { domainRedirectValues } from '../../api/schema.js'
 
 type CreateDomain = components['schemas']['CreateDomainRequest']
@@ -133,7 +132,7 @@ export default class DomainCreate extends CloudCommand {
       )
     })
 
-    this.emitJsonAndExit(domain)
+    this.respond(domain)
 
     ui.success(`Domain \`${domain.name}\` created.`)
   }

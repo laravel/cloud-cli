@@ -1,6 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { PERIOD_FLAG, periodQuery, showMetrics } from '../../core/metrics.js'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 import { EnvironmentMetricsModel, fromResponse } from '../../models/environment-metrics.js'
@@ -38,7 +38,7 @@ export default class EnvironmentMetrics extends CloudCommand {
       return fromResponse(data ?? {})
     })
 
-    this.emitJsonAndExit(metrics)
+    this.respond(metrics)
 
     // A series per instance for CPU, memory and replicas; per status class for responses; and
     // active, idle and the limit for web workers.

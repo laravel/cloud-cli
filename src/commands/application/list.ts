@@ -1,7 +1,6 @@
 import { CloudCommand } from '../../core/cloud-command.js'
 
-import { listFlags } from '@laravel/nib/oclif'
-import { cli } from '../../core/examples.js'
+import { listFlags, cli } from '@laravel/nib/oclif'
 import { APPLICATION_COLUMNS, fetchApplications } from '../../core/resolvers.js'
 import { ApplicationModel } from '../../models/application.js'
 
@@ -18,7 +17,6 @@ export default class ApplicationList extends CloudCommand {
   static override flags = { ...listFlags }
 
   static override jsonModel = ApplicationModel
-  static override jsonModelIsCollection = true
 
   /**
    * Narrower than the resource-level default: no `defaultEnvironment`, so `defaultEnvironmentId`

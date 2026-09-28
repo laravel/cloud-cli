@@ -1,6 +1,5 @@
 import { CloudCommand } from '../../core/cloud-command.js'
-import { listFlags } from '@laravel/nib/oclif'
-import { cli } from '../../core/examples.js'
+import { listFlags, cli } from '@laravel/nib/oclif'
 import { fetchEdgeNetworks } from '../../core/resolve-edge-network.js'
 import { announceOrganization } from '../../core/resolvers.js'
 import { EdgeNetworkModel } from '../../models/edge-network.js'
@@ -13,7 +12,6 @@ export default class EdgeNetworkList extends CloudCommand {
   static override flags = { ...listFlags }
 
   static override jsonModel = EdgeNetworkModel
-  static override jsonModelIsCollection = true
 
   async run(): Promise<void> {
     const { flags } = await this.parse(EdgeNetworkList)
@@ -28,7 +26,13 @@ export default class EdgeNetworkList extends CloudCommand {
       id: (network) => network.id,
       columns: {
         headers: ['ID', 'Name', 'Domain', 'Tenancy', 'Status'],
-        row: (network) => [network.name, network.domain, network.tenancyType, network.status],
+        row: (network) => [
+          network.id,
+          network.name,
+          network.domain,
+          network.tenancyType,
+          network.status,
+        ],
       },
     })
   }

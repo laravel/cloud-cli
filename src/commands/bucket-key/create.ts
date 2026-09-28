@@ -3,10 +3,10 @@ import { sameResource } from '../../api/jsonapi.js'
 import type { BucketKeyPermission } from '../../api/requests.js'
 import { oneOf } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { CloudError } from '../../core/errors.js'
 import { resolveBucket } from '../../core/resolve-bucket.js'
-import { mask } from '@laravel/nib/contract'
+import { mask } from '@laravel/nib/core'
 import { BucketKeyModel } from '../../models/bucket-key.js'
 
 const PERMISSIONS: { value: BucketKeyPermission; label: string }[] = [
@@ -64,7 +64,7 @@ export default class BucketKeyCreate extends CloudCommand {
       )
 
       if (chosen === undefined) {
-        this.failAndExit(
+        throw new CloudError(
           `Unknown permission [${permission}]. Use one of: ${PERMISSIONS.map((option) => option.value).join(', ')}.`,
         )
       }
@@ -83,15 +83,15 @@ export default class BucketKeyCreate extends CloudCommand {
       })
     })
 
-    this.emitJsonAndExit(key)
+    this.respond(key)
 
     ui.success(`Bucket key \`${key.name}\` created.`)
 
     // The only time the secret access key is ever shown; the API does not return it again.
-    ui.dataList([
-      ['ID', key.id],
-      ['Access Key ID', key.accessKeyId ?? '—'],
-      ['Secret Access Key', mask(key.secretAccessKey, reveal) ?? '—'],
+    ui.details([
+      { label: 'ID', value: key.id },
+      { label: 'Access Key ID', value: key.accessKeyId ?? '—' },
+      { label: 'Secret Access Key', value: mask(key.secretAccessKey, reveal) ?? '—' },
     ])
   }
 }

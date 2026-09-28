@@ -2,11 +2,12 @@ import { Args, Flags } from '@oclif/core'
 import type { CloudClient } from '../../api/client.js'
 import type { VariablesInsertMethod } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
-import { type Form, readPipedInput } from '@laravel/nib/contract'
+import { cli } from '@laravel/nib/oclif'
+import { type Form, readPipedInput } from '@laravel/nib/core'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 import type { Environment } from '../../models/types.js'
 import type { Ui } from '../../ui/headless.js'
+import { CloudError } from '../../core/errors.js'
 
 type Action = 'append' | 'set' | 'delete'
 
@@ -87,7 +88,7 @@ export default class EnvironmentVariables extends CloudCommand {
     const message =
       action === 'delete' ? 'Environment variables deleted' : 'Environment variables updated'
 
-    this.emitJsonAndExit(message)
+    this.respond(message)
 
     // The stop is the human line's, not the payload's: `message` is what `--json` emits and that
     // string is contract.
@@ -109,7 +110,7 @@ export default class EnvironmentVariables extends CloudCommand {
     })
 
     if (!ACTIONS.includes(chosen as Action)) {
-      this.failAndExit('Invalid action, must be either `append`, `set` or `delete`')
+      throw new CloudError('Invalid action, must be either `append`, `set` or `delete`')
     }
 
     return chosen as Action
@@ -129,7 +130,7 @@ export default class EnvironmentVariables extends CloudCommand {
           .filter((key) => key !== '')
 
     if (keys.length === 0) {
-      this.failAndExit('No variable keys given. Pass --key=NAME, or a comma-separated list.')
+      throw new CloudError('No variable keys given. Pass --key=NAME, or a comma-separated list.')
     }
 
     await this.confirmDestructive(
@@ -151,7 +152,7 @@ export default class EnvironmentVariables extends CloudCommand {
       .filter((key) => key !== '')
 
     if (existing.length === 0) {
-      this.failAndExit('No variables found for this environment.')
+      throw new CloudError('No variables found for this environment.')
     }
 
     return [

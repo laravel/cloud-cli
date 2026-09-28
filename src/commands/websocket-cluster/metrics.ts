@@ -1,6 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { PERIOD_FLAG, periodQuery, showMetrics, websocketCharts } from '../../core/metrics.js'
 import { resolveWebsocketCluster } from '../../core/resolve-websocket.js'
 import {
@@ -41,7 +41,7 @@ export default class WebsocketClusterMetrics extends CloudCommand {
       return fromResponse(data ?? {}, cluster.name)
     })
 
-    this.emitJsonAndExit(metrics)
+    this.respond(metrics)
 
     showMetrics(ui, websocketCharts(metrics), metrics.period)
   }

@@ -1,11 +1,11 @@
 import { Args, Flags } from '@oclif/core'
 import type { CloudClient } from '../../api/client.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { CloudError } from '../../core/errors.js'
 import { resolveSecret } from '../../core/resolve-secret.js'
 import { fetchPublicKey } from '../../core/secret-key.js'
-import { readPipedInput } from '@laravel/nib/contract'
+import { readPipedInput } from '@laravel/nib/core'
 import { SecretModel } from '../../models/secret.js'
 import type { Secret } from '../../models/types.js'
 import type { Ui } from '../../ui/headless.js'
@@ -67,8 +67,7 @@ export default class SecretUpdate extends CloudCommand {
 
       if (typeof passed === 'string') {
         // The value is reported as changed without saying what it changed from or to.
-        this.reportChange(
-          ui,
+        ui.change(
           field.label,
           field.key === 'value' ? null : wasFor(secret, field.key),
           field.key === 'value' ? HIDDEN : passed,
@@ -107,7 +106,7 @@ export default class SecretUpdate extends CloudCommand {
       )
     })
 
-    this.emitJsonAndExit(updated)
+    this.respond(updated)
 
     ui.success(`Secret \`${updated.key}\` updated.`)
   }

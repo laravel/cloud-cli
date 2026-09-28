@@ -1,12 +1,13 @@
 import { Args } from '@oclif/core'
 import type { CloudClient } from '../api/client.js'
 import { CloudCommand } from '../core/cloud-command.js'
-import { cli } from '../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { openUrl } from '../core/open.js'
 import { ensureRemoteGitRepo } from '../core/remote-repo.js'
 import { resolveEnvironment } from '../core/resolve-environment.js'
 import { ApplicationModel, applicationUrl } from '../models/application.js'
 import type { Application } from '../models/types.js'
+import { CloudError } from '../core/errors.js'
 
 export default class Dashboard extends CloudCommand {
   static override description = 'Open the application in the Cloud dashboard'
@@ -33,7 +34,7 @@ export default class Dashboard extends CloudCommand {
     const application = await fetchApplication(client, environment.application?.id ?? '')
 
     if (application === null) {
-      this.failAndExit('Unable to read the application this environment belongs to.')
+      throw new CloudError('Unable to read the application this environment belongs to.')
     }
 
     const url = applicationUrl(application, environment.name)

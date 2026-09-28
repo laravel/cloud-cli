@@ -1,9 +1,10 @@
 import { Args, Flags } from '@oclif/core'
 import { oneOf, type RequestBody } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 import { EnvironmentModel } from '../../models/environment.js'
+import { CloudError } from '../../core/errors.js'
 
 type Body = RequestBody<'/environments/{environment}/purge-edge-cache', 'post'>
 
@@ -50,7 +51,7 @@ export default class EnvironmentPurgeEdgeCache extends CloudCommand {
     const given = SCOPES.filter((scope) => flags[scope] !== undefined)
 
     if (given.length > 1) {
-      this.failAndExit('Pass only one of --path, --prefix, or --tag.')
+      throw new CloudError('Pass only one of --path, --prefix, or --tag.')
     }
 
     const environment = await resolveEnvironment(context, args.environment)
@@ -98,7 +99,7 @@ export default class EnvironmentPurgeEdgeCache extends CloudCommand {
       })
     })
 
-    this.emitJsonAndExit(updated)
+    this.respond(updated)
 
     // Queued, not done: the purge runs as a job, and Cloud drops a repeat of the same purge within
     // a minute while still answering 200. "Purged" would claim more than is known.

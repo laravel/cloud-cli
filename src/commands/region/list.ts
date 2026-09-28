@@ -1,5 +1,5 @@
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { fetchRegions } from '../../core/regions.js'
 
 export default class RegionList extends CloudCommand {
@@ -13,7 +13,7 @@ export default class RegionList extends CloudCommand {
     const regions = await ui.spin('Fetching regions...', () => fetchRegions(context))
 
     // `region`, not the picker's `value`: it is what every `--region` flag takes.
-    this.emitJsonAndExit(regions.map(({ value, label }) => ({ region: value, label })))
+    this.respond(regions.map(({ value, label }) => ({ region: value, label })))
 
     if (regions.length === 0) {
       ui.warning('No regions found.')

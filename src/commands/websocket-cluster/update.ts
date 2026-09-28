@@ -2,7 +2,7 @@ import { Args, Flags } from '@oclif/core'
 import type { RequestBody, WebsocketServerMaxConnection } from '../../api/requests.js'
 import { oneOf } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { resolveWebsocketCluster } from '../../core/resolve-websocket.js'
 import type { ResolverContext } from '../../core/resolvers.js'
 import { WebsocketClusterModel } from '../../models/websocket-cluster.js'
@@ -61,7 +61,7 @@ export default class WebsocketClusterUpdate extends CloudCommand {
     )
 
     if (typeof flags.name === 'string') {
-      this.reportChange(ui, 'Name', cluster.name, flags.name)
+      ui.change('Name', cluster.name, flags.name)
     }
 
     await this.confirmUpdate(ui, 'websocket cluster', fromFlags)
@@ -102,7 +102,7 @@ export default class WebsocketClusterUpdate extends CloudCommand {
       return ui.spin('Updating WebSocket cluster...', () => update(context, cluster.id, body))
     })
 
-    this.emitJsonAndExit(updated)
+    this.respond(updated)
 
     ui.success(`WebSocket cluster \`${updated.name}\` updated.`)
   }

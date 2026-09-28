@@ -1,8 +1,7 @@
 import { CloudCommand } from '../../core/cloud-command.js'
-import type { Page } from '@laravel/nib/contract'
+import type { Page } from '@laravel/nib/core'
 import { pageQuery, toPage } from '../../api/pages.js'
-import { listFlags } from '@laravel/nib/oclif'
-import { cli } from '../../core/examples.js'
+import { listFlags, cli } from '@laravel/nib/oclif'
 import { announceOrganization } from '../../core/resolvers.js'
 import { DedicatedClusterModel } from '../../models/dedicated-cluster.js'
 import type { DedicatedCluster } from '../../models/types.js'
@@ -15,7 +14,6 @@ export default class DedicatedClusterList extends CloudCommand {
   static override flags = { ...listFlags }
 
   static override jsonModel = DedicatedClusterModel
-  static override jsonModelIsCollection = true
 
   async run(): Promise<void> {
     const { flags } = await this.parse(DedicatedClusterList)
@@ -38,7 +36,7 @@ export default class DedicatedClusterList extends CloudCommand {
       id: (cluster) => cluster.id,
       columns: {
         headers: ['ID', 'Name', 'Region', 'Status'],
-        row: (cluster) => [cluster.name, cluster.region, cluster.status],
+        row: (cluster) => [cluster.id, cluster.name, cluster.region, cluster.status],
       },
     })
   }

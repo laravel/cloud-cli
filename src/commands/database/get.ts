@@ -1,6 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { resolveDatabase } from '../../core/resolve-database.js'
 import { DatabaseModel } from '../../models/database.js'
 import { timestamp } from '../../core/format.js'
@@ -28,13 +28,13 @@ export default class DatabaseGet extends CloudCommand {
       announce: false,
     })
 
-    this.emitJsonAndExit(database)
+    this.respond(database)
 
-    ui.dataList([
-      ['Name', database.name],
-      ['ID', database.id],
-      ['Status', database.status],
-      ['Created At', timestamp(database.createdAt)],
+    ui.details([
+      { label: 'Name', value: database.name },
+      { label: 'ID', value: database.id },
+      { label: 'Status', value: database.status },
+      { label: 'Created At', value: timestamp(database.createdAt) },
     ])
   }
 }

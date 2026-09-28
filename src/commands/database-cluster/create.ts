@@ -4,7 +4,7 @@ import type { RequestBody } from '../../api/requests.js'
 import { asClusterConfig, oneOf } from '../../api/requests.js'
 import { fetchRegions } from '../../core/regions.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '../../core/examples.js'
+import { cli } from '@laravel/nib/oclif'
 import { askConfigField, createKind } from '../../core/database-config.js'
 import {
   describePreset,
@@ -21,7 +21,7 @@ import {
   fetchDatabaseTypes,
 } from '../../core/database-types.js'
 import { CloudError } from '../../core/errors.js'
-import type { Form } from '@laravel/nib/contract'
+import type { Form } from '@laravel/nib/core'
 import { DatabaseClusterModel } from '../../models/database-cluster.js'
 import type { DatabaseCluster } from '../../models/types.js'
 import type { Ui } from '../../ui/headless.js'
@@ -102,7 +102,7 @@ export default class DatabaseClusterCreate extends CloudCommand {
       ) as CreateBody['type'] | undefined
 
       if (clusterType === undefined) {
-        this.failAndExit(
+        throw new CloudError(
           `Unknown database type [${typeName}]. Use one of: ${types.map((candidate) => candidate.type).join(', ')}.`,
         )
       }
@@ -115,7 +115,7 @@ export default class DatabaseClusterCreate extends CloudCommand {
       const newest = offered.at(-1) ?? ''
 
       if (offered.length === 0) {
-        this.failAndExit(`No version of ${type?.label ?? typeName} can be created right now.`)
+        throw new CloudError(`No version of ${type?.label ?? typeName} can be created right now.`)
       }
 
       const version = await form.field<string>('version', {
@@ -149,7 +149,7 @@ export default class DatabaseClusterCreate extends CloudCommand {
       )
 
       if (clusterRegion === undefined) {
-        this.failAndExit(
+        throw new CloudError(
           `Unknown region [${region}]. Use one of: ${available.map((candidate) => candidate.value).join(', ')}.`,
         )
       }
@@ -167,7 +167,7 @@ export default class DatabaseClusterCreate extends CloudCommand {
       )
     })
 
-    this.emitJsonAndExit(cluster)
+    this.respond(cluster)
 
     ui.success(`Database cluster \`${cluster.name}\` created.`)
   }
@@ -210,7 +210,7 @@ export default class DatabaseClusterCreate extends CloudCommand {
       const problems = presetProblems(canned, type?.configSchema ?? [])
 
       if (problems.length > 0) {
-        this.failAndExit(
+        throw new CloudError(
           `The ${this.preset} preset no longer matches what ${typeName} accepts: ${problems.join('; ')}. This is a bug in the CLI — use Custom for now.`,
         )
       }
