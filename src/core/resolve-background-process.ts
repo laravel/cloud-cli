@@ -6,7 +6,7 @@ import { ID_PREFIX } from './id-prefixes.js'
 import { resolveInstance } from './resolve-instance.js'
 import { resolver } from './resolve.js'
 import type { ResolverContext } from './resolvers.js'
-import { truncate } from '../ui/truncate.js'
+import { truncate } from '@laravel/nib/utils'
 import { memoize } from './memoize.js'
 
 export const fetchBackgroundProcesses = async (

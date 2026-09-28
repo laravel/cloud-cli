@@ -5,7 +5,7 @@ import { resolveDeployment } from '../../core/resolve-deployment.js'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 import { DeploymentModel, deploymentStatusLabel } from '../../models/deployment.js'
 import type { Deployment } from '../../models/types.js'
-import type { DataListEntry } from '../../ui/components/DataList.js'
+import type { DataListEntry } from '@laravel/nib/components'
 import { timestamp } from '../../core/format.js'
 
 export default class DeploymentGet extends CloudCommand {

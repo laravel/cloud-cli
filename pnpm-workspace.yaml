@@ -17,6 +17,11 @@ catalog:
   vitest: 4.1.11
   vite-plus: 0.3.1
 overrides:
+  '@laravel/nib': link:../nib
+  # A linked nib resolves React and Ink from its own node_modules; a second copy of either breaks
+  # every hook in Cloud's own views. Remove all three once nib is published.
+  ink: link:../nib/node_modules/ink
+  react: link:../nib/node_modules/react
   vite@*: 'catalog:'
   vitest@*: 'catalog:'
 peerDependencyRules:

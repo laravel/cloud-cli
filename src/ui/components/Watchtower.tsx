@@ -1,5 +1,5 @@
 import { Box, useAnimation, useInput } from 'ink'
-import { Text } from './Text.js'
+import { Text } from '@laravel/nib/components'
 import type { ReactNode } from 'react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { centsToDollars, duration, relativeTime } from '../../core/format.js'
@@ -40,12 +40,12 @@ import type {
   EnvironmentStatus,
   MetricSeries,
 } from '../../models/types.js'
-import { glyph } from '../glyphs.js'
-import { graphemes, isCancel } from '../keys.js'
-import { sparkline } from '../sparkline.js'
-import { truncate } from '../truncate.js'
-import { FRAMES, INTERVAL } from './Spinner.js'
-import { closedContentWidth, TitledBox } from './TitledBox.js'
+import { glyph } from '@laravel/nib/components'
+import { graphemes, isCancel } from '@laravel/nib/utils'
+import { sparkline } from '@laravel/nib/utils'
+import { truncate } from '@laravel/nib/utils'
+import { FRAMES, INTERVAL } from '@laravel/nib/components'
+import { closedContentWidth, TitledBox } from '@laravel/nib/components'
 
 /**
  * An environment on one screen, kept current.

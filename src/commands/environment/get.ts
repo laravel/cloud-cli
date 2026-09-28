@@ -5,7 +5,7 @@ import { resolveEnvironment } from '../../core/resolve-environment.js'
 import { resolveApplication } from '../../core/resolvers.js'
 import { applicationUrl } from '../../models/application.js'
 import { EnvironmentModel, statusLabel } from '../../models/environment.js'
-import type { DataListEntry } from '../../ui/components/DataList.js'
+import type { DataListEntry } from '@laravel/nib/components'
 import type { Environment } from '../../models/types.js'
 import { maskEnvironmentVariables } from '../../core/sensitive.js'
 

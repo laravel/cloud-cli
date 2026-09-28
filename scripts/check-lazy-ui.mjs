@@ -2,7 +2,7 @@
  * Fails if the terminal UI stack is statically imported by the CLI entry point.
  *
  * Ink pulls in React, react-reconciler and yoga's wasm, which is most of the startup cost. Nothing
- * on a `--json` path should touch it, so `src/ui/render.ts` must only ever be reached through a
+ * on a `--json` path should touch it, so `src/ui/output.tsx` must only ever be reached through a
  * dynamic `await import(...)`. One stray top-level `import { Box } from 'ink'` in a shared module
  * undoes that, and no test would notice — startup would just quietly get slower.
  *
@@ -15,6 +15,8 @@ import { readFileSync } from 'node:fs'
 const BUNDLE = 'dist/index.js'
 
 const FORBIDDEN = new Map([
+  ['@laravel/nib', "nib's surface, which loads Ink"],
+  ['@laravel/nib/components', "nib's view pieces, which load Ink"],
   ['ink', 'the terminal renderer'],
   ['ink-testing-library', 'a test-only dependency'],
   ['@inkjs/ui', 'Ink prompt components'],

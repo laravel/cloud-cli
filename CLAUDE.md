@@ -131,7 +131,7 @@ expect eof
 | ----------- | ------------------------------------------------------- |
 | `api/`      | the wire: generated `schema.ts`, client, errors, paging |
 | `models/`   | the shapes we print, mapped from the wire               |
-| `ui/`       | human output                                            |
+| `ui/`       | Cloud's own views, on top of nib                        |
 | `commands/` | the surface                                             |
 | `core/`     | the machinery the rest stand on                         |
 
@@ -140,10 +140,20 @@ expect eof
   `src/index.ts` is generated from both shapes.
 - **Generated types stay behind `src/api/`.** `schema.ts` is the wire format; `src/models/` maps it
   to what we print.
-- **Only `src/ui/output.tsx` writes human output to stdout.**
+- **The UI kit is `@laravel/nib`**, a separate package in `../nib`, linked with `link:`. Its
+  entries: `@laravel/nib` (the surface) and `/components` (pieces for views) load Ink; `/headless`,
+  `/elements` and `/utils` never do, so JSON paths may import them statically. `src/ui/` keeps
+  only what is Cloud's: `DeployMonitor`, `LogView`, `Watchtower` and oclif's `help.ts`.
+- **A linked nib must share Cloud's React and Ink.** It resolves both from `../nib/node_modules`,
+  so `pnpm-workspace.yaml` overrides `react` and `ink` to those copies. Two copies of React fail
+  every hook in Cloud's views ("Invalid hook call"). Remove the overrides when nib is published.
+- **Rebuild nib after changing it** (`pnpm run dev` there watches). Cloud reads its `dist`.
+- **Only nib's screen writes human output to stdout.** Cloud's views go through its
+  `writeBlock` and `withScreen`, so they take turns with nib's prompts and spinners.
 - **JSON runs never load Ink.** `CloudCommand.ui()` returns `headlessUi`, a no-op surface, so
-  commands call `ui.intro(...)` unconditionally. `Ui` is derived from `output.js`'s exports, never
-  restated. `pnpm run check:lazy-ui` fails the build on a static import of ink, react or yoga.
+  commands call `ui.intro(...)` unconditionally. `Ui` is derived from `src/ui/output.tsx`'s exports
+  (nib's surface plus Cloud's views), never restated. `pnpm run check:lazy-ui` fails the build on
+  a static import of ink, react, yoga, `@laravel/nib` or `@laravel/nib/components`.
 
 ## The contract
 
@@ -484,7 +494,7 @@ the thing (`Could not push: <stderr>`), or a spinner's `...`. Errors say "Could 
 ```
 
 **Backticks mark anything someone might type back** — in prose, callouts, notes, box titles,
-spinner and task labels. `CodeSpans` in `src/ui/components/Code.tsx` is the one implementation. It
+spinner and task labels. `CodeSpans` in nib's `src/components/Code.tsx` is the one implementation. It
 styles the text _around_ a span rather than wrapping it, so a cyan name stays full strength inside
 a dim title.
 
@@ -503,7 +513,7 @@ a dim title.
 - **`TitledBox` is the template for every boxed component.** Never hand-roll borders. Its header
   documents how to use it.
 - **`note` is one line; `callout` is a titled box for a message with steps.** Both take `info`,
-  `success`, `warning`, `error`. Callout content is a string or parts from `src/ui/elements.ts`,
+  `success`, `warning`, `error`. Callout content is a string or parts from `@laravel/nib/elements`,
   which holds no Ink, so commands import it statically:
 
   ```ts
@@ -526,16 +536,16 @@ a dim title.
 - **A textarea opens with the cursor at the start; a text input at the end.** The textarea's
   viewport opens at the top, so a cursor at the end would sit off-screen.
 - **The table is a scrolling viewport**, not pages.
-- Shared helpers: `ui/keys.ts` (one stdin callback can be several keys), `ui/scroll.ts`,
-  `ui/truncate.ts`.
+- Shared helpers in `@laravel/nib/utils`: the key helpers (one stdin callback can be several
+  keys), scrolling, `truncate`.
 
 ### Width and wrapping
 
 - **Boxes take `BOX_WIDTH`** (64, clamped to the terminal); content wraps rather than widening.
   Notes wrap to the same measure.
 - **Nothing writes into the terminal's last cell.** Every clamp goes through `usable()` in
-  `output.tsx` (terminal less a one-column `MARGIN`); `contentColumns()` takes the rail off that.
-- **Wrap prose with `wrapProse`** (`src/ui/wrap.ts`), which breaks on tokens. A backtick span and
+  nib's `screen.tsx` (terminal less a one-column `MARGIN`); `contentColumns()` takes the rail off that.
+- **Wrap prose with `wrapProse`** (nib's `src/wrap.ts`), which breaks on tokens. A backtick span and
   anything that looks like a URL are one token however long, so they stay copyable. A token wider
   than the measure gets its own line. Punctuation right after a token stays attached.
 - **`wrapLines` is different**: character-exact slices so a textarea cursor maps to a row and
@@ -547,13 +557,13 @@ a dim title.
 
 ### Color and glyphs
 
-| role                                | color                              |
-| ----------------------------------- | ---------------------------------- |
-| rail, box borders, connectors, caps | `RAIL_COLOR` (gray / `90`)         |
-| labels, box titles, trailing ids    | dim (`2`)                          |
-| values                              | green                              |
-| intro and active/search state       | cyan                               |
-| status glyphs                       | per `glyph` in `src/ui/glyphs.tsx` |
+| role                                | color                             |
+| ----------------------------------- | --------------------------------- |
+| rail, box borders, connectors, caps | `RAIL_COLOR` (gray / `90`)        |
+| labels, box titles, trailing ids    | dim (`2`)                         |
+| values                              | green                             |
+| intro and active/search state       | cyan                              |
+| status glyphs                       | per `glyph` in nib's `glyphs.tsx` |
 
 | glyph | means                              | color  |
 | ----- | ---------------------------------- | ------ |
@@ -579,9 +589,10 @@ a dim title.
   read would restore a database to the wrong hour.
 - **Detail views add relative time**, trailing dim: `timestamp()` gives
   `2026-09-16 08:49:12 UTC 3 hours ago`. Tables and picker labels stay on `dateTime()`.
-- **`relativeTime`** is the one wording; `src/ui/moment.ts`'s `relative` delegates to it.
+- **`relativeTime`** (nib's `src/time.ts`) is the one wording; `core/format.ts` re-exports it and
+  nib's `moment.ts` delegates to it.
 - **The `dateTime` prompt is a bounded moment edited a field at a time**, not a calendar. Its rules
-  live in `src/ui/moment.ts`; read it before changing the component.
+  live in nib's `src/moment.ts`; read it before changing the component.
 - **Turn a moment into a `Date` only through `toDate`** (`Date.UTC`). The `Date` constructor reads
   local time. Catch this class of bug with `TZ=Asia/Tokyo vp test`.
 
@@ -615,7 +626,7 @@ in CI logs. `secret:create`, `secret:update` and `environment:variables` mark th
   reuses it without stdin.
 - **Nested `<Text>` is inline.** Ink joins Text children into one string, dropping the spaces line
   breaks consumed. Lines are a `<Box flexDirection="column">` of `<Text>`.
-- **Import `Text` from `src/ui/components/Text.tsx`**, which strips terminal control sequences
+- **Import `Text` from `@laravel/nib/components`**, which strips terminal control sequences
   from API strings. Lint forbids Ink's `Text` elsewhere.
 - `<Transform>` is Text-level and can't wrap a `<Box>`. `minWidth` is border-box. A live view
   carries its own leading blank line so clearing removes it.

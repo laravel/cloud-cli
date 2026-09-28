@@ -10,7 +10,7 @@ import {
   ManagedQueueFailedJobModel,
 } from '../../models/managed-queue-failed-job.js'
 import type { ManagedQueueFailedJob } from '../../models/types.js'
-import { truncate } from '../../ui/truncate.js'
+import { truncate } from '@laravel/nib/utils'
 import { dateTime, timestamp } from '../../core/format.js'
 
 export default class ManagedQueueFailedJobList extends CloudCommand {

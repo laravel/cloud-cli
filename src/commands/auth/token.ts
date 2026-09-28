@@ -8,7 +8,7 @@ import { revealFile } from '../../core/open.js'
 import { maskWithSuffix } from '../../core/sensitive.js'
 import { readPipedInput } from '../../core/stdin.js'
 import { OrganizationModel } from '../../models/organization.js'
-import { link } from '../../ui/elements.js'
+import { link } from '@laravel/nib/elements'
 import type { Ui } from '../../ui/headless.js'
 
 /** Where a token came from: the config file, or the environment variable that outranks it. */

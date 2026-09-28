@@ -1,5 +1,7 @@
 /** Turning values into the shapes a person reads: money, timestamps, durations, truncation. */
 
+import { relativeTime } from '@laravel/nib/utils'
+
 export const centsToDollars = (cents: number): string =>
   `$${(cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
@@ -113,35 +115,8 @@ export function dateTime(value: string | null): string | null {
   return `${date} ${time} UTC`
 }
 
-/**
- * Seconds up to a minute, minutes up to an hour, and so on: `[limit, size, name]`, first match
- * wins. Anything past the last one is years.
- */
-const INTERVALS = [
-  [60, 1, 'second'],
-  [3600, 60, 'minute'],
-  [86_400, 3600, 'hour'],
-  [2_592_000, 86_400, 'day'],
-  [31_536_000, 2_592_000, 'month'],
-] as const satisfies readonly (readonly [number, number, string])[]
-
-const YEARS = [0, 31_536_000, 'year'] as const
-
-/** `4 minutes ago`, `in 30 minutes`, `just now`. */
-export function relativeTime(at: Date, now: Date): string {
-  const seconds = Math.round((now.getTime() - at.getTime()) / 1000)
-  const magnitude = Math.abs(seconds)
-
-  if (magnitude < 45) {
-    return 'just now'
-  }
-
-  const [, size, name] = INTERVALS.find(([limit]) => magnitude < limit) ?? YEARS
-  const count = Math.round(magnitude / size)
-  const words = `${count} ${plural(name, count)}`
-
-  return seconds < 0 ? `in ${words}` : `${words} ago`
-}
+/** nib's, so the date prompt and every detail view say relative time the same way. */
+export { relativeTime } from '@laravel/nib/utils'
 
 /**
  * A timestamp for a `dataList`: the moment, with how long ago it was trailing dim behind it.

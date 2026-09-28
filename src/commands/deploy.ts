@@ -21,7 +21,7 @@ import {
   deploymentSeconds,
 } from '../models/deployment.js'
 import type { Deployment, Environment } from '../models/types.js'
-import { link } from '../ui/elements.js'
+import { link } from '@laravel/nib/elements'
 import type { Ui } from '../ui/headless.js'
 
 /** What a failed deployment offers next. Named once, so an option and its branch cannot drift. */

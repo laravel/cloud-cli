@@ -48,7 +48,7 @@ export default defineConfig({
             {
               name: 'ink',
               importNames: ['Text'],
-              message: 'Import Text from src/ui/components/Text.tsx, which cleans API strings.',
+              message: 'Import Text from @laravel/nib/components, which cleans API strings.',
             },
           ],
         },

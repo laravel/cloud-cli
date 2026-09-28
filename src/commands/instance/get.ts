@@ -4,7 +4,7 @@ import { cli } from '../../core/examples.js'
 import { resolveInstance } from '../../core/resolve-instance.js'
 import { InstanceModel, replicaRange } from '../../models/instance.js'
 import type { Instance } from '../../models/types.js'
-import type { DataListEntry } from '../../ui/components/DataList.js'
+import type { DataListEntry } from '@laravel/nib/components'
 
 export default class InstanceGet extends CloudCommand {
   static override description = 'Get instance details'
