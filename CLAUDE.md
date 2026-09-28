@@ -603,7 +603,8 @@ Masked, and lifted by `--show-sensitive`:
 
 - `ApiToken.token`, with a four-character suffix so tokens stay tellable apart
 - `BucketKey.secretAccessKey`
-- `Cache.connection` and `DatabaseCluster.connection`, by key, recursively
+- `Cache.connection` and `DatabaseCluster.connection`, by key, recursively, through
+  `maskConnection` (`src/core/sensitive.ts`), which adds `url` and `uri` to nib's secret names
 - `Environment.environmentVariables`
 - `WebsocketApplication.secret`
 

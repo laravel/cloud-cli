@@ -1,4 +1,4 @@
-import { maskSensitiveKeys } from '@laravel/nib/contract'
+import { maskConnection } from '../core/sensitive.js'
 import { resolveIncludedCollection } from '../api/jsonapi.js'
 import { DatabaseModel } from './database.js'
 import { defineModel } from './define-model.js'
@@ -27,7 +27,7 @@ export const DatabaseClusterModel = defineModel<DatabaseCluster>()({
   defaultIncludes: ['databases'],
   mask: (cluster, reveal) => ({
     ...cluster,
-    connection: maskSensitiveKeys(cluster.connection, reveal),
+    connection: maskConnection(cluster.connection, reveal),
   }),
   fromResource: (resource, included) => ({
     id: resource.id,

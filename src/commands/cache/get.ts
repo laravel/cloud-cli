@@ -5,7 +5,7 @@ import { resolveCache } from '../../core/resolve-cache.js'
 import { CacheModel } from '../../models/cache.js'
 import { plural, recordLines, timestamp } from '../../core/format.js'
 import type { Cache } from '../../models/types.js'
-import { maskSensitiveKeys } from '@laravel/nib/contract'
+import { maskConnection } from '../../core/sensitive.js'
 
 export default class CacheGet extends CloudCommand {
   static override description = 'Get cache details'
@@ -37,7 +37,7 @@ export default class CacheGet extends CloudCommand {
       ['Auto Upgrade', cache.autoUpgradeEnabled ? 'Yes' : 'No'],
       ['Public', cache.isPublic ? 'Yes' : 'No'],
       ['Scale To Zero', scaleToZero(cache)],
-      ['Connection', recordLines(maskSensitiveKeys(cache.connection, reveal))],
+      ['Connection', recordLines(maskConnection(cache.connection, reveal))],
       ['Created At', timestamp(cache.createdAt)],
     ])
   }

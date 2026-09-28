@@ -1,4 +1,4 @@
-import { maskSensitiveKeys } from '@laravel/nib/contract'
+import { maskConnection } from '../core/sensitive.js'
 import { relationshipIds } from '../api/jsonapi.js'
 import { defineModel } from './define-model.js'
 import { undeclaredRecord } from './read.js'
@@ -23,7 +23,7 @@ export const CacheModel = defineModel<Cache>()({
   ],
   mask: (cache, reveal) => ({
     ...cache,
-    connection: maskSensitiveKeys(cache.connection, reveal),
+    connection: maskConnection(cache.connection, reveal),
   }),
   fromResource: (resource) => ({
     id: resource.id,

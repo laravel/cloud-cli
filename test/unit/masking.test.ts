@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { createForm } from '../../src/core/form.js'
 import { headlessUi } from '../../src/ui/headless.js'
 import { MASK } from '@laravel/nib/contract'
+import { maskConnection } from '../../src/core/sensitive.js'
 import { maskEnvironmentVariables } from '../../src/models/environment.js'
 
 /**
@@ -15,6 +16,24 @@ describe('sensitive values', () => {
 
     expect(maskEnvironmentVariables(variables, false)).toEqual([{ key: 'APP_ENV', value: MASK }])
     expect(maskEnvironmentVariables(variables, true)).toEqual(variables)
+  })
+
+  // nib leaves URLs alone; a Cloud connection's URL carries its password.
+  it('masks a connection’s URL along with its secrets', () => {
+    const connection = {
+      hostname: 'db.example.com',
+      password: 'hunter2',
+      url: 'postgres://user:hunter2@db.example.com/main',
+      nested: { database_uri: 'mysql://user:hunter2@db/main', port: 3306 },
+    }
+
+    expect(maskConnection(connection, false)).toEqual({
+      hostname: 'db.example.com',
+      password: MASK,
+      url: MASK,
+      nested: { database_uri: MASK, port: 3306 },
+    })
+    expect(maskConnection(connection, true)).toEqual(connection)
   })
 })
 
