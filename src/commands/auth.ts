@@ -1,7 +1,7 @@
 import { createCloudClient } from '../api/client.js'
 import { CloudApiError } from '../api/errors.js'
 import type { CliAuthToken } from '../api/undocumented.js'
-import { findAvailablePort, waitForExchangeCode } from '../core/auth-server.js'
+import { findAvailablePort, pkce, waitForExchangeCode } from '../core/auth-server.js'
 import { API_TOKEN_ENV_VAR, apiTokenFromEnvironment } from '../core/cloud.js'
 import { CloudCommand } from '../core/cloud-command.js'
 import { cli } from '../core/examples.js'
@@ -38,11 +38,14 @@ export default class Auth extends CloudCommand {
 
     // No token yet, so the client is built without one rather than resolved.
     const client = createCloudClient({ token: '' })
+    const { verifier, challenge } = pkce()
 
     const session = await attempt(
       () =>
         ui.spin('Creating auth session...', () =>
-          client.POST('/cli/auth-sessions', { body: { port } }),
+          client.POST('/cli/auth-sessions', {
+            body: { port, code_challenge: challenge, code_challenge_method: 'S256' },
+          }),
         ),
       'Failed to create auth session',
     )
@@ -52,6 +55,12 @@ export default class Auth extends CloudCommand {
     }
 
     const redirectUrl = session.data?.redirect_url ?? ''
+    const state = session.data?.state
+
+    // Waiting without one would mean accepting a code from anyone, which is the attack.
+    if (state === undefined || state === '') {
+      return this.stop(ui, 'Laravel Cloud did not return a sign-in state.')
+    }
 
     ui.info(`Opening browser: ${redirectUrl}`)
 
@@ -59,7 +68,7 @@ export default class Auth extends CloudCommand {
 
     ui.info('Waiting for authentication...')
 
-    const code = await waitForExchangeCode(port)
+    const code = await waitForExchangeCode(port, state)
 
     if (code === null) {
       return this.stop(ui, 'Authentication canceled or timed out.')
@@ -68,7 +77,9 @@ export default class Auth extends CloudCommand {
     const exchanged = await attempt(
       () =>
         ui.spin('Exchanging code for tokens...', () =>
-          client.POST('/cli/auth-sessions/exchange', { body: { exchange_code: code } }),
+          client.POST('/cli/auth-sessions/exchange', {
+            body: { exchange_code: code, code_verifier: verifier },
+          }),
         ),
       'Failed to exchange code',
       'Invalid exchange code.',
