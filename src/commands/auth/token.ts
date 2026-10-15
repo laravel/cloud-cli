@@ -33,6 +33,11 @@ export default class AuthToken extends CloudCommand {
     list: Flags.boolean({ description: 'List API tokens' }),
   }
 
+  // `list` keeps a suffix so tokens stay tellable apart; masking by key would erase it.
+  protected override maskForOutput(data: unknown): unknown {
+    return data
+  }
+
   async run(): Promise<void> {
     const { flags } = await this.parse(AuthToken)
 
