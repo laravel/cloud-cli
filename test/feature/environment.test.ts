@@ -18,6 +18,7 @@ const ENVIRONMENT = res(
   'env-1',
   {
     ...environment().attributes,
+    color: 'orange',
     environment_variables: [
       { key: 'APP_ENV', value: 'production' },
       { key: 'APP_KEY', value: 'base64:secret' },
@@ -54,6 +55,7 @@ describe('environment:get', () => {
       url: 'https://store-production.laravel.cloud',
       vanityDomain: 'store-production.laravel.cloud',
       phpMajorVersion: '8.4',
+      color: 'orange',
       cacheId: 'cache-1',
       databaseSchemaId: 'dbs-1',
       environmentVariables: [

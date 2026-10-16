@@ -1,7 +1,7 @@
 import { type Page, allOf } from '@laravel/nib/core'
 import { nullIfNotFound } from '../api/errors.js'
 import { pageQuery, toPage } from '../api/pages.js'
-import { EnvironmentModel } from '../models/environment.js'
+import { displayName, EnvironmentModel } from '../models/environment.js'
 import type { Application, Environment } from '../models/types.js'
 import { CloudError } from './errors.js'
 import { memoize } from './memoize.js'
@@ -54,8 +54,8 @@ const INCLUDES: readonly EnvironmentInclude[] = [
   'websocketApplication',
 ]
 
-/** Whether it had to be fetched whole, and whether picking it already announced it. */
-type Found = { environment: Environment; announced: boolean; whole: boolean }
+/** Whether it had to be fetched whole. */
+type Found = { environment: Environment; whole: boolean }
 
 export async function resolveEnvironment(
   context: ResolverContext,
@@ -72,8 +72,7 @@ export async function resolveEnvironment(
   // pick would land the command on an environment nobody asked for.
   const found =
     given === undefined
-      ? ((await fromBranch(context, application)) ??
-        (await fromList(context, application, options.announce !== false)))
+      ? ((await fromBranch(context, application)) ?? (await fromList(context, application)))
       : await fromIdentifier(context, application, given)
 
   if (found === null) {
@@ -92,10 +91,9 @@ export async function resolveEnvironment(
         fetchEnvironment(context, found.environment.id),
       )) ?? found.environment)
 
-  // The picker collapses into the same box on submit, so `announced` covers both paths and
-  // `announce: false` silences whichever one was taken.
-  if (!found.announced && options.announce !== false) {
-    context.ui.value('Environment', environment.name, environment.id)
+  // Drawn here rather than by a picker's collapse, so a picked environment carries its color too.
+  if (options.announce !== false) {
+    context.ui.value('Environment', displayName(environment), environment.id)
   }
 
   return environment
@@ -122,7 +120,7 @@ async function fromIdentifier(
     )
 
     if (environment !== null) {
-      return { environment, announced: false, whole: true }
+      return { environment, whole: true }
     }
   }
 
@@ -133,7 +131,7 @@ async function fromIdentifier(
       environment.id.toLowerCase() === wanted || environment.name.toLowerCase() === wanted,
   )
 
-  return match === undefined ? null : { environment: match, announced: false, whole: false }
+  return match === undefined ? null : { environment: match, whole: false }
 }
 
 async function unresolvedMessage(
@@ -175,7 +173,7 @@ async function fromBranch(
   const [sole] = matches
 
   if (matches.length <= 1) {
-    return sole === undefined ? null : { environment: sole, announced: false, whole: false }
+    return sole === undefined ? null : { environment: sole, whole: false }
   }
 
   if (!context.interactive) {
@@ -190,11 +188,12 @@ async function fromBranch(
     options: matches.map((environment) => ({ value: environment.id, label: environment.name })),
     info: (option) => option?.value,
     hint: `More than one environment deploys the ${branch} branch.`,
+    announce: false,
   })
 
   const environment = matches.find((candidate) => candidate.id === chosen)
 
-  return environment === undefined ? null : { environment, announced: true, whole: false }
+  return environment === undefined ? null : { environment, whole: false }
 }
 
 async function fetchWithBranches(
@@ -209,11 +208,7 @@ async function fetchWithBranches(
   return toPage(data, (resource) => EnvironmentModel.fromResource(resource, data?.included))
 }
 
-async function fromList(
-  context: ResolverContext,
-  lazy: Lazy<Application>,
-  announce: boolean,
-): Promise<Found | null> {
+async function fromList(context: ResolverContext, lazy: Lazy<Application>): Promise<Found | null> {
   const application = await lazy()
   const environments = application.environments
   const [sole] = environments
@@ -227,7 +222,7 @@ async function fromList(
   }
 
   if (environments.length === 1 && sole !== undefined) {
-    return { environment: sole, announced: false, whole: false }
+    return { environment: sole, whole: false }
   }
 
   if (!context.interactive) {
@@ -245,12 +240,12 @@ async function fromList(
       })),
       defaultValue: application.defaultEnvironmentId ?? '',
       info: (option) => option?.value,
-      announce,
+      announce: false,
     })
     .then((chosen) => {
       const environment = environments.find((candidate) => candidate.id === chosen)
 
-      return environment === undefined ? null : { environment, announced: true, whole: false }
+      return environment === undefined ? null : { environment, whole: false }
     })
 }
 

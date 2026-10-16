@@ -5,6 +5,7 @@ import {
   resolveIncludedCollection,
 } from '../api/jsonapi.js'
 import { MASK } from '@laravel/nib/core'
+import { printable, raw, type RawString } from '@laravel/nib/utils'
 import { ApplicationModel } from './application.js'
 import type { Model } from './define-model.js'
 import { defineModel } from './define-model.js'
@@ -21,6 +22,30 @@ const withScheme = (domain: string): string =>
 /** How a mail client shows the sender: `My App <hello@example.com>`. */
 export const sender = (resend: EnvironmentResend): string =>
   `${resend.fromName} <${resend.fromAddress}>`
+
+/** ANSI codes for the dashboard's colors. Basic ANSI has no orange, and yellow is taken. */
+const DOT_CODES: Record<string, string> = {
+  blue: '34',
+  green: '32',
+  orange: '38;5;208',
+  purple: '35',
+  red: '31',
+  yellow: '33',
+  cyan: '36',
+  gray: '90',
+}
+
+/**
+ * The name behind a dot in the environment's color, as the dashboard shows it. Raw, so the dot
+ * keeps its color; the name came from the API, so it is made printable first.
+ */
+export function displayName(environment: Environment): string | RawString {
+  const code = environment.color === null ? undefined : DOT_CODES[environment.color]
+
+  return code === undefined
+    ? environment.name
+    : raw(`\u001B[${code}m●\u001B[39m ${printable(environment.name)}`)
+}
 
 /** Only hibernating reads as something other than its own value. */
 export const statusLabel = (environment: Environment): string =>
@@ -47,6 +72,7 @@ export const EnvironmentModel: Model<Environment, 'environments'> = defineModel<
     'vanityDomain',
     'phpMajorVersion',
     'nodeVersion',
+    'color',
     'usesOctane',
     'usesHibernation',
     'hibernationWakeUpInterval',
@@ -102,6 +128,7 @@ export const EnvironmentModel: Model<Environment, 'environments'> = defineModel<
       vanityDomain,
       phpMajorVersion: attributes?.php_major_version ?? '',
       nodeVersion: attributes?.node_version ?? null,
+      color: attributes?.color ?? null,
       usesOctane: attributes?.uses_octane ?? false,
       usesHibernation: attributes?.uses_hibernation ?? false,
       hibernationWakeUpInterval: attributes?.hibernation_wake_up_interval ?? null,

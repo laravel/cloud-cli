@@ -85,6 +85,8 @@ export type Environment = {
   vanityDomain: string
   phpMajorVersion: string
   nodeVersion: string | null
+  /** The color the dashboard tells environments apart by, as Cloud names it. */
+  color: string | null
   usesOctane: boolean
   usesHibernation: boolean
   hibernationWakeUpInterval: number | null
