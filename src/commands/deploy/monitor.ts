@@ -56,11 +56,7 @@ export default class DeployMonitor extends CloudCommand {
     const { args, flags } = await this.parse(DeployMonitor)
 
     const giveUpMs = flags.timeout * 1000
-    const ui = await this.open('Monitor Application Deployments', flags)
-
-    await ui.slideIn('EYES ON THE *SKY*')
-
-    const { context } = await this.connect(ui)
+    const { ui, context } = await this.begin('Monitor Application Deployments', flags)
 
     // No `ensureRemoteGitRepo`, unlike `deploy`. Watching is passive: there is nothing here that
     // needs somewhere to push to, and offering to create a GitHub repository because you asked to

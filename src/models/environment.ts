@@ -10,13 +10,17 @@ import type { Model } from './define-model.js'
 import { defineModel } from './define-model.js'
 import { undeclaredString } from './read.js'
 import { SecretModel } from './secret.js'
-import type { Environment, EnvironmentStatus } from './types.js'
+import type { Environment, EnvironmentResend, EnvironmentStatus } from './types.js'
 
 // Annotated explicitly: these three models reference each other, and without a type here
 // TypeScript cannot infer through the cycle.
 /** The API returns a bare host for a vanity domain; everything printing it wants a URL. */
 const withScheme = (domain: string): string =>
   domain.startsWith('https://') ? domain : `https://${domain}`
+
+/** How a mail client shows the sender: `My App <hello@example.com>`. */
+export const sender = (resend: EnvironmentResend): string =>
+  `${resend.fromName} <${resend.fromAddress}>`
 
 /** Only hibernating reads as something other than its own value. */
 export const statusLabel = (environment: Environment): string =>
@@ -62,6 +66,7 @@ export const EnvironmentModel: Model<Environment, 'environments'> = defineModel<
     'cacheId',
     'websocketApplicationId',
     'secrets',
+    'resend',
   ],
   mask: (environment, reveal) => ({
     ...environment,
@@ -119,6 +124,13 @@ export const EnvironmentModel: Model<Environment, 'environments'> = defineModel<
       secrets: resolveIncludedCollection(included, relationships?.secrets, 'secrets').map(
         (secret) => SecretModel.fromResource(secret, included),
       ),
+      resend: attributes?.resend
+        ? {
+            fromAddress: attributes.resend.from_address,
+            fromName: attributes.resend.from_name,
+            keyName: attributes.resend.key_name,
+          }
+        : null,
     }
   },
 })

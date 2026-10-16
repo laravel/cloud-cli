@@ -4,9 +4,15 @@ import { cli } from '@laravel/nib/oclif'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 import { EnvironmentModel } from '../../models/environment.js'
 import type { Environment } from '../../models/types.js'
+import { writeWarningJson } from '@laravel/nib/core'
+import { CloudApiError } from '../../api/errors.js'
+import { startDeployment, watchDeployment } from '../../core/deployments.js'
+import { CloudError } from '../../core/errors.js'
+import { deploymentHasFailed } from '../../models/deployment.js'
 
 export default class EnvironmentVanityDomain extends CloudCommand {
-  static override description = "Change an environment's Laravel Cloud domain"
+  static override description =
+    "Change an environment's Laravel Cloud domain (once every 30 minutes)"
 
   static override aliases = ['env:vanity-domain']
 
@@ -16,12 +22,15 @@ export default class EnvironmentVanityDomain extends CloudCommand {
 
   static override examples = cli(
     'environment:vanity-domain production --name=my-store',
-    'environment:vanity-domain production --name=my-store.laravel.cloud --force',
+    'environment:vanity-domain production --name=my-store.laravel.cloud --deploy --force',
   )
 
   static override flags = {
     name: Flags.string({
       description: 'The part before the Laravel Cloud domain, such as my-store',
+    }),
+    deploy: Flags.boolean({
+      description: 'Deploy the environment afterwards, so the new domain takes effect',
     }),
     force: Flags.boolean({ description: 'Skip confirmation' }),
   }
@@ -35,32 +44,51 @@ export default class EnvironmentVanityDomain extends CloudCommand {
 
     const environment = await resolveEnvironment(context, args.environment)
     const zone = zoneOf(environment)
-
-    if (flags.name !== undefined) {
-      ui.change('Vanity domain', environment.vanityDomain || null, full(flags.name, zone))
-    }
-
-    // A flag-driven change confirms first, as every update here does, and this one more than most:
-    // the old address stops working, and Cloud allows one change every 30 minutes, so a mistake
-    // cannot be put right straight away.
-    await this.confirmUpdate(ui, 'vanity domain', flags.name !== undefined)
+    const current = labelOf(environment.vanityDomain, zone)
 
     const updated = await form.submit(async () => {
-      const name = await form.field<string>('name', {
-        prompt: (current) =>
-          ui.text({
-            label: 'Vanity domain',
-            defaultValue: current ?? labelOf(environment.vanityDomain, zone),
-            ...(zone === '' ? {} : { hint: `.${zone}` }),
-            required: true,
-          }),
-      })
+      const name = labelOf(
+        await form.field<string>('name', {
+          prompt: (previous) =>
+            ui.text({
+              label: 'Vanity domain',
+              defaultValue: previous ?? current,
+              ...(zone === '' ? {} : { suffix: `.${zone}` }),
+              required: true,
+              validate: (value) =>
+                /^[A-Za-z0-9_-]{3,100}$/.test(labelOf(value, zone))
+                  ? undefined
+                  : 'Use 3 to 100 letters, numbers, dashes, or underscores.',
+            }),
+        }),
+        zone,
+      )
+
+      if (name === current) {
+        return null
+      }
+
+      if (flags.name !== undefined) {
+        ui.change('Vanity domain', environment.vanityDomain || null, full(name, zone))
+      }
+
+      // The old address stops working, and Cloud allows one change every 30 minutes, so a mistake
+      // cannot be put right straight away. That is why this confirms like a delete, not an update.
+      if (flags.force !== true && environment.vanityDomain !== '') {
+        ui.warning(
+          `\`${environment.vanityDomain}\` stops working, and the domain can’t be changed again for 30 minutes.`,
+        )
+      }
+
+      await this.confirmDestructive(ui, `Change the vanity domain to \`${full(name, zone)}\`?`)
 
       return ui.spin('Updating vanity domain...', async () => {
-        await client.PUT('/environments/{environment}/vanity-domain', {
-          params: { path: { environment: environment.id } },
-          body: { name: labelOf(name, zone) },
-        })
+        await rateLimited(() =>
+          client.PUT('/environments/{environment}/vanity-domain', {
+            params: { path: { environment: environment.id } },
+            body: { name },
+          }),
+        )
 
         return resolveEnvironment({ client, ui, interactive: false }, environment.id, {
           announce: false,
@@ -68,9 +96,69 @@ export default class EnvironmentVanityDomain extends CloudCommand {
       })
     })
 
-    this.respond(updated)
+    if (updated === null) {
+      this.respond(environment)
 
-    ui.success(`Vanity domain \`${updated.vanityDomain}\` updated.`)
+      ui.warning(`\`${environment.name}\` already uses \`${environment.vanityDomain}\`.`)
+
+      return
+    }
+
+    // Cloud serves the new domain only once the environment is deployed again.
+    ui.success(`Environment \`${updated.name}\` will be at ${updated.url} after its next deploy.`)
+
+    const deploy =
+      flags.deploy === true ||
+      (this.isInteractive && (await ui.confirm({ label: `Deploy \`${updated.name}\` now?` })))
+
+    if (!deploy) {
+      const message = `Deploy \`${updated.name}\` for the new domain to take effect, or pass \`--deploy\`.`
+
+      if (this.jsonEnabled()) {
+        writeWarningJson(message)
+      } else if (!this.isInteractive) {
+        ui.warning(message)
+      }
+
+      this.respond(updated)
+
+      return
+    }
+
+    // Out before the deployment, so a script still learns the domain changed if the deploy fails.
+    this.emitJson(updated)
+
+    const started = await ui.spin('Starting deployment...', () =>
+      startDeployment(client, updated.id),
+    )
+    const finished = await watchDeployment(ui, client, started)
+
+    if (deploymentHasFailed(finished)) {
+      throw new CloudError(
+        `Deployment failed: ${finished.failureReason ?? 'no reason given'}. See \`cloud deployment:logs ${finished.id}\`.`,
+      )
+    }
+
+    ui.success(`Deployed. \`${updated.name}\` is now at ${updated.url}`)
+  }
+}
+
+/** Cloud allows one change every 30 minutes, and says how long is left in `Retry-After`. */
+async function rateLimited<T>(work: () => Promise<T>): Promise<T> {
+  try {
+    return await work()
+  } catch (error) {
+    if (!(error instanceof CloudApiError) || error.status !== 429) {
+      throw error
+    }
+
+    const minutes = Math.ceil((error.retryAfter ?? 0) / 60)
+
+    throw new CloudError(
+      minutes > 0
+        ? `The vanity domain was changed in the last 30 minutes. Try again in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.`
+        : 'The vanity domain can only be changed once every 30 minutes.',
+    )
   }
 }
 

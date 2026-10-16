@@ -5,6 +5,9 @@
 ### Breaking
 
 - `--fields` now emits `{}` for an object it matches nothing in, where it used to emit `[]`. A filtered list keeps one type throughout: `[{"database":{"name":"main"}},{},{}]` rather than `[{"database":{"name":"main"}},[],[]]`.
+- `websocket-application:get --json` emits `"key": null` and `"secret": null` when the token may not view credentials, where it used to emit `""` and `"*****"`.
+- `environment:vanity-domain` needs `--force` when nobody can confirm. The old domain stops working at once and can't be changed back for 30 minutes.
+- A named environment (argument or `.cloud/config.json`) that can't be found is now an error, rather than falling back to the git branch or a picker.
 
 ## [v0.6.0](https://github.com/laravel/cloud-cli/compare/v0.5.3...v0.6.0) - 2026-09-04
 

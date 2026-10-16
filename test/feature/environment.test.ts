@@ -7,9 +7,11 @@ import {
   ORGANIZATION,
   organization,
   rel,
+  rels,
   res,
 } from '../helpers/fixtures.js'
 import { runCloud, succeeded } from '../helpers/run-cloud.js'
+import type { StubRoutes } from '../helpers/stub-api.js'
 
 const ENVIRONMENT = res(
   'environments',
@@ -27,6 +29,12 @@ const ENVIRONMENT = res(
     database: rel('databaseSchemas', 'dbs-1'),
   },
 )
+
+const ENVIRONMENTS = [environment(), res('environments', 'env-2', { name: 'staging' })]
+
+const APPLICATION_WITH_ENVIRONMENTS = res('applications', 'app-1', application().attributes, {
+  environments: rels('environments', ['env-1', 'env-2']),
+})
 
 const READ = {
   'GET /applications': many([application()], [organization()]),
@@ -64,6 +72,77 @@ describe('environment:get', () => {
     expect(run.to('GET /environments/{environment}')[0]?.query.get('include')).toBe(
       'application,branch,cache,currentDeployment,database,instances,primaryDomain,websocketApplication',
     )
+  })
+})
+
+describe('environment resolution', () => {
+  const staging = (id: string, name: string) =>
+    res(
+      'environments',
+      id,
+      { ...environment().attributes, name },
+      {
+        branch: rel('branches', `branch-${id}`),
+      },
+    )
+
+  const branch = (id: string, name: string) => res('branches', `branch-${id}`, { name })
+
+  const twoOnStaging: StubRoutes = {
+    ...ORGANIZATION,
+    'GET /applications': many([APPLICATION_WITH_ENVIRONMENTS], ENVIRONMENTS),
+    'GET /applications/{application}': one(APPLICATION_WITH_ENVIRONMENTS, ENVIRONMENTS),
+    'GET /applications/{application}/environments': many(
+      [staging('env-2', 'staging'), staging('env-3', 'staging-2')],
+      [branch('env-2', 'staging'), branch('env-3', 'staging')],
+    ),
+    'GET /environments/{environment}': one(ENVIRONMENT, [application()]),
+  }
+
+  it('fails on an argument it cannot find, rather than falling back to the branch', async () => {
+    const run = await runCloud(['environment:get', 'nowhere'], twoOnStaging, { branch: 'staging' })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.stderr).toContain('Unable to resolve environment: nowhere.')
+    expect(run.to('GET /applications/{application}/environments')).toHaveLength(0)
+  })
+
+  it('names the local config when the id it holds cannot be found', async () => {
+    const run = await runCloud(['environment:get'], twoOnStaging, {
+      branch: 'staging',
+      files: { '.cloud/config.json': JSON.stringify({ environment_id: 'gone' }) },
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.stderr).toMatch(/Unable to resolve environment gone from .*\.cloud\/config\.json\./)
+    expect(run.to('GET /applications/{application}/environments')).toHaveLength(0)
+  })
+
+  it('asks for branches, since without them no environment ever matches', async () => {
+    const run = await runCloud(
+      ['environment:get'],
+      {
+        ...twoOnStaging,
+        'GET /applications/{application}/environments': many(
+          [staging('env-2', 'staging')],
+          [branch('env-2', 'staging')],
+        ),
+      },
+      { branch: 'staging' },
+    )
+
+    succeeded(run)
+    expect(run.to('GET /applications/{application}/environments')[0]?.query.get('include')).toBe(
+      'branch',
+    )
+    expect(run.to('GET /environments/{environment}')[0]?.path).toBe('/environments/env-2')
+  })
+
+  it('refuses to guess between two environments deploying the branch', async () => {
+    const run = await runCloud(['environment:get'], twoOnStaging, { branch: 'staging' })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.stderr).toContain('More than one environment deploys the staging branch.')
   })
 })
 
@@ -446,6 +525,17 @@ describe('environment:purge-edge-cache', () => {
     })
   })
 
+  it('treats an empty scope as not given, rather than sending it', async () => {
+    const run = await runCloud(['environment:purge-edge-cache', 'env-1', '--path='], {
+      ...ORGANIZATION,
+      ...READ,
+      'POST /environments/{environment}/purge-edge-cache': one(ENVIRONMENT),
+    })
+
+    succeeded(run)
+    expect(run.to('POST /environments/{environment}/purge-edge-cache')[0]?.body).toEqual({})
+  })
+
   it('refuses two scopes before sending anything', async () => {
     const run = await runCloud(
       ['environment:purge-edge-cache', 'env-1', '--path=/a', '--tag=posts'],
@@ -534,6 +624,72 @@ describe('environment:vanity-domain', () => {
 
     expect(run.exitCode).not.toBe(0)
     expect(run.stderr).toContain('once every 30 minutes')
+  })
+
+  it('says how long the rate limit has left', async () => {
+    const run = await runCloud(
+      ['environment:vanity-domain', 'env-1', '--name=my-store', '--force'],
+      {
+        ...routes,
+        'PUT /environments/{environment}/vanity-domain': {
+          status: 429,
+          body: { message: 'Too Many Attempts.' },
+          headers: { 'Retry-After': '1500' },
+        },
+      },
+    )
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.stderr).toContain('Try again in 25 minutes.')
+  })
+
+  it('refuses without --force when nobody can confirm', async () => {
+    const run = await runCloud(['environment:vanity-domain', 'env-1', '--name=my-store'], routes)
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error).toMatchObject({ code: 'force_required' })
+    expect(run.to('PUT /environments/{environment}/vanity-domain')).toHaveLength(0)
+  })
+
+  it('changes nothing when the name is already the one in use', async () => {
+    const run = await runCloud(
+      ['environment:vanity-domain', 'env-1', '--name=store-production'],
+      routes,
+    )
+
+    succeeded(run)
+    expect(run.to('PUT /environments/{environment}/vanity-domain')).toHaveLength(0)
+    expect(run.payload).toMatchObject({ id: 'env-1' })
+  })
+
+  it('warns that the domain waits for a deploy when not told to deploy', async () => {
+    const run = await runCloud(
+      ['environment:vanity-domain', 'env-1', '--name=my-store', '--force'],
+      routes,
+    )
+
+    succeeded(run)
+    expect(run.stderr).toContain('--deploy')
+    expect(run.to('POST /environments/{environment}/deployments')).toHaveLength(0)
+  })
+
+  it('deploys afterwards with --deploy', async () => {
+    const deployed = res('deployments', 'depl-1', { status: 'deployment.succeeded' })
+
+    const run = await runCloud(
+      ['environment:vanity-domain', 'env-1', '--name=my-store', '--deploy', '--force'],
+      {
+        ...routes,
+        'POST /environments/{environment}/deployments': one(deployed),
+        'GET /deployments/{deployment}': one(deployed),
+      },
+    )
+
+    succeeded(run)
+    expect(run.to('POST /environments/{environment}/deployments')[0]?.path).toBe(
+      '/environments/env-1/deployments',
+    )
+    expect(run.payload).toMatchObject({ id: 'env-1' })
   })
 })
 

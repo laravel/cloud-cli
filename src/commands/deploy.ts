@@ -1,12 +1,11 @@
 import { Args, Flags } from '@oclif/core'
-import { setTimeout as sleep } from 'node:timers/promises'
 import type { CloudClient } from '../api/client.js'
 import { updateCommands } from '../core/build-deploy-commands.js'
 import { CloudCommand } from '../core/cloud-command.js'
 import { CloudError } from '../core/errors.js'
 import { cli } from '@laravel/nib/oclif'
 import { duration } from '../core/format.js'
-import { STATUS_POLL_MS, TICK_MS } from '../core/polling.js'
+import { startDeployment, watchDeployment } from '../core/deployments.js'
 import { ensureRemoteGitRepo } from '../core/remote-repo.js'
 import { fetchFailedStep, outputTail, TAIL_LINES } from '../core/resolve-deployment.js'
 import { resolveEnvironment } from '../core/resolve-environment.js'
@@ -15,8 +14,6 @@ import { applicationUrl } from '../models/application.js'
 import { failedStepJson, stepTitle } from '../models/deployment-logs.js'
 import {
   deploymentHasFailed,
-  deploymentIsFinished,
-  DeploymentModel,
   deploymentMonitorLabel,
   deploymentSeconds,
 } from '../models/deployment.js'
@@ -50,11 +47,7 @@ export default class Deploy extends CloudCommand {
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(Deploy)
-    const ui = await this.open('Deploy Application to Laravel Cloud', flags)
-
-    await ui.slideIn('TO THE *CLOUD*')
-
-    const { client, context } = await this.connect(ui)
+    const { ui, client, context } = await this.begin('Deploy Application to Laravel Cloud', flags)
 
     await ensureRemoteGitRepo(ui, this.isInteractive)
 
@@ -65,7 +58,9 @@ export default class Deploy extends CloudCommand {
     }
 
     const environment = await resolveEnvironment(context, args.environment, { application })
-    const started = await ui.spin('Starting deployment...', () => initiate(client, environment.id))
+    const started = await ui.spin('Starting deployment...', () =>
+      startDeployment(client, environment.id),
+    )
 
     // A status line as it happens, not only at the end: a deployment is the one command long
     // enough that a script wants to know where it is.
@@ -83,7 +78,13 @@ export default class Deploy extends CloudCommand {
       return
     }
 
-    const finished = await this.watch(ui, client, started)
+    const finished = await watchDeployment(ui, client, started, (latest, label) =>
+      this.emitJson({
+        status: latest.status,
+        message: label,
+        timestamp: Math.floor(Date.now() / 1000),
+      }),
+    )
 
     if (deploymentHasFailed(finished)) {
       return this.reportFailure(ui, client, application.id, environment, finished, flags)
@@ -122,52 +123,6 @@ export default class Deploy extends CloudCommand {
 
       await openUrl(environment.url)
     }
-  }
-
-  /**
-   * Polls until the deployment stops moving, drawing the elapsed time and the status as it goes.
-   *
-   * Headless it emits a line per *status change* rather than per tick — the same events, without
-   * a thousand identical lines in a CI log.
-   */
-  protected async watch(ui: Ui, client: CloudClient, started: Deployment): Promise<Deployment> {
-    let latest = started
-    let announced = ''
-
-    await ui.task({ label: 'Deploying' }, async (log) => {
-      let sincePoll = STATUS_POLL_MS
-      let running = true
-
-      while (running) {
-        if (sincePoll >= STATUS_POLL_MS) {
-          latest = await fetchDeployment(client, latest.id)
-          sincePoll = 0
-        }
-
-        const label = deploymentMonitorLabel(latest.status)
-
-        log.status(`${duration(deploymentSeconds(latest))} ${label}`)
-
-        if (announced !== label) {
-          announced = label
-
-          this.emitJson({
-            status: latest.status,
-            message: label,
-            timestamp: Math.floor(Date.now() / 1000),
-          })
-        }
-
-        running = !deploymentIsFinished(latest)
-
-        if (running) {
-          await sleep(TICK_MS)
-          sincePoll += TICK_MS
-        }
-      }
-    })
-
-    return latest
   }
 
   /**
@@ -283,28 +238,4 @@ export default class Deploy extends CloudCommand {
 
     await this.runSubcommand('ship', [])
   }
-}
-
-async function initiate(client: CloudClient, environmentId: string): Promise<Deployment> {
-  const { data } = await client.POST('/environments/{environment}/deployments', {
-    params: { path: { environment: environmentId } },
-  })
-
-  if (data === undefined) {
-    throw new CloudError('Laravel Cloud did not return the deployment it started.')
-  }
-
-  return DeploymentModel.fromResource(data.data, data.included)
-}
-
-async function fetchDeployment(client: CloudClient, id: string): Promise<Deployment> {
-  const { data } = await client.GET('/deployments/{deployment}', {
-    params: { path: { deployment: id }, query: { include: ['environment', 'initiator'] } },
-  })
-
-  if (data === undefined) {
-    throw new CloudError('Laravel Cloud did not return the deployment.')
-  }
-
-  return DeploymentModel.fromResource(data.data, data.included)
 }

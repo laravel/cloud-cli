@@ -226,9 +226,7 @@ const { ui, context } = await this.begin('Cache Details', flags)
 - **`parsedFlags` can't be forgotten.** `--fields`, `--show-sensitive` and `--force` reach the JSON
   emitter and the masker through it.
 
-Exceptions: `deploy`, `ship` and `deploy:monitor` call `open` and `connect` apart, because their
-slide-in sits between the two. `auth`, `auth:token`, `completions`, `repo:config` and
-`skills:install` only `open`. `instance:create` validates `--type` before connecting;
+Exceptions: `auth`, `auth:token`, `completions`, `repo:config` and `skills:install` only `open`. `instance:create` validates `--type` before connecting;
 `repo:config` needs the Git root first and passes `ignoreLocalConfig`.
 
 - **`parse` stays at the call site.** It needs the concrete class to type its flags; a generic one

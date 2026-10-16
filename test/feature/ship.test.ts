@@ -209,6 +209,33 @@ describe('ship --no-interaction', () => {
     })
   })
 
+  it('follows postgres to the newest version offered, rather than pinning a major', async () => {
+    const newer = {
+      'GET /databases/types': {
+        data: TYPES['GET /databases/types'].data.map((type) =>
+          type.type === 'neon_serverless_postgres' ? { ...type, versions: ['18', '19'] } : type,
+        ),
+      },
+    }
+
+    const run = await runCloud(SHIP, { ...ROUTES, ...newer }, { repo: 'laravel/store' })
+
+    succeeded(run)
+    expect(run.to('POST /databases/clusters')[0]?.body).toMatchObject({
+      type: 'neon_serverless_postgres',
+      version: '19',
+    })
+  })
+
+  it('pins any major a word names, by alias or by type', async () => {
+    for (const word of ['postgres17', 'neon_serverless_postgres_17']) {
+      const run = await runCloud([...SHIP, `--database=${word}`], ROUTES, { repo: 'laravel/store' })
+
+      succeeded(run)
+      expect(run.to('POST /databases/clusters')[0]?.body).toMatchObject({ version: '17' })
+    }
+  })
+
   it('refuses an unknown --database rather than picking one', async () => {
     const run = await runCloud([...SHIP, '--database=sqlite'], ROUTES, { repo: 'laravel/store' })
 

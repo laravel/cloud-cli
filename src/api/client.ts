@@ -87,8 +87,16 @@ const throwOnError: Middleware = {
     throw new CloudApiError(response.status, apiErrorMessage(response.status, body), {
       ...(fields ? { fields } : {}),
       body,
+      retryAfter: retryAfterSeconds(response.headers.get('retry-after')),
     })
   },
+}
+
+/** The seconds form; an HTTP date reads as unknown. */
+function retryAfterSeconds(header: string | null): number | null {
+  const seconds = Number(header ?? '')
+
+  return header === null || header.trim() === '' || !Number.isFinite(seconds) ? null : seconds
 }
 
 export function createCloudClient(options: ClientOptions): CloudClient {

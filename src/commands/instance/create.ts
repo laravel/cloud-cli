@@ -87,41 +87,24 @@ export default class InstanceCreate extends CloudCommand {
 
       const scalingType = scalingTypeFrom(
         await form.field<string>('scaling_type', {
-          prompt: async (current) =>
-            current ?? ((await ui.confirm({ label: 'Enable autoscaling?' })) ? CUSTOM : 'none'),
+          prompt: (current) =>
+            ui.select({
+              label: 'Autoscaling',
+              options: [
+                { value: 'none', label: 'None: a fixed number of replicas' },
+                { value: CUSTOM, label: 'Custom: scale between replica limits you set' },
+                { value: 'auto', label: 'Auto: scale within your plan’s limits' },
+              ],
+              defaultValue: current ?? CUSTOM,
+            }),
           fallback: () => 'none',
         }),
       )
 
       const custom = scalingType === CUSTOM
 
-      const minReplicas = await form.field<number>('min_replicas', {
-        prompt: async (current) =>
-          custom
-            ? ((await ui.number({
-                label: 'Minimum replicas',
-                defaultValue: current ?? 1,
-                min: 1,
-                max: 10,
-              })) ?? 1)
-            : 1,
-        fallback: () => 1,
-        parse: Number,
-      })
-
-      const maxReplicas = await form.field<number>('max_replicas', {
-        prompt: async (current) =>
-          custom
-            ? ((await ui.number({
-                label: 'Maximum replicas',
-                defaultValue: current ?? minReplicas,
-                min: minReplicas,
-                max: 10,
-              })) ?? minReplicas)
-            : minReplicas,
-        fallback: () => minReplicas,
-        parse: Number,
-      })
+      // Auto takes its bounds from the plan, and Cloud rejects replicas sent alongside it.
+      const replicas = scalingType === 'auto' ? {} : await this.replicas(form, ui, custom)
 
       const thresholds = custom
         ? {
@@ -169,8 +152,7 @@ export default class InstanceCreate extends CloudCommand {
           type,
           size: asInstanceSize(size),
           scaling_type: scalingType,
-          min_replicas: minReplicas,
-          max_replicas: maxReplicas,
+          ...replicas,
           uses_scheduler: usesScheduler,
           sleep_with_app: sleepWithApp,
           ...thresholds,
@@ -181,6 +163,42 @@ export default class InstanceCreate extends CloudCommand {
     this.respond(instance)
 
     ui.success(`Instance \`${instance.name}\` created.`)
+  }
+
+  private async replicas(
+    form: Form,
+    ui: Ui,
+    custom: boolean,
+  ): Promise<{ min_replicas: number; max_replicas: number }> {
+    const minReplicas = await form.field<number>('min_replicas', {
+      prompt: async (current) =>
+        custom
+          ? ((await ui.number({
+              label: 'Minimum replicas',
+              defaultValue: current ?? 1,
+              min: 1,
+              max: 10,
+            })) ?? 1)
+          : 1,
+      fallback: () => 1,
+      parse: Number,
+    })
+
+    const maxReplicas = await form.field<number>('max_replicas', {
+      prompt: async (current) =>
+        custom
+          ? ((await ui.number({
+              label: 'Maximum replicas',
+              defaultValue: current ?? minReplicas,
+              min: minReplicas,
+              max: 10,
+            })) ?? minReplicas)
+          : minReplicas,
+      fallback: () => minReplicas,
+      parse: Number,
+    })
+
+    return { min_replicas: minReplicas, max_replicas: maxReplicas }
   }
 
   /** CPU and memory are asked for identically, and only under custom scaling. */

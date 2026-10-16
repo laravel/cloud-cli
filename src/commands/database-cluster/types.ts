@@ -9,6 +9,8 @@ const stack = (values: readonly string[], isLast: boolean): string =>
 export default class DatabaseClusterTypes extends CloudCommand {
   static override description = 'List the database types a cluster can be created with'
 
+  static override aliases = ['db-cluster:types', 'database:types']
+
   static override examples = cli('database-cluster:types', 'database-cluster:types --json')
 
   async run(): Promise<void> {

@@ -266,6 +266,9 @@ export interface paths {
     /**
      * Get cache metrics
      * @description Get metrics for a specific cache.
+     *
+     *     `size.total` is the latest size. `bandwidth_usage.total` is the bandwidth used so far this calendar month,
+     *     whatever the period.
      */
     get: operations['public.caches.metrics']
     put?: never
@@ -345,6 +348,32 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/databases/presets': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List database presets
+     * @description List the presets the organization can use to create a database of the given
+     *     type in the given region. Each preset's `config` can be sent as `config` when
+     *     creating a database with the same type and region.
+     *
+     *     Sizes are resolved for the region, so the same preset may carry a different
+     *     size in another region. Presets with no size available in the region, or that
+     *     the organization's plan doesn't include, are left out.
+     */
+    get: operations['public.databases.presets']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/databases/clusters': {
     parameters: {
       query?: never
@@ -360,7 +389,7 @@ export interface paths {
     put?: never
     /**
      * Create database cluster
-     * @description Create a new database cluster. A default database will also be created and returned on the `databases` relationship.
+     * @description Create a new database cluster. Unless `create_default_database` is `false`, a default database will also be created and returned on the `databases` relationship.
      */
     post: operations['public.databases.clusters.store']
     delete?: never
@@ -407,6 +436,8 @@ export interface paths {
     /**
      * Get database cluster metrics
      * @description Get metrics for a specific database cluster.
+     *
+     *     `replica_lag` is always empty on this endpoint.
      */
     get: operations['public.databases.clusters.metrics']
     put?: never
@@ -767,6 +798,74 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/environments/{environment}/resend': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Attach Resend to environment
+     * @description Attach Resend to an environment, creating a new sending key or reusing an existing one.
+     */
+    post: operations['public.environments.resend.store']
+    /**
+     * Detach Resend from environment
+     * @description Detach Resend from an environment, deleting its sending key unless it is shared.
+     */
+    delete: operations['public.environments.resend.destroy']
+    options?: never
+    head?: never
+    /**
+     * Update environment Resend sender
+     * @description Update the sender address and name of an environment's Resend integration.
+     */
+    patch: operations['public.environments.resend.update']
+    trace?: never
+  }
+  '/environments/{environment}/resend/keys': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List reusable sending keys
+     * @description List the Resend sending keys from other environments that can be reused by an environment.
+     */
+    get: operations['public.environments.resend.keys']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/resend/domains': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List sending domains
+     * @description Get a list of all Resend sending domains for the authenticated organization.
+     */
+    get: operations['public.resend.domains.index']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/applications/{application}/environments': {
     parameters: {
       query?: never
@@ -973,6 +1072,10 @@ export interface paths {
     /**
      * Get environment metrics
      * @description Get metrics for a specific environment.
+     *
+     *     Each metric is read separately; one that could not be read is `{"error": true}` while the rest are
+     *     returned. For `http_response_count`, `average` holds each series' sum over the period and `total` the
+     *     sum of all of them. `min` and `max` are bounds for charting the series.
      */
     get: operations['public.environments.metrics']
     put?: never
@@ -999,6 +1102,26 @@ export interface paths {
      */
     post: operations['public.environments.secrets.store']
     delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/environments/{environment}/secrets/{secret}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /**
+     * Detach secret from environment
+     * @description Detach one of the organization's secrets from an environment. The secret itself is not deleted.
+     */
+    delete: operations['public.environments.secrets.destroy']
     options?: never
     head?: never
     patch?: never
@@ -1475,6 +1598,30 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/websocket-servers/types': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List WebSocket cluster types
+     * @description List the WebSocket cluster types with the regions and max connection tiers each supports.
+     *
+     *     `available` on a type says whether the organization can create clusters of that type,
+     *     and `available` on a tier says whether the organization's plan includes it. Pass a
+     *     tier's `value` as `max_connections` when creating or updating a cluster.
+     */
+    get: operations['public.websocket-servers.types']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/websocket-servers': {
     parameters: {
       query?: never
@@ -1563,6 +1710,9 @@ export interface components {
         root_directory: string | null
         slack_channel: string | null
         avatar_url: string
+        notes?: string | null
+        framework: components['schemas']['Framework']
+        language: components['schemas']['Language']
         /** Format: date-time */
         created_at: string | null
         repository: {
@@ -1593,6 +1743,15 @@ export interface components {
       /** @enum {string} */
       type: 'applications'
       id: string
+    }
+    /** AttachResendRequest */
+    AttachResendRequest: {
+      key_strategy?: components['schemas']['ResendKeyStrategy'] | null
+      /** Format: email */
+      from_address: string
+      from_name: string
+      key_name?: string | null
+      reuse_key_id?: string | null
     }
     /** BackgroundProcessResource */
     BackgroundProcessResource: {
@@ -1688,6 +1847,7 @@ export interface components {
         size: components['schemas']['CacheSize']
         auto_upgrade_enabled: boolean
         is_public: boolean
+        eviction_policy: components['schemas']['CacheEvictionPolicy'] | null
         uses_hibernation: boolean
         hibernation_timeout: number | null
         /** Format: date-time */
@@ -1695,8 +1855,8 @@ export interface components {
         connection: {
           hostname: string | null
           port: number | null
-          /** @enum {string} */
-          protocol: 'redis' | 'fake'
+          /** @constant */
+          protocol: 'redis'
           username?: string | null
           password?: string | null
         }
@@ -1818,6 +1978,7 @@ export interface components {
       | 'eu-central-1'
       | 'eu-west-1'
       | 'eu-west-2'
+      | 'eu-west-3'
       | 'me-central-1'
       | 'ap-southeast-1'
       | 'ap-southeast-2'
@@ -1909,6 +2070,8 @@ export interface components {
     CorsHttpMethod: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'HEAD'
     /** CreateApplicationRequest */
     CreateApplicationRequest: {
+      /** @description Optional build command. Omit it or send null to skip the build command for a static website. */
+      build_command?: string | null
       /** @description The source control provider. This parameter will be required starting March 9, 2026. */
       source_control_provider_type?: components['schemas']['SourceControlProviderType']
       repository: string
@@ -1979,7 +2142,7 @@ export interface components {
       name: string
       www_redirect?: components['schemas']['DomainRedirect'] | null
       /**
-       * @description Whether to enable a wildcard subdomain (*.example.com) for this domain.
+       * @description Whether to enable a wildcard subdomain (*.example.com) for this domain. Not supported on environments using a load balancer.
        * @example false
        */
       wildcard_enabled?: boolean | null
@@ -1993,6 +2156,8 @@ export interface components {
     }
     /** CreateEnvironmentRequest */
     CreateEnvironmentRequest: {
+      /** @description Optional build command. Omit it or send null to skip the build command for a static website. */
+      build_command?: string | null
       branch: string
       name: string
       /** @description The identifier of a dedicated cluster to deploy to. Only fill it if your organization has a dedicated cluster and you want to use it for this environment. */
@@ -2149,7 +2314,7 @@ export interface components {
                 | 'mysql-pro-8gb'
                 | 'mysql-pro-16gb'
                 | 'mysql-pro-32gb'
-              /** @description Storage allocation in gigabytes (min: 5, max: 1000) */
+              /** @description Storage allocation in GiB (min: 5, max: 1000) */
               storage: number
               /** @description Whether the database is publicly accessible */
               is_public: boolean
@@ -2164,7 +2329,7 @@ export interface components {
               maintenance_window?: string | null
               /** @description Seconds of inactivity before scaling to zero (0 = never). Requires an eligible size and the scale-to-zero feature. (min: 0, max: 3600) */
               suspend_seconds?: number
-              /** @description Largest storage the cluster may grow to on its own, in gigabytes. Null turns the automatically upsize setting off. (min: 5, max: 1000) */
+              /** @description Largest storage the cluster may grow to on its own, in GiB. Null turns the automatically upsize setting off. (min: 5, max: 1000) */
               storage_autoscale_max_gb?: number | null
             }
           | {
@@ -2200,7 +2365,7 @@ export interface components {
                 | 'db.r8g.8xlarge'
                 | 'db.r8g.12xlarge'
                 | 'db.r8g.16xlarge'
-              /** @description Storage allocation in gigabytes (min: 20, max: 65536) */
+              /** @description Storage allocation in GiB (min: 20, max: 65536) */
               storage: number
               /** @description Whether the database is publicly accessible */
               is_public: boolean
@@ -2221,6 +2386,8 @@ export interface components {
               /** @description The number of configured read replicas */
               read_replicas?: number | null
             }
+        supports_pitr: string
+        earliest_restore_time: string | null
         connection: {
           hostname: string
           /** @enum {integer} */
@@ -2349,14 +2516,15 @@ export interface components {
       /** @enum {string} */
       type: 'deployments'
       attributes?: {
+        slug: string
         status: components['schemas']['DeploymentStatus']
         branch_name: string
         commit_hash: string
         commit_message: string
         commit_author: string | null
+        /** @description Why the deployment did not finish. For `build.failed` and `deployment.failed`, the get deployment endpoint returns the output of the failed step, or a description when no failed step is found. The list endpoint returns the stored reason as is. */
         failure_reason: string | null
-        /** @enum {string} */
-        php_major_version: '8.2' | '8.3' | '8.4' | '8.5'
+        php_major_version: string
         build_command: string | null
         node_version: components['schemas']['NodeVersion']
         uses_octane: boolean
@@ -2556,18 +2724,31 @@ export interface components {
         name: string
         slug: string
         status: components['schemas']['EnvironmentStatus']
+        color: components['schemas']['EnvironmentColor']
         created_from_automation: boolean
         vanity_domain: string
-        /** @enum {string} */
-        php_major_version: '8.2' | '8.3' | '8.4' | '8.5'
+        framework: components['schemas']['Framework']
+        language: components['schemas']['Language']
+        php_major_version: string
+        serving?: string
         build_command: string | null
         node_version: components['schemas']['NodeVersion']
         deploy_command: string | null
+        start_command: string | null
         uses_octane: boolean
         uses_hibernation: boolean
         hibernation_wake_up_interval: number | null
+        /** @description The number of seconds the environment will wait for your application to respond before timing out. Changes take effect on the next deployment. */
+        timeout: number
+        /** @description The number of seconds to wait before stopping the previous deployment's compute instances, allowing it to finish processing requests and jobs after a new deployment becomes active. Changes take effect on the next deployment. */
+        shutdown_timeout: number
         uses_push_to_deploy: boolean
         uses_deploy_hook: boolean
+        resend: {
+          from_address: string
+          from_name: string
+          key_name: string
+        } | null
         network_settings: {
           cache: {
             strategy: string
@@ -2699,6 +2880,12 @@ export interface components {
       type: 'filesystemKeys'
       id: string
     }
+    /**
+     * FilesystemLocationHint
+     * @description Where Cloudflare should place an R2 bucket's data. Automatic lets Cloudflare choose, which it does from the caller's location rather than the customer's.
+     * @enum {string}
+     */
+    FilesystemLocationHint: 'automatic' | 'wnam' | 'enam' | 'weur' | 'eeur' | 'apac' | 'oc'
     /** FilesystemResource */
     FilesystemResource: {
       id: string
@@ -2710,6 +2897,7 @@ export interface components {
         status: components['schemas']['FilesystemStatus']
         visibility: components['schemas']['FilesystemVisibility']
         jurisdiction: components['schemas']['FilesystemJurisdiction']
+        location_hint: components['schemas']['FilesystemLocationHint'] | null
         endpoint: string | null
         url: string | null
         allowed_origins: null
@@ -2749,6 +2937,37 @@ export interface components {
      * @enum {string}
      */
     Frame: 'deny' | 'sameorigin' | 'all'
+    /**
+     * Framework
+     * @enum {string}
+     */
+    Framework:
+      | 'laravel'
+      | 'symfony'
+      | 'html'
+      | 'php'
+      | 'express'
+      | 'hono'
+      | 'nuxt'
+      | 'next'
+      | 'tanstack'
+      | 'elysia'
+      | 'nestjs'
+      | 'javascript'
+      | 'go'
+      | 'ruby'
+      | 'rails'
+      | 'django'
+      | 'fastapi'
+      | 'flask'
+      | 'python'
+      | 'java'
+      | 'spring'
+      | 'rust'
+      | 'axum'
+      | 'rocket'
+      | 'actix'
+      | 'warp'
     /** InstanceResource */
     InstanceResource: {
       id: string
@@ -2764,6 +2983,10 @@ export interface components {
         queue_status: components['schemas']['SqsQueueStatus'] | null
         /** @description Whether the managed queue is currently paused. Null for non-queue instances. */
         paused: boolean | null
+        /** @description When the instance is scheduled to be retired because its size is being discontinued. */
+        retire_at: string | null
+        /** @description When the instance was retired because its size is no longer supported. Retired instances stop processing jobs until you upgrade. */
+        retired_at: string | null
         /** @description Whether this is the environment's default managed queue. Null for non-queue instances. */
         is_default: boolean | null
         /** @description How long, in seconds (0–43200), a received job stays hidden from other workers before it becomes available again. Null for non-queue instances. */
@@ -2773,6 +2996,38 @@ export interface components {
         shutdown_timeout: number | null
         uses_scheduler: boolean
         sleep_with_app: boolean | null
+        /** @description Minutes of inactivity before the app hibernates. Null when hibernation is off, and for non-app instances. */
+        hibernation_timeout: number | null
+        /**
+         * @description Custom health checks for the app's web process, keyed by `startup`, `readiness`, and `liveness`. Unset checks and
+         *     fields use the platform defaults. A path selects HTTP and a port alone selects TCP. Timing overrides without a path or port keep the default handler. Null when no custom checks are set, and for non-app instances.
+         */
+        probes?: {
+          startup?: {
+            path?: string
+            port?: number
+            delay?: number
+            interval?: number
+            timeout?: number
+            tries?: number
+          }
+          readiness?: {
+            path?: string
+            port?: number
+            delay?: number
+            interval?: number
+            timeout?: number
+            tries?: number
+          }
+          liveness?: {
+            path?: string
+            port?: number
+            delay?: number
+            interval?: number
+            timeout?: number
+            tries?: number
+          }
+        } | null
         scaling_cpu_threshold_percentage: number | null
         scaling_memory_threshold_percentage: number | null
         /** Format: date-time */
@@ -2830,6 +3085,8 @@ export interface components {
       | 'pro.c-8vcpu-8gb'
       | 'pro.g-8vcpu-16gb'
       | 'pro.m-8vcpu-32gb'
+      | 'dedicated.c-0.25vcpu-512mb'
+      | 'dedicated.c-0.5vcpu-1gb'
       | 'dedicated.c-1vcpu-2gb'
       | 'dedicated.g-1vcpu-4gb'
       | 'dedicated.m-1vcpu-8gb'
@@ -2881,6 +3138,11 @@ export interface components {
      * @enum {string}
      */
     InstanceType: 'app' | 'service' | 'queue' | 'managed_queue'
+    /**
+     * Language
+     * @enum {string}
+     */
+    Language: 'html' | 'php' | 'javascript' | 'python' | 'go' | 'ruby' | 'java' | 'rust'
     /** Link */
     Link: {
       /** Format: uri */
@@ -2921,7 +3183,7 @@ export interface components {
      * NodeVersion
      * @enum {string}
      */
-    NodeVersion: '20' | '22' | '24'
+    NodeVersion: '20' | '22' | '24' | '26'
     /** NormalizedLogResource */
     NormalizedLogResource: {
       message: string
@@ -3035,6 +3297,44 @@ export interface components {
       type: 'repositories'
       id: string
     }
+    /** ResendDomainResource */
+    ResendDomainResource: {
+      id: string
+      /** @enum {string} */
+      type: 'resend_domains'
+      attributes?: {
+        name: string
+        region: components['schemas']['ResendRegion']
+        status: components['schemas']['ResendDomainStatus']
+        records: unknown[] | null
+        /** Format: date-time */
+        last_verified_at: string | null
+        /** Format: date-time */
+        created_at: string | null
+      }
+    }
+    /**
+     * ResendDomainStatus
+     * @enum {string}
+     */
+    ResendDomainStatus:
+      | 'not_started'
+      | 'pending'
+      | 'verified'
+      | 'partially_verified'
+      | 'partially_failed'
+      | 'failed'
+      | 'temporary_failure'
+    /**
+     * ResendKeyStrategy
+     * @enum {string}
+     */
+    ResendKeyStrategy: 'create' | 'reuse'
+    /**
+     * ResendRegion
+     * @enum {string}
+     */
+    ResendRegion: 'us-east-1' | 'eu-west-1' | 'sa-east-1' | 'ap-northeast-1'
     /**
      * RobotsTag
      * @enum {string}
@@ -3156,7 +3456,7 @@ export interface components {
               | 'mysql-pro-8gb'
               | 'mysql-pro-16gb'
               | 'mysql-pro-32gb'
-            /** @description Storage allocation in gigabytes (min: 5, max: 1000) */
+            /** @description Storage allocation in GiB (min: 5, max: 1000) */
             storage: number
             /** @description Whether the database is publicly accessible */
             is_public: boolean
@@ -3171,7 +3471,7 @@ export interface components {
             maintenance_window?: string | null
             /** @description Seconds of inactivity before scaling to zero (0 = never). Requires an eligible size and the scale-to-zero feature. (min: 0, max: 3600) */
             suspend_seconds?: number
-            /** @description Largest storage the cluster may grow to on its own, in gigabytes. Null turns the automatically upsize setting off. (min: 5, max: 1000) */
+            /** @description Largest storage the cluster may grow to on its own, in GiB. Null turns the automatically upsize setting off. (min: 5, max: 1000) */
             storage_autoscale_max_gb?: number | null
           }
         | {
@@ -3207,7 +3507,7 @@ export interface components {
               | 'db.r8g.8xlarge'
               | 'db.r8g.12xlarge'
               | 'db.r8g.16xlarge'
-            /** @description Storage allocation in gigabytes (min: 20, max: 65536) */
+            /** @description Storage allocation in GiB (min: 20, max: 65536) */
             storage: number
             /** @description Whether the database is publicly accessible */
             is_public: boolean
@@ -3228,6 +3528,11 @@ export interface components {
             /** @description The number of configured read replicas */
             read_replicas?: number | null
           }
+      /**
+       * @description Whether to create a default database on the cluster. Neon Serverless Postgres clusters cannot skip it.
+       * @default true
+       */
+      create_default_database?: boolean
       cluster_id?: string | null
     }
     /** StoreDatabaseRestoreRequest */
@@ -3276,6 +3581,7 @@ export interface components {
       name: string
       visibility: components['schemas']['FilesystemVisibility']
       jurisdiction: components['schemas']['FilesystemJurisdiction']
+      location_hint?: components['schemas']['FilesystemLocationHint'] | null
       /** @description This field is deprecated and will be removed May 17th, 2026. Please use `cors_settings.allowed_origins` instead. */
       allowed_origins?: string[] | null
       cors_settings?: {
@@ -3419,7 +3725,7 @@ export interface components {
               | 'mysql-pro-8gb'
               | 'mysql-pro-16gb'
               | 'mysql-pro-32gb'
-            /** @description Storage allocation in gigabytes (min: 5, max: 1000) */
+            /** @description Storage allocation in GiB (min: 5, max: 1000) */
             storage: number
             /** @description Whether the database is publicly accessible */
             is_public: boolean
@@ -3434,7 +3740,7 @@ export interface components {
             maintenance_window?: string | null
             /** @description Seconds of inactivity before scaling to zero (0 = never). Requires an eligible size and the scale-to-zero feature. (min: 0, max: 3600) */
             suspend_seconds?: number
-            /** @description Largest storage the cluster may grow to on its own, in gigabytes. Null turns the automatically upsize setting off. (min: 5, max: 1000) */
+            /** @description Largest storage the cluster may grow to on its own, in GiB. Null turns the automatically upsize setting off. (min: 5, max: 1000) */
             storage_autoscale_max_gb?: number | null
           }
         | {
@@ -3470,7 +3776,7 @@ export interface components {
               | 'db.r8g.8xlarge'
               | 'db.r8g.12xlarge'
               | 'db.r8g.16xlarge'
-            /** @description Storage allocation in gigabytes (min: 20, max: 65536) */
+            /** @description Storage allocation in GiB (min: 20, max: 65536) */
             storage: number
             /** @description Whether the database is publicly accessible */
             is_public: boolean
@@ -3502,17 +3808,28 @@ export interface components {
     }
     /** UpdateEnvironmentRequest */
     UpdateEnvironmentRequest: {
+      serving?: {
+        /** @enum {string} */
+        mode: 'process'
+        root: string | null
+      }
       name?: string
       slug?: string
       color?: components['schemas']['EnvironmentColor']
       branch?: string
       uses_push_to_deploy?: boolean
       uses_deploy_hook?: boolean
+      /**
+       * @description The number of seconds the environment will wait for your application to respond before timing out. Applies on the next deployment.
+       * @example 30
+       */
       timeout?: number
       php_version?: components['schemas']['PhpVersion']
       build_command?: string | null
       node_version?: components['schemas']['NodeVersion']
       deploy_command?: string | null
+      /** @description The command that starts a dynamic application, e.g. `gunicorn myproject.wsgi`. Required for dynamic JavaScript, Python, Ruby, Go, Rust and Java apps; prohibited for PHP apps and static websites. */
+      start_command?: string | null
       uses_vanity_domain?: boolean
       /** @description The identifier of the database schema to attach to the environment. Send null or an empty string to detach the database, or skip it entirely to leave it unchanged. */
       database_schema_id?: string | null
@@ -3530,6 +3847,10 @@ export interface components {
       sleep_timeout?: number
       /** @description The periodic wake-up interval in minutes for hibernating environments. Send null to disable, or a value between 1 and 10080 (7 days) to enable. Requires hibernation to be enabled. */
       hibernation_wake_up_interval?: number | null
+      /**
+       * @description The number of seconds to wait before stopping the previous deployment's compute instances, allowing it to finish processing requests and jobs after a new deployment becomes active. Applies on the next deployment.
+       * @example 30
+       */
       shutdown_timeout?: number
       uses_purge_edge_cache_on_deploy?: boolean
       nightwatch_token?: string | null
@@ -3616,8 +3937,55 @@ export interface components {
        * @example 90
        */
       shutdown_timeout?: number | null
+      /**
+       * @description Custom health checks for the app's web process, keyed by `startup`, `readiness`, and `liveness`. Each check and each of its
+       *     fields (`path`, `port`, `delay`, `interval`, `timeout`, `tries`) is optional and falls back to the platform default. A path selects HTTP and a port alone selects TCP.
+       *     Timing overrides without a path or port keep the default handler. Only applicable to app instances; ignored otherwise. Replaces all existing checks, set to null to
+       *     remove them, or omit it to keep the current checks. The startup check may take at most 600 seconds (delay + interval × tries).
+       * @example {
+       *       "startup": {
+       *         "path": "/up",
+       *         "tries": 60
+       *       },
+       *       "readiness": {
+       *         "path": "/up"
+       *       }
+       *     }
+       */
+      probes?: {
+        startup?: {
+          path?: string | null
+          port?: number | null
+          delay?: number | null
+          interval?: number | null
+          timeout?: number | null
+          tries?: number | null
+        } | null
+        readiness?: {
+          path?: string | null
+          port?: number | null
+          delay?: number | null
+          interval?: number | null
+          timeout?: number | null
+          tries?: number | null
+        } | null
+        liveness?: {
+          path?: string | null
+          port?: number | null
+          delay?: number | null
+          interval?: number | null
+          timeout?: number | null
+          tries?: number | null
+        } | null
+      } | null
       /** @description How often, in seconds (1–60), the queue is polled for new jobs. Null for non-queue instances. */
       polling_interval?: number | null
+    }
+    /** UpdateResendRequest */
+    UpdateResendRequest: {
+      /** Format: email */
+      from_address: string
+      from_name: string
     }
     /** UpdateSecretRequest */
     UpdateSecretRequest: {
@@ -4355,8 +4723,7 @@ export interface operations {
       }
     }
     responses: {
-      /** @description `FilesystemKeyResource` */
-      201: {
+      200: {
         headers: {
           [name: string]: unknown
         }
@@ -4481,8 +4848,11 @@ export interface operations {
               sizes: {
                 value: string
                 label: string
+                supports_hibernation: boolean
               }[]
               supports_auto_upgrade: boolean
+              supports_eviction_policy: boolean
+              supports_hibernation: boolean
             }[]
           }
         }
@@ -4915,13 +5285,67 @@ export interface operations {
                 description?: string
                 min?: number
                 max?: number
-                enum?: string[]
+                enum?: (string | number)[]
                 example?: string
               }[]
             }[]
           }
         }
       }
+    }
+  }
+  'public.databases.presets': {
+    parameters: {
+      query: {
+        /**
+         * @description The database type to list presets for.
+         * @example laravel_mysql
+         */
+        type: components['schemas']['DatabaseType']
+        /**
+         * @description The region the database will be created in.
+         * @example us-east-2
+         */
+        region: components['schemas']['CloudRegion']
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            data: {
+              key: string
+              label: string
+              config: {
+                [key: string]: unknown
+              }
+            }[]
+          }
+        }
+      }
+      /** @description An error */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /**
+             * @description Error overview.
+             * @example
+             */
+            message: string
+          }
+        }
+      }
+      422: components['responses']['ValidationException']
     }
   }
   'public.databases.clusters.index': {
@@ -5148,53 +5572,44 @@ export interface operations {
           'application/json': {
             data: {
               cpu_usage: {
-                labels: string[]
-                average: number[]
                 data: {
                   x: string
-                  y: number[]
+                  y: number
                 }[]
+                average: number
+                max: number
               }
               compute_hours: {
-                labels: string[]
-                average: number[]
                 data: {
                   x: string
-                  y: number[]
+                  y: number
                 }[]
+                total: number
               }
               memory_usage: {
-                labels: string[]
-                average: number[]
                 data: {
                   x: string
-                  y: number[]
+                  y: number
                 }[]
+                current: number
+                min: number
+                max: number
               }
               writes: {
-                labels: string[]
-                average: number[]
                 data: {
                   x: string
-                  y: number[]
+                  y: number
                 }[]
+                total: number
               }
               storage_usage: {
-                labels: string[]
-                average: number[]
                 data: {
                   x: string
-                  y: number[]
+                  y: number
                 }[]
+                current: number
               }
-              replica_lag: {
-                labels: string[]
-                average: number[]
-                data: {
-                  x: string
-                  y: number[]
-                }[]
-              }
+              replica_lag: string[]
             }
             meta: {
               period: string
@@ -5224,8 +5639,7 @@ export interface operations {
       }
     }
     responses: {
-      /** @description `DatabaseResource` */
-      201: {
+      200: {
         headers: {
           [name: string]: unknown
         }
@@ -6145,12 +6559,13 @@ export interface operations {
     }
     requestBody?: never
     responses: {
-      /** @description No content */
-      204: {
+      200: {
         headers: {
           [name: string]: unknown
         }
-        content?: never
+        content: {
+          'application/json': Record<string, never>
+        }
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
@@ -6240,6 +6655,215 @@ export interface operations {
         content: {
           'application/vnd.api+json': {
             data: components['schemas']['EdgeNetworkResource'][]
+            links: {
+              first?: string
+              last?: string
+              prev?: string
+              next?: string
+            }
+            meta: {
+              current_page: number
+              from: number | null
+              last_page: number
+              /** @description Generated paginator links. */
+              links: {
+                url: string | null
+                label: string
+                active: boolean
+              }[]
+              /** @description Base path for paginator generated URLs. */
+              path: string | null
+              /** @description Number of items shown per page. */
+              per_page: number
+              /** @description Number of the last item in the slice. */
+              to: number | null
+              /** @description Total number of items being paginated. */
+              total: number
+            }
+          }
+        }
+      }
+      /** @description An error */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /**
+             * @description Error overview.
+             * @example
+             */
+            message: string
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+    }
+  }
+  'public.environments.resend.store': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description The environment identifier */
+        environment: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AttachResendRequest']
+      }
+    }
+    responses: {
+      /** @description `EnvironmentResource` */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/vnd.api+json': {
+            data: components['schemas']['EnvironmentResource']
+            included?: (
+              | components['schemas']['ApplicationResource']
+              | components['schemas']['BranchResource']
+              | components['schemas']['DeploymentResource']
+              | components['schemas']['DomainResource']
+              | components['schemas']['InstanceResource']
+              | components['schemas']['DatabaseSchemaResource']
+              | components['schemas']['CacheResource']
+              | components['schemas']['FilesystemResource']
+              | components['schemas']['WebsocketApplicationResource']
+              | components['schemas']['SecretResource']
+            )[]
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+      422: components['responses']['ValidationException']
+    }
+  }
+  'public.environments.resend.destroy': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description The environment identifier */
+        environment: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+    }
+  }
+  'public.environments.resend.update': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description The environment identifier */
+        environment: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateResendRequest']
+      }
+    }
+    responses: {
+      /** @description `EnvironmentResource` */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/vnd.api+json': {
+            data: components['schemas']['EnvironmentResource']
+            included?: (
+              | components['schemas']['ApplicationResource']
+              | components['schemas']['BranchResource']
+              | components['schemas']['DeploymentResource']
+              | components['schemas']['DomainResource']
+              | components['schemas']['InstanceResource']
+              | components['schemas']['DatabaseSchemaResource']
+              | components['schemas']['CacheResource']
+              | components['schemas']['FilesystemResource']
+              | components['schemas']['WebsocketApplicationResource']
+              | components['schemas']['SecretResource']
+            )[]
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+      422: components['responses']['ValidationException']
+    }
+  }
+  'public.environments.resend.keys': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description The environment identifier */
+        environment: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            data: {
+              id: string
+              name: string
+              environment_count: number
+            }[]
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+    }
+  }
+  'public.resend.domains.index': {
+    parameters: {
+      query?: {
+        'filter[name]'?: string
+        'filter[status]'?: string
+        page?: number
+        per_page?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Paginated set of `ResendDomainResource` */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/vnd.api+json': {
+            data: components['schemas']['ResendDomainResource'][]
             links: {
               first?: string
               last?: string
@@ -6385,8 +7009,7 @@ export interface operations {
       }
     }
     responses: {
-      /** @description `EnvironmentResource` */
-      201: {
+      200: {
         headers: {
           [name: string]: unknown
         }
@@ -6445,7 +7068,7 @@ export interface operations {
             data: components['schemas']['NormalizedLogResource'][]
             meta: {
               cursor: string
-              type: string
+              type: string | 'all'
               from: string
               to: string
             }
@@ -6522,12 +7145,13 @@ export interface operations {
     }
     requestBody?: never
     responses: {
-      /** @description No content */
-      204: {
+      200: {
         headers: {
           [name: string]: unknown
         }
-        content?: never
+        content: {
+          'application/json': Record<string, never>
+        }
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
@@ -6866,46 +7490,77 @@ export interface operations {
         content: {
           'application/json': {
             data: {
-              cpu_usage: {
-                labels: string[]
-                average: number[]
-                data: {
-                  x: string
-                  y: number[]
-                }[]
-              }
-              memory_usage: {
-                labels: string[]
-                average: number[]
-                data: {
-                  x: string
-                  y: number[]
-                }[]
-              }
-              http_response_count: {
-                labels: string[]
-                average: number[]
-                data: {
-                  x: string
-                  y: number[]
-                }[]
-              }
-              replica_count: {
-                labels: string[]
-                average: number[]
-                data: {
-                  x: string
-                  y: number[]
-                }[]
-              }
-              web_workers_count: {
-                labels: string[]
-                average: number[]
-                data: {
-                  x: string
-                  y: number[]
-                }[]
-              }
+              cpu_usage:
+                | {
+                    labels: string[]
+                    data: {
+                      x: string
+                      y: number[]
+                    }[]
+                    average: number[]
+                    min: number
+                    max: number
+                  }
+                | {
+                    error: boolean
+                  }
+              memory_usage:
+                | {
+                    labels: string[]
+                    data: {
+                      x: string
+                      y: number[]
+                    }[]
+                    average: number[]
+                    min: number
+                    max: number
+                  }
+                | {
+                    error: boolean
+                  }
+              http_response_count:
+                | {
+                    labels: string[]
+                    data: {
+                      x: string
+                      y: number[]
+                    }[]
+                    total: number
+                    average: number[]
+                    min: number
+                    max: number
+                  }
+                | {
+                    error: boolean
+                  }
+              replica_count:
+                | {
+                    labels: string[]
+                    data: {
+                      x: string
+                      y: number[]
+                    }[]
+                    average: number[]
+                    min: number
+                    max: number
+                  }
+                | {
+                    error: boolean
+                  }
+              web_workers_count:
+                | {
+                    labels: string[]
+                    data: {
+                      x: string
+                      y: number[]
+                    }[]
+                    average: number[]
+                    min: number
+                    max: number
+                  }
+                | {
+                    error: boolean
+                  }
             }
             meta: {
               period: string
@@ -6961,6 +7616,47 @@ export interface operations {
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
       422: components['responses']['ValidationException']
+    }
+  }
+  'public.environments.secrets.destroy': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description The environment identifier */
+        environment: string
+        /** @description The secret identifier */
+        secret: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description `EnvironmentResource` */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/vnd.api+json': {
+            data: components['schemas']['EnvironmentResource']
+            included?: (
+              | components['schemas']['ApplicationResource']
+              | components['schemas']['BranchResource']
+              | components['schemas']['DeploymentResource']
+              | components['schemas']['DomainResource']
+              | components['schemas']['InstanceResource']
+              | components['schemas']['DatabaseSchemaResource']
+              | components['schemas']['CacheResource']
+              | components['schemas']['FilesystemResource']
+              | components['schemas']['WebsocketApplicationResource']
+              | components['schemas']['SecretResource']
+            )[]
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
     }
   }
   'public.environments.instances.index': {
@@ -7426,16 +8122,21 @@ export interface operations {
     }
     requestBody?: never
     responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': Record<string, never>
+        }
+      }
       /** @description The job is being retried. */
       202: {
         headers: {
           [name: string]: unknown
         }
         content: {
-          'application/json': {
-            /** @constant */
-            message: 'The job is being retried.'
-          }
+          'application/json': string
         }
       }
       403: components['responses']['AuthorizationException']
@@ -8265,20 +8966,21 @@ export interface operations {
           'application/json': {
             data: {
               connection_count: {
-                labels: string[]
-                average: number[]
                 data: {
                   x: string
-                  y: number[]
+                  y: number
                 }[]
+                current: number
+                max: number
+                average: number
               }
               message_rate: {
-                labels: string[]
-                average: number[]
                 data: {
                   x: string
-                  y: number[]
+                  y: number
                 }[]
+                average: number
+                max: number
               }
             }
             meta: {
@@ -8291,6 +8993,37 @@ export interface operations {
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
       422: components['responses']['ValidationException']
+    }
+  }
+  'public.websocket-servers.types': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            data: {
+              type: string
+              label: string
+              available: boolean
+              regions: string[]
+              max_connections: {
+                value: number
+                label: string
+                available: boolean
+              }[]
+            }[]
+          }
+        }
+      }
     }
   }
   'public.websocket-servers.index': {
@@ -8517,20 +9250,21 @@ export interface operations {
           'application/json': {
             data: {
               connection_count: {
-                labels: string[]
-                average: number[]
                 data: {
                   x: string
-                  y: number[]
+                  y: number
                 }[]
+                current: number
+                max: number
+                average: number
               }
               message_rate: {
-                labels: string[]
-                average: number[]
                 data: {
                   x: string
-                  y: number[]
+                  y: number
                 }[]
+                average: number
+                max: number
               }
             }
             meta: {
@@ -8632,6 +9366,9 @@ export const pathsApplicationsApplicationEnvironmentsGetParametersQueryIncludeVa
   'websocketApplication',
   'secrets',
 ]
+export const pathsEnvironmentsEnvironmentLogsGetResponses200ContentApplicationJsonMetaTypeAnyOf1Values: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/logs']['get']['responses']['200']['content']['application/json']['meta']['type']
+> = ['all']
 export const pathsEnvironmentsEnvironmentGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/environments/{environment}']['get']['parameters']['query']['include']
 > = [
@@ -8730,9 +9467,6 @@ export const cacheEvictionPolicyValues: ReadonlyArray<
 export const cacheResourceTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['CacheResource']['type']
 > = ['caches']
-export const cacheResourceAttributesConnectionProtocolValues: ReadonlyArray<
-  FlattenedDeepRequired<components>['schemas']['CacheResource']['attributes']['connection']['protocol']
-> = ['redis', 'fake']
 export const cacheResourceIdentifierTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['CacheResourceIdentifier']['type']
 > = ['caches']
@@ -8821,6 +9555,7 @@ export const cloudRegionValues: ReadonlyArray<
   'eu-central-1',
   'eu-west-1',
   'eu-west-2',
+  'eu-west-3',
   'me-central-1',
   'ap-southeast-1',
   'ap-southeast-2',
@@ -8998,9 +9733,6 @@ export const databaseTypeValues: ReadonlyArray<
 export const deploymentResourceTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['DeploymentResource']['type']
 > = ['deployments']
-export const deploymentResourceAttributesPhp_major_versionValues: ReadonlyArray<
-  FlattenedDeepRequired<components>['schemas']['DeploymentResource']['attributes']['php_major_version']
-> = ['8.2', '8.3', '8.4', '8.5']
 export const deploymentResourceIdentifierTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['DeploymentResourceIdentifier']['type']
 > = ['deployments']
@@ -9068,9 +9800,6 @@ export const environmentColorValues: ReadonlyArray<
 export const environmentResourceTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['EnvironmentResource']['type']
 > = ['environments']
-export const environmentResourceAttributesPhp_major_versionValues: ReadonlyArray<
-  FlattenedDeepRequired<components>['schemas']['EnvironmentResource']['attributes']['php_major_version']
-> = ['8.2', '8.3', '8.4', '8.5']
 export const environmentResourceIdentifierTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['EnvironmentResourceIdentifier']['type']
 > = ['environments']
@@ -9095,6 +9824,9 @@ export const filesystemKeyResourceTypeValues: ReadonlyArray<
 export const filesystemKeyResourceIdentifierTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['FilesystemKeyResourceIdentifier']['type']
 > = ['filesystemKeys']
+export const filesystemLocationHintValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['FilesystemLocationHint']
+> = ['automatic', 'wnam', 'enam', 'weur', 'eeur', 'apac', 'oc']
 export const filesystemResourceTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['FilesystemResource']['type']
 > = ['filesystems']
@@ -9114,6 +9846,36 @@ export const frameValues: ReadonlyArray<FlattenedDeepRequired<components>['schem
   'deny',
   'sameorigin',
   'all',
+]
+export const frameworkValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['Framework']
+> = [
+  'laravel',
+  'symfony',
+  'html',
+  'php',
+  'express',
+  'hono',
+  'nuxt',
+  'next',
+  'tanstack',
+  'elysia',
+  'nestjs',
+  'javascript',
+  'go',
+  'ruby',
+  'rails',
+  'django',
+  'fastapi',
+  'flask',
+  'python',
+  'java',
+  'spring',
+  'rust',
+  'axum',
+  'rocket',
+  'actix',
+  'warp',
 ]
 export const instanceResourceTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['InstanceResource']['type']
@@ -9154,6 +9916,8 @@ export const instanceSizeValues: ReadonlyArray<
   'pro.c-8vcpu-8gb',
   'pro.g-8vcpu-16gb',
   'pro.m-8vcpu-32gb',
+  'dedicated.c-0.25vcpu-512mb',
+  'dedicated.c-0.5vcpu-1gb',
   'dedicated.c-1vcpu-2gb',
   'dedicated.g-1vcpu-4gb',
   'dedicated.m-1vcpu-8gb',
@@ -9204,12 +9968,15 @@ export const instanceSizeValues: ReadonlyArray<
 export const instanceTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['InstanceType']
 > = ['app', 'service', 'queue', 'managed_queue']
+export const languageValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['Language']
+> = ['html', 'php', 'javascript', 'python', 'go', 'ruby', 'java', 'rust']
 export const metricPeriodValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['MetricPeriod']
 > = ['6h', '24h', '3d', '7d', '30d']
 export const nodeVersionValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['NodeVersion']
-> = ['20', '22', '24']
+> = ['20', '22', '24', '26']
 export const normalizedLogResourceLevelValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['NormalizedLogResource']['level']
 > = ['info', 'warning', 'error', 'debug']
@@ -9240,6 +10007,26 @@ export const repositoryResourceTypeValues: ReadonlyArray<
 export const repositoryResourceIdentifierTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['RepositoryResourceIdentifier']['type']
 > = ['repositories']
+export const resendDomainResourceTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['ResendDomainResource']['type']
+> = ['resend_domains']
+export const resendDomainStatusValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['ResendDomainStatus']
+> = [
+  'not_started',
+  'pending',
+  'verified',
+  'partially_verified',
+  'partially_failed',
+  'failed',
+  'temporary_failure',
+]
+export const resendKeyStrategyValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['ResendKeyStrategy']
+> = ['create', 'reuse']
+export const resendRegionValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['ResendRegion']
+> = ['us-east-1', 'eu-west-1', 'sa-east-1', 'ap-northeast-1']
 export const robotsTagValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['RobotsTag']
 > = ['index, follow', 'noindex, nofollow']
@@ -9413,6 +10200,9 @@ export const updateDatabaseRequestConfigOneOf2Deployment_optionValues: ReadonlyA
     }
   >['deployment_option']
 > = ['single-az', 'single-az-with-read-replicas', 'multi-az']
+export const updateEnvironmentRequestServingModeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['UpdateEnvironmentRequest']['serving']['mode']
+> = ['process']
 export const userResourceTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['UserResource']['type']
 > = ['users']

@@ -37,11 +37,8 @@ export abstract class CloudCommand extends BaseCommand<Ui> {
   }
 
   /**
-   * The client and the context every resolver takes, for a `ui` that is already open.
-   *
-   * `deploy`, `ship` and `deploy:monitor` need this because their slide-in belongs between the
-   * title and the client: the art answers the banner, and resolving a token is a spinner and a
-   * picker that would otherwise land in the middle of it.
+   * The client and the context every resolver takes, for a `ui` that is already open. For the
+   * commands that have work to do between the title and the client; the rest call `begin`.
    */
   protected async connect(
     ui: Ui,

@@ -88,6 +88,21 @@ describe('websocket-application:get', () => {
 
     expect(run.payload).toMatchObject({ server: { id: 'ws-1', name: 'realtime' } })
   })
+
+  it('reports withheld credentials as null, not as a masked secret', async () => {
+    // Cloud leaves the key and secret out for a token that may not view credentials.
+    const { key: _key, secret: _secret, ...rest } = APPLICATION.attributes ?? {}
+    const hidden = { ...APPLICATION, attributes: rest }
+
+    const run = await runCloud(['websocket-application:get', 'wsa-1'], {
+      ...ORGANIZATION,
+      ...READ,
+      'GET /websocket-applications/{websocketApplication}': one(hidden, [CLUSTER]),
+    })
+
+    succeeded(run)
+    expect(run.payload).toMatchObject({ key: null, secret: null })
+  })
 })
 
 describe('websocket-application:create', () => {
@@ -135,6 +150,47 @@ describe('websocket-application:update', () => {
     succeeded(run)
     expect(run.to('PATCH /websocket-applications/{websocketApplication}')[0]?.body).toEqual({
       name: 'rooms',
+    })
+  })
+
+  it('sends only the settings the flags named, as the types the API takes', async () => {
+    const run = await runCloud(
+      [
+        'websocket-application:update',
+        'wsa-1',
+        '--allowed-origins=https://a.test, https://b.test',
+        '--ping-interval=20',
+        '--activity-timeout=45',
+        '--force',
+      ],
+      {
+        ...ORGANIZATION,
+        ...READ,
+        'PATCH /websocket-applications/{websocketApplication}': one(APPLICATION, [CLUSTER]),
+      },
+    )
+
+    succeeded(run)
+    expect(run.to('PATCH /websocket-applications/{websocketApplication}')[0]?.body).toEqual({
+      allowed_origins: ['https://a.test', 'https://b.test'],
+      ping_interval: 20,
+      activity_timeout: 45,
+    })
+  })
+
+  it('clears the allowed origins with an empty value', async () => {
+    const run = await runCloud(
+      ['websocket-application:update', 'wsa-1', '--allowed-origins=', '--force'],
+      {
+        ...ORGANIZATION,
+        ...READ,
+        'PATCH /websocket-applications/{websocketApplication}': one(APPLICATION, [CLUSTER]),
+      },
+    )
+
+    succeeded(run)
+    expect(run.to('PATCH /websocket-applications/{websocketApplication}')[0]?.body).toEqual({
+      allowed_origins: [],
     })
   })
 })

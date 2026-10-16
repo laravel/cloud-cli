@@ -41,6 +41,15 @@ export default class DeploymentLogs extends CloudCommand {
     }
 
     ui.outputs([...phaseSteps('build', logs.build), ...phaseSteps('deploy', logs.deploy)])
+
+    for (const [label, phase] of [
+      ['Build', logs.build],
+      ['Deploy', logs.deploy],
+    ] as const) {
+      if (!phase.available) {
+        ui.info(`${label} logs are not available.`)
+      }
+    }
   }
 }
 
@@ -66,7 +75,8 @@ const stateOf = (step: DeploymentLogStep): OutputStep['state'] =>
   step.status === 'finished' ? 'success' : step.status === 'failed' ? 'failure' : 'idle'
 
 function footerOf(step: DeploymentLogStep): { footer?: string } {
-  if (step.durationMs !== null) {
+  // Cloud sends a negative duration when it does not know one.
+  if (step.durationMs !== null && step.durationMs >= 0) {
     return { footer: duration(step.durationMs / 1000) }
   }
 

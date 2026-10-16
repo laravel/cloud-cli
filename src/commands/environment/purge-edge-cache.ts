@@ -13,10 +13,24 @@ const SCOPES = ['path', 'prefix', 'tag'] as const
 type Scope = (typeof SCOPES)[number]
 
 /** How each scope is offered and asked for. The API takes one at a time, or none for everything. */
-const ASK: Record<Scope, { option: string; label: string; placeholder: string }> = {
-  path: { option: 'One path', label: 'Path', placeholder: '/blog/hello-world' },
-  prefix: { option: 'Everything under a path', label: 'Path prefix', placeholder: '/blog/' },
-  tag: { option: 'A cache tag', label: 'Cache tag', placeholder: 'blog-posts' },
+const ASK: Record<
+  Scope,
+  { option: string; label: string; placeholder: string; hint?: string; done: string }
+> = {
+  path: { option: 'One path', label: 'Path', placeholder: '/blog/hello-world', done: '' },
+  prefix: {
+    option: 'Everything under a path',
+    label: 'Path prefix',
+    placeholder: '/blog/',
+    done: 'everything under ',
+  },
+  tag: {
+    option: 'A cache tag',
+    label: 'Cache tag',
+    placeholder: 'blog-posts',
+    hint: 'Needs a dedicated edge network.',
+    done: 'tag ',
+  },
 }
 
 export default class EnvironmentPurgeEdgeCache extends CloudCommand {
@@ -48,7 +62,7 @@ export default class EnvironmentPurgeEdgeCache extends CloudCommand {
     const { ui, client, context } = await this.begin('Purge Edge Cache', flags)
     const form = this.form(ui, { flags, args })
 
-    const given = SCOPES.filter((scope) => flags[scope] !== undefined)
+    const given = SCOPES.filter((scope) => (flags[scope] ?? '') !== '')
 
     if (given.length > 1) {
       throw new CloudError('Pass only one of --path, --prefix, or --tag.')
@@ -72,9 +86,9 @@ export default class EnvironmentPurgeEdgeCache extends CloudCommand {
           ) ?? 'everything')
         : 'everything')
 
-    const updated = await form.submit(async () => {
-      const body: Body = {}
+    const body: Body = {}
 
+    const updated = await form.submit(async () => {
       if (scope !== 'everything') {
         body[scope] = await form.field<string>(scope, {
           prompt: (current) =>
@@ -82,7 +96,10 @@ export default class EnvironmentPurgeEdgeCache extends CloudCommand {
               label: ASK[scope].label,
               placeholder: ASK[scope].placeholder,
               ...(current === undefined ? {} : { defaultValue: current }),
+              ...(ASK[scope].hint === undefined ? {} : { hint: ASK[scope].hint }),
               required: true,
+              validate: (value) =>
+                scope !== 'tag' && !value.startsWith('/') ? 'Start the path with a /.' : undefined,
             }),
         })
       }
@@ -103,6 +120,8 @@ export default class EnvironmentPurgeEdgeCache extends CloudCommand {
 
     // Queued, not done: the purge runs as a job, and Cloud drops a repeat of the same purge within
     // a minute while still answering 200. "Purged" would claim more than is known.
-    ui.success(`Edge cache purge for \`${environment.name}\` queued.`)
+    const target = scope === 'everything' ? 'everything' : `${ASK[scope].done}\`${body[scope]}\``
+
+    ui.success(`Edge cache purge of ${target} for \`${environment.name}\` queued.`)
   }
 }

@@ -17,7 +17,7 @@ export class CloudApiError extends CloudError {
   constructor(
     readonly status: number,
     message: string,
-    options: { fields?: ValidationFields; body?: unknown } = {},
+    options: { fields?: ValidationFields; body?: unknown; retryAfter?: number | null } = {},
   ) {
     super(message, {
       code: codeFor(status),
@@ -35,9 +35,13 @@ export class CloudApiError extends CloudError {
     })
     this.name = 'CloudApiError'
     this.body = options.body
+    this.retryAfter = options.retryAfter ?? null
   }
 
   readonly body: unknown
+
+  /** Seconds, from a rate-limited response's `Retry-After`. */
+  readonly retryAfter: number | null
 
   get isValidation(): boolean {
     return this.status === 422

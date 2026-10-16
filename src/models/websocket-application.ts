@@ -26,7 +26,7 @@ export const WebsocketApplicationModel = defineModel<WebsocketApplication>()({
   // it would break `websocket-application:get --json | jq .key`.
   mask: (application, reveal) => ({
     ...application,
-    secret: mask(application.secret, reveal) ?? '',
+    secret: mask(application.secret, reveal),
   }),
   fromResource: (resource, included) => ({
     id: resource.id,
@@ -37,9 +37,10 @@ export const WebsocketApplicationModel = defineModel<WebsocketApplication>()({
     activityTimeout: resource.attributes?.activity_timeout ?? 0,
     maxMessageSize: resource.attributes?.max_message_size ?? 0,
     maxConnections: resource.attributes?.max_connections ?? 0,
-    // The spec drops these from the generated types; see `openapi/normalize.mjs`.
-    key: undeclaredString(resource.attributes, 'key') ?? '',
-    secret: undeclaredString(resource.attributes, 'secret') ?? '',
+    // The spec drops these from the generated types; see `openapi/normalize.mjs`. Null, not
+    // blank, when the token may not view credentials, so a hidden secret never reads as a masked one.
+    key: undeclaredString(resource.attributes, 'key'),
+    secret: undeclaredString(resource.attributes, 'secret'),
     createdAt: resource.attributes?.created_at ?? null,
     serverId: relationshipId(resource.relationships?.server),
     server: serverFrom(included, resource.relationships?.server),

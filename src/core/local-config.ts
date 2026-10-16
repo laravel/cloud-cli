@@ -7,7 +7,9 @@ import { dirname, join } from 'node:path'
  * belongs to without being told.
  */
 
-let cached: Record<string, unknown> | undefined
+// Keyed by working directory, since that decides which file is read; one process can run several
+// commands from different directories (the feature tests do).
+let cached: { cwd: string; config: Record<string, unknown> } | undefined
 
 export async function localConfigPath(): Promise<string> {
   // Lazily imported: it shells out through execa, which a JSON run should not pay to load.
@@ -20,29 +22,28 @@ export async function localConfigPath(): Promise<string> {
 }
 
 export async function localConfig(): Promise<Record<string, unknown>> {
-  if (cached !== undefined) {
-    return cached
+  const cwd = process.cwd()
+
+  if (cached?.cwd !== cwd) {
+    cached = { cwd, config: readConfig(await localConfigPath()) }
   }
 
-  const path = await localConfigPath()
+  return cached.config
+}
 
+function readConfig(path: string): Record<string, unknown> {
   if (!existsSync(path)) {
-    cached = {}
-
-    return cached
+    return {}
   }
 
   try {
     const parsed: unknown = JSON.parse(readFileSync(path, 'utf8'))
 
-    cached =
-      typeof parsed === 'object' && parsed !== null ? (parsed as Record<string, unknown>) : {}
+    return typeof parsed === 'object' && parsed !== null ? (parsed as Record<string, unknown>) : {}
   } catch {
     // A hand-mangled file should not stop a command that was given its arguments anyway.
-    cached = {}
+    return {}
   }
-
-  return cached
 }
 
 const stringAt = async (key: string): Promise<string | null> => {
@@ -63,7 +64,7 @@ export async function setLocalConfig(values: Record<string, unknown>): Promise<s
   mkdirSync(dirname(path), { recursive: true })
   writeFileSync(path, `${JSON.stringify(merged, null, 4)}\n`)
 
-  cached = merged
+  cached = { cwd: process.cwd(), config: merged }
 
   return path
 }

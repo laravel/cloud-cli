@@ -101,6 +101,11 @@ import ManagedQueueRetryFailedJob from './commands/managed-queue/retry-failed-jo
 import ManagedQueueSetDefault from './commands/managed-queue/set-default.js'
 import RegionList from './commands/region/list.js'
 import RepoConfig from './commands/repo/config.js'
+import ResendAttach from './commands/resend/attach.js'
+import ResendDetach from './commands/resend/detach.js'
+import ResendDomains from './commands/resend/domains.js'
+import ResendKeys from './commands/resend/keys.js'
+import ResendUpdate from './commands/resend/update.js'
 import SecretCreate from './commands/secret/create.js'
 import SecretDelete from './commands/secret/delete.js'
 import SecretList from './commands/secret/list.js'
@@ -221,6 +226,11 @@ export const COMMANDS = {
   'managed-queue:set-default': ManagedQueueSetDefault,
   'region:list': RegionList,
   'repo:config': RepoConfig,
+  'resend:attach': ResendAttach,
+  'resend:detach': ResendDetach,
+  'resend:domains': ResendDomains,
+  'resend:keys': ResendKeys,
+  'resend:update': ResendUpdate,
   'secret:create': SecretCreate,
   'secret:delete': SecretDelete,
   'secret:list': SecretList,

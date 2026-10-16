@@ -310,4 +310,31 @@ describe('instance:delete', () => {
     succeeded(run)
     expect(run.to('DELETE /instances/{instance}')).toHaveLength(1)
   })
+  it('leaves replicas out under auto scaling, which Cloud rejects them alongside', async () => {
+    const run = await runCloud(
+      [
+        'instance:create',
+        'env-1',
+        '--name=worker',
+        '--size=flex-1gb',
+        '--scaling-type=auto',
+        '--min-replicas=2',
+        '--max-replicas=4',
+      ],
+      {
+        ...ORGANIZATION,
+        ...SIZES,
+        ...READ,
+        'POST /environments/{environment}/instances': one(INSTANCE, [environment()]),
+      },
+    )
+
+    succeeded(run)
+
+    const body = run.to('POST /environments/{environment}/instances')[0]?.body
+
+    expect(body).toMatchObject({ scaling_type: 'auto' })
+    expect(body).not.toHaveProperty('min_replicas')
+    expect(body).not.toHaveProperty('max_replicas')
+  })
 })

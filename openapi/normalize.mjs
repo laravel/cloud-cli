@@ -18,6 +18,7 @@ const fixes = {
   nullRequired: [],
   requests: [],
   pagination: [],
+  responses: [],
 }
 
 const resolveRef = (ref) => {
@@ -175,6 +176,83 @@ const fixRequestSchemas = () => {
 }
 
 /**
+ * Some writes lost their response body upstream: each declares `application/json` as a bare
+ * `object` — alone, or beside the real document for deployments — so the client types `data` as
+ * `{}`. The API still answers with the JSON:API document it always has, so restore it.
+ */
+const RESOURCE_RESPONSES = {
+  'POST /buckets/{filesystem}/keys': ['FilesystemKeyResource', ['FilesystemResource']],
+  'POST /databases/clusters/{database}/restore': ['DatabaseResource', ['DatabaseSchemaResource']],
+  'POST /applications/{application}/environments': [
+    'EnvironmentResource',
+    [
+      'ApplicationResource',
+      'BranchResource',
+      'DeploymentResource',
+      'DomainResource',
+      'InstanceResource',
+      'DatabaseSchemaResource',
+      'CacheResource',
+      'FilesystemResource',
+      'WebsocketApplicationResource',
+      'SecretResource',
+    ],
+  ],
+}
+
+const isBareObject = (content) => JSON.stringify(content?.schema) === '{"type":"object"}'
+
+const restoreResourceResponses = () => {
+  for (const [path, item] of Object.entries(spec.paths ?? {})) {
+    for (const [method, operation] of Object.entries(item)) {
+      const key = `${method.toUpperCase()} ${path}`
+
+      for (const [status, response] of Object.entries(operation?.responses ?? {})) {
+        const content = response.content
+
+        if (!status.startsWith('2') || !isBareObject(content?.['application/json'])) {
+          continue
+        }
+
+        if (content['application/vnd.api+json'] !== undefined) {
+          delete content['application/json']
+          fixes.responses.push(`${key}: dropped a bare object beside the JSON:API document`)
+
+          continue
+        }
+
+        const restored = RESOURCE_RESPONSES[key]
+
+        if (restored === undefined) {
+          continue
+        }
+
+        const [data, included] = restored
+
+        response.content = {
+          'application/vnd.api+json': {
+            schema: {
+              type: 'object',
+              properties: {
+                data: { $ref: `#/components/schemas/${data}` },
+                included: {
+                  type: 'array',
+                  items: {
+                    anyOf: included.map((name) => ({ $ref: `#/components/schemas/${name}` })),
+                  },
+                },
+              },
+              required: ['data'],
+            },
+          },
+        }
+        fixes.responses.push(`${key}: restored the ${data} document`)
+      }
+    }
+  }
+}
+
+/**
  * Every list endpoint answers with a Laravel paginator — `links`, `meta.current_page`,
  * `meta.last_page` — and not one declares the `page` that moves it. Without it the typed client
  * refuses the only way to reach anything past the first 100. `per_page` is declared too: the API
@@ -221,6 +299,7 @@ const walk = (node, path) => {
 walk(spec, '')
 fixRequestSchemas()
 addPageParameters()
+restoreResourceResponses()
 
 writeFileSync(OUT, `${JSON.stringify(spec, null, 2)}\n`)
 

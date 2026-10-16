@@ -72,7 +72,7 @@ Commands follow a CRUD pattern: `resource:list`, `resource:get`, `resource:creat
 
 Available resources: `application`, `environment`, `instance`, `database-cluster`, `database`, `database-snapshot`, `database-restore`, `cache`, `bucket`, `bucket-key`, `domain`, `edge-network`, `websocket-cluster`, `websocket-application`, `managed-queue`, `background-process`, `secret`, `environment-secret`, `command`, `deployment`, `dedicated-cluster`.
 
-Some resources have additional commands (e.g., `domain:verify`, `database:open`, `instance:sizes`, `cache:types`). Discover these via `cloud -h`.
+Some resources have additional commands (e.g., `domain:verify`, `database:open`, `instance:sizes`, `cache:types`, `database-cluster:types`, `<resource>:metrics`). Discover these via `cloud -h`.
 
 Never hardcode command signatures. Always run `cloud <command> -h` to discover options at runtime.
 
@@ -140,6 +140,7 @@ Delegate these to a subagent:
 - `cloud deploy -n` — it runs until the deployment finishes and prints every status change
 - `cloud deploy:monitor -n` — deployment logs can be very long
 - `cloud deployment:get --json -n` — full deployment details
+- `cloud deployment:logs --json -n` — every step's full build or deploy output
 - `cloud <resource>:list --json -n` — listing many resources produces large JSON
 - `cloud command:run` — when output may be long
 - `cloud usage --detailed --json -n` — the payload includes every database, cache, bucket, websocket, and application
@@ -158,7 +159,7 @@ Follow exact steps:
 - Flag selection — always use the documented combos above
 - Deploy sequence — let `deploy -n` run to completion and read how it ended; never assume a deployment succeeded
 - Billable provisioning — `ship` creates an application, a database cluster, and a WebSocket cluster when Reverb is installed. Confirm with the user first.
-- Destructive commands — always confirm with the user first, show the command and wait for approval. This includes deleting applications, environments, databases, caches, buckets, domains, or secrets.
+- Destructive commands — always confirm with the user first, show the command and wait for approval. This includes deleting applications, environments, databases, caches, buckets, domains, or secrets, and detaching Resend.
 - Error loop — diagnose, fix once, ask user if it fails again
 
 Use your judgment:
@@ -186,6 +187,26 @@ Pipe the value in. `--value=` works, but leaves the plaintext in shell history a
 There is no `secret:get`, and no way to detach a secret from a single environment. `secret:delete` removes it and detaches it everywhere.
 
 Redeploy affected environments after creating, updating, attaching, or deleting a secret.
+
+### Email (Resend)
+
+Resend sends an environment's email. Connecting a Resend account and verifying sending domains happen in the dashboard; the CLI cannot do either. When `resend:attach` reports no verified sending domains, give the user the integration settings link from the error.
+
+```shell
+cloud resend:domains --status=verified --json -n
+cloud resend:attach {environment} --from-address=hello@{verifiedDomain} --from-name="My App" --json -n
+cloud resend:update {environment} --from-address=team@{verifiedDomain} --json -n
+cloud resend:keys {environment} --json -n
+cloud resend:detach {environment} --force -n
+```
+
+- The sender address must use a verified sending domain. `--from-name` defaults to the application name.
+- `resend:attach` creates a new sending key. To share one with another environment, pass `--reuse-key-id` with an ID from `resend:keys`.
+- Attaching makes Cloud set `RESEND_API_KEY`, `MAIL_MAILER`, `MAIL_FROM_ADDRESS`, and `MAIL_FROM_NAME`, replacing any the environment already had. stderr names any it replaced.
+- The application needs `resend/resend-php`. Under `-n`, `resend:attach` only warns on stderr when it is missing; run `composer require resend/resend-php` in the project.
+- Without an environment, `resend:attach` picks from environments without Resend, and `resend:update` and `resend:detach` from those with it.
+- Detaching deletes the sending key unless another environment uses it.
+- Redeploy the environment after attaching, updating, or detaching Resend.
 
 ### Remote Access
 

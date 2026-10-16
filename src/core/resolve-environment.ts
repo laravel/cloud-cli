@@ -1,10 +1,12 @@
+import { type Page, allOf } from '@laravel/nib/core'
 import { nullIfNotFound } from '../api/errors.js'
+import { pageQuery, toPage } from '../api/pages.js'
 import { EnvironmentModel } from '../models/environment.js'
 import type { Application, Environment } from '../models/types.js'
 import { CloudError } from './errors.js'
 import { memoize } from './memoize.js'
 import { ID_PREFIX } from './id-prefixes.js'
-import { localEnvironmentId } from './local-config.js'
+import { localConfigPath, localEnvironmentId } from './local-config.js'
 import type { ResolverContext } from './resolvers.js'
 import { resolveApplication } from './resolvers.js'
 
@@ -12,6 +14,7 @@ import { resolveApplication } from './resolvers.js'
  * An environment belongs to an application, so resolving one may resolve the other first.
  *
  * argument → `.cloud/config.json` → the environment tracking this git branch → one to pick from.
+ * Only the last two are fallbacks; a named environment that can't be found is an error.
  * The branch step is the reason this is worth having: inside a checkout on `staging`, commands
  * land on the staging environment without being told.
  */
@@ -62,16 +65,20 @@ export async function resolveEnvironment(
   // Resolved only when something actually needs it: given an `env-` id, the application is never
   // looked up at all, and so never announced.
   const application = memoize(() => applicationFor(context, options.application))
-  const given = identifier ?? (await localEnvironmentId()) ?? undefined
+  const configured = identifier === undefined ? await localEnvironmentId() : null
+  const given = identifier ?? configured ?? undefined
 
+  // Something named that can't be found is an error, never a cue to fall back: the branch or a
+  // pick would land the command on an environment nobody asked for.
   const found =
-    (given === undefined ? null : await fromIdentifier(context, application, given)) ??
-    (await fromBranch(application)) ??
-    (await fromList(context, application, options.announce !== false))
+    given === undefined
+      ? ((await fromBranch(context, application)) ??
+        (await fromList(context, application, options.announce !== false)))
+      : await fromIdentifier(context, application, given)
 
   if (found === null) {
     throw new CloudError(
-      `Unable to resolve environment: ${identifier ?? 'Provide a valid environment ID or name.'}. Run \`cloud environment:list --json\` to see available environments.`,
+      `${await unresolvedMessage(identifier, configured)} Run \`cloud environment:list --json\` to see available environments.`,
       { code: 'resource_not_found' },
     )
   }
@@ -129,8 +136,26 @@ async function fromIdentifier(
   return match === undefined ? null : { environment: match, announced: false, whole: false }
 }
 
+async function unresolvedMessage(
+  identifier: string | undefined,
+  configured: string | null,
+): Promise<string> {
+  if (identifier !== undefined) {
+    return `Unable to resolve environment: \`${identifier}\`.`
+  }
+
+  if (configured !== null) {
+    return `Unable to resolve environment \`${configured}\` from \`${await localConfigPath()}\`.`
+  }
+
+  return 'Unable to resolve environment. Provide a valid environment ID or name.'
+}
+
 /** The environment tracking the branch this checkout is on. */
-async function fromBranch(application: Lazy<Application>): Promise<Found | null> {
+async function fromBranch(
+  context: ResolverContext,
+  lazy: Lazy<Application>,
+): Promise<Found | null> {
   const { currentBranch } = await import('./git.js')
   const branch = await currentBranch().catch(() => null)
 
@@ -138,11 +163,50 @@ async function fromBranch(application: Lazy<Application>): Promise<Found | null>
     return null
   }
 
-  const match = (await application()).environments.find(
-    (environment) => environment.branch === branch,
+  const application = await lazy()
+
+  // The application's own list carries no branch, so it can never match; only a list that
+  // includes it can.
+  const environments = await context.ui.spin('Fetching environments...', () =>
+    allOf((page) => fetchWithBranches(context, application.id, page), 'environments'),
   )
 
-  return match === undefined ? null : { environment: match, announced: false, whole: false }
+  const matches = environments.filter((environment) => environment.branch === branch)
+  const [sole] = matches
+
+  if (matches.length <= 1) {
+    return sole === undefined ? null : { environment: sole, announced: false, whole: false }
+  }
+
+  if (!context.interactive) {
+    throw new CloudError(
+      `More than one environment deploys the \`${branch}\` branch. Provide an environment ID or name.`,
+      { code: 'resource_not_found' },
+    )
+  }
+
+  const chosen = await context.ui.select({
+    label: 'Environment',
+    options: matches.map((environment) => ({ value: environment.id, label: environment.name })),
+    info: (option) => option?.value,
+    hint: `More than one environment deploys the ${branch} branch.`,
+  })
+
+  const environment = matches.find((candidate) => candidate.id === chosen)
+
+  return environment === undefined ? null : { environment, announced: true, whole: false }
+}
+
+async function fetchWithBranches(
+  context: ResolverContext,
+  application: string,
+  page: number,
+): Promise<Page<Environment>> {
+  const { data } = await context.client.GET('/applications/{application}/environments', {
+    params: { path: { application }, query: { include: ['branch'], ...pageQuery(page) } },
+  })
+
+  return toPage(data, (resource) => EnvironmentModel.fromResource(resource, data?.included))
 }
 
 async function fromList(

@@ -42,6 +42,13 @@ export type EnvironmentVariable = {
   value: string
 }
 
+/** Who an environment sends email as through Resend. */
+export type EnvironmentResend = {
+  fromAddress: string
+  fromName: string
+  keyName: string
+}
+
 export type Application = {
   id: string
   name: string
@@ -99,6 +106,8 @@ export type Environment = {
   cacheId: string | null
   websocketApplicationId: string | null
   secrets: Secret[]
+  /** Null when Resend is not attached. */
+  resend: EnvironmentResend | null
 }
 
 export type Deployment = {
@@ -295,10 +304,10 @@ export type WebsocketApplication = {
   activityTimeout: number
   maxMessageSize: number
   maxConnections: number
-  /** Masked on output unless `--show-sensitive`. */
-  key: string
-  /** Masked on output unless `--show-sensitive`. */
-  secret: string
+  /** Null when the token may not view credentials. Never masked: it is the public client key. */
+  key: string | null
+  /** Masked on output unless `--show-sensitive`. Null when the token may not view credentials. */
+  secret: string | null
   createdAt: string | null
   serverId: string | null
   /** Side-loaded when the cluster is included. */
@@ -323,6 +332,22 @@ export type DedicatedCluster = {
   name: string
   region: string
   status: string
+}
+
+export type ResendDomain = {
+  id: string
+  name: string
+  region: string
+  status: string
+  records: unknown[]
+  lastVerifiedAt: string | null
+  createdAt: string | null
+}
+
+export type ResendSendingKey = {
+  id: string
+  name: string
+  environmentCount: number
 }
 
 export type EdgeNetwork = {

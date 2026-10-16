@@ -46,6 +46,16 @@ Use these checklists when performing complex setups. Copy the relevant checklist
 - [ ] Redeploy so the environment picks them up
 ```
 
+## Sending email with Resend
+
+```
+- [ ] Check for verified sending domains (`resend:domains --status=verified --json -n`)
+- [ ] If there are none, send the user to the dashboard to connect Resend and verify a domain
+- [ ] Attach Resend (`resend:attach {environment} --from-address=... --json -n`)
+- [ ] Install `resend/resend-php` in the project if it is missing
+- [ ] Commit and redeploy (`deploy -n`)
+```
+
 ## Custom domain setup
 
 ```

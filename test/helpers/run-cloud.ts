@@ -2,7 +2,7 @@ import { runCommand } from '@oclif/test'
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { Readable } from 'node:stream'
 import { stubApi, type RecordedRequest, type StubRoutes } from './stub-api.js'
 
@@ -67,6 +67,8 @@ export async function runCloud(
   routes: StubRoutes = {},
   options: {
     git?: boolean
+    /** Checked out with a commit on it, since a repo with no commits has no current branch. */
+    branch?: string
     repo?: string
     tokens?: readonly string[]
     stdin?: string
@@ -81,13 +83,33 @@ export async function runCloud(
 
   // The checkout a command inspects: `ship` decides what to offer from the runtime it finds here.
   for (const [name, contents] of Object.entries(options.files ?? {})) {
+    mkdirSync(dirname(join(home, name)), { recursive: true })
     writeFileSync(join(home, name), contents)
   }
 
   // `repo:config` writes at the git root and says so when there is not one; `deploy` and `ship`
   // refuse to run without an origin remote, which is where the repository name comes from.
-  if (options.git === true || options.repo !== undefined) {
+  if (options.git === true || options.repo !== undefined || options.branch !== undefined) {
     execFileSync('git', ['init', '--quiet'], { cwd: home })
+  }
+
+  if (options.branch !== undefined) {
+    execFileSync('git', ['checkout', '--quiet', '-b', options.branch], { cwd: home })
+    execFileSync(
+      'git',
+      [
+        '-c',
+        'user.name=Test',
+        '-c',
+        'user.email=test@example.com',
+        'commit',
+        '--quiet',
+        '--allow-empty',
+        '-m',
+        'init',
+      ],
+      { cwd: home },
+    )
   }
 
   if (options.repo !== undefined) {

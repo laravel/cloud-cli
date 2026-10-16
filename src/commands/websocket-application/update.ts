@@ -12,9 +12,6 @@ import type { Ui } from '../../ui/headless.js'
 const ORIGINS_HINT =
   'Origins that are allowed to connect to the application, separated by new lines, prefixed with the protocol (https://)'
 
-/**
- * Only `name` has a flag; the rest are reached through the multiselect.
- */
 const FIELDS = [
   { key: 'name', label: 'Name' },
   { key: 'allowed_origins', label: 'Allowed origins' },
@@ -40,6 +37,12 @@ export default class WebsocketApplicationUpdate extends CloudCommand {
 
   static override flags = {
     name: Flags.string({ description: 'Application name' }),
+    'allowed-origins': Flags.string({
+      description:
+        'Origins allowed to connect, comma-separated (https://example.com); empty clears them',
+    }),
+    'ping-interval': Flags.string({ description: 'Ping interval in seconds (1-60)' }),
+    'activity-timeout': Flags.string({ description: 'Activity timeout in seconds (1-60)' }),
     force: Flags.boolean({ description: 'Skip confirmation' }),
   }
 
@@ -60,18 +63,33 @@ export default class WebsocketApplicationUpdate extends CloudCommand {
       (field) => field.label,
     )
 
-    if (typeof flags.name === 'string') {
+    if (flags.name !== undefined) {
       ui.change('Name', application.name, flags.name)
+    }
+
+    if (flags['allowed-origins'] !== undefined) {
+      ui.change(
+        'Allowed origins',
+        application.allowedOrigins.join(', '),
+        originsFrom(flags['allowed-origins']).join(', '),
+      )
+    }
+
+    if (flags['ping-interval'] !== undefined) {
+      ui.change('Ping interval', String(application.pingInterval), flags['ping-interval'])
+    }
+
+    if (flags['activity-timeout'] !== undefined) {
+      ui.change('Activity timeout', String(application.activityTimeout), flags['activity-timeout'])
     }
 
     await this.confirmUpdate(ui, 'websocket application', fromFlags)
 
     const updated = await form.submit(async () => {
-      // The API takes the name on every update, so the current one is resent when it is unchanged.
-      const body: Record<string, unknown> = { name: application.name }
+      const body: Body = {}
 
       for (const field of changing) {
-        body[field.key] = await ask(form, ui, application, field.key)
+        await write(form, ui, application, field.key, body)
       }
 
       return ui.spin('Updating WebSocket application...', () =>
@@ -85,9 +103,15 @@ export default class WebsocketApplicationUpdate extends CloudCommand {
   }
 }
 
-function ask(form: Form, ui: Ui, application: WebsocketApplication, key: string): Promise<unknown> {
+async function write(
+  form: Form,
+  ui: Ui,
+  application: WebsocketApplication,
+  key: (typeof FIELDS)[number]['key'],
+  body: Body,
+): Promise<void> {
   if (key === 'name') {
-    return form.field<string>('name', {
+    body.name = await form.field<string>('name', {
       prompt: (current) =>
         ui.text({
           label: 'Application name',
@@ -95,36 +119,39 @@ function ask(form: Form, ui: Ui, application: WebsocketApplication, key: string)
           required: true,
         }),
     })
+
+    return
   }
 
   if (key === 'allowed_origins') {
-    return form
-      .field<string>('allowed_origins', {
+    body.allowed_origins = originsFrom(
+      await form.field<string>('allowed_origins', {
         prompt: (current) =>
           ui.textarea({
             label: 'Allowed origins',
             defaultValue: current ?? application.allowedOrigins.join('\n'),
             hint: ORIGINS_HINT,
           }),
-      })
-      .then((origins) =>
-        origins
-          .split('\n')
-          .map((origin) => origin.trim())
-          .filter((origin) => origin !== ''),
-      )
+      }),
+    )
+
+    return
   }
 
   const label = key === 'ping_interval' ? 'Ping interval' : 'Activity timeout'
   const was = key === 'ping_interval' ? application.pingInterval : application.activityTimeout
 
-  return form.field<number>(key, {
+  body[key] = await form.field<number>(key, {
     prompt: async (current) =>
       (await ui.number({ label, defaultValue: current ?? was, min: 1, max: 60, required: true })) ??
       was,
     parse: Number,
   })
 }
+
+/** The prompt puts one origin per line and the flag separates them with commas. */
+const originsFrom = (value: string): string[] =>
+  value.split(/[\s,]+/).filter((origin) => origin !== '')
 
 async function update(
   context: ResolverContext,

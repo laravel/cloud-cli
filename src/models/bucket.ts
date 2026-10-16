@@ -3,6 +3,17 @@ import { defineModel } from './define-model.js'
 import { undeclaredArray, undeclaredRecord } from './read.js'
 import type { Bucket } from './types.js'
 
+/** The labels the dashboard gives them; `default` lets Cloud place the bucket. */
+export const JURISDICTIONS = [
+  { value: 'default', label: 'Automatic' },
+  { value: 'eu', label: 'European Union' },
+  { value: 'us', label: 'United States' },
+]
+
+/** One Cloud added after this release reads as itself rather than blank. */
+export const jurisdictionLabel = (value: string): string =>
+  JURISDICTIONS.find((jurisdiction) => jurisdiction.value === value)?.label ?? value
+
 /** The API calls this resource `filesystems`. */
 export const BucketModel = defineModel<Bucket>()({
   resourceType: 'filesystems',

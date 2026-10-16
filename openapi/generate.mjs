@@ -21,6 +21,9 @@ const out = fileURLToPath(new URL('../src/api/schema.ts', import.meta.url))
 
 const ast = await openapiTS(spec, {
   enumValues: true,
+  // A request field with a default is one the server fills in when it is left out, so it stays
+  // optional; left on, `create_default_database` became required on every cluster create.
+  defaultNonNullable: false,
   transform: (schema) => (schema.format === 'binary' ? BLOB : undefined),
 })
 

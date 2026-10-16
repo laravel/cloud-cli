@@ -175,7 +175,8 @@
       "databaseSchemaId",
       "cacheId",
       "websocketApplicationId",
-      "secrets"
+      "secrets",
+      "resend"
     ],
     "environment-metrics": [
       "period",
@@ -284,6 +285,8 @@
       "hostname",
       "createdAt",
       "applicationIds"
-    ]
+    ],
+    "resend-domain": ["id", "name", "region", "status", "records", "lastVerifiedAt", "createdAt"],
+    "resend-sending-key": ["id", "name", "environmentCount"]
   }
 }

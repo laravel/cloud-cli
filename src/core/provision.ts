@@ -28,24 +28,21 @@ import type { ResolverContext } from './resolvers.js'
 /**
  * `--database` takes a word, not a type name.
  *
- * A word maps to a type and a major version, because that is how people name a database and not
- * how the API models one. The major is matched by prefix: `/databases/types` sends `17`/`18` for
- * Neon and `8.0`/`8.4` for MySQL, and only the first field is what anyone says out loud. Keeping
- * the version out of the type name is what lets `--database=postgres18` survive 19 replacing 18.
+ * A word maps to a type and, optionally, a major version, because that is how people name a
+ * database and not how the API models one. The major is matched by prefix: `/databases/types`
+ * sends `17`/`18` for Neon and `8.0`/`8.4` for MySQL, and only the first field is what anyone says
+ * out loud. A word without one takes the newest version offered, so `postgres` follows Neon from
+ * 18 to 19 on its own.
  */
-const ALIASES: Record<string, { type: string; major?: string }> = {
-  postgres: { type: 'neon_serverless_postgres', major: '18' },
-  postgres18: { type: 'neon_serverless_postgres', major: '18' },
-  postgres17: { type: 'neon_serverless_postgres', major: '17' },
-  mysql: { type: 'laravel_mysql' },
-  neon_serverless_postgres: { type: 'neon_serverless_postgres', major: '18' },
-  neon_serverless_postgres_18: { type: 'neon_serverless_postgres', major: '18' },
-  neon_serverless_postgres_17: { type: 'neon_serverless_postgres', major: '17' },
-  laravel_mysql: { type: 'laravel_mysql' },
-  laravel_mysql_8: { type: 'laravel_mysql' },
+const ALIASES: Record<string, string> = {
+  postgres: 'neon_serverless_postgres',
+  mysql: 'laravel_mysql',
 }
 
-export const DATABASE_WORDS = Object.keys(ALIASES)
+/** Types with presets, by their own name; `neon_serverless_postgres_17` is the type plus a major. */
+const TYPES = ['neon_serverless_postgres', 'laravel_mysql']
+
+export const DATABASE_WORDS = ['postgres', 'postgres<version>', 'mysql', ...TYPES]
 
 export const PRESET_NAMES = ['Dev', 'Prod', 'Scale'] as const
 
@@ -58,9 +55,27 @@ export function presetFrom(value: string | undefined): PresetName | null {
   return PRESET_NAMES.find((name) => name.toLowerCase() === wanted) ?? null
 }
 
-export const databaseWordFrom = (
+export function databaseWordFrom(
   value: string | undefined,
-): { type: string; major?: string } | null => ALIASES[(value ?? 'postgres18').toLowerCase()] ?? null
+): { type: string; major?: string } | null {
+  const word = (value ?? 'postgres').toLowerCase()
+  const versioned = /^(?<base>[a-z_]+?)_?(?<major>\d+)$/.exec(word)?.groups
+  const base = versioned?.base ?? word
+  const type = ALIASES[base] ?? (TYPES.includes(base) ? base : undefined)
+
+  if (type === undefined) {
+    return null
+  }
+
+  if (versioned?.major === undefined) {
+    return { type }
+  }
+
+  // The retired MySQL type names squashed the version into the identifier: `laravel_mysql_84`.
+  const major = type === 'laravel_mysql' && versioned.major === '84' ? '8.4' : versioned.major
+
+  return { type, major }
+}
 
 type ClusterBody = RequestBody<'/databases/clusters', 'post'>
 

@@ -12,7 +12,7 @@ import { CORS_FLAGS, CORS_SETTINGS, type Cors } from '../../core/bucket-cors.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '@laravel/nib/oclif'
 import { CloudError } from '../../core/errors.js'
-import { BucketModel } from '../../models/bucket.js'
+import { BucketModel, JURISDICTIONS } from '../../models/bucket.js'
 import type { Bucket } from '../../models/types.js'
 
 type StoreFilesystem = RequestBody<'/buckets', 'post'>
@@ -30,13 +30,6 @@ const PERMISSIONS = [
 ]
 
 const KEY_PERMISSIONS: BucketKeyPermission[] = ['read_only', 'read_write']
-
-/** The labels the dashboard gives them; `default` lets Cloud place the bucket. */
-const JURISDICTIONS = [
-  { value: 'default', label: 'Automatic' },
-  { value: 'eu', label: 'European Union' },
-  { value: 'us', label: 'United States' },
-]
 
 const JURISDICTION_VALUES: BucketJurisdiction[] = ['default', 'eu', 'us']
 
@@ -91,6 +84,7 @@ export default class BucketCreate extends CloudCommand {
             label: 'Jurisdiction',
             options: JURISDICTIONS,
             defaultValue: current ?? 'default',
+            hint: 'Where the bucket stores its data.',
           }),
         fallback: () => 'default',
       })

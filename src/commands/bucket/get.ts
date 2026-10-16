@@ -2,7 +2,7 @@ import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '@laravel/nib/oclif'
 import { resolveBucket } from '../../core/resolve-bucket.js'
-import { BucketModel } from '../../models/bucket.js'
+import { BucketModel, jurisdictionLabel } from '../../models/bucket.js'
 import { recordLines, timestamp } from '../../core/format.js'
 
 export default class BucketGet extends CloudCommand {
@@ -30,7 +30,7 @@ export default class BucketGet extends CloudCommand {
       { label: 'Type', value: bucket.type },
       { label: 'Status', value: bucket.status },
       { label: 'Visibility', value: bucket.visibility },
-      { label: 'Jurisdiction', value: bucket.jurisdiction },
+      { label: 'Jurisdiction', value: jurisdictionLabel(bucket.jurisdiction) },
       { label: 'Endpoint', value: bucket.endpoint ?? '—' },
       { label: 'URL', value: bucket.url ?? '—' },
       {

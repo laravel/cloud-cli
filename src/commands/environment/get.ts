@@ -4,7 +4,7 @@ import { cli } from '@laravel/nib/oclif'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 import { resolveApplication } from '../../core/resolvers.js'
 import { applicationUrl } from '../../models/application.js'
-import { EnvironmentModel, statusLabel } from '../../models/environment.js'
+import { EnvironmentModel, sender, statusLabel } from '../../models/environment.js'
 import type { DetailEntry } from '@laravel/nib/components'
 import type { Environment } from '../../models/types.js'
 import { maskEnvironmentVariables } from '../../models/environment.js'
@@ -62,6 +62,7 @@ export default class EnvironmentGet extends CloudCommand {
       { label: 'Build Command', value: environment.buildCommand },
       { label: 'Deploy Command', value: environment.deployCommand },
       { label: 'Instances', value: String((environment.instances ?? []).length) },
+      { label: 'Resend', value: environment.resend === null ? null : sender(environment.resend) },
       // `environment:variables` can add, change and delete them; nothing could show them.
       { label: 'Environment Variables', value: variableLines(environment, reveal) },
     ]

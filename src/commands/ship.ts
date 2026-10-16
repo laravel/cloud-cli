@@ -69,7 +69,8 @@ export default class Ship extends CloudCommand {
 
   static override flags = {
     database: Flags.string({
-      description: `Database type or alias (${DATABASE_WORDS.slice(0, 4).join(', ')}). Default: postgres18`,
+      description:
+        'Database type or alias (postgres, postgres<version>, mysql, or a type from `cloud database-cluster:types`). Unversioned aliases use the newest available version. Default: postgres',
     }),
     'database-preset': Flags.string({
       description: `Preset tier for the database (${PRESET_NAMES.join(', ').toLowerCase()}). Default: dev`,
@@ -89,11 +90,7 @@ export default class Ship extends CloudCommand {
 
   async run(): Promise<void> {
     const { flags } = await this.parse(Ship)
-    const ui = await this.open('Ship Application to Laravel Cloud', flags)
-
-    await ui.slideIn('WE MUST *SHIP*')
-
-    const { client, context } = await this.connect(ui)
+    const { ui, client, context } = await this.begin('Ship Application to Laravel Cloud', flags)
 
     await ensureRemoteGitRepo(ui, this.isInteractive)
 
