@@ -22,7 +22,7 @@ export default class EnvironmentSecretAttach extends CloudCommand {
 
   static override examples = cli(
     'environment-secret:attach',
-    'environment-secret:attach production sec-… sec-…',
+    'environment-secret:attach production scrt-… scrt-…',
   )
 
   static override jsonModel = EnvironmentModel

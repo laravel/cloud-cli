@@ -6,13 +6,8 @@ import { fetchRegions } from '../../core/regions.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '@laravel/nib/oclif'
 import { askConfigField, createKind } from '../../core/database-config.js'
-import {
-  describePreset,
-  hasPresets,
-  presetNamed,
-  presetProblems,
-  presetsFor,
-} from '../../core/database-presets.js'
+import { describePreset, fetchPresets, hasPresets } from '../../core/database-presets.js'
+import type { ResolverContext } from '../../core/resolvers.js'
 import type { DatabaseType } from '../../core/database-types.js'
 import {
   coerceConfigValue,
@@ -24,13 +19,12 @@ import { CloudError } from '../../core/errors.js'
 import type { Form } from '@laravel/nib/core'
 import { DatabaseClusterModel } from '../../models/database-cluster.js'
 import type { DatabaseCluster } from '../../models/types.js'
-import type { Ui } from '../../ui/headless.js'
 
 /** Lowercase, digits, hyphens and underscores — what the API will accept as a cluster name. */
 const NAME_PATTERN = /^[a-z0-9_-]+$/
 
 /** The way out of the canned configurations and into the schema's own fields. */
-const CUSTOM = 'Custom'
+const CUSTOM = 'custom'
 
 export default class DatabaseClusterCreate extends CloudCommand {
   static override description = 'Create a new database cluster'
@@ -154,7 +148,7 @@ export default class DatabaseClusterCreate extends CloudCommand {
         )
       }
 
-      const config = await this.resolveConfig(ui, form, typeName, type)
+      const config = await this.resolveConfig(context, form, type, clusterType, clusterRegion)
 
       return ui.spin('Creating database cluster...', () =>
         createCluster(client, {
@@ -176,46 +170,42 @@ export default class DatabaseClusterCreate extends CloudCommand {
   private preset: string | undefined
 
   private async resolveConfig(
-    ui: Ui,
+    context: ResolverContext,
     form: Form,
-    typeName: string,
     type: DatabaseType | undefined,
+    typeName: CreateBody['type'],
+    region: CreateBody['region'],
   ): Promise<Record<string, unknown>> {
-    const presets = presetsFor(typeName)
+    const { ui } = context
 
-    this.preset ??= await ui.select({
-      label: 'Configuration',
-      options: [...presets.map((preset) => preset.name), CUSTOM].map((name) => ({
-        value: name,
-        label: name,
-      })),
-      defaultValue: presets[0]?.name ?? CUSTOM,
-      info: (option) => {
-        if (option === undefined) {
-          return undefined
-        }
+    // Nobody can pick one headlessly, so a headless run goes straight to the schema's fields.
+    const presets = this.isInteractive
+      ? await ui.spin('Fetching database presets...', () => fetchPresets(context, typeName, region))
+      : []
 
-        const config = presetNamed(typeName, option.value)
+    // A choice made before a rejection may not exist in the region picked on the retry.
+    if (this.preset !== CUSTOM && !presets.some((preset) => preset.key === this.preset)) {
+      this.preset = await ui.select({
+        label: 'Configuration',
+        options: [
+          ...presets.map((preset) => ({ value: preset.key, label: preset.label })),
+          { value: CUSTOM, label: 'Custom' },
+        ],
+        defaultValue: presets[0]?.key ?? CUSTOM,
+        info: (option) => {
+          const preset = presets.find((candidate) => candidate.key === option?.value)
 
-        return config === undefined
-          ? `${option.value} configuration`
-          : describePreset(typeName, config)
-      },
-    })
+          return preset === undefined
+            ? 'Custom configuration'
+            : describePreset(typeName, preset.config)
+        },
+      })
+    }
 
-    const canned = presetNamed(typeName, this.preset)
+    const canned = presets.find((preset) => preset.key === this.preset)
 
     if (canned !== undefined) {
-      // A preset skips the prompts, so the schema is the only thing that would have checked it.
-      const problems = presetProblems(canned, type?.configSchema ?? [])
-
-      if (problems.length > 0) {
-        throw new CloudError(
-          `The ${this.preset} preset no longer matches what ${typeName} accepts: ${problems.join('; ')}. This is a bug in the CLI — use Custom for now.`,
-        )
-      }
-
-      return canned
+      return canned.config
     }
 
     const config: Record<string, unknown> = {}

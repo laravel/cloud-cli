@@ -57,6 +57,15 @@ export default class ApplicationGet extends CloudCommand {
       entries.push({ label: 'Root Directory', value: application.rootDirectory })
     }
 
+    entries.push(
+      { label: 'Framework', value: application.framework },
+      { label: 'Language', value: application.language },
+    )
+
+    if (application.notes !== null) {
+      entries.push({ label: 'Notes', value: application.notes })
+    }
+
     entries.push({
       label: 'Environments',
       value: application.environments.map((environment) => ({

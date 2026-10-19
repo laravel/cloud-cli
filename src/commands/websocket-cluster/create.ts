@@ -6,9 +6,13 @@ import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '@laravel/nib/oclif'
 import { CloudError } from '../../core/errors.js'
 import { WebsocketClusterModel } from '../../models/websocket-cluster.js'
-import { websocketServerMaxConnectionValues } from '../../api/schema.js'
-
-const MAX_CONNECTIONS = [100, 200, 500, 2000, 5000, 10000]
+import {
+  creatableType,
+  fetchWebsocketClusterTypes,
+  requireMaxConnections,
+  smallestTier,
+  tierOptions,
+} from '../../core/websocket.js'
 
 export default class WebsocketClusterCreate extends CloudCommand {
   static override description = 'Create a WebSocket cluster'
@@ -24,7 +28,7 @@ export default class WebsocketClusterCreate extends CloudCommand {
     name: Flags.string({ description: 'Cluster name' }),
     region: Flags.string({ description: 'Region (see cloud region:list)' }),
     'max-connections': Flags.string({
-      description: `Most concurrent connections (${websocketServerMaxConnectionValues.join(', ')})`,
+      description: 'Most concurrent connections (see cloud websocket-cluster:types)',
     }),
   }
 
@@ -35,13 +39,21 @@ export default class WebsocketClusterCreate extends CloudCommand {
     const { ui, client, context } = await this.begin('Create WebSocket Cluster', flags)
     const form = this.form(ui, { flags })
 
+    const type = creatableType(
+      await ui.spin('Fetching WebSocket cluster types...', () =>
+        fetchWebsocketClusterTypes(context),
+      ),
+    )
+
     const cluster = await form.submit(async () => {
       const name = await form.field<string>('name', {
         prompt: (current) =>
           ui.text({ label: 'Cluster name', defaultValue: current ?? '', required: true }),
       })
 
-      const regions = await ui.spin('Fetching regions...', () => fetchRegions(context))
+      const regions = (await ui.spin('Fetching regions...', () => fetchRegions(context))).filter(
+        (region) => type.regions.includes(region.value),
+      )
 
       const chosenRegion = await form.field<string>('region', {
         prompt: async (current) =>
@@ -64,20 +76,17 @@ export default class WebsocketClusterCreate extends CloudCommand {
         )
       }
 
-      const maxConnections = await form.field<number>('max_connections', {
+      const maxConnections = await form.field('max_connections', {
         prompt: (current) =>
           ui
             .select({
               label: 'Max connections',
-              options: MAX_CONNECTIONS.map((value) => ({
-                value: String(value),
-                label: String(value),
-              })),
-              defaultValue: String(current ?? MAX_CONNECTIONS[0]),
+              options: tierOptions(type),
+              defaultValue: String(current ?? smallestTier(type)),
             })
-            .then(Number),
-        fallback: () => MAX_CONNECTIONS[0],
-        parse: Number,
+            .then((value) => requireMaxConnections(type, value)),
+        fallback: () => smallestTier(type),
+        parse: (value) => requireMaxConnections(type, value),
       })
 
       return ui.spin('Creating WebSocket cluster...', async () => {

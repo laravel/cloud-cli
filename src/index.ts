@@ -81,6 +81,7 @@ import EnvironmentStop from './commands/environment/stop.js'
 import EnvironmentVanityDomain from './commands/environment/vanity-domain.js'
 import EnvironmentList from './commands/environment/list.js'
 import EnvironmentSecretAttach from './commands/environment-secret/attach.js'
+import EnvironmentSecretDetach from './commands/environment-secret/detach.js'
 import EnvironmentSecretList from './commands/environment-secret/list.js'
 import EnvironmentUpdate from './commands/environment/update.js'
 import EnvironmentVariables from './commands/environment/variables.js'
@@ -126,6 +127,7 @@ import WebsocketClusterDelete from './commands/websocket-cluster/delete.js'
 import WebsocketClusterGet from './commands/websocket-cluster/get.js'
 import WebsocketClusterList from './commands/websocket-cluster/list.js'
 import WebsocketClusterMetrics from './commands/websocket-cluster/metrics.js'
+import WebsocketClusterTypes from './commands/websocket-cluster/types.js'
 import WebsocketClusterUpdate from './commands/websocket-cluster/update.js'
 
 export const COMMANDS = {
@@ -196,6 +198,7 @@ export const COMMANDS = {
   'domain:verify': DomainVerify,
   'edge-network:list': EdgeNetworkList,
   'environment-secret:attach': EnvironmentSecretAttach,
+  'environment-secret:detach': EnvironmentSecretDetach,
   'environment-secret:list': EnvironmentSecretList,
   'environment:create': EnvironmentCreate,
   'environment:delete': EnvironmentDelete,
@@ -251,6 +254,7 @@ export const COMMANDS = {
   'websocket-cluster:get': WebsocketClusterGet,
   'websocket-cluster:list': WebsocketClusterList,
   'websocket-cluster:metrics': WebsocketClusterMetrics,
+  'websocket-cluster:types': WebsocketClusterTypes,
   'websocket-cluster:update': WebsocketClusterUpdate,
 }
 

@@ -1,4 +1,4 @@
-import { Args } from '@oclif/core'
+import { Args, Flags } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '@laravel/nib/oclif'
 import { CloudError } from '../../core/errors.js'
@@ -14,7 +14,15 @@ export default class DatabaseSnapshotCreate extends CloudCommand {
     cluster: Args.string({ description: 'The database cluster ID or name' }),
   }
 
-  static override examples = cli('database-snapshot:create', 'database-snapshot:create my-cluster')
+  static override flags = {
+    name: Flags.string({ description: 'Snapshot name (up to 100 characters)' }),
+    description: Flags.string({ description: 'Snapshot description (3 to 40 characters)' }),
+  }
+
+  static override examples = cli(
+    'database-snapshot:create',
+    'database-snapshot:create my-cluster --name=before-migration',
+  )
 
   static override jsonModel = DatabaseSnapshotModel
 
@@ -33,7 +41,13 @@ export default class DatabaseSnapshotCreate extends CloudCommand {
       })
 
       const description = await form.field<string>('description', {
-        prompt: (current) => ui.textarea({ label: 'Description', defaultValue: current ?? '' }),
+        prompt: (current) =>
+          ui.textarea({
+            label: 'Description',
+            placeholder: 'Optional',
+            defaultValue: current ?? '',
+          }),
+        fallback: () => '',
       })
 
       return ui.spin('Creating database snapshot...', async () => {

@@ -123,6 +123,26 @@ describe('deploy', () => {
     )
   })
 
+  it('stops and fails on the bare failed status', async () => {
+    const run = await runCloud(
+      ['deploy', 'app-1', 'production'],
+      {
+        ...ORGANIZATION,
+        ...READ,
+        'POST /environments/{environment}/deployments': one(deployment('pending')),
+        'GET /deployments/{deployment}': one(
+          deployment('failed', { failure_reason: 'Out of memory' }),
+        ),
+      },
+      { repo: 'laravel/store' },
+    )
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.json).toContainEqual(
+      expect.objectContaining({ status: 'failed', failure_reason: 'Out of memory' }),
+    )
+  }, 20_000)
+
   it('reports the step that failed, with its whole output', async () => {
     const run = await runCloud(
       ['deploy', 'app-1', 'production'],

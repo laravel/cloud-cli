@@ -3,6 +3,7 @@ import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '@laravel/nib/oclif'
 import { CloudError } from '../../core/errors.js'
 import { resolveWebsocketCluster } from '../../core/resolve-websocket.js'
+import { originsFrom } from '../../core/websocket.js'
 import { WebsocketApplicationModel } from '../../models/websocket-application.js'
 
 export default class WebsocketApplicationCreate extends CloudCommand {
@@ -29,7 +30,7 @@ export default class WebsocketApplicationCreate extends CloudCommand {
     }),
     'allowed-origins': Flags.string({
       description:
-        'Origins allowed to connect, one per line, with the protocol (https://). * allows all',
+        'Origins allowed to connect, comma-separated (https://example.com). * allows all',
     }),
   }
 
@@ -56,6 +57,7 @@ export default class WebsocketApplicationCreate extends CloudCommand {
             defaultValue: current ?? '',
             hint: 'Origins that are allowed to connect to the application, separated by new lines, prefixed with the protocol (https://)',
           }),
+        fallback: () => '',
       })
 
       const pingInterval = await form.field<number>('ping_interval', {
@@ -67,6 +69,7 @@ export default class WebsocketApplicationCreate extends CloudCommand {
             max: 60,
             required: true,
           })) ?? 60,
+        fallback: () => 60,
         parse: Number,
       })
 
@@ -79,13 +82,11 @@ export default class WebsocketApplicationCreate extends CloudCommand {
             max: 60,
             required: true,
           })) ?? 30,
+        fallback: () => 30,
         parse: Number,
       })
 
-      const allowed = origins
-        .split('\n')
-        .map((origin) => origin.trim())
-        .filter((origin) => origin !== '')
+      const allowed = originsFrom(origins)
 
       return ui.spin('Creating WebSocket application...', async () => {
         const { data } = await client.POST('/websocket-servers/{websocketServer}/applications', {

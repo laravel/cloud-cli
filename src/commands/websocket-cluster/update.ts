@@ -1,22 +1,18 @@
 import { Args, Flags } from '@oclif/core'
 import type { RequestBody, WebsocketServerMaxConnection } from '../../api/requests.js'
-import { oneOf } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '@laravel/nib/oclif'
 import { resolveWebsocketCluster } from '../../core/resolve-websocket.js'
 import type { ResolverContext } from '../../core/resolvers.js'
 import { WebsocketClusterModel } from '../../models/websocket-cluster.js'
 import type { WebsocketCluster } from '../../models/types.js'
+import {
+  fetchWebsocketClusterTypes,
+  requireMaxConnections,
+  requireType,
+  tierOptions,
+} from '../../core/websocket.js'
 
-const MAX_CONNECTIONS: WebsocketServerMaxConnection[] = [100, 200, 500, 2000, 5000, 10000]
-
-/** The API takes one of six numbers, so anything else is a bad flag rather than a bad request. */
-const maxConnectionsFrom = (value: string | number): WebsocketServerMaxConnection =>
-  oneOf(MAX_CONNECTIONS, Number(value)) ?? 100
-
-/**
- * `max_connections` has no flag of its own, so it can only be reached through the multiselect.
- */
 const FIELDS = [
   { key: 'name', label: 'Name' },
   { key: 'max_connections', label: 'Max connections' },
@@ -40,6 +36,9 @@ export default class WebsocketClusterUpdate extends CloudCommand {
 
   static override flags = {
     name: Flags.string({ description: 'Cluster name' }),
+    'max-connections': Flags.string({
+      description: 'Most concurrent connections (see cloud websocket-cluster:types)',
+    }),
     force: Flags.boolean({ description: 'Skip confirmation' }),
   }
 
@@ -60,8 +59,26 @@ export default class WebsocketClusterUpdate extends CloudCommand {
       (field) => field.label,
     )
 
+    // Fetched only when the tier is changing: it is the only field the plan decides.
+    const type = changing.some((field) => field.key === 'max_connections')
+      ? requireType(
+          await ui.spin('Fetching WebSocket cluster types...', () =>
+            fetchWebsocketClusterTypes(context),
+          ),
+          cluster.type,
+        )
+      : null
+
     if (typeof flags.name === 'string') {
       ui.change('Name', cluster.name, flags.name)
+    }
+
+    if (type !== null && typeof flags['max-connections'] === 'string') {
+      ui.change(
+        'Max connections',
+        cluster.maxConnections,
+        String(requireMaxConnections(type, flags['max-connections'])),
+      )
     }
 
     await this.confirmUpdate(ui, 'websocket cluster', fromFlags)
@@ -83,19 +100,20 @@ export default class WebsocketClusterUpdate extends CloudCommand {
           continue
         }
 
+        if (type === null) {
+          continue
+        }
+
         body.max_connections = await form.field<WebsocketServerMaxConnection>('max_connections', {
           prompt: (current) =>
             ui
               .select({
                 label: 'Max connections',
-                options: MAX_CONNECTIONS.map((value) => ({
-                  value: String(value),
-                  label: String(value),
-                })),
+                options: tierOptions(type),
                 defaultValue: String(current ?? cluster.maxConnections),
               })
-              .then((value) => maxConnectionsFrom(value)),
-          parse: maxConnectionsFrom,
+              .then((value) => requireMaxConnections(type, value)),
+          parse: (value) => requireMaxConnections(type, value),
         })
       }
 

@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { many, one, ORGANIZATION, REGIONS, rel, rels, res } from '../helpers/fixtures.js'
+import {
+  many,
+  one,
+  ORGANIZATION,
+  REGIONS,
+  rel,
+  rels,
+  res,
+  WEBSOCKET_TYPES,
+} from '../helpers/fixtures.js'
 import { runCloud, succeeded } from '../helpers/run-cloud.js'
 
 const CLUSTER = res(
@@ -10,7 +19,7 @@ const CLUSTER = res(
     type: 'reverb',
     region: 'us-east-2',
     status: 'running',
-    max_connections: 1000,
+    max_connections: 500,
     created_at: '2026-01-02T03:04:05.000000Z',
   },
   { applications: rels('websocketApplications', ['wsa-1']) },
@@ -41,6 +50,14 @@ const READ = {
   'GET /websocket-applications/{websocketApplication}': one(APPLICATION, [CLUSTER]),
 }
 
+const CREATE = {
+  ...ORGANIZATION,
+  ...REGIONS,
+  ...READ,
+  ...WEBSOCKET_TYPES,
+  'POST /websocket-servers': one(CLUSTER),
+}
+
 describe('websocket-cluster:create', () => {
   it('sends the type the API requires and nothing prompts for', async () => {
     // The body omitted `type` and 422'd on every run; nothing but a look at the request found it.
@@ -49,17 +66,71 @@ describe('websocket-cluster:create', () => {
         'websocket-cluster:create',
         '--name=realtime',
         '--region=us-east-2',
-        '--max-connections=1000',
+        '--max-connections=500',
       ],
-      { ...ORGANIZATION, ...REGIONS, ...READ, 'POST /websocket-servers': one(CLUSTER) },
+      CREATE,
     )
 
     succeeded(run)
-    expect(run.to('POST /websocket-servers')[0]?.body).toMatchObject({
+    expect(run.to('POST /websocket-servers')[0]?.body).toEqual({
       name: 'realtime',
       region: 'us-east-2',
       type: 'reverb',
+      max_connections: 500,
     })
+  })
+
+  it('takes the smallest tier the plan offers when none is named', async () => {
+    const run = await runCloud(
+      ['websocket-cluster:create', '--name=realtime', '--region=us-east-2'],
+      CREATE,
+    )
+
+    succeeded(run)
+    expect(run.to('POST /websocket-servers')[0]?.body).toMatchObject({ max_connections: 100 })
+  })
+
+  it('refuses a tier the plan does not include, before creating anything', async () => {
+    const run = await runCloud(
+      [
+        'websocket-cluster:create',
+        '--name=realtime',
+        '--region=us-east-2',
+        '--max-connections=10000',
+      ],
+      CREATE,
+    )
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain('10000')
+    expect(run.to('POST /websocket-servers')).toHaveLength(0)
+  })
+
+  it('refuses a region the type does not run in', async () => {
+    const run = await runCloud(
+      ['websocket-cluster:create', '--name=realtime', '--region=me-central-1'],
+      CREATE,
+    )
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.to('POST /websocket-servers')).toHaveLength(0)
+  })
+})
+
+describe('websocket-cluster:types', () => {
+  it('emits every type with its tiers, the ones off the plan included', async () => {
+    const run = await runCloud(['websocket-cluster:types'], { ...ORGANIZATION, ...WEBSOCKET_TYPES })
+
+    succeeded(run)
+    expect(run.payload).toMatchObject([
+      {
+        type: 'reverb',
+        available: true,
+        maxConnections: expect.arrayContaining([
+          { value: 10000, label: '10,000', available: false },
+        ]),
+      },
+    ])
   })
 })
 
@@ -131,6 +202,30 @@ describe('websocket-application:create', () => {
         activity_timeout: 60,
       },
     )
+  })
+
+  it('splits comma-separated origins, and needs only a name when nobody is there', async () => {
+    const run = await runCloud(
+      [
+        'websocket-application:create',
+        'ws-1',
+        '--name=chat',
+        '--allowed-origins=https://a.test, https://b.test',
+      ],
+      {
+        ...ORGANIZATION,
+        ...READ,
+        'POST /websocket-servers/{websocketServer}/applications': one(APPLICATION, [CLUSTER]),
+      },
+    )
+
+    succeeded(run)
+    expect(run.to('POST /websocket-servers/{websocketServer}/applications')[0]?.body).toEqual({
+      name: 'chat',
+      ping_interval: 60,
+      activity_timeout: 30,
+      allowed_origins: ['https://a.test', 'https://b.test'],
+    })
   })
 })
 
@@ -219,7 +314,7 @@ describe('websocket-cluster:get, :list and :update', () => {
       type: 'reverb',
       region: 'us-east-2',
       // A string, which is what this field has always published, and `--json` is contract.
-      maxConnections: '1000',
+      maxConnections: '500',
       applicationIds: ['wsa-1'],
     })
   })
@@ -240,6 +335,39 @@ describe('websocket-cluster:get, :list and :update', () => {
 
     succeeded(run)
     expect(run.to('PATCH /websocket-servers/{websocketServer}')[0]?.body).toEqual({ name: 'live' })
+    expect(run.to('GET /websocket-servers/types')).toHaveLength(0)
+  })
+
+  it('sends a max connections tier the plan offers', async () => {
+    const run = await runCloud(
+      ['websocket-cluster:update', 'ws-1', '--max-connections=2000', '--force'],
+      {
+        ...ORGANIZATION,
+        ...READ,
+        ...WEBSOCKET_TYPES,
+        'PATCH /websocket-servers/{websocketServer}': one(CLUSTER),
+      },
+    )
+
+    succeeded(run)
+    expect(run.to('PATCH /websocket-servers/{websocketServer}')[0]?.body).toEqual({
+      max_connections: 2000,
+    })
+  })
+
+  it('refuses a tier off the plan before sending anything', async () => {
+    const run = await runCloud(
+      ['websocket-cluster:update', 'ws-1', '--max-connections=10000', '--force'],
+      {
+        ...ORGANIZATION,
+        ...READ,
+        ...WEBSOCKET_TYPES,
+        'PATCH /websocket-servers/{websocketServer}': one(CLUSTER),
+      },
+    )
+
+    expect(run.error?.message).toContain('Your plan does not include 10000')
+    expect(run.to('PATCH /websocket-servers/{websocketServer}')).toHaveLength(0)
   })
 })
 

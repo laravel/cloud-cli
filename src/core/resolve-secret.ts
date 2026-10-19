@@ -21,6 +21,23 @@ export const fetchSecrets = async (
   return toPage(data, (resource) => SecretModel.fromResource(resource))
 }
 
+/**
+ * The secrets attached to an environment. There is no endpoint of their own; they arrive as an
+ * include on the environment, which is never paged, so this is all of them.
+ */
+export async function fetchAttachedSecrets(
+  context: ResolverContext,
+  environmentId: string,
+): Promise<Secret[]> {
+  const { data } = await context.client.GET('/environments/{environment}', {
+    params: { path: { environment: environmentId }, query: { include: ['secrets'] } },
+  })
+
+  return (data?.included ?? [])
+    .filter((resource) => resource.type === 'secrets')
+    .map((resource) => SecretModel.fromResource(resource))
+}
+
 /** How a secret reads in a table — the list command and the picker share it. */
 export const SECRET_COLUMNS = {
   headers: ['ID', 'Name', 'Notes', 'Created At'],

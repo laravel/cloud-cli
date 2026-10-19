@@ -2944,6 +2944,7 @@ export interface components {
     Framework:
       | 'laravel'
       | 'symfony'
+      | 'jigsaw'
       | 'html'
       | 'php'
       | 'express'
@@ -2953,6 +2954,7 @@ export interface components {
       | 'tanstack'
       | 'elysia'
       | 'nestjs'
+      | 'astro'
       | 'javascript'
       | 'go'
       | 'ruby'
@@ -3178,7 +3180,7 @@ export interface components {
      * MetricPeriod
      * @enum {string}
      */
-    MetricPeriod: '6h' | '24h' | '3d' | '7d' | '30d'
+    MetricPeriod: '1h' | '6h' | '24h' | '3d' | '7d' | '30d'
     /**
      * NodeVersion
      * @enum {string}
@@ -9852,6 +9854,7 @@ export const frameworkValues: ReadonlyArray<
 > = [
   'laravel',
   'symfony',
+  'jigsaw',
   'html',
   'php',
   'express',
@@ -9861,6 +9864,7 @@ export const frameworkValues: ReadonlyArray<
   'tanstack',
   'elysia',
   'nestjs',
+  'astro',
   'javascript',
   'go',
   'ruby',
@@ -9973,7 +9977,7 @@ export const languageValues: ReadonlyArray<
 > = ['html', 'php', 'javascript', 'python', 'go', 'ruby', 'java', 'rust']
 export const metricPeriodValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['MetricPeriod']
-> = ['6h', '24h', '3d', '7d', '30d']
+> = ['1h', '6h', '24h', '3d', '7d', '30d']
 export const nodeVersionValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['NodeVersion']
 > = ['20', '22', '24', '26']

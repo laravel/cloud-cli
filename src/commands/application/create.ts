@@ -35,6 +35,10 @@ export default class ApplicationCreate extends CloudCommand {
     'root-directory': Flags.string({
       description: 'Repository subdirectory containing the app (monorepos)',
     }),
+    'build-command': Flags.string({ description: 'Build command to run on deploy' }),
+    cluster: Flags.string({
+      description: 'Dedicated cluster ID to deploy to (see cloud dedicated-cluster:list)',
+    }),
   }
 
   static override jsonModel = ApplicationModel
@@ -82,10 +86,21 @@ export default class ApplicationCreate extends CloudCommand {
       })
 
       // Never asked for, but declared so a rejection can name the value we sent.
-      const rootDirectory = form.declare('root_directory')
+      // The API rejects a trailing slash, which is what shell completion gives you.
+      const rootDirectory = form.declare('root_directory')?.replace(/\/+$/, '')
+      const buildCommand = form.declare('build_command')
+      const clusterId = form.declare('cluster_id', { flag: 'cluster' })
 
       return ui.spin('Creating application...', () =>
-        this.createApplication(client, { name, repository, region, rootDirectory, provider }),
+        this.createApplication(client, {
+          name,
+          repository,
+          region,
+          rootDirectory,
+          provider,
+          buildCommand,
+          clusterId,
+        }),
       )
     })
 
@@ -195,6 +210,8 @@ export default class ApplicationCreate extends CloudCommand {
       region: string
       rootDirectory: string | undefined
       provider: string
+      buildCommand: string | undefined
+      clusterId: string | undefined
     },
   ): Promise<Application> {
     const { data } = await client.POST('/applications', {
@@ -206,6 +223,12 @@ export default class ApplicationCreate extends CloudCommand {
         ...(input.rootDirectory === undefined || input.rootDirectory === ''
           ? {}
           : { root_directory: input.rootDirectory }),
+        ...(input.buildCommand === undefined || input.buildCommand === ''
+          ? {}
+          : { build_command: input.buildCommand }),
+        ...(input.clusterId === undefined || input.clusterId === ''
+          ? {}
+          : { cluster_id: input.clusterId }),
       },
     })
 

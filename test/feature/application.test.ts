@@ -19,6 +19,9 @@ const APPLICATION = application({
   repository: { full_name: 'laravel/store', default_branch: 'main' },
   slack_channel: '#deploys',
   root_directory: 'apps/web',
+  framework: 'laravel',
+  language: 'php',
+  notes: null,
 })
 
 const WITH_RELATIONS = res('applications', 'app-1', APPLICATION.attributes, {
@@ -48,6 +51,9 @@ describe('application:list', () => {
         repositoryBranch: 'main',
         slackChannel: '#deploys',
         rootDirectory: 'apps/web',
+        framework: 'laravel',
+        language: 'php',
+        notes: null,
         organizationId: 'org-1',
         defaultEnvironmentId: 'env-1',
         environmentIds: ['env-1'],
@@ -102,7 +108,7 @@ describe('application:create', () => {
         '--repository=laravel/store',
         '--region=us-east-2',
         '--source-provider=github',
-        '--root-directory=apps/web',
+        '--root-directory=apps/web/',
       ],
       {
         ...ORGANIZATION,
@@ -119,6 +125,32 @@ describe('application:create', () => {
       region: 'us-east-2',
       source_control_provider_type: 'github',
       root_directory: 'apps/web',
+    })
+  })
+
+  it('sends the build command and dedicated cluster', async () => {
+    const run = await runCloud(
+      [
+        'application:create',
+        '--name=Store',
+        '--repository=laravel/store',
+        '--region=us-east-2',
+        '--source-provider=github',
+        '--build-command=npm run build',
+        '--cluster=cluster-1',
+      ],
+      {
+        ...ORGANIZATION,
+        'GET /meta/regions': { data: [{ name: 'us-east-2', label: 'Ohio' }] },
+        'POST /applications': one(WITH_RELATIONS, [organization()]),
+        ...READ,
+      },
+    )
+
+    succeeded(run)
+    expect(run.to('POST /applications')[0]?.body).toMatchObject({
+      build_command: 'npm run build',
+      cluster_id: 'cluster-1',
     })
   })
 

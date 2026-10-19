@@ -59,6 +59,8 @@ const matches = (pattern: string, path: string): boolean => {
   return expression.test(path)
 }
 
+const parameters = (route: string): number => route.split('{').length - 1
+
 const isStubResponse = (value: unknown): value is StubResponse =>
   typeof value === 'object' &&
   value !== null &&
@@ -91,11 +93,15 @@ export async function stubApi(routes: StubRoutes): Promise<StubApi> {
 
       requests.push(request)
 
-      const key = Object.keys(routes).find((candidate) => {
-        const [method, pattern] = candidate.split(' ')
+      // Fewest parameters first, as the API's router does: `/websocket-servers/types` is not a
+      // cluster called `types`.
+      const key = Object.keys(routes)
+        .filter((candidate) => {
+          const [method, pattern] = candidate.split(' ')
 
-        return method === request.method && pattern !== undefined && matches(pattern, path)
-      })
+          return method === request.method && pattern !== undefined && matches(pattern, path)
+        })
+        .sort((a, b) => parameters(a) - parameters(b))[0]
 
       if (key === undefined) {
         unmatched.push(request)

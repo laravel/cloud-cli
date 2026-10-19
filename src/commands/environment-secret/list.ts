@@ -4,6 +4,7 @@ import type { Secret } from '../../models/types.js'
 import type { Page } from '@laravel/nib/core'
 import { listFlags, cli } from '@laravel/nib/oclif'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
+import { fetchAttachedSecrets } from '../../core/resolve-secret.js'
 import { SecretModel } from '../../models/secret.js'
 import { dateTime } from '../../core/format.js'
 
@@ -22,19 +23,11 @@ export default class EnvironmentSecretList extends CloudCommand {
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(EnvironmentSecretList)
-    const { ui, client, context } = await this.begin('Environment Secrets', flags)
+    const { ui, context } = await this.begin('Environment Secrets', flags)
     const environment = await resolveEnvironment(context, args.environment)
 
-    // The environment carries its secrets as an include; there is no endpoint of their own, and an
-    // include is never paged, so this is the only page there is.
     const fetchPage = async (): Promise<Page<Secret>> => {
-      const { data } = await client.GET('/environments/{environment}', {
-        params: { path: { environment: environment.id }, query: { include: ['secrets'] } },
-      })
-
-      const items = (data?.included ?? [])
-        .filter((resource) => resource.type === 'secrets')
-        .map((resource) => SecretModel.fromResource(resource))
+      const items = await fetchAttachedSecrets(context, environment.id)
 
       return { items, last: true, total: items.length }
     }

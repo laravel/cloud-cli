@@ -2,8 +2,9 @@ import type { CloudClient } from '../api/client.js'
 import type { RequestBody } from '../api/requests.js'
 import { asClusterConfig } from '../api/requests.js'
 import { byVersion, fetchDatabaseTypes } from './database-types.js'
-import { hasPresets, presetNamed, type PresetConfig } from './database-presets.js'
+import { fetchPresets, hasPresets, pickPreset } from './database-presets.js'
 import { CloudError } from './errors.js'
+import { creatableType, fetchWebsocketClusterTypes, smallestTier } from './websocket.js'
 import { DatabaseClusterModel } from '../models/database-cluster.js'
 import { DatabaseModel } from '../models/database.js'
 import { WebsocketApplicationModel } from '../models/websocket-application.js'
@@ -44,17 +45,6 @@ const TYPES = ['neon_serverless_postgres', 'laravel_mysql']
 
 export const DATABASE_WORDS = ['postgres', 'postgres<version>', 'mysql', ...TYPES]
 
-export const PRESET_NAMES = ['Dev', 'Prod', 'Scale'] as const
-
-export type PresetName = (typeof PRESET_NAMES)[number]
-
-/** `dev`, `DEV` and `Dev` are the same answer; anything else is not one. */
-export function presetFrom(value: string | undefined): PresetName | null {
-  const wanted = (value ?? 'dev').toLowerCase()
-
-  return PRESET_NAMES.find((name) => name.toLowerCase() === wanted) ?? null
-}
-
 export function databaseWordFrom(
   value: string | undefined,
 ): { type: string; major?: string } | null {
@@ -92,7 +82,8 @@ export async function createDatabaseCluster(
   input: {
     type: string
     major?: string | undefined
-    preset: PresetName
+    /** A key from `/databases/presets`, any case. Left out, it is `dev` or the first offered. */
+    preset?: string | undefined
     name: string
     region: string
   },
@@ -123,19 +114,20 @@ export async function createDatabaseCluster(
     })
   }
 
-  const config = presetNamed(type.type, input.preset)
-
-  if (config === undefined) {
-    throw new CloudError(`There is no ${input.preset} preset for "${input.type}".`)
-  }
+  const clusterType = type.type as ClusterBody['type']
+  const region = input.region as ClusterBody['region']
+  const preset = pickPreset(await fetchPresets(context, clusterType, region), input.preset, {
+    type: type.type,
+    region,
+  })
 
   return createCluster(context.client, {
     name: input.name,
-    type: type.type,
+    type: clusterType,
     version,
-    region: input.region as ClusterBody['region'],
-    config: asClusterConfig(config as PresetConfig),
-  } as ClusterBody)
+    region,
+    config: asClusterConfig(preset.config),
+  })
 }
 
 async function createCluster(client: CloudClient, body: ClusterBody): Promise<DatabaseCluster> {
@@ -165,17 +157,20 @@ export async function createSchema(
   return DatabaseModel.fromResource(data.data)
 }
 
+/** At the smallest tier the plan offers: nothing has said it needs more. */
 export async function createWebsocketCluster(
-  client: CloudClient,
-  input: { name: string; region: string; maxConnections: number },
+  context: ResolverContext,
+  input: { name: string; region: string },
 ): Promise<WebsocketCluster> {
-  const { data } = await client.POST('/websocket-servers', {
+  const type = creatableType(await fetchWebsocketClusterTypes(context))
+
+  const { data } = await context.client.POST('/websocket-servers', {
     // `type` is required and the API takes exactly one value.
     body: {
       name: input.name,
       type: 'reverb',
       region: input.region as RequestBody<'/websocket-servers', 'post'>['region'],
-      max_connections: input.maxConnections,
+      max_connections: smallestTier(type),
     },
   })
 

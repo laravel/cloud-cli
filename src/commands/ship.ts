@@ -17,8 +17,6 @@ import {
   DATABASE_WORDS,
   databaseWordFrom,
   derivedName,
-  PRESET_NAMES,
-  presetFrom,
 } from '../core/provision.js'
 import type { Project } from '../core/project.js'
 import { fetchRegions } from '../core/regions.js'
@@ -73,7 +71,8 @@ export default class Ship extends CloudCommand {
         'Database type or alias (postgres, postgres<version>, mysql, or a type from `cloud database-cluster:types`). Unversioned aliases use the newest available version. Default: postgres',
     }),
     'database-preset': Flags.string({
-      description: `Preset tier for the database (${PRESET_NAMES.join(', ').toLowerCase()}). Default: dev`,
+      description:
+        'Database preset, as Cloud offers it for the type and region (dev, prod, scale). Default: dev, or the first offered',
     }),
     name: Flags.string({ description: 'Application name. Default: derived from the repository' }),
     region: Flags.string({
@@ -81,6 +80,10 @@ export default class Ship extends CloudCommand {
     }),
     'root-directory': Flags.string({
       description: 'Repository subdirectory containing the app (monorepos)',
+    }),
+    'build-command': Flags.string({ description: 'Build command to run on deploy' }),
+    cluster: Flags.string({
+      description: 'Dedicated cluster ID to deploy to (see cloud dedicated-cluster:list)',
     }),
     'source-provider': Flags.string({
       description:
@@ -248,6 +251,9 @@ export default class Ship extends CloudCommand {
       // Never asked for, but declared so a rejection can name the value we sent.
       form.declare('root_directory')
 
+      const buildCommand = form.declare('build_command')
+      const clusterId = form.declare('cluster_id', { flag: 'cluster' })
+
       return ui.task({ label: 'Creating application' }, () =>
         create(context.client, {
           name,
@@ -256,6 +262,10 @@ export default class Ship extends CloudCommand {
           source_control_provider_type:
             provider as components['schemas']['SourceControlProviderType'],
           ...(input.rootDirectory === null ? {} : { root_directory: input.rootDirectory }),
+          ...(buildCommand === undefined || buildCommand === ''
+            ? {}
+            : { build_command: buildCommand }),
+          ...(clusterId === undefined || clusterId === '' ? {} : { cluster_id: clusterId }),
         }),
       )
     })
@@ -433,7 +443,6 @@ export default class Ship extends CloudCommand {
 
     const environmentBody: UpdateEnvironment = {}
     const word = databaseWordFrom(asString(flags.database))
-    const preset = presetFrom(asString(flags['database-preset']))
 
     if (word === null) {
       throw new CloudError(
@@ -441,17 +450,11 @@ export default class Ship extends CloudCommand {
       )
     }
 
-    if (preset === null) {
-      throw new CloudError(
-        `Unknown --database-preset value "${String(flags['database-preset'])}". Use one of: ${PRESET_NAMES.join(', ')}.`,
-      )
-    }
-
     const cluster = await ui.spin('Creating database cluster...', () =>
       createDatabaseCluster(context, {
         type: word.type,
         major: word.major,
-        preset,
+        preset: asString(flags['database-preset']),
         name: derivedName(application.name, 'database'),
         region: application.region,
       }),
@@ -465,10 +468,9 @@ export default class Ship extends CloudCommand {
 
     if (offer.websockets) {
       const websocketCluster = await ui.spin('Creating WebSocket cluster...', () =>
-        createWebsocketCluster(context.client, {
+        createWebsocketCluster(context, {
           name: derivedName(application.name, 'websockets'),
           region: application.region,
-          maxConnections: 100,
         }),
       )
 
@@ -506,7 +508,6 @@ export default class Ship extends CloudCommand {
         createDatabaseCluster(context, {
           type: 'neon_serverless_postgres',
           major: '18',
-          preset: 'Dev',
           name: derivedName(application.name, 'database'),
           region: application.region,
         }),
@@ -541,10 +542,9 @@ export default class Ship extends CloudCommand {
     const cluster =
       clusters.length === 0
         ? await ui.spin('Creating WebSocket cluster...', () =>
-            createWebsocketCluster(context.client, {
+            createWebsocketCluster(context, {
               name: derivedName(application.name, 'websockets'),
               region: application.region,
-              maxConnections: 100,
             }),
           )
         : await resolveWebsocketCluster(context)

@@ -13787,6 +13787,7 @@
         "enum": [
           "laravel",
           "symfony",
+          "jigsaw",
           "html",
           "php",
           "express",
@@ -13796,6 +13797,7 @@
           "tanstack",
           "elysia",
           "nestjs",
+          "astro",
           "javascript",
           "go",
           "ruby",
@@ -14247,7 +14249,7 @@
       },
       "MetricPeriod": {
         "type": "string",
-        "enum": ["6h", "24h", "3d", "7d", "30d"],
+        "enum": ["1h", "6h", "24h", "3d", "7d", "30d"],
         "title": "MetricPeriod"
       },
       "NodeVersion": {

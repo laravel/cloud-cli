@@ -87,7 +87,7 @@ describe('secret:delete', () => {
   })
 })
 
-describe('environment-secret:attach and :list', () => {
+describe('environment-secret:attach, :detach and :list', () => {
   const ENVIRONMENT = res(
     'environments',
     'env-1',
@@ -116,6 +116,43 @@ describe('environment-secret:attach and :list', () => {
     expect(run.to('POST /environments/{environment}/secrets')[0]?.body).toEqual({
       secrets: ['scrt-1'],
     })
+  })
+
+  it('detaches each secret by id, once --force is given', async () => {
+    const run = await runCloud(['environment-secret:detach', 'env-1', 'scrt-1', '--force'], {
+      ...ROUTES,
+      'DELETE /environments/{environment}/secrets/{secret}': one(ENVIRONMENT, [APPLICATION]),
+    })
+
+    succeeded(run)
+    expect(
+      run.to('DELETE /environments/{environment}/secrets/{secret}').map((request) => request.path),
+    ).toEqual(['/environments/env-1/secrets/scrt-1'])
+    expect(run.payload).toMatchObject({ id: 'env-1' })
+  })
+
+  it('refuses to detach without --force when nobody can confirm', async () => {
+    const run = await runCloud(['environment-secret:detach', 'env-1', 'scrt-1'], {
+      ...ROUTES,
+      'DELETE /environments/{environment}/secrets/{secret}': one(ENVIRONMENT, [APPLICATION]),
+    })
+
+    expect(run.error).toMatchObject({ code: 'force_required' })
+    expect(run.to('DELETE /environments/{environment}/secrets/{secret}')).toHaveLength(0)
+  })
+
+  it('refuses a secret that is not attached, before detaching anything', async () => {
+    const run = await runCloud(
+      ['environment-secret:detach', 'env-1', 'scrt-1', 'scrt-9', '--force'],
+      {
+        ...ROUTES,
+        'DELETE /environments/{environment}/secrets/{secret}': one(ENVIRONMENT, [APPLICATION]),
+      },
+    )
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain('scrt-9')
+    expect(run.to('DELETE /environments/{environment}/secrets/{secret}')).toHaveLength(0)
   })
 
   it('lists what is attached to the environment', async () => {

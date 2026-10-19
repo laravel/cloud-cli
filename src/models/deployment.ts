@@ -112,7 +112,10 @@ export const deploymentIsFinished = (deployment: Deployment): boolean =>
   deployment.status === 'cancelled'
 
 export const deploymentHasFailed = (deployment: Deployment): boolean =>
-  deployment.status === 'deployment.failed' || deployment.status === 'build.failed'
+  FAILED.has(deployment.status)
+
+/** `failed` is the API's own ending for a deployment that broke outside either step. */
+const FAILED = new Set<DeploymentStatus>(['build.failed', 'deployment.failed', 'failed'])
 
 /** Seconds from `startedAt` to `finishedAt`, or to now while it is still running. */
 export const deploymentSeconds = (deployment: Deployment, now: Date = new Date()): number =>

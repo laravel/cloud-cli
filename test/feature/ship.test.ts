@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import {
   application,
+  DATABASE_PRESETS,
   environment,
   many,
   one,
@@ -10,6 +11,7 @@ import {
   rel,
   rels,
   res,
+  WEBSOCKET_TYPES,
 } from '../helpers/fixtures.js'
 import { runCloud, succeeded } from '../helpers/run-cloud.js'
 
@@ -77,6 +79,7 @@ const ROUTES = {
   ...ORGANIZATION,
   ...REGIONS,
   ...TYPES,
+  ...DATABASE_PRESETS,
   'GET /applications': many([], [organization()]),
   'GET /applications/{application}': one(APPLICATION, [organization(), ENVIRONMENT]),
   'POST /applications': one(APPLICATION, [organization()]),
@@ -105,6 +108,20 @@ describe('ship --no-interaction', () => {
       repository: 'laravel/store',
       region: 'us-east-2',
       source_control_provider_type: 'github',
+    })
+  })
+
+  it('sends the build command and dedicated cluster', async () => {
+    const run = await runCloud(
+      [...SHIP, '--build-command=npm run build', '--cluster=cluster-1'],
+      ROUTES,
+      { repo: 'laravel/store' },
+    )
+
+    succeeded(run)
+    expect(run.to('POST /applications')[0]?.body).toMatchObject({
+      build_command: 'npm run build',
+      cluster_id: 'cluster-1',
     })
   })
 
@@ -176,6 +193,37 @@ describe('ship --no-interaction', () => {
     })
   })
 
+  it('creates a WebSocket cluster at the smallest tier the plan offers when Reverb is installed', async () => {
+    const run = await runCloud(
+      SHIP,
+      {
+        ...ROUTES,
+        ...WEBSOCKET_TYPES,
+        'POST /websocket-servers': one(
+          res('websocketServers', 'ws-1', { name: 'my_store', type: 'reverb' }),
+        ),
+        'POST /websocket-servers/{websocketServer}/applications': one(
+          res('websocketApplications', 'wsa-1', { name: 'my_store' }),
+        ),
+      },
+      {
+        repo: 'laravel/store',
+        files: {
+          'composer.json': composer({ 'laravel/framework': '^12.0', 'laravel/reverb': '^1.0' }),
+        },
+      },
+    )
+
+    succeeded(run)
+    expect(run.to('POST /websocket-servers')[0]?.body).toMatchObject({
+      type: 'reverb',
+      max_connections: 100,
+    })
+    expect(run.to('PATCH /environments/{environment}')[0]?.body).toMatchObject({
+      websocket_application_id: 'wsa-1',
+    })
+  })
+
   it('sends no PHP settings for a Node app', async () => {
     const run = await runCloud(SHIP, ROUTES, {
       repo: 'laravel/store',
@@ -207,6 +255,46 @@ describe('ship --no-interaction', () => {
       version: '8.4',
       config: { size: 'mysql-flex-2gb', storage: 20, retention_days: 7 },
     })
+
+    // Sizes differ by region, so the presets are asked for where the cluster will be.
+    const [asked] = run.to('GET /databases/presets')
+
+    expect(asked?.query.get('type')).toBe('laravel_mysql')
+    expect(asked?.query.get('region')).toBe('us-east-2')
+  })
+
+  it('takes the first preset offered when the plan leaves out dev', async () => {
+    const run = await runCloud(
+      SHIP,
+      {
+        ...ROUTES,
+        'GET /databases/presets': {
+          data: [
+            {
+              key: 'prod',
+              label: 'Prod',
+              config: { cu_min: 0.25, cu_max: 1, suspend_seconds: 0, retention_days: 7 },
+            },
+          ],
+        },
+      },
+      { repo: 'laravel/store' },
+    )
+
+    succeeded(run)
+    expect(run.to('POST /databases/clusters')[0]?.body).toMatchObject({
+      config: { cu_max: 1, retention_days: 7 },
+    })
+  })
+
+  it('refuses a named preset the API does not offer, before creating a cluster', async () => {
+    const run = await runCloud([...SHIP, '--database-preset=huge'], ROUTES, {
+      repo: 'laravel/store',
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain('Use one of: dev, prod, scale')
+    expect(run.to('POST /databases/clusters')).toHaveLength(0)
   })
 
   it('follows postgres to the newest version offered, rather than pinning a major', async () => {

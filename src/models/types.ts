@@ -61,6 +61,9 @@ export type Application = {
   slackChannel: string | null
   avatarUrl: string | null
   rootDirectory: string | null
+  framework: string | null
+  language: string | null
+  notes: string | null
   createdAt: string | null
   repositoryId: string | null
   organizationId: string | null
@@ -382,6 +385,16 @@ export type CacheType = {
   regions: string[]
   sizes: CacheTypeSize[]
   supportsAutoUpgrade: boolean
+}
+
+export type WebsocketClusterTier = { value: number; label: string; available: boolean }
+
+export type WebsocketClusterType = {
+  type: string
+  label: string
+  available: boolean
+  regions: string[]
+  maxConnections: WebsocketClusterTier[]
 }
 
 export type LogLevel = 'info' | 'warning' | 'error' | 'debug'

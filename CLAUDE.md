@@ -439,7 +439,10 @@ spec — that is how `websocket-cluster:create` came to omit a required `type`. 
 - **Don't hard-code what the API sends at run time** — type names, creatable versions, config
   schemas with bounds and enums.
 - **Sort versions** with `byVersion`; nothing promises `/databases/types` sends them in order.
-- **Presets are checked** by `presetProblems`, since nothing serves them.
+- **Presets come from `/databases/presets`**, per type and region. A plan or region can leave
+  `dev` out, so `pickPreset` falls back to the first offered unless one was named.
+- **WebSocket tiers come from `/websocket-servers/types`**, with `available` per plan. The
+  `WebsocketServerMaxConnection` enum is asserted after checking against that list, never offered.
 - **`config_schema[].enum` carries numbers** despite being typed `list<string>`. `toConfigField`
   coerces with `String` at the wire boundary.
 
@@ -663,7 +666,8 @@ through oclif headless, and returns the JSON it emitted **and every request it s
 mocked. Assert on request bodies — `run.to('POST /caches')[0].body` — since that is where the
 costly bugs have been.
 
-- Routes are written as the spec writes them; the harness strips `/api`.
+- Routes are written as the spec writes them; the harness strips `/api`. A literal route beats a
+  parameterized one, as in the API: `/websocket-servers/types` is not a cluster called `types`.
 - **Use real id prefixes** from `src/core/id-prefixes.ts`. A wrong one still passes by falling
   through to the list path, so the test stops covering the id path.
 - **A relationship is absent unless the fixture includes it**, as with the real API.

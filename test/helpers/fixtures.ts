@@ -1,4 +1,4 @@
-import type { StubRoutes } from './stub-api.js'
+import type { RecordedRequest, StubRoutes } from './stub-api.js'
 
 /**
  * JSON:API shapes, built rather than transcribed.
@@ -88,6 +88,99 @@ export const REGIONS: StubRoutes = {
     data: [
       { region: 'us-east-2', label: 'US East (Ohio)', flag: '🇺🇸' },
       { region: 'eu-west-1', label: 'Europe (Ireland)', flag: '🇮🇪' },
+    ],
+  },
+}
+
+/** Recorded from `/databases/presets` in `us-east-2`, answered by the `type` asked for. */
+export const DATABASE_PRESETS: StubRoutes = {
+  'GET /databases/presets': (request: RecordedRequest) => ({
+    data:
+      request.query.get('type') === 'laravel_mysql'
+        ? [
+            {
+              key: 'dev',
+              label: 'Dev',
+              config: {
+                suspend_seconds: 300,
+                retention_days: 1,
+                size: 'mysql-flex-512mb',
+                storage: 5,
+                uses_scheduled_snapshots: true,
+                is_public: false,
+              },
+            },
+            {
+              key: 'prod',
+              label: 'Prod',
+              config: {
+                retention_days: 7,
+                size: 'mysql-flex-2gb',
+                storage: 20,
+                uses_scheduled_snapshots: true,
+                is_public: false,
+              },
+            },
+            {
+              key: 'scale',
+              label: 'Scale',
+              config: {
+                retention_days: 14,
+                size: 'mysql-pro-16gb',
+                storage: 200,
+                uses_scheduled_snapshots: true,
+                is_public: false,
+              },
+            },
+          ]
+        : [
+            {
+              key: 'dev',
+              label: 'Dev',
+              config: { cu_min: 0.25, cu_max: 0.25, suspend_seconds: 300, retention_days: 1 },
+            },
+            {
+              key: 'prod',
+              label: 'Prod',
+              config: { cu_min: 0.25, cu_max: 1, suspend_seconds: 0, retention_days: 7 },
+            },
+            {
+              key: 'scale',
+              label: 'Scale',
+              config: { cu_min: 1, cu_max: 4, suspend_seconds: 0, retention_days: 14 },
+            },
+          ],
+  }),
+}
+
+/** Recorded from `/websocket-servers/types`. The top tier is off the plan, as it was there. */
+export const WEBSOCKET_TYPES: StubRoutes = {
+  'GET /websocket-servers/types': {
+    data: [
+      {
+        type: 'reverb',
+        label: 'Laravel Reverb',
+        available: true,
+        regions: [
+          'us-east-1',
+          'us-east-2',
+          'ca-central-1',
+          'eu-central-1',
+          'eu-west-1',
+          'eu-west-2',
+          'ap-southeast-1',
+          'ap-southeast-2',
+          'ap-northeast-1',
+        ],
+        max_connections: [
+          { value: 100, label: '100', available: true },
+          { value: 200, label: '200', available: true },
+          { value: 500, label: '500', available: true },
+          { value: 2000, label: '2,000', available: true },
+          { value: 5000, label: '5,000', available: true },
+          { value: 10000, label: '10,000', available: false },
+        ],
+      },
     ],
   },
 }

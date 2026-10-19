@@ -5,6 +5,7 @@ import { cli } from '@laravel/nib/oclif'
 import type { Form } from '@laravel/nib/core'
 import { resolveWebsocketApplication } from '../../core/resolve-websocket.js'
 import type { ResolverContext } from '../../core/resolvers.js'
+import { originsFrom } from '../../core/websocket.js'
 import { WebsocketApplicationModel } from '../../models/websocket-application.js'
 import type { WebsocketApplication } from '../../models/types.js'
 import type { Ui } from '../../ui/headless.js'
@@ -148,10 +149,6 @@ async function write(
     parse: Number,
   })
 }
-
-/** The prompt puts one origin per line and the flag separates them with commas. */
-const originsFrom = (value: string): string[] =>
-  value.split(/[\s,]+/).filter((origin) => origin !== '')
 
 async function update(
   context: ResolverContext,

@@ -166,8 +166,7 @@ describe('database:create and :list', () => {
 })
 
 describe('database-snapshot:create and :get', () => {
-  it('stops on the name it has no flag for, rather than sending an empty one', async () => {
-    // Same gap as the cluster create above: `name` is prompted for and no flag carries it.
+  it('stops without a name, rather than sending an empty one', async () => {
     const run = await runCloud(['database-snapshot:create', 'db-1'], {
       ...ORGANIZATION,
       ...READ,
@@ -177,6 +176,32 @@ describe('database-snapshot:create and :get', () => {
     expect(run.exitCode).toBe(5)
     expect(run.error?.message).toContain('name')
     expect(run.to('POST /databases/clusters/{database}/snapshots')).toHaveLength(0)
+  })
+
+  it('sends the name and description from flags, and leaves an absent description out', async () => {
+    const routes = {
+      ...ORGANIZATION,
+      ...READ,
+      'POST /databases/clusters/{database}/snapshots': one(SNAPSHOT),
+    }
+
+    const described = await runCloud(
+      ['database-snapshot:create', 'db-1', '--name=nightly', '--description=Before the migration'],
+      routes,
+    )
+
+    succeeded(described)
+    expect(described.to('POST /databases/clusters/{database}/snapshots')[0]?.body).toEqual({
+      name: 'nightly',
+      description: 'Before the migration',
+    })
+
+    const bare = await runCloud(['database-snapshot:create', 'db-1', '--name=nightly'], routes)
+
+    succeeded(bare)
+    expect(bare.to('POST /databases/clusters/{database}/snapshots')[0]?.body).toEqual({
+      name: 'nightly',
+    })
   })
 
   it('re-fetches a snapshot, because a listed one carries no status', async () => {
