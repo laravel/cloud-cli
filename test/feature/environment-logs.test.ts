@@ -121,3 +121,54 @@ describe('environment:logs --no-interaction', () => {
     expect(run.json).toEqual([{ logs: [] }])
   })
 })
+
+describe('environment:logs filters', () => {
+  it('sends only the window when nothing narrows it', async () => {
+    const run = await runCloud(LOGS, {
+      ...READ,
+      'GET /environments/{environment}/logs': page([log('Anything')]),
+    })
+
+    succeeded(run)
+    expect([...(run.to('GET /environments/{environment}/logs')[0]?.query.keys() ?? [])]).toEqual([
+      'from',
+      'to',
+    ])
+  })
+
+  it('sends every filter it was given', async () => {
+    const run = await runCloud(
+      [
+        ...LOGS,
+        '--type=access',
+        '--query=GET /health',
+        '--case-sensitive',
+        '--whole-word',
+        '--instance=inst-1',
+        '--instance=inst-2',
+      ],
+      { ...READ, 'GET /environments/{environment}/logs': page([ACCESS]) },
+    )
+
+    succeeded(run)
+
+    const sent = run.to('GET /environments/{environment}/logs')[0]?.query
+
+    expect(sent?.get('type')).toBe('access')
+    expect(sent?.get('query')).toBe('GET /health')
+    expect(sent?.get('case_sensitive')).toBe('true')
+    expect(sent?.get('whole_word')).toBe('true')
+    expect(sent?.getAll('instances[]')).toEqual(['inst-1', 'inst-2'])
+  })
+
+  it('refuses a type it does not know before asking', async () => {
+    const run = await runCloud([...LOGS, '--type=exception'], {
+      ...READ,
+      'GET /environments/{environment}/logs': page([log('Anything')]),
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain('exception')
+    expect(run.requests).toHaveLength(0)
+  })
+})

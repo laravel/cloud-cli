@@ -40,6 +40,9 @@ export const DeploymentModel: Model<Deployment, 'deployments'> = defineModel<Dep
     'usesHibernation',
     'environment',
     'initiatorId',
+    'initiator',
+    'slug',
+    'hibernationWakeUpInterval',
   ],
   defaultIncludes: [],
   mask: (deployment, reveal) => ({
@@ -80,6 +83,21 @@ export const DeploymentModel: Model<Deployment, 'deployments'> = defineModel<Dep
         return environment ? EnvironmentModel.fromResource(environment, included) : null
       })(),
       initiatorId: relationshipId(relationships?.initiator),
+      initiator: (() => {
+        const user = resolveIncluded(included, relationships?.initiator, 'users')
+
+        return user
+          ? {
+              id: user.id,
+              name: user.attributes?.name ?? '',
+              email: user.attributes?.email ?? '',
+              avatarUrl: user.attributes?.avatar_url ?? null,
+              createdAt: user.attributes?.created_at ?? null,
+            }
+          : null
+      })(),
+      slug: attributes?.slug ?? null,
+      hibernationWakeUpInterval: attributes?.hibernation_wake_up_interval ?? null,
     }
   },
 })

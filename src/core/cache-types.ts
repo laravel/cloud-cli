@@ -14,8 +14,14 @@ export const fetchCacheTypes = async (context: ResolverContext): Promise<CacheTy
     type: type.type,
     label: type.label,
     regions: [...type.regions],
-    sizes: type.sizes.map((size) => ({ value: size.value, label: size.label })),
+    sizes: type.sizes.map((size) => ({
+      value: size.value,
+      label: size.label,
+      supportsHibernation: size.supports_hibernation,
+    })),
     supportsAutoUpgrade: type.supports_auto_upgrade,
+    supportsEvictionPolicy: type.supports_eviction_policy,
+    supportsHibernation: type.supports_hibernation,
   }))
 }
 
@@ -42,25 +48,31 @@ export function requireSize(sizes: readonly CacheTypeSize[], value: string): Cac
 }
 
 /**
- * Which settings a cache type has. Neither rule is discoverable — `/caches/types` publishes
- * `supports_auto_upgrade` and nothing else — so both are hard-coded, and a hard-coded rule is the
- * kind that has gone stale here twice.
- *
- * Getting one wrong is a setting nobody can reach, or a flag refused on a cache that has it.
+ * Whether scale to zero is offered: the type has to have it and so does the size, since only
+ * some sizes of a type that can sleep may. A size the type no longer lists goes by the type.
  */
-export const EVICTION_POLICY_TYPES = [
-  'laravel_valkey',
-  'aws_elasticache_redis',
-  'aws_elasticache_valkey',
-] as const
+export function offersScaleToZero(type: CacheType | undefined, size: string): boolean {
+  if (type?.supportsHibernation !== true) {
+    return false
+  }
 
-export const SCALE_TO_ZERO_TYPES = ['laravel_valkey'] as const
+  return type.sizes.find((candidate) => candidate.value === size)?.supportsHibernation ?? true
+}
 
-export const supportsEvictionPolicy = (type: string): boolean =>
-  EVICTION_POLICY_TYPES.includes(type as (typeof EVICTION_POLICY_TYPES)[number])
+/** The API's own rule for a cache name, checked as it is typed. */
+export function validateCacheName(value: string): string | undefined {
+  if (value.length < 2) {
+    return 'Name must be at least 2 characters'
+  }
 
-export const supportsScaleToZero = (type: string): boolean =>
-  SCALE_TO_ZERO_TYPES.includes(type as (typeof SCALE_TO_ZERO_TYPES)[number])
+  if (value.length > 40) {
+    return 'Name must be 40 characters or fewer'
+  }
+
+  return /^[a-z0-9_-]+$/.test(value)
+    ? undefined
+    : 'Name may only contain lowercase letters, numbers, dashes, and underscores'
+}
 
 /** Typed against the spec's own enum, so a misspelled policy is a build error rather than a 422. */
 export const EVICTION_POLICIES: { value: CacheEvictionPolicy; label: string }[] = [

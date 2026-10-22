@@ -11,16 +11,30 @@ import {
   fetchInstanceSizes,
   sizeOption,
 } from '../../core/instance-sizes.js'
+import {
+  askProbe,
+  askProbes,
+  CHECKS,
+  checkLabel,
+  formatProbe,
+  mergeProbes,
+  parseProbe,
+  type Check,
+  type ProbeChanges,
+} from '../../core/instance-probes.js'
 import { resolveInstance } from '../../core/resolve-instance.js'
 import type { ResolverContext } from '../../core/resolvers.js'
 import { InstanceModel } from '../../models/instance.js'
-import type { Environment, Instance } from '../../models/types.js'
+import type { Instance } from '../../models/types.js'
+import type { Ui } from '../../ui/headless.js'
 
 type Value = string | number | boolean
 
 type Field = {
   key: string
   flag: string
+  /** How a refusal names the flag, where `flag` stands for several. */
+  named?: string
   /** Names the field in the multiselect and in the change report. */
   label: string
   was: string
@@ -99,6 +113,17 @@ export default class InstanceUpdate extends CloudCommand {
       description:
         'Seconds a worker has to finish its job before shutting down (managed queue only)',
     }),
+    'startup-probe': Flags.string({
+      description:
+        'Startup check as comma-separated key=value pairs of path, port, delay, interval, timeout, tries (e.g. "path=/up,tries=60"), or none to remove it (app clusters only)',
+    }),
+    'readiness-probe': Flags.string({
+      description: 'Readiness check, in the same form as --startup-probe',
+    }),
+    'liveness-probe': Flags.string({
+      description: 'Liveness check, in the same form as --startup-probe',
+    }),
+    'remove-probes': Flags.boolean({ description: 'Remove every custom health check' }),
     hibernation: Flags.string({ description: 'Deprecated alias for --scale-to-zero' }),
     'hibernation-timeout': Flags.string({
       description: 'Deprecated alias for --scale-to-zero-timeout',
@@ -112,9 +137,28 @@ export default class InstanceUpdate extends CloudCommand {
     const { args, flags } = await this.parse(InstanceUpdate)
     const { ui, context } = await this.begin('Update Instance', flags)
     const given = foldScaleToZero(withDeprecatedFlags(flags as Record<string, unknown>))
-    const form = this.form(ui, { flags: given, args })
+    const probeFlags = CHECKS.filter((check) => flags[`${check}-probe`] !== undefined)
+
+    if (flags['remove-probes'] && probeFlags.length > 0) {
+      throw new CloudError('Use either --remove-probes or the --*-probe options, not both.')
+    }
+
+    delete given['remove-probes']
+
+    for (const check of CHECKS) {
+      delete given[`${check}-probe`]
+    }
 
     const instance = await resolveInstance(context, args.instance)
+    const changes = flags['remove-probes']
+      ? { startup: null, readiness: null, liveness: null }
+      : await probesFromFlags(ui, instance, probeFlags, flags, this.isInteractive)
+
+    if (changes !== undefined) {
+      given[PROBES_FLAG] = JSON.stringify(changes)
+    }
+
+    const form = this.form(ui, { flags: given, args })
     const all = fieldsFor(instance)
     const applies = (field: Field): boolean =>
       field.types === undefined || field.types.includes(instance.type)
@@ -125,7 +169,7 @@ export default class InstanceUpdate extends CloudCommand {
 
     if (wrong !== undefined) {
       throw new CloudError(
-        `--${wrong.flag} applies only to ${orList(wrong.types ?? [])} instances, and ${instance.name} is ${article(instance.type)} ${instance.type} instance.`,
+        `${wrong.named ?? `--${wrong.flag}`} applies only to ${orList(wrong.types ?? [])} instances, and ${instance.name} is ${article(instance.type)} ${instance.type} instance.`,
       )
     }
 
@@ -140,6 +184,12 @@ export default class InstanceUpdate extends CloudCommand {
 
     for (const field of changing) {
       const passed = given[field.flag]
+
+      if (field.flag === PROBES_FLAG && changes !== undefined) {
+        reportProbes(ui, instance, changes)
+
+        continue
+      }
 
       if (typeof passed === 'string') {
         ui.change(field.label, field.was === '' ? null : field.was, passed)
@@ -199,13 +249,62 @@ function withDeprecatedFlags(flags: Record<string, unknown>): Record<string, unk
   return merged
 }
 
-/**
- * Minutes, when scale to zero is switched on and nothing says how many.
- *
- * Nothing can: `hibernation_timeout` is writable and is on no resource the public API serves, so
- * the value in force cannot be read back and the prompt has nothing to open on. It opens on 5.
- */
+/** Minutes, when scale to zero is switched on for an app cluster that has never had it. */
 const DEFAULT_TIMEOUT = 5
+
+/** The three `--*-probe` flags and `--remove-probes`, folded into one field the form can carry. */
+const PROBES_FLAG = 'probes'
+
+/**
+ * What the probe flags ask for, by check, or `undefined` when none was given.
+ *
+ * A bad value is refused before anything is sent. Someone at a terminal is asked for that check
+ * instead, starting from what is in force.
+ */
+async function probesFromFlags(
+  ui: Ui,
+  instance: Instance,
+  checks: readonly Check[],
+  flags: Record<string, unknown>,
+  interactive: boolean,
+): Promise<ProbeChanges | undefined> {
+  if (checks.length === 0) {
+    return undefined
+  }
+
+  const changes: ProbeChanges = {}
+
+  for (const check of checks) {
+    try {
+      changes[check] = parseProbe(check, String(flags[`${check}-probe`]))
+    } catch (error) {
+      const message = `Invalid --${check}-probe value: ${(error as Error).message}`
+
+      if (!interactive) {
+        throw new CloudError(message, { code: 'invalid_usage' })
+      }
+
+      ui.error(message)
+      changes[check] = await askProbe(ui, check, instance.probes?.[check] ?? null, undefined)
+    }
+  }
+
+  return changes
+}
+
+function reportProbes(ui: Ui, instance: Instance, changes: ProbeChanges): void {
+  for (const check of CHECKS) {
+    const change = changes[check]
+
+    if (change !== undefined) {
+      ui.change(
+        checkLabel(check),
+        formatProbe(instance.probes?.[check]),
+        change === null ? 'none' : formatProbe(change),
+      )
+    }
+  }
+}
 
 /** Only the handful of instance type names ever reach it, and one of them starts with a vowel. */
 const article = (noun: string): string => ('aeiou'.includes(noun[0] ?? '') ? 'an' : 'a')
@@ -272,9 +371,9 @@ function hibernationTimeout(value: Value): number | null {
   // `true` is not a duration, and `Number(true)` is 1 — which would quietly mean one minute.
   const minutes = value === true || word === true ? Number.NaN : Number(value)
 
-  if (!Number.isInteger(minutes) || minutes < 1 || minutes > 60) {
+  if (!Number.isInteger(minutes) || minutes < 1) {
     throw new CloudError(
-      `An app cluster scales to zero after a stretch of inactivity, so --scale-to-zero takes a number of minutes between 1 and 60, not "${String(value)}". Pass --scale-to-zero=false to turn it off.`,
+      `An app cluster scales to zero after a stretch of inactivity, so --scale-to-zero takes a whole number of minutes, not "${String(value)}". Pass --scale-to-zero=false to turn it off.`,
     )
   }
 
@@ -379,7 +478,26 @@ function fieldsFor(instance: Instance): Field[] {
       }),
       types: ['app'],
     },
-    scaleToZero(instance, environment),
+    scaleToZero(instance),
+    {
+      key: 'probes',
+      flag: PROBES_FLAG,
+      named: '--startup-probe, --readiness-probe, --liveness-probe and --remove-probes',
+      label: 'Health checks',
+      was: '',
+      types: ['app'],
+      ask: async (context, _instance, current) =>
+        JSON.stringify(
+          await askProbes(
+            context.ui,
+            instance.probes,
+            typeof current === 'string' ? (JSON.parse(current) as ProbeChanges) : {},
+          ),
+        ),
+      write: (body, value) => {
+        body.probes = mergeProbes(instance.probes, JSON.parse(String(value)) as ProbeChanges)
+      },
+    },
     queueSeconds('visibility_timeout', 'visibility-timeout', 'Visibility timeout', {
       hint: 'How long an in-flight job is hidden from other workers (0-43200)',
       current: instance.visibilityTimeout,
@@ -466,20 +584,20 @@ function ignoredTimeouts(sent: Body, updated: Instance): string[] {
  *
  * Neither exists on a queue, which is why this is absent there rather than answered.
  */
-function scaleToZero(instance: Instance, environment: Environment | null): Field {
+function scaleToZero(instance: Instance): Field {
   const worker = instance.type === 'service'
 
   return {
     key: worker ? 'sleep_with_app' : 'hibernation_timeout',
     flag: SWITCH_FLAG,
     label: 'Scale to zero',
-    was: worker ? String(instance.sleepWithApp) : String(environment?.usesHibernation ?? ''),
+    was: worker ? String(instance.sleepWithApp) : String(instance.hibernationTimeout ?? 'false'),
     ask: async (context, _instance, current) => {
       const on = await context.ui.confirm({
         label: worker ? 'Scale to zero with the app cluster?' : 'Use scale to zero?',
         defaultValue: onFrom(
           current,
-          worker ? instance.sleepWithApp : environment?.usesHibernation,
+          worker ? instance.sleepWithApp : instance.hibernationTimeout !== null,
         ),
       })
 
@@ -490,14 +608,16 @@ function scaleToZero(instance: Instance, environment: Environment | null): Field
       // Yes and then an empty field means "on, with the usual delay". An empty answer writes
       // null, and null is how the API is told to switch it off — the opposite of what was said.
       const minutes = Number(current)
-      const seeded = Number.isInteger(minutes) && minutes > 0 ? minutes : DEFAULT_TIMEOUT
+      const seeded =
+        Number.isInteger(minutes) && minutes > 0
+          ? minutes
+          : (instance.hibernationTimeout ?? DEFAULT_TIMEOUT)
 
       return (
         (await context.ui.number({
           label: 'Minutes of inactivity before sleeping',
           defaultValue: seeded,
           min: 1,
-          max: 60,
         })) ?? seeded
       )
     },

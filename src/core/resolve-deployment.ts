@@ -106,15 +106,28 @@ async function fromList(
 }
 
 /** Newest first, the order the API sends them in. */
+export type DeploymentFilters = {
+  status?: string | undefined
+  branch?: string | undefined
+  commit?: string | undefined
+}
+
 export async function fetchDeployments(
   context: ResolverContext,
   environmentId: string,
   page = 1,
+  filters: DeploymentFilters = {},
 ): Promise<Page<Deployment>> {
   const { data } = await context.client.GET('/environments/{environment}/deployments', {
     params: {
       path: { environment: environmentId },
-      query: { include: ['environment', 'initiator'], ...pageQuery(page) },
+      query: {
+        include: ['environment', 'initiator'],
+        ...pageQuery(page),
+        ...(filters.status === undefined ? {} : { 'filter[status]': filters.status }),
+        ...(filters.branch === undefined ? {} : { 'filter[branch_name]': filters.branch }),
+        ...(filters.commit === undefined ? {} : { 'filter[commit_hash]': filters.commit }),
+      },
     },
   })
 

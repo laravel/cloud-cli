@@ -35,14 +35,55 @@ describe('dedicated-cluster:list', () => {
     const run = await runCloud(['dedicated-cluster:list'], {
       ...ORGANIZATION,
       'GET /dedicated-clusters': many([
-        res('clusters', 'clus-1', { name: 'private', region: 'us-east-2', status: 'running' }),
+        res('clusters', 'clus-1', {
+          name: 'private',
+          region: 'us-east-2',
+          type: 'applications',
+          tenancy_type: 'dedicated',
+          status: 'active',
+          created_at: '2026-01-01T00:00:00Z',
+        }),
       ]),
     })
 
     succeeded(run)
     expect(run.payload).toEqual([
-      { id: 'clus-1', name: 'private', region: 'us-east-2', status: 'running' },
+      {
+        id: 'clus-1',
+        name: 'private',
+        region: 'us-east-2',
+        type: 'applications',
+        tenancyType: 'dedicated',
+        status: 'active',
+        createdAt: '2026-01-01T00:00:00Z',
+      },
     ])
+  })
+
+  it('passes its filters to the API', async () => {
+    const run = await runCloud(
+      ['dedicated-cluster:list', '--region=us-east-2', '--type=applications', '--status=active'],
+      { ...ORGANIZATION, 'GET /dedicated-clusters': many([]) },
+    )
+
+    succeeded(run)
+
+    const query = run.to('GET /dedicated-clusters')[0]?.query
+
+    expect(query?.get('filter[region]')).toBe('us-east-2')
+    expect(query?.get('filter[type]')).toBe('applications')
+    expect(query?.get('filter[status]')).toBe('active')
+  })
+
+  it('refuses a status the API does not have before asking it', async () => {
+    const run = await runCloud(['dedicated-cluster:list', '--status=running'], {
+      ...ORGANIZATION,
+      'GET /dedicated-clusters': many([]),
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain('--status')
+    expect(run.to('GET /dedicated-clusters')).toHaveLength(0)
   })
 })
 
@@ -154,6 +195,70 @@ describe('usage', () => {
 
     succeeded(run)
     expect(run.payload).toMatchObject({ currency: 'USD', currentSpendCents: 0 })
+  })
+
+  it('reads each database cost line as the API nests it', async () => {
+    const metric = (cents: number, units: number, unitLabel: string) => ({
+      cents,
+      units,
+      unit_label: unitLabel,
+      breakdown: [],
+      info: null,
+      label: null,
+    })
+
+    const run = await runCloud(['usage'], {
+      ...ORGANIZATION,
+      'GET /applications': many([application()], [organization()]),
+      'GET /usage': {
+        data: {
+          summary: { current_spend_cents: 5540 },
+          resources: {
+            databases: [
+              {
+                name: 'Laravel Serverless Postgres 17',
+                identifier: 'db-1',
+                type: 'neon_serverless_postgres',
+                storage: metric(1500, 12.5, 'GB'),
+                compute: metric(2000, 3.2, 'CU'),
+                data_transfer: metric(90, 6, 'GB'),
+                backup: metric(500, 4, 'GB'),
+                total_cents: 4090,
+              },
+              {
+                name: 'AWS RDS MySQL 8.0',
+                identifier: 'db-2',
+                type: 'aws_rds_mysql',
+                storage: metric(250, 20, 'GB'),
+                compute: metric(1200, 720, 'CU'),
+                data_transfer: null,
+                backup: null,
+                total_cents: 1450,
+              },
+            ],
+          },
+          addons: {},
+          application_totals: {},
+          environment_usage: {},
+        },
+        meta: { periods: [] },
+      },
+    })
+
+    succeeded(run)
+    expect(run.payload).toMatchObject({
+      databases: [
+        {
+          identifier: 'db-1',
+          storage: { cents: 1500, units: 12.5, unitLabel: 'GB' },
+          compute: { cents: 2000, units: 3.2, unitLabel: 'CU' },
+          dataTransfer: { cents: 90, units: 6, unitLabel: 'GB' },
+          backup: { cents: 500, units: 4, unitLabel: 'GB' },
+          totalCents: 4090,
+        },
+        { identifier: 'db-2', dataTransfer: null, backup: null, totalCents: 1450 },
+      ],
+    })
   })
 })
 

@@ -49,6 +49,7 @@
       "status",
       "visibility",
       "jurisdiction",
+      "locationHint",
       "endpoint",
       "url",
       "allowedOrigins",
@@ -65,6 +66,9 @@
       "size",
       "autoUpgradeEnabled",
       "isPublic",
+      "evictionPolicy",
+      "usesHibernation",
+      "hibernationTimeout",
       "createdAt",
       "connection",
       "environmentIds"
@@ -94,7 +98,7 @@
       "instance",
       "initiator"
     ],
-    "database": ["id", "name", "createdAt"],
+    "database": ["id", "name", "status", "createdAt"],
     "database-cluster": [
       "id",
       "name",
@@ -105,10 +109,23 @@
       "connection",
       "createdAt",
       "updatedAt",
+      "supportsPitr",
+      "earliestRestoreTime",
       "schemas"
     ],
-    "database-snapshot": ["id", "name", "createdAt", "status"],
-    "dedicated-cluster": ["id", "name", "region", "status"],
+    "database-snapshot": [
+      "id",
+      "name",
+      "description",
+      "type",
+      "status",
+      "storageBytes",
+      "pitrEnabled",
+      "pitrEndsAt",
+      "completedAt",
+      "createdAt"
+    ],
+    "dedicated-cluster": ["id", "name", "region", "type", "tenancyType", "status", "createdAt"],
     "deployment-logs": ["deploymentId", "deploymentStatus", "build", "deploy"],
     "deployment": [
       "id",
@@ -128,7 +145,10 @@
       "usesOctane",
       "usesHibernation",
       "environment",
-      "initiatorId"
+      "initiatorId",
+      "initiator",
+      "slug",
+      "hibernationWakeUpInterval"
     ],
     "domain": [
       "id",
@@ -142,6 +162,10 @@
       "dnsRecords",
       "wildcard",
       "www",
+      "cloudflareStrategy",
+      "downtime",
+      "wildcardEnabled",
+      "actionRequired",
       "lastVerifiedAt",
       "createdAt",
       "environmentId"
@@ -161,6 +185,12 @@
       "vanityDomain",
       "phpMajorVersion",
       "nodeVersion",
+      "framework",
+      "language",
+      "serving",
+      "startCommand",
+      "timeout",
+      "shutdownTimeout",
       "color",
       "usesOctane",
       "usesHibernation",
@@ -206,7 +236,8 @@
       "computeHours",
       "memoryUsage",
       "writes",
-      "storageUsage"
+      "storageUsage",
+      "connections"
     ],
     "websocket-cluster-metrics": ["period", "availablePeriods", "connectionCount", "messageRate"],
     "websocket-application-metrics": [
@@ -245,6 +276,10 @@
       "isDefault",
       "visibilityTimeout",
       "pollingInterval",
+      "hibernationTimeout",
+      "probes",
+      "retireAt",
+      "retiredAt",
       "createdAt",
       "updatedAt",
       "environment",

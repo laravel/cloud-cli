@@ -4,11 +4,12 @@ import type { RequestBody } from '../../api/requests.js'
 import { asClusterConfig, oneOf } from '../../api/requests.js'
 import { fetchRegions } from '../../core/regions.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '@laravel/nib/oclif'
-import { askConfigField, createKind } from '../../core/database-config.js'
-import { describePreset, fetchPresets, hasPresets } from '../../core/database-presets.js'
+import { booleanFlag, cli } from '@laravel/nib/oclif'
+import { askConfigField, CONFIG_FLAGS, configFlag, createKind } from '../../core/database-config.js'
+import type { Preset } from '../../core/database-presets.js'
+import { describePreset, fetchPresets, pickPreset } from '../../core/database-presets.js'
 import type { ResolverContext } from '../../core/resolvers.js'
-import type { DatabaseType } from '../../core/database-types.js'
+import type { DatabaseConfigField, DatabaseType } from '../../core/database-types.js'
 import {
   coerceConfigValue,
   configFieldLabel,
@@ -17,6 +18,7 @@ import {
 } from '../../core/database-types.js'
 import { CloudError } from '../../core/errors.js'
 import type { Form } from '@laravel/nib/core'
+import type { Ui } from '../../ui/headless.js'
 import { DatabaseClusterModel } from '../../models/database-cluster.js'
 import type { DatabaseCluster } from '../../models/types.js'
 
@@ -44,6 +46,17 @@ export default class DatabaseClusterCreate extends CloudCommand {
       description: 'Database engine version (see cloud database-cluster:types)',
     }),
     region: Flags.string({ description: 'Database region (see cloud region:list)' }),
+    preset: Flags.string({
+      description:
+        'Preset to start from, as listed for the type and region (e.g. dev, prod; any case). Defaults to the first offered',
+    }),
+    cluster: Flags.string({
+      description: 'Dedicated cluster ID to create the database cluster on',
+    }),
+    'create-default-database': booleanFlag({
+      description: 'Create a default database (Neon clusters always do). Defaults to true',
+    }),
+    ...CONFIG_FLAGS,
   }
 
   static override jsonModel = DatabaseClusterModel
@@ -65,8 +78,8 @@ export default class DatabaseClusterCreate extends CloudCommand {
                 return 'Must contain only lowercase letters, numbers, hyphens and underscores'
               }
 
-              if (value.length < 3) {
-                return 'Must be at least 3 characters'
+              if (value.length < 2) {
+                return 'Must be at least 2 characters'
               }
 
               return value.length > 40 ? 'Must be less than 40 characters' : undefined
@@ -74,10 +87,10 @@ export default class DatabaseClusterCreate extends CloudCommand {
           }),
       })
 
-      // Only the types that have presets can be created from here.
+      // A retired type keeps its entry with no versions, and can no longer be created.
       const types = (
         await ui.spin('Fetching database types...', () => fetchDatabaseTypes(context))
-      ).filter((type) => hasPresets(type.type))
+      ).filter((type) => type.versions.length > 0)
 
       const typeName = await form.field<string>('type', {
         prompt: (current) =>
@@ -97,7 +110,7 @@ export default class DatabaseClusterCreate extends CloudCommand {
 
       if (clusterType === undefined) {
         throw new CloudError(
-          `Unknown database type [${typeName}]. Use one of: ${types.map((candidate) => candidate.type).join(', ')}.`,
+          `Unknown database type [${typeName}]. Use one of: ${types.map((candidate) => candidate.type).join(', ')} (pass the version with --db-version).`,
         )
       }
 
@@ -148,7 +161,16 @@ export default class DatabaseClusterCreate extends CloudCommand {
         )
       }
 
-      const config = await this.resolveConfig(context, form, type, clusterType, clusterRegion)
+      const config = await this.resolveConfig(context, form, {
+        type,
+        typeName: clusterType,
+        region: clusterRegion,
+        preset: flags.preset,
+        passed: passedConfigFlags(flags),
+      })
+
+      const cluster = form.declare('cluster_id', { flag: 'cluster' })
+      const createDefault = form.declare('create_default_database')
 
       return ui.spin('Creating database cluster...', () =>
         createCluster(client, {
@@ -157,6 +179,10 @@ export default class DatabaseClusterCreate extends CloudCommand {
           name,
           region: clusterRegion,
           config: asClusterConfig(config),
+          ...(cluster === undefined ? {} : { cluster_id: cluster }),
+          ...(createDefault === undefined
+            ? {}
+            : { create_default_database: createDefault === 'true' }),
         }),
       )
     })
@@ -169,51 +195,50 @@ export default class DatabaseClusterCreate extends CloudCommand {
   /** Asked once and remembered, so a rejected name does not mean choosing a preset again. */
   private preset: string | undefined
 
+  /**
+   * A preset's settings with any config flags written over them, or the schema's fields one by
+   * one for a custom configuration.
+   *
+   * A headless run takes the preset `--preset` names, or the first offered. With no presets at
+   * all, it falls through to the schema's fields, which the flags then have to fill.
+   */
   private async resolveConfig(
     context: ResolverContext,
     form: Form,
-    type: DatabaseType | undefined,
-    typeName: CreateBody['type'],
-    region: CreateBody['region'],
+    choice: {
+      type: DatabaseType | undefined
+      typeName: CreateBody['type']
+      region: CreateBody['region']
+      preset: string | undefined
+      passed: Record<string, unknown>
+    },
   ): Promise<Record<string, unknown>> {
     const { ui } = context
+    const { type, typeName, region, passed } = choice
+    const schema = type?.configSchema ?? []
 
-    // Nobody can pick one headlessly, so a headless run goes straight to the schema's fields.
-    const presets = this.isInteractive
-      ? await ui.spin('Fetching database presets...', () => fetchPresets(context, typeName, region))
-      : []
+    refuseForeignFlags(passed, schema, type?.label ?? typeName)
 
-    // A choice made before a rejection may not exist in the region picked on the retry.
-    if (this.preset !== CUSTOM && !presets.some((preset) => preset.key === this.preset)) {
-      this.preset = await ui.select({
-        label: 'Configuration',
-        options: [
-          ...presets.map((preset) => ({ value: preset.key, label: preset.label })),
-          { value: CUSTOM, label: 'Custom' },
-        ],
-        defaultValue: presets[0]?.key ?? CUSTOM,
-        info: (option) => {
-          const preset = presets.find((candidate) => candidate.key === option?.value)
+    const presets = await ui.spin('Fetching database presets...', () =>
+      fetchPresets(context, typeName, region),
+    )
 
-          return preset === undefined
-            ? 'Custom configuration'
-            : describePreset(typeName, preset.config)
-        },
-      })
-    }
+    const canned = await this.choosePreset(ui, presets, choice)
 
-    const canned = presets.find((preset) => preset.key === this.preset)
+    const config: Record<string, unknown> = canned === undefined ? {} : { ...canned.config }
 
-    if (canned !== undefined) {
-      return canned.config
-    }
+    for (const field of schema) {
+      const flag = configFlag(field)
 
-    const config: Record<string, unknown> = {}
+      // On a preset only what a flag named is touched; a rejection still asks for it again.
+      if (canned !== undefined && passed[flag] === undefined) {
+        continue
+      }
 
-    for (const field of type?.configSchema ?? []) {
       const kind = createKind(field)
 
       const value = await form.field<string>(`config.${field.name}`, {
+        flag,
         prompt: (current) =>
           askConfigField(ui, field, {
             kind,
@@ -222,12 +247,76 @@ export default class DatabaseClusterCreate extends CloudCommand {
               current ?? field.example ?? field.choices[0] ?? (kind === 'number' ? '0' : ''),
             required: field.required,
           }),
+        ...(field.required ? {} : { fallback: () => '' }),
       })
 
-      config[field.name] = coerceConfigValue(field, value)
+      if (value !== '') {
+        config[field.name] = coerceConfigValue(field, value)
+      }
     }
 
     return config
+  }
+
+  /** `undefined` for a custom configuration. */
+  private async choosePreset(
+    ui: Ui,
+    presets: readonly Preset[],
+    choice: { typeName: string; region: string; preset: string | undefined },
+  ): Promise<Preset | undefined> {
+    const { typeName, region, preset } = choice
+
+    if (preset !== undefined || (!this.isInteractive && presets.length > 0)) {
+      return pickPreset(presets, preset, { type: typeName, region, flag: 'preset' })
+    }
+
+    if (!this.isInteractive) {
+      return undefined
+    }
+
+    // A choice made before a rejection may not exist in the region picked on the retry.
+    if (this.preset !== CUSTOM && !presets.some((candidate) => candidate.key === this.preset)) {
+      this.preset = await ui.select({
+        label: 'Configuration',
+        options: [
+          ...presets.map((candidate) => ({ value: candidate.key, label: candidate.label })),
+          { value: CUSTOM, label: 'Custom' },
+        ],
+        defaultValue: presets[0]?.key ?? CUSTOM,
+        info: (option) => {
+          const offered = presets.find((candidate) => candidate.key === option?.value)
+
+          return offered === undefined
+            ? 'Custom configuration'
+            : describePreset(typeName, offered.config)
+        },
+      })
+    }
+
+    return presets.find((candidate) => candidate.key === this.preset)
+  }
+}
+
+const passedConfigFlags = (flags: Record<string, unknown>): Record<string, unknown> =>
+  Object.fromEntries(
+    Object.keys(CONFIG_FLAGS).flatMap((flag) =>
+      flags[flag] === undefined ? [] : [[flag, flags[flag]]],
+    ),
+  )
+
+/** Said before anything is sent, since the API would otherwise drop a setting the type lacks. */
+function refuseForeignFlags(
+  passed: Record<string, unknown>,
+  schema: readonly DatabaseConfigField[],
+  label: string,
+): void {
+  const known = new Set(schema.map(configFlag))
+  const foreign = Object.keys(passed).find((flag) => !known.has(flag))
+
+  if (foreign !== undefined) {
+    throw new CloudError(`The --${foreign} option does not apply to ${label} clusters.`, {
+      code: 'invalid_usage',
+    })
   }
 }
 

@@ -18,6 +18,7 @@ import type {
   UsageBucket,
   UsageCache,
   UsageDatabase,
+  UsageDatabaseMetric,
   UsageWebsocket,
 } from '../core/usage.js'
 import { fetchUsage, periodDateRange } from '../core/usage.js'
@@ -43,6 +44,11 @@ const withSubText = (value: string, subText: string, isLast: boolean): string =>
 
 const totalWithSubText = (cents: number | null, subText: string): string =>
   `${total(cents)}\n${subText}`
+
+const databaseMetric = (metric: UsageDatabaseMetric | null): string =>
+  metric === null
+    ? ansis.dim('-')
+    : totalWithSubText(metric.cents, `${Math.round(metric.units * 10) / 10} ${metric.unitLabel}`)
 
 export default class UsageCommand extends CloudCommand {
   static override description = 'View billing and usage for the current organization'
@@ -231,16 +237,14 @@ function renderDatabases(ui: Ui, databases: readonly UsageDatabase[]): void {
 
   ui.table({
     subtext: true,
-    headers: ['Name', 'Type', 'Storage', 'Compute', 'Backups', 'Total'],
+    headers: ['Name', 'Type', 'Storage', 'Compute', 'Data Transfer', 'Backups', 'Total'],
     rows: databases.map((item, index) => [
       withSubText(item.name, item.identifier, index === databases.length - 1),
       wrapWords(item.type, 20),
-      totalWithSubText(item.storageCents, gigabytes(item.storageGb)),
-      totalWithSubText(
-        item.computeCents,
-        `${Math.round(item.computeUnits * 10) / 10} ${item.computeUnitLabel}`,
-      ),
-      totalWithSubText(item.backupsCents, gigabytes(item.backupsGb)),
+      databaseMetric(item.storage),
+      databaseMetric(item.compute),
+      databaseMetric(item.dataTransfer),
+      databaseMetric(item.backup),
       total(item.totalCents),
     ]),
   })

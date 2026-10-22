@@ -9,12 +9,27 @@ import { resolver } from './resolve.js'
 import type { ResolverContext } from './resolvers.js'
 import { memoize } from './memoize.js'
 
+export type WebsocketClusterFilters = {
+  type?: string | undefined
+  region?: string | undefined
+  status?: string | undefined
+}
+
 export const fetchWebsocketClusters = async (
   context: ResolverContext,
   page = 1,
+  filters: WebsocketClusterFilters = {},
 ): Promise<Page<WebsocketCluster>> => {
   const { data } = await context.client.GET('/websocket-servers', {
-    params: { query: { include: ['applications'], ...pageQuery(page) } },
+    params: {
+      query: {
+        include: ['applications'],
+        ...pageQuery(page),
+        ...(filters.type === undefined ? {} : { 'filter[type]': filters.type }),
+        ...(filters.region === undefined ? {} : { 'filter[region]': filters.region }),
+        ...(filters.status === undefined ? {} : { 'filter[status]': filters.status }),
+      },
+    },
   })
 
   return toPage(data, (resource) => WebsocketClusterModel.fromResource(resource))

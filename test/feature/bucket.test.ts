@@ -11,6 +11,7 @@ const BUCKET = res(
     status: 'active',
     visibility: 'private',
     jurisdiction: 'us',
+    location_hint: 'automatic',
     endpoint: 'https://uploads.laravel.cloud',
     url: 'https://uploads.laravel.cloud',
     // The flat list is one field of the CORS rule, which the API sends whole beside it.
@@ -54,6 +55,7 @@ describe('bucket:get', () => {
       status: 'active',
       visibility: 'private',
       jurisdiction: 'us',
+      locationHint: 'automatic',
       endpoint: 'https://uploads.laravel.cloud',
       url: 'https://uploads.laravel.cloud',
       allowedOrigins: ['https://store.example.com'],
@@ -67,6 +69,22 @@ describe('bucket:get', () => {
       createdAt: '2026-01-02T03:04:05.000000Z',
       keyIds: ['flsk-1'],
     })
+  })
+
+  it('passes a type and jurisdiction it does not know through as they are', async () => {
+    const unknown = res('filesystems', 'fls-1', {
+      ...BUCKET.attributes,
+      type: 'some_new_type',
+      jurisdiction: 'fedramp',
+    })
+    const run = await runCloud(['bucket:get', 'fls-1'], {
+      ...ORGANIZATION,
+      ...READ,
+      'GET /buckets/{filesystem}': one(unknown),
+    })
+
+    succeeded(run)
+    expect(run.payload).toMatchObject({ type: 'some_new_type', jurisdiction: 'fedramp' })
   })
 })
 
@@ -134,6 +152,35 @@ describe('bucket:create', () => {
 
     succeeded(bare)
     expect(bare.to('POST /buckets')[0]?.body).not.toHaveProperty('cors_settings')
+  })
+
+  it('places the bucket automatically unless told where', async () => {
+    const BASE = [
+      'bucket:create',
+      '--name=uploads',
+      '--key-name=deploy',
+      '--key-permission=read_write',
+    ]
+    const ROUTES = { ...ORGANIZATION, ...REGIONS, ...READ, 'POST /buckets': one(BUCKET) }
+
+    const automatic = await runCloud(BASE, ROUTES)
+    const western = await runCloud([...BASE, '--location-hint=weur'], ROUTES)
+    const pinned = await runCloud([...BASE, '--jurisdiction=eu'], ROUTES)
+    const pinnedWithHint = await runCloud(
+      [...BASE, '--jurisdiction=eu', '--location-hint=automatic'],
+      ROUTES,
+    )
+
+    for (const run of [automatic, western, pinned, pinnedWithHint]) {
+      succeeded(run)
+    }
+
+    expect(automatic.to('POST /buckets')[0]?.body).toMatchObject({ location_hint: 'automatic' })
+    expect(western.to('POST /buckets')[0]?.body).toMatchObject({ location_hint: 'weur' })
+    expect(pinned.to('POST /buckets')[0]?.body).not.toHaveProperty('location_hint')
+    expect(pinnedWithHint.to('POST /buckets')[0]?.body).toMatchObject({
+      location_hint: 'automatic',
+    })
   })
 
   it('refuses a jurisdiction the API does not take', async () => {

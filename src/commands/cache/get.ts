@@ -36,6 +36,7 @@ export default class CacheGet extends CloudCommand {
       { label: 'Size', value: cache.size },
       { label: 'Auto Upgrade', value: cache.autoUpgradeEnabled ? 'Yes' : 'No' },
       { label: 'Public', value: cache.isPublic ? 'Yes' : 'No' },
+      { label: 'Eviction Policy', value: cache.evictionPolicy },
       { label: 'Scale To Zero', value: scaleToZero(cache) },
       { label: 'Connection', value: recordLines(maskConnection(cache.connection, reveal)) },
       { label: 'Created At', value: timestamp(cache.createdAt) },

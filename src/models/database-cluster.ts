@@ -1,3 +1,4 @@
+import { booleanWord } from '@laravel/nib/oclif'
 import { maskConnection } from '../core/sensitive.js'
 import { resolveIncludedCollection } from '../api/jsonapi.js'
 import { DatabaseModel } from './database.js'
@@ -22,6 +23,8 @@ export const DatabaseClusterModel = defineModel<DatabaseCluster>()({
     'connection',
     'createdAt',
     'updatedAt',
+    'supportsPitr',
+    'earliestRestoreTime',
     'schemas',
   ],
   defaultIncludes: ['databases'],
@@ -39,6 +42,8 @@ export const DatabaseClusterModel = defineModel<DatabaseCluster>()({
     connection: undeclaredRecord(resource.attributes, 'connection'),
     createdAt: resource.attributes?.created_at ?? null,
     updatedAt: undeclaredString(resource.attributes, 'updated_at'),
+    supportsPitr: readSupportsPitr(resource.attributes?.supports_pitr),
+    earliestRestoreTime: resource.attributes?.earliest_restore_time ?? null,
     schemas: resolveIncludedCollection(
       included,
       resource.relationships?.databases,
@@ -46,3 +51,16 @@ export const DatabaseClusterModel = defineModel<DatabaseCluster>()({
     ).map((schema) => DatabaseModel.fromResource(schema)),
   }),
 })
+
+/** The spec types it a string; a boolean or `"1"` arrives as often as `"true"`. */
+function readSupportsPitr(value: unknown): boolean | null {
+  if (typeof value === 'boolean') {
+    return value
+  }
+
+  if (typeof value === 'number') {
+    return value === 1
+  }
+
+  return typeof value === 'string' ? (booleanWord(value) ?? false) : null
+}

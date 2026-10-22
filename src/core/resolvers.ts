@@ -268,7 +268,11 @@ const everyApplication = (context: ResolverContext): Listing<Application> =>
 export async function fetchApplications(
   client: CloudClient,
   page = 1,
-  filters: { name?: string | undefined; slug?: string | undefined } = {},
+  filters: {
+    name?: string | undefined
+    slug?: string | undefined
+    region?: string | undefined
+  } = {},
   include: readonly ApplicationInclude[] = DEFAULT_INCLUDES,
 ): Promise<Page<Application>> {
   const { data } = await client.GET('/applications', {
@@ -278,6 +282,7 @@ export async function fetchApplications(
         ...pageQuery(page),
         ...(filters.name === undefined ? {} : { 'filter[name]': filters.name }),
         ...(filters.slug === undefined ? {} : { 'filter[slug]': filters.slug }),
+        ...(filters.region === undefined ? {} : { 'filter[region]': filters.region }),
       },
     },
   })

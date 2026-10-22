@@ -61,6 +61,7 @@ export default class DeploymentGet extends CloudCommand {
       },
       { label: 'Message', value: deployment.commitMessage },
       { label: 'Author', value: deployment.commitAuthor ?? '—' },
+      { label: 'Initiated By', value: deployment.initiator?.name ?? '—' },
       { label: 'Started At', value: timestamp(deployment.startedAt) },
       { label: 'Finished At', value: timestamp(deployment.finishedAt) },
       { label: 'Duration', value: duration(deployment) },

@@ -10,11 +10,18 @@ import { resolver } from './resolve.js'
 import { domainStatus, isPrimaryDomain } from '../models/domain.js'
 import { memoize } from './memoize.js'
 
+export type DomainFilters = {
+  name?: string | undefined
+  hostnameStatus?: string | undefined
+  sslStatus?: string | undefined
+  originStatus?: string | undefined
+}
+
 export const fetchDomains = async (
   context: ResolverContext,
   environmentId: string,
   page = 1,
-  name?: string,
+  filters: DomainFilters = {},
 ): Promise<Page<Domain>> => {
   const { data } = await context.client.GET('/environments/{environment}/domains', {
     params: {
@@ -22,7 +29,14 @@ export const fetchDomains = async (
       query: {
         include: ['environment'],
         ...pageQuery(page),
-        ...(name === undefined ? {} : { 'filter[name]': name }),
+        ...(filters.name === undefined ? {} : { 'filter[name]': filters.name }),
+        ...(filters.hostnameStatus === undefined
+          ? {}
+          : { 'filter[hostname_status]': filters.hostnameStatus }),
+        ...(filters.sslStatus === undefined ? {} : { 'filter[ssl_status]': filters.sslStatus }),
+        ...(filters.originStatus === undefined
+          ? {}
+          : { 'filter[origin_status]': filters.originStatus }),
       },
     },
   })
@@ -74,7 +88,7 @@ export function resolveDomain(
     name: (domain) => domain.name,
     fetchOne,
     scope,
-    fetchPage: async (inner, page, name) => fetchDomains(inner, (await scope()).id, page, name),
+    fetchPage: async (inner, page, name) => fetchDomains(inner, (await scope()).id, page, { name }),
     filtersByName: true,
     columns: DOMAIN_COLUMNS,
   })(context, identifier, { announce: options.announce })

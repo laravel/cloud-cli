@@ -127,9 +127,7 @@ export function createCloudClient(options: ClientOptions): CloudClient {
     headers,
     // Never chase a redirect: see `throwOnError`.
     redirect: 'manual',
-    // JSON:API wants `?include=a,b,c`. The default would explode the array into repeated
-    // parameters, which the API rejects with "must be a comma seperated list".
-    querySerializer: { array: { style: 'form', explode: false } },
+    querySerializer: serializeQuery,
     ...(options.fetch ? { fetch: options.fetch } : {}),
   })
 
@@ -137,4 +135,36 @@ export function createCloudClient(options: ClientOptions): CloudClient {
   client.use(throwOnError, failOnUnreadableBody)
 
   return client
+}
+
+/**
+ * JSON:API wants `?include=a,b,c`; exploding that array into repeated parameters is rejected with
+ * "must be a comma seperated list". A key spelled `name[]` is the other kind: Laravel reads each
+ * repetition as one entry, and a joined value as a single entry with commas in it.
+ */
+function serializeQuery(query: Record<string, unknown>): string {
+  const pairs: string[] = []
+
+  for (const [key, value] of Object.entries(query)) {
+    if (value === undefined || value === null) {
+      continue
+    }
+
+    if (Array.isArray(value)) {
+      const values = value.map((item) => encodeURIComponent(String(item)))
+
+      pairs.push(
+        ...(key.endsWith('[]')
+          ? values.map((item) => `${key}=${item}`)
+          : [`${key}=${values.join(',')}`]),
+      )
+
+      continue
+    }
+
+    // Every query parameter in the spec is a scalar or a list of them.
+    pairs.push(`${key}=${encodeURIComponent(String(value as string | number | boolean))}`)
+  }
+
+  return pairs.join('&')
 }

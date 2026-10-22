@@ -5,12 +5,26 @@ import type { EdgeNetwork } from '../models/types.js'
 import { CloudError } from './errors.js'
 import type { ResolverContext } from './resolvers.js'
 
+export type EdgeNetworkFilters = {
+  name?: string | undefined
+  domain?: string | undefined
+  status?: string | undefined
+}
+
 export const fetchEdgeNetworks = async (
   context: ResolverContext,
+  filters: EdgeNetworkFilters = {},
   page = 1,
 ): Promise<Page<EdgeNetwork>> => {
   const { data } = await context.client.GET('/edge-networks', {
-    params: { query: pageQuery(page) },
+    params: {
+      query: {
+        ...(filters.name === undefined ? {} : { 'filter[name]': filters.name }),
+        ...(filters.domain === undefined ? {} : { 'filter[domain]': filters.domain }),
+        ...(filters.status === undefined ? {} : { 'filter[status]': filters.status }),
+        ...pageQuery(page),
+      },
+    },
   })
 
   return toPage(data, (resource) => EdgeNetworkModel.fromResource(resource))
@@ -24,7 +38,7 @@ export async function findEdgeNetwork(
   context: ResolverContext,
   identifier: string,
 ): Promise<EdgeNetwork> {
-  const networks = await allOf((page) => fetchEdgeNetworks(context, page), 'edge networks')
+  const networks = await allOf((page) => fetchEdgeNetworks(context, {}, page), 'edge networks')
   const byId = networks.find((network) => network.id === identifier)
 
   if (byId !== undefined) {

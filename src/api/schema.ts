@@ -437,7 +437,7 @@ export interface paths {
      * Get database cluster metrics
      * @description Get metrics for a specific database cluster.
      *
-     *     `replica_lag` is always empty on this endpoint.
+     *     `replica_lag` is always empty on this endpoint, and `connections` is only populated for AWS RDS clusters.
      */
     get: operations['public.databases.clusters.metrics']
     put?: never
@@ -2070,6 +2070,7 @@ export interface components {
     CorsHttpMethod: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'HEAD'
     /** CreateApplicationRequest */
     CreateApplicationRequest: {
+      starter_kit?: components['schemas']['StarterKit'] | null
       /** @description Optional build command. Omit it or send null to skip the build command for a static website. */
       build_command?: string | null
       /** @description The source control provider. This parameter will be required starting March 9, 2026. */
@@ -2290,12 +2291,12 @@ export interface components {
                * @description Minimum compute units for auto-scaling
                * @enum {number}
                */
-              cu_min: 0.25 | 0.5 | 1 | 2 | 4 | 8 | 10
+              cu_min: 0.25 | 0.5 | 1 | 2 | 4 | 8 | 10 | 16
               /**
                * @description Maximum compute units for auto-scaling
                * @enum {number}
                */
-              cu_max: 0.25 | 0.5 | 1 | 2 | 4 | 8 | 10
+              cu_max: 0.25 | 0.5 | 1 | 2 | 4 | 8 | 10 | 16
               /** @description Seconds of inactivity before hibernation (0 = never, otherwise 60–604800) (min: 0, max: 604800) */
               suspend_seconds: number
               /** @description Days to retain point-in-time recovery data (min: 0, max: 30) */
@@ -2957,8 +2958,10 @@ export interface components {
       | 'astro'
       | 'javascript'
       | 'go'
+      | 'hugo'
       | 'ruby'
       | 'rails'
+      | 'jekyll'
       | 'django'
       | 'fastapi'
       | 'flask'
@@ -3408,6 +3411,25 @@ export interface components {
       /** @description Pass true to redeploy the environment with the same commit as the latest deployment. Otherwise, the latest commit will be used. */
       redeploy?: boolean | null
     }
+    /**
+     * StarterKit
+     * @description The starter kits the public API can create an application from.
+     * @enum {string}
+     */
+    StarterKit:
+      | 'laravel'
+      | 'laravel-react'
+      | 'laravel-vue'
+      | 'laravel-livewire'
+      | 'laravel-svelte'
+      | 'nextjs'
+      | 'nuxt'
+      | 'express'
+      | 'go'
+      | 'django'
+      | 'fastapi'
+      | 'rails'
+      | 'astro'
     /** StoreCacheRequest */
     StoreCacheRequest: {
       type: components['schemas']['CacheType']
@@ -3434,12 +3456,12 @@ export interface components {
              * @description Minimum compute units for auto-scaling
              * @enum {number}
              */
-            cu_min: 0.25 | 0.5 | 1 | 2 | 4 | 8 | 10
+            cu_min: 0.25 | 0.5 | 1 | 2 | 4 | 8 | 10 | 16
             /**
              * @description Maximum compute units for auto-scaling
              * @enum {number}
              */
-            cu_max: 0.25 | 0.5 | 1 | 2 | 4 | 8 | 10
+            cu_max: 0.25 | 0.5 | 1 | 2 | 4 | 8 | 10 | 16
             /** @description Seconds of inactivity before hibernation (0 = never, otherwise 60–604800) (min: 0, max: 604800) */
             suspend_seconds: number
             /** @description Days to retain point-in-time recovery data (min: 0, max: 30) */
@@ -3703,12 +3725,12 @@ export interface components {
              * @description Minimum compute units for auto-scaling
              * @enum {number}
              */
-            cu_min: 0.25 | 0.5 | 1 | 2 | 4 | 8 | 10
+            cu_min: 0.25 | 0.5 | 1 | 2 | 4 | 8 | 10 | 16
             /**
              * @description Maximum compute units for auto-scaling
              * @enum {number}
              */
-            cu_max: 0.25 | 0.5 | 1 | 2 | 4 | 8 | 10
+            cu_max: 0.25 | 0.5 | 1 | 2 | 4 | 8 | 10 | 16
             /** @description Seconds of inactivity before hibernation (0 = never, otherwise 60–604800) (min: 0, max: 604800) */
             suspend_seconds: number
             /** @description Days to retain point-in-time recovery data (min: 0, max: 30) */
@@ -5612,6 +5634,16 @@ export interface operations {
                 current: number
               }
               replica_lag: string[]
+              connections:
+                | {
+                    data: {
+                      x: string
+                      y: number
+                    }[]
+                    current: number
+                    max: number
+                  }
+                | string[]
             }
             meta: {
               period: string
@@ -9613,7 +9645,7 @@ export const databaseResourceAttributesConfigOneOf0Cu_minValues: ReadonlyArray<
       cu_min: unknown
     }
   >['cu_min']
-> = [0.25, 0.5, 1, 2, 4, 8, 10]
+> = [0.25, 0.5, 1, 2, 4, 8, 10, 16]
 export const databaseResourceAttributesConfigOneOf0Cu_maxValues: ReadonlyArray<
   Extract<
     FlattenedDeepRequired<components>['schemas']['DatabaseResource']['attributes']['config'],
@@ -9621,7 +9653,7 @@ export const databaseResourceAttributesConfigOneOf0Cu_maxValues: ReadonlyArray<
       cu_max: unknown
     }
   >['cu_max']
-> = [0.25, 0.5, 1, 2, 4, 8, 10]
+> = [0.25, 0.5, 1, 2, 4, 8, 10, 16]
 export const databaseResourceAttributesConfigOneOf1SizeValues: ReadonlyArray<
   Extract<
     FlattenedDeepRequired<components>['schemas']['DatabaseResource']['attributes']['config'],
@@ -9867,8 +9899,10 @@ export const frameworkValues: ReadonlyArray<
   'astro',
   'javascript',
   'go',
+  'hugo',
   'ruby',
   'rails',
+  'jekyll',
   'django',
   'fastapi',
   'flask',
@@ -10049,6 +10083,23 @@ export const sourceControlProviderTypeValues: ReadonlyArray<
 export const sqsQueueStatusValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['SqsQueueStatus']
 > = ['creating', 'updating', 'available', 'deleting', 'deleted', 'unknown']
+export const starterKitValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['StarterKit']
+> = [
+  'laravel',
+  'laravel-react',
+  'laravel-vue',
+  'laravel-livewire',
+  'laravel-svelte',
+  'nextjs',
+  'nuxt',
+  'express',
+  'go',
+  'django',
+  'fastapi',
+  'rails',
+  'astro',
+]
 export const storeDatabaseRequestConfigOneOf0Cu_minValues: ReadonlyArray<
   Extract<
     FlattenedDeepRequired<components>['schemas']['StoreDatabaseRequest']['config'],
@@ -10056,7 +10107,7 @@ export const storeDatabaseRequestConfigOneOf0Cu_minValues: ReadonlyArray<
       cu_min: unknown
     }
   >['cu_min']
-> = [0.25, 0.5, 1, 2, 4, 8, 10]
+> = [0.25, 0.5, 1, 2, 4, 8, 10, 16]
 export const storeDatabaseRequestConfigOneOf0Cu_maxValues: ReadonlyArray<
   Extract<
     FlattenedDeepRequired<components>['schemas']['StoreDatabaseRequest']['config'],
@@ -10064,7 +10115,7 @@ export const storeDatabaseRequestConfigOneOf0Cu_maxValues: ReadonlyArray<
       cu_max: unknown
     }
   >['cu_max']
-> = [0.25, 0.5, 1, 2, 4, 8, 10]
+> = [0.25, 0.5, 1, 2, 4, 8, 10, 16]
 export const storeDatabaseRequestConfigOneOf1SizeValues: ReadonlyArray<
   Extract<
     FlattenedDeepRequired<components>['schemas']['StoreDatabaseRequest']['config'],
@@ -10135,7 +10186,7 @@ export const updateDatabaseRequestConfigOneOf0Cu_minValues: ReadonlyArray<
       cu_min: unknown
     }
   >['cu_min']
-> = [0.25, 0.5, 1, 2, 4, 8, 10]
+> = [0.25, 0.5, 1, 2, 4, 8, 10, 16]
 export const updateDatabaseRequestConfigOneOf0Cu_maxValues: ReadonlyArray<
   Extract<
     FlattenedDeepRequired<components>['schemas']['UpdateDatabaseRequest']['config'],
@@ -10143,7 +10194,7 @@ export const updateDatabaseRequestConfigOneOf0Cu_maxValues: ReadonlyArray<
       cu_max: unknown
     }
   >['cu_max']
-> = [0.25, 0.5, 1, 2, 4, 8, 10]
+> = [0.25, 0.5, 1, 2, 4, 8, 10, 16]
 export const updateDatabaseRequestConfigOneOf1SizeValues: ReadonlyArray<
   Extract<
     FlattenedDeepRequired<components>['schemas']['UpdateDatabaseRequest']['config'],

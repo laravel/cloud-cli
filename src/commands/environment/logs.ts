@@ -1,7 +1,9 @@
 import { Args, Flags } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '@laravel/nib/oclif'
-import { fetchLogs } from '../../core/environment-logs.js'
+import { oneOf } from '../../api/requests.js'
+import { CloudError } from '../../core/errors.js'
+import { fetchLogs, LOG_TYPES, type LogFilters } from '../../core/environment-logs.js'
 import { dateTime } from '../../core/format.js'
 import { resolveApplication } from '../../core/resolvers.js'
 import type { ResolverContext } from '../../core/resolvers.js'
@@ -34,6 +36,7 @@ export default class EnvironmentLogs extends CloudCommand {
     'environment:logs my-app production --hours=2',
     'environment:logs --from=30m --live',
     'environment:logs --tail=50 --json',
+    'environment:logs --type=application --query="payment failed"',
   )
 
   static override flags = {
@@ -44,12 +47,21 @@ export default class EnvironmentLogs extends CloudCommand {
     minutes: Flags.integer({ description: 'Number of minutes to fetch logs' }),
     tail: Flags.integer({ description: 'Number of lines to show from the end' }),
     live: Flags.boolean({ description: 'Keep watching for new logs' }),
+    type: Flags.string({ description: `Log type (${LOG_TYPES.join(', ')})` }),
+    query: Flags.string({ description: 'Only show logs containing this text' }),
+    'case-sensitive': Flags.boolean({ description: 'Match --query case-sensitively' }),
+    'whole-word': Flags.boolean({ description: 'Match --query as a whole word' }),
+    instance: Flags.string({
+      description: 'Only show logs from this instance ID (repeatable)',
+      multiple: true,
+    }),
   }
 
   static override jsonModel = EnvironmentLogModel
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(EnvironmentLogs)
+    const filters = filtersFrom(flags)
     const { ui, context } = await this.begin('Environment Logs', flags)
     const application = await resolveApplication(context, args.application)
     const environment = await resolveEnvironment(context, args.environment, { application })
@@ -63,7 +75,7 @@ export default class EnvironmentLogs extends CloudCommand {
     )
 
     const first = await ui.spin('Fetching logs...', () =>
-      fetchLogs(context, environment.id, window),
+      fetchLogs(context, environment.id, { ...window, ...filters }),
     )
 
     const found = flags.tail === undefined ? first.logs : first.logs.slice(-flags.tail)
@@ -88,7 +100,7 @@ export default class EnvironmentLogs extends CloudCommand {
       return
     }
 
-    await this.tail(context, environment, first.cursor, window.to)
+    await this.tail(context, environment, first.cursor, window.to, filters)
   }
 
   /**
@@ -103,6 +115,7 @@ export default class EnvironmentLogs extends CloudCommand {
     environment: Environment,
     cursor: string | null,
     from: Date,
+    filters: LogFilters,
   ): Promise<void> {
     let next = cursor
 
@@ -110,6 +123,7 @@ export default class EnvironmentLogs extends CloudCommand {
       everyMs: EVERY_MS,
       poll: async (): Promise<readonly EnvironmentLog[]> => {
         const page = await fetchLogs(context, environment.id, {
+          ...filters,
           from,
           to: new Date(),
           ...(next === null ? {} : { cursor: next }),
@@ -120,5 +134,30 @@ export default class EnvironmentLogs extends CloudCommand {
         return page.logs
       },
     })
+  }
+}
+
+/** Checked before anything is fetched, so a mistyped type costs no request. */
+function filtersFrom(flags: {
+  type?: string | undefined
+  query?: string | undefined
+  'case-sensitive'?: boolean | undefined
+  'whole-word'?: boolean | undefined
+  instance?: string[] | undefined
+}): LogFilters {
+  const type = flags.type === undefined ? undefined : oneOf(LOG_TYPES, flags.type)
+
+  if (flags.type !== undefined && type === undefined) {
+    throw new CloudError(`Unknown --type [${flags.type}]. Use one of: ${LOG_TYPES.join(', ')}.`, {
+      code: 'invalid_usage',
+    })
+  }
+
+  return {
+    type,
+    query: flags.query,
+    caseSensitive: flags['case-sensitive'],
+    wholeWord: flags['whole-word'],
+    instances: flags.instance,
   }
 }

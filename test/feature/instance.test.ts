@@ -112,6 +112,35 @@ describe('instance:get and :list', () => {
     })
   })
 
+  it('publishes scale to zero, the health checks and retirement', async () => {
+    const retiring = res(
+      'instances',
+      'inst-1',
+      {
+        ...INSTANCE.attributes,
+        hibernation_timeout: 10,
+        probes: { startup: { path: '/up', tries: 60 } },
+        retire_at: '2026-12-01T00:00:00Z',
+        retired_at: null,
+      },
+      { environment: rel('environments', 'env-1') },
+    )
+
+    const run = await runCloud(['instance:get', 'inst-1'], {
+      ...ORGANIZATION,
+      ...READ,
+      'GET /instances/{instance}': one(retiring, [environment()]),
+    })
+
+    succeeded(run)
+    expect(run.payload).toMatchObject({
+      hibernationTimeout: 10,
+      probes: { startup: { path: '/up', tries: 60 } },
+      retireAt: '2026-12-01T00:00:00Z',
+      retiredAt: null,
+    })
+  })
+
   it('carries the nested environment when it came from a list, not only from the detail', async () => {
     // The list asked for `include=environment` and then dropped `included` on the way into the
     // model, so anything resolved through the list had a null environment — and `instance:update`
@@ -123,6 +152,42 @@ describe('instance:get and :list', () => {
       { id: 'inst-1', environment: { id: 'env-1', name: 'production' } },
       { id: 'inst-2', environment: { id: 'env-1' } },
     ])
+  })
+})
+
+describe('instance:list filters', () => {
+  it('passes its filters to the API', async () => {
+    const run = await runCloud(
+      [
+        'instance:list',
+        'env-1',
+        '--name=web',
+        '--type=app',
+        '--size=flex-1gb',
+        '--scaling-type=custom',
+      ],
+      { ...ORGANIZATION, ...READ },
+    )
+
+    succeeded(run)
+
+    const query = run.to('GET /environments/{environment}/instances')[0]?.query
+
+    expect(query?.get('filter[name]')).toBe('web')
+    expect(query?.get('filter[type]')).toBe('app')
+    expect(query?.get('filter[size]')).toBe('flex-1gb')
+    expect(query?.get('filter[scaling_type]')).toBe('custom')
+  })
+
+  it('refuses a type the API does not have before asking it', async () => {
+    const run = await runCloud(['instance:list', 'env-1', '--type=web'], {
+      ...ORGANIZATION,
+      ...READ,
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain('--type')
+    expect(run.to('GET /environments/{environment}/instances')).toHaveLength(0)
   })
 })
 
@@ -267,6 +332,127 @@ describe('instance:update', () => {
     succeeded(run)
     expect(run.stderr).toContain('"warning":true')
     expect(run.stderr).toContain('--shutdown-timeout')
+  })
+
+  it('takes minutes of quiet beyond an hour, which the API sets no ceiling on', async () => {
+    const run = await runCloud(['instance:update', 'inst-1', '--scale-to-zero=90', '--force'], {
+      ...ORGANIZATION,
+      ...SIZES,
+      ...READ,
+      'PATCH /instances/{instance}': one(INSTANCE, [environment()]),
+    })
+
+    succeeded(run)
+    expect(run.to('PATCH /instances/{instance}')[0]?.body).toEqual({ hibernation_timeout: 90 })
+  })
+
+  it('merges a health check into the ones in force, since the API replaces them all', async () => {
+    const withProbes = res(
+      'instances',
+      'inst-1',
+      { ...INSTANCE.attributes, probes: { readiness: { path: '/ready' }, liveness: { port: 80 } } },
+      { environment: rel('environments', 'env-1') },
+    )
+
+    const run = await runCloud(
+      [
+        'instance:update',
+        'inst-1',
+        '--startup-probe=path=/up, tries=60 ,interval=5',
+        '--liveness-probe=none',
+        '--force',
+      ],
+      {
+        ...ORGANIZATION,
+        ...SIZES,
+        ...READ,
+        'GET /instances/{instance}': one(withProbes, [environment()]),
+        'PATCH /instances/{instance}': one(withProbes, [environment()]),
+      },
+    )
+
+    succeeded(run)
+    expect(run.to('PATCH /instances/{instance}')[0]?.body).toEqual({
+      probes: { readiness: { path: '/ready' }, startup: { path: '/up', tries: 60, interval: 5 } },
+    })
+  })
+
+  it('sends null once the last health check is removed', async () => {
+    const withProbes = res(
+      'instances',
+      'inst-1',
+      { ...INSTANCE.attributes, probes: { startup: { path: '/up' } } },
+      { environment: rel('environments', 'env-1') },
+    )
+
+    const routes = {
+      ...ORGANIZATION,
+      ...SIZES,
+      ...READ,
+      'GET /instances/{instance}': one(withProbes, [environment()]),
+      'PATCH /instances/{instance}': one(INSTANCE, [environment()]),
+    }
+
+    const single = await runCloud(
+      ['instance:update', 'inst-1', '--startup-probe=none', '--force'],
+      routes,
+    )
+    const all = await runCloud(['instance:update', 'inst-1', '--remove-probes', '--force'], routes)
+
+    succeeded(single)
+    succeeded(all)
+    expect(single.to('PATCH /instances/{instance}')[0]?.body).toEqual({ probes: null })
+    expect(all.to('PATCH /instances/{instance}')[0]?.body).toEqual({ probes: null })
+  })
+
+  it.each([
+    ['--startup-probe=path', '"path" is not a key=value pair.'],
+    ['--startup-probe=host=x', 'unknown key "host"'],
+    ['--startup-probe=port=1,port=2', 'port is set more than once.'],
+    ['--readiness-probe=port=', 'port needs a value.'],
+    ['--readiness-probe=delay=1.5', 'delay must be a whole number.'],
+    ['--liveness-probe=port=70000', 'port must be between 1 and 65535.'],
+    ['--startup-probe=interval=10,tries=61', 'this one takes 610.'],
+    ['--startup-probe=', 'provide comma-separated key=value pairs'],
+  ])('refuses %s before sending anything', async (flag, message) => {
+    const run = await runCloud(['instance:update', 'inst-1', flag, '--force'], {
+      ...ORGANIZATION,
+      ...SIZES,
+      ...READ,
+      'PATCH /instances/{instance}': one(INSTANCE, [environment()]),
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain(message)
+    expect(run.to('PATCH /instances/{instance}')).toHaveLength(0)
+  })
+
+  it('refuses --remove-probes beside a --*-probe', async () => {
+    const run = await runCloud(
+      ['instance:update', 'inst-1', '--remove-probes', '--startup-probe=path=/up', '--force'],
+      { ...ORGANIZATION, ...SIZES, ...READ },
+    )
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toBe(
+      'Use either --remove-probes or the --*-probe options, not both.',
+    )
+  })
+
+  it('refuses health checks on an instance that is not an app cluster', async () => {
+    const run = await runCloud(
+      ['instance:update', 'inst-2', '--startup-probe=path=/up', '--force'],
+      {
+        ...ORGANIZATION,
+        ...SIZES,
+        ...READ,
+        'GET /instances/{instance}': one(WORKER, [environment()]),
+      },
+    )
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain('--startup-probe')
+    expect(run.to('PATCH /instances/{instance}')).toHaveLength(0)
   })
 
   it('refuses a queue timeout on an instance that is not a queue', async () => {

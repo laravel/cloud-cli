@@ -13,6 +13,7 @@ const CACHE = res(
     size: 'valkey-flex-250mb',
     auto_upgrade_enabled: true,
     is_public: false,
+    eviction_policy: 'volatile-lru',
     uses_hibernation: true,
     hibernation_timeout: 10,
     created_at: '2026-01-02T03:04:05.000000Z',
@@ -28,11 +29,25 @@ const TYPES = {
         type: 'laravel_valkey',
         label: 'Valkey',
         sizes: [
-          { value: 'valkey-flex-250mb', label: '250 MB' },
-          { value: 'valkey-flex-1gb', label: '1 GB' },
+          { value: 'valkey-flex-250mb', label: '250 MB', supports_hibernation: true },
+          { value: 'valkey-flex-1gb', label: '1 GB', supports_hibernation: true },
+          { value: 'valkey-pro.1gb', label: '1 GB Pro', supports_hibernation: false },
         ],
         regions: ['us-east-2'],
         supports_auto_upgrade: true,
+        supports_eviction_policy: true,
+        supports_hibernation: true,
+      },
+      {
+        type: 'aws_elasticache_valkey',
+        label: 'ElastiCache Valkey',
+        sizes: [
+          { value: 'elasticache.cache.t4g.micro', label: 'Micro', supports_hibernation: false },
+        ],
+        regions: ['us-east-2'],
+        supports_auto_upgrade: false,
+        supports_eviction_policy: false,
+        supports_hibernation: false,
       },
     ],
   },
@@ -57,6 +72,7 @@ describe('cache:list and cache:get', () => {
       size: 'valkey-flex-250mb',
       autoUpgradeEnabled: true,
       isPublic: false,
+      evictionPolicy: 'volatile-lru',
       usesHibernation: true,
       hibernationTimeout: 10,
       createdAt: '2026-01-02T03:04:05.000000Z',
@@ -101,7 +117,56 @@ describe('cache:create', () => {
       auto_upgrade_enabled: true,
       is_public: false,
       eviction_policy: 'allkeys-lru',
-      uses_hibernation: false,
+    })
+  })
+
+  it('leaves scale to zero to Cloud and defaults the eviction policy when nobody says', async () => {
+    const run = await runCloud(
+      [
+        'cache:create',
+        '--name=sessions',
+        '--type=laravel_valkey',
+        '--size=valkey-flex-250mb',
+        '--region=us-east-2',
+        '--auto-upgrade-enabled=true',
+        '--is-public=false',
+      ],
+      { ...ORGANIZATION, ...REGIONS, ...TYPES, ...READ, 'POST /caches': one(CACHE) },
+    )
+
+    succeeded(run)
+
+    const body = run.to('POST /caches')[0]?.body
+
+    expect(body).toMatchObject({ eviction_policy: 'allkeys-lru' })
+    expect(body).not.toHaveProperty('uses_hibernation')
+    expect(body).not.toHaveProperty('hibernation_timeout')
+  })
+
+  it('sends no eviction policy for a type without one, and the dedicated cluster when named', async () => {
+    const run = await runCloud(
+      [
+        'cache:create',
+        '--name=sessions',
+        '--type=aws_elasticache_valkey',
+        '--size=elasticache.cache.t4g.micro',
+        '--region=us-east-2',
+        '--auto-upgrade-enabled=false',
+        '--is-public=false',
+        '--cluster-id=cluster-1',
+      ],
+      { ...ORGANIZATION, ...REGIONS, ...TYPES, ...READ, 'POST /caches': one(CACHE) },
+    )
+
+    succeeded(run)
+    expect(run.to('POST /caches')[0]?.body).toEqual({
+      name: 'sessions',
+      type: 'aws_elasticache_valkey',
+      size: 'elasticache.cache.t4g.micro',
+      region: 'us-east-2',
+      auto_upgrade_enabled: false,
+      is_public: false,
+      cluster_id: 'cluster-1',
     })
   })
 
@@ -177,8 +242,7 @@ describe('cache:create', () => {
   })
 
   it('sends scale to zero even where our own rule says the type cannot, and reports the 422', async () => {
-    // Which type can sleep is a hard-coded rule, and a hard-coded
-    // rule goes stale. It decides what is asked; Cloud decides what is allowed.
+    // What `/caches/types` says a type has decides what is asked; Cloud decides what is allowed.
     const run = await runCloud(
       [
         'cache:create',
@@ -434,11 +498,59 @@ describe('cache:delete', () => {
 })
 
 describe('cache:types', () => {
-  it('emits what the API serves', async () => {
+  it('emits what the API serves, capabilities included', async () => {
     const run = await runCloud(['cache:types'], { ...ORGANIZATION, ...TYPES })
 
     succeeded(run)
-    expect(run.payload).toMatchObject([{ type: 'laravel_valkey' }])
+    expect(run.payload).toMatchObject([
+      {
+        type: 'laravel_valkey',
+        supportsEvictionPolicy: true,
+        supportsHibernation: true,
+        sizes: [
+          { value: 'valkey-flex-250mb', supportsHibernation: true },
+          { value: 'valkey-flex-1gb', supportsHibernation: true },
+          { value: 'valkey-pro.1gb', supportsHibernation: false },
+        ],
+      },
+      { type: 'aws_elasticache_valkey', supportsEvictionPolicy: false, supportsHibernation: false },
+    ])
+  })
+})
+
+describe('cache:list filters', () => {
+  it('sends the filters it was given, and nothing for a blank one', async () => {
+    const run = await runCloud(
+      ['cache:list', '--type=laravel_valkey', '--region=us-east-2', '--status=available', '--json'],
+      { ...ORGANIZATION, ...READ },
+    )
+
+    succeeded(run)
+
+    const query = run.to('GET /caches')[0]?.query
+
+    expect(query?.get('filter[type]')).toBe('laravel_valkey')
+    expect(query?.get('filter[region]')).toBe('us-east-2')
+    expect(query?.get('filter[status]')).toBe('available')
+
+    const blank = await runCloud(['cache:list', '--status=', '--json'], {
+      ...ORGANIZATION,
+      ...READ,
+    })
+
+    succeeded(blank)
+    expect(blank.to('GET /caches')[0]?.query.has('filter[status]')).toBe(false)
+  })
+
+  it('refuses a status the API does not have before asking', async () => {
+    const run = await runCloud(['cache:list', '--status=sleeping', '--json'], {
+      ...ORGANIZATION,
+      ...READ,
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain('available')
+    expect(run.to('GET /caches')).toHaveLength(0)
   })
 })
 

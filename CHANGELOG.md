@@ -8,6 +8,10 @@
 - `websocket-application:get --json` emits `"key": null` and `"secret": null` when the token may not view credentials, where it used to emit `""` and `"*****"`.
 - `environment:vanity-domain` needs `--force` when nobody can confirm. The old domain stops working at once and can't be changed back for 30 minutes.
 - A named environment (argument or `.cloud/config.json`) that can't be found is now an error, rather than falling back to the git branch or a picker.
+- `managed-queue:delete-failed-job --json` emits `{"message": "Failed jobs queued for deletion."}` when it deletes several jobs or uses `--failed-before`, where it used to emit `"Failed jobs deleted."`. Cloud queues these deletions and answers before they finish.
+- `usage --json` reports each database's costs as `storage`, `compute`, `dataTransfer` and `backup`, each `{"cents", "units", "unitLabel"}` or `null`. These replace `storageGb`, `storageCents`, `computeUnits`, `computeUnitLabel`, `computeCents`, `backupsGb` and `backupsCents`, which were always zero.
+- `bucket:list` refuses a `--type`, `--status` or `--visibility` the API doesn't know, where it used to send it and list nothing.
+- Headless `domain:create` leaves `cloudflare_strategy` and `allow_downtime` to the API unless `--cloudflare-strategy` or `--allow-downtime` is given, where it used to send `none` and `true`.
 
 ## [v0.6.0](https://github.com/laravel/cloud-cli/compare/v0.5.3...v0.6.0) - 2026-09-04
 

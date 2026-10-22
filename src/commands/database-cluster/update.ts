@@ -2,8 +2,8 @@ import { Args, Flags } from '@oclif/core'
 import type { CloudClient } from '../../api/client.js'
 import { asClusterConfig } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli, booleanFlag } from '@laravel/nib/oclif'
-import { askConfigField, updateKind } from '../../core/database-config.js'
+import { cli } from '@laravel/nib/oclif'
+import { askConfigField, CONFIG_FLAGS, configFlag, updateKind } from '../../core/database-config.js'
 import type { DatabaseConfigField } from '../../core/database-types.js'
 import {
   coerceConfigValue,
@@ -14,7 +14,6 @@ import { resolveDatabaseCluster } from '../../core/resolve-database-cluster.js'
 import { DatabaseClusterModel } from '../../models/database-cluster.js'
 import type { DatabaseCluster } from '../../models/types.js'
 import type { Ui } from '../../ui/headless.js'
-import { databaseDeploymentOptionValues } from '../../api/schema.js'
 
 /**
  * Which settings a cluster has is the API's business, not ours: the fields, their types and their
@@ -36,29 +35,7 @@ export default class DatabaseClusterUpdate extends CloudCommand {
   )
 
   static override flags = {
-    size: Flags.string({ description: 'Instance size' }),
-    storage: Flags.string({ description: 'Storage in GB' }),
-    'retention-days': Flags.string({ description: 'Days to keep automatic backups (0-30)' }),
-    'is-public': booleanFlag({
-      description:
-        'Enable a public endpoint, so the database is reachable from outside Laravel Cloud',
-    }),
-    'uses-scheduled-snapshots': booleanFlag({
-      description: 'Take a backup automatically every day (Laravel MySQL)',
-    }),
-    'cu-min': Flags.string({ description: 'Minimum compute units (Neon)' }),
-    'cu-max': Flags.string({ description: 'Maximum compute units (Neon)' }),
-    'suspend-seconds': Flags.string({ description: 'Seconds before scale to zero (Neon)' }),
-    'uses-pitr': booleanFlag({
-      description: 'Keep point-in-time recovery, to restore to any moment in the retention period',
-    }),
-    'maintenance-window': Flags.string({
-      description:
-        'When automated maintenance may run, in UTC, 30 or 60 minutes long, e.g. sun:06:00-sun:06:30',
-    }),
-    'deployment-option': Flags.string({
-      description: `Deployment option (${databaseDeploymentOptionValues.join(', ')})`,
-    }),
+    ...CONFIG_FLAGS,
     force: Flags.boolean({ description: 'Skip confirmation' }),
   }
 
@@ -76,7 +53,7 @@ export default class DatabaseClusterUpdate extends CloudCommand {
 
     const settings = (type?.configSchema ?? []).map((field) => ({
       key: `config.${field.name}`,
-      flag: field.name.replaceAll('_', '-'),
+      flag: configFlag(field),
       label: configFieldLabel(field.name),
       was: currentValue(cluster, field),
       field,

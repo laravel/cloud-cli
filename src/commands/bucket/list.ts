@@ -1,9 +1,9 @@
-import { Flags } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { listFlags, cli } from '@laravel/nib/oclif'
 import { BUCKET_COLUMNS, fetchBuckets } from '../../core/resolve-bucket.js'
 import { announceOrganization } from '../../core/resolvers.js'
 import { BucketModel } from '../../models/bucket.js'
+import { filterFlag, filterValue } from '../../core/list-filters.js'
 import {
   filesystemStatusValues,
   filesystemTypeValues,
@@ -17,13 +17,9 @@ export default class BucketList extends CloudCommand {
 
   static override flags = {
     ...listFlags,
-    type: Flags.string({ description: `Filter by type (${filesystemTypeValues.join(', ')})` }),
-    status: Flags.string({
-      description: `Filter by status (${filesystemStatusValues.join(', ')})`,
-    }),
-    visibility: Flags.string({
-      description: `Filter by visibility (${filesystemVisibilityValues.join(', ')})`,
-    }),
+    type: filterFlag('type', filesystemTypeValues),
+    status: filterFlag('status', filesystemStatusValues),
+    visibility: filterFlag('visibility', filesystemVisibilityValues),
   }
 
   static override jsonModel = BucketModel
@@ -32,10 +28,14 @@ export default class BucketList extends CloudCommand {
     const { flags } = await this.parse(BucketList)
     const { ui, context } = await this.begin('Buckets', flags)
 
+    const filters = {
+      type: filterValue('type', flags.type, filesystemTypeValues),
+      status: filterValue('status', flags.status, filesystemStatusValues),
+      visibility: filterValue('visibility', flags.visibility, filesystemVisibilityValues),
+    }
+
     // Buckets belong to the organization rather than an application, so it is named up front.
     await announceOrganization(context)
-
-    const filters = { type: flags.type, status: flags.status, visibility: flags.visibility }
 
     await this.browse(ui, (page) => fetchBuckets(context, filters, page), {
       label: 'Bucket',

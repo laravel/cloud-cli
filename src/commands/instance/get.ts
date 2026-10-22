@@ -1,6 +1,8 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '@laravel/nib/oclif'
+import { timestamp } from '../../core/format.js'
+import { CHECKS, checkName, formatProbe } from '../../core/instance-probes.js'
 import { resolveInstance } from '../../core/resolve-instance.js'
 import { InstanceModel, replicaRange } from '../../models/instance.js'
 import type { Instance } from '../../models/types.js'
@@ -39,9 +41,44 @@ export default class InstanceGet extends CloudCommand {
         value: `${instance.scalingMemoryThresholdPercentage ?? ''}%`,
       },
       { label: 'Background Processes', value: String(instance.backgroundProcessIds.length) },
+      ...appRows(instance),
+      ...retirementRows(instance),
       ...queueRows(instance),
     ])
   }
+}
+
+/** Scale to zero and the health checks, which only an app cluster has. */
+function appRows(instance: Instance): DetailEntry[] {
+  if (instance.type !== 'app') {
+    return []
+  }
+
+  return [
+    {
+      label: 'Scale to Zero',
+      value:
+        instance.hibernationTimeout === null
+          ? 'Off'
+          : `After ${instance.hibernationTimeout} min of inactivity`,
+    },
+    ...CHECKS.map((check) => ({
+      label: `${checkName(check)} Check`,
+      value: formatProbe(instance.probes?.[check]),
+    })),
+  ]
+}
+
+/** Shown only for an instance on a discontinued size, which is the only one that has them. */
+function retirementRows(instance: Instance): DetailEntry[] {
+  return [
+    ...(instance.retireAt === null
+      ? []
+      : [{ label: 'Retires At', value: timestamp(instance.retireAt) }]),
+    ...(instance.retiredAt === null
+      ? []
+      : [{ label: 'Retired At', value: timestamp(instance.retiredAt) }]),
+  ]
 }
 
 /**

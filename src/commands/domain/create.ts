@@ -1,19 +1,27 @@
 import { Args, Flags } from '@oclif/core'
 import type { CloudClient } from '../../api/client.js'
-import type { components } from '../../api/schema.js'
+import { oneOf, type RequestBody } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { cli, booleanFlag, isTrue } from '@laravel/nib/oclif'
 import { CloudError } from '../../core/errors.js'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
-import { DomainModel } from '../../models/domain.js'
+import { actionRequiredLabel, DomainModel } from '../../models/domain.js'
 import type { Domain } from '../../models/types.js'
-import { domainRedirectValues } from '../../api/schema.js'
+import {
+  domainCloudflareStrategyValues,
+  domainRedirectValues,
+  domainVerificationMethodValues,
+} from '../../api/schema.js'
 
-type CreateDomain = components['schemas']['CreateDomainRequest']
+type CreateDomain = RequestBody<'/environments/{environment}/domains', 'post'>
+
+/** `none` is ours: the API has no such value, so it is the redirect left out of the body. */
+const NO_REDIRECT = 'none'
 
 const REDIRECTS = [
   { value: 'www_to_root', label: 'Redirect www to root' },
   { value: 'root_to_www', label: 'Redirect non-www to www' },
+  { value: NO_REDIRECT, label: 'No redirect' },
 ]
 
 /** Cloudflare's edge answers the HTTP validation before it reaches Cloud, hence the TXT note. */
@@ -47,20 +55,20 @@ export default class DomainCreate extends CloudCommand {
   static override flags = {
     name: Flags.string({ description: 'The domain name' }),
     'www-redirect': Flags.string({
-      description: `The redirect strategy (${domainRedirectValues.join(', ')})`,
+      description: `The www redirect (${[...domainRedirectValues, NO_REDIRECT].join(', ')})`,
     }),
     'wildcard-enabled': booleanFlag({
       description: 'Also accept traffic for every subdomain (*.example.com)',
     }),
     'verification-method': Flags.string({
-      description: 'Force a verification method (pre_verification, real_time)',
+      description: `Force a verification method (${domainVerificationMethodValues.join(', ')})`,
     }),
     'allow-downtime': booleanFlag({
       description:
         'Point the domain without pre-verifying it; false pre-verifies it before traffic moves',
     }),
     'cloudflare-strategy': Flags.string({
-      description: 'The Cloudflare integration strategy (dns_proxy, dns, none)',
+      description: `The Cloudflare integration strategy (${domainCloudflareStrategyValues.join(', ')})`,
     }),
   }
 
@@ -96,43 +104,71 @@ export default class DomainCreate extends CloudCommand {
         parse: isTrue,
       })
 
-      const cloudflareStrategy = await form.field<string>('cloudflare_strategy', {
-        prompt: (current) =>
-          ui.select({
-            label: 'Is this domain managed by Cloudflare?',
-            options: CLOUDFLARE,
-            defaultValue: current ?? 'none',
-            info: (option) => CLOUDFLARE.find((s) => s.value === option?.value)?.info,
-          }),
-        fallback: () => 'none',
-      })
+      // Asked when someone is there to answer. Headless, both are left to the API unless a flag
+      // names them, since it picks the strategy and the downtime from what it knows of the domain.
+      const cloudflareStrategy = this.isInteractive
+        ? await form.field<string>('cloudflare_strategy', {
+            prompt: (current) =>
+              ui.select({
+                label: 'Is this domain managed by Cloudflare?',
+                options: CLOUDFLARE,
+                defaultValue: current ?? 'none',
+                info: (option) => CLOUDFLARE.find((s) => s.value === option?.value)?.info,
+              }),
+          })
+        : form.declare('cloudflare_strategy')
 
-      const allowDowntime = await form.field<boolean>('allow_downtime', {
-        prompt: (current) =>
-          ui.confirm({
-            label: 'Allow brief downtime while the domain is verified?',
-            defaultValue: current ?? true,
-            hint: 'Answer no to pre-verify the domain before traffic moves to it.',
-          }),
-        fallback: () => true,
-        parse: isTrue,
-      })
+      const allowDowntime = this.isInteractive
+        ? await form.field<boolean>('allow_downtime', {
+            prompt: (current) =>
+              ui.confirm({
+                label: 'Allow brief downtime while the domain is verified?',
+                defaultValue: current ?? true,
+                hint: 'Answer no to pre-verify the domain before traffic moves to it.',
+              }),
+            parse: isTrue,
+          })
+        : optionalBoolean(form.declare('allow_downtime'))
 
-      return ui.spin('Creating domain...', () =>
-        this.createDomain(client, environment.id, {
-          name,
-          www_redirect: wwwRedirect,
-          wildcard_enabled: wildcardEnabled,
-          allow_downtime: allowDowntime,
-          cloudflare_strategy: cloudflareStrategy,
-          ...(flags['verification-method'] === undefined
-            ? {}
-            : { verification_method: flags['verification-method'] }),
-        } as CreateDomain),
-      )
+      const verificationMethod = flags['verification-method']
+
+      const body: CreateDomain = {
+        name,
+        wildcard_enabled: wildcardEnabled,
+        ...(wwwRedirect === NO_REDIRECT
+          ? {}
+          : { www_redirect: narrow('www redirect', domainRedirectValues, wwwRedirect) }),
+        ...(allowDowntime === undefined ? {} : { allow_downtime: allowDowntime }),
+        ...(cloudflareStrategy === undefined
+          ? {}
+          : {
+              cloudflare_strategy: narrow(
+                'Cloudflare strategy',
+                domainCloudflareStrategyValues,
+                cloudflareStrategy,
+              ),
+            }),
+        ...(verificationMethod === undefined
+          ? {}
+          : {
+              verification_method: narrow(
+                'verification method',
+                domainVerificationMethodValues,
+                verificationMethod,
+              ),
+            }),
+      }
+
+      return ui.spin('Creating domain...', () => this.createDomain(client, environment.id, body))
     })
 
     this.respond(domain)
+
+    const action = actionRequiredLabel(domain.actionRequired)
+
+    if (action !== null) {
+      ui.warning(`Action required: ${action}.`)
+    }
 
     ui.success(`Domain \`${domain.name}\` created.`)
   }
@@ -153,4 +189,18 @@ export default class DomainCreate extends CloudCommand {
 
     return DomainModel.fromResource(data.data)
   }
+}
+
+const optionalBoolean = (raw: string | undefined): boolean | undefined =>
+  raw === undefined ? undefined : isTrue(raw)
+
+/** A flag or a prompt hands back a string; the API takes one of a fixed list. */
+function narrow<T extends string>(label: string, allowed: readonly T[], value: string): T {
+  const narrowed = oneOf(allowed, value)
+
+  if (narrowed === undefined) {
+    throw new CloudError(`Unknown ${label} [${value}]. Use one of: ${allowed.join(', ')}.`)
+  }
+
+  return narrowed
 }

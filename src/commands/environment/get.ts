@@ -54,6 +54,7 @@ export default class EnvironmentGet extends CloudCommand {
       { label: 'ID', value: environment.id },
       { label: 'Branch', value: environment.branch },
       { label: 'Status', value: statusLabel(environment) },
+      { label: 'Color', value: environment.color },
       { label: 'Web URL', value: environment.url },
       { label: 'Dashboard URL', value: applicationUrl(application, environment.name) },
       { label: 'PHP Version', value: environment.phpMajorVersion },

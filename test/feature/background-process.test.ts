@@ -133,6 +133,119 @@ describe('background-process:update', () => {
   })
 })
 
+describe('background-process:update --type', () => {
+  const WORKER = res(
+    'backgroundProcesses',
+    'process-1',
+    {
+      type: 'worker',
+      command: 'php artisan queue:work',
+      processes: 1,
+      config: {
+        connection: 'database',
+        queue: 'default',
+        tries: 1,
+        backoff: 30,
+        sleep: 10,
+        rest: 0,
+        timeout: 60,
+        force: false,
+      },
+      created_at: '2026-01-02T03:04:05.000000Z',
+    },
+    { instance: rel('instances', 'inst-1') },
+  )
+
+  const CUSTOM = res(
+    'backgroundProcesses',
+    'process-1',
+    { ...WORKER.attributes, type: 'custom', command: 'php artisan reverb:start', config: [] },
+    { instance: rel('instances', 'inst-1') },
+  )
+
+  const STORED = res(
+    'backgroundProcesses',
+    'process-1',
+    { ...WORKER.attributes, type: 'custom', command: 'php artisan reverb:start' },
+    { instance: rel('instances', 'inst-1') },
+  )
+
+  const update = async (process: typeof WORKER, flags: string[]) => {
+    const run = await runCloud(['background-process:update', 'process-1', ...flags, '--force'], {
+      ...ORGANIZATION,
+      ...READ,
+      'GET /background-processes/{backgroundProcess}': one(process, [INSTANCE]),
+      'PATCH /background-processes/{backgroundProcess}': one(process, [INSTANCE]),
+    })
+
+    succeeded(run)
+
+    return run.to('PATCH /background-processes/{backgroundProcess}')[0]?.body
+  }
+
+  it('turns a worker into a custom process with its command', async () => {
+    expect(await update(WORKER, ['--type=custom', '--command=php artisan reverb:start'])).toEqual({
+      type: 'custom',
+      command: 'php artisan reverb:start',
+    })
+  })
+
+  it('turns a custom process into a worker with the settings given', async () => {
+    expect(await update(CUSTOM, ['--type=worker', '--connection=redis', '--queue=emails'])).toEqual(
+      { type: 'worker', config: { connection: 'redis', queue: 'emails' } },
+    )
+  })
+
+  it('keeps the settings a worker had stored when it turns back into one', async () => {
+    expect(await update(STORED, ['--type=worker', '--tries=5'])).toMatchObject({
+      type: 'worker',
+      config: { connection: 'database', queue: 'default', tries: 5, timeout: 60 },
+    })
+  })
+
+  it('sends the type alone when nothing else is given', async () => {
+    expect(await update(CUSTOM, ['--type=worker'])).toEqual({ type: 'worker' })
+  })
+
+  it('leaves the type out when it is not changing', async () => {
+    expect(await update(WORKER, ['--type=worker', '--processes=3'])).toEqual({ processes: 3 })
+  })
+
+  it('never sends a command it was not given', async () => {
+    expect(await update(CUSTOM, ['--processes=3'])).toEqual({ processes: 3 })
+  })
+
+  it('refuses a worker setting on a process that stays custom', async () => {
+    const run = await runCloud(
+      ['background-process:update', 'process-1', '--connection=redis', '--force'],
+      {
+        ...ORGANIZATION,
+        ...READ,
+        'GET /background-processes/{backgroundProcess}': one(CUSTOM, [INSTANCE]),
+      },
+    )
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain('--connection')
+    expect(run.to('PATCH /background-processes/{backgroundProcess}')).toHaveLength(0)
+  })
+
+  it('asks for a command when a worker turns custom without one', async () => {
+    const run = await runCloud(
+      ['background-process:update', 'process-1', '--type=custom', '--force'],
+      {
+        ...ORGANIZATION,
+        ...READ,
+        'GET /background-processes/{backgroundProcess}': one(WORKER, [INSTANCE]),
+      },
+    )
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain('--command')
+    expect(run.to('PATCH /background-processes/{backgroundProcess}')).toHaveLength(0)
+  })
+})
+
 describe('background-process:delete', () => {
   it('deletes once --force is given', async () => {
     const run = await runCloud(['background-process:delete', 'process-1', '--force'], {

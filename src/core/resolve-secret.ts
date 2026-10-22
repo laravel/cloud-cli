@@ -1,4 +1,5 @@
 import { type Page, listing } from '@laravel/nib/core'
+import type { pathsSecretsGetParametersQuerySortValues } from '../api/schema.js'
 import { pageQuery, toPage } from '../api/pages.js'
 import { SecretModel } from '../models/secret.js'
 import type { Secret } from '../models/types.js'
@@ -7,14 +8,20 @@ import { ID_PREFIX } from './id-prefixes.js'
 import { resolver } from './resolve.js'
 import type { ResolverContext } from './resolvers.js'
 
+export type SecretSort = (typeof pathsSecretsGetParametersQuerySortValues)[number]
+
 export const fetchSecrets = async (
   context: ResolverContext,
   page = 1,
-  key?: string,
+  filters: { key?: string | undefined; sort?: SecretSort | undefined } = {},
 ): Promise<Page<Secret>> => {
   const { data } = await context.client.GET('/secrets', {
     params: {
-      query: { ...pageQuery(page), ...(key === undefined ? {} : { 'filter[key]': key }) },
+      query: {
+        ...pageQuery(page),
+        ...(filters.key === undefined ? {} : { 'filter[key]': filters.key }),
+        ...(filters.sort === undefined ? {} : { sort: [filters.sort] }),
+      },
     },
   })
 
@@ -62,7 +69,7 @@ export const resolveSecret = resolver<Secret>({
     listing((page) => fetchSecrets(context, page), { noun: 'secrets' })
       .find((secret) => secret.id === id)
       .then((secret) => secret ?? null),
-  fetchPage: fetchSecrets,
+  fetchPage: (context, page, key) => fetchSecrets(context, page, { key }),
   filtersByName: true,
   columns: SECRET_COLUMNS,
 })

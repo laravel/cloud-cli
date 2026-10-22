@@ -12,7 +12,8 @@ import { CORS_FLAGS, CORS_SETTINGS, type Cors } from '../../core/bucket-cors.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '@laravel/nib/oclif'
 import { CloudError } from '../../core/errors.js'
-import { BucketModel, JURISDICTIONS } from '../../models/bucket.js'
+import { BucketModel, JURISDICTIONS, LOCATION_HINTS } from '../../models/bucket.js'
+import { filesystemLocationHintValues } from '../../api/schema.js'
 import type { Bucket } from '../../models/types.js'
 
 type StoreFilesystem = RequestBody<'/buckets', 'post'>
@@ -40,9 +41,13 @@ export default class BucketCreate extends CloudCommand {
 
   static override flags = {
     name: Flags.string({ description: 'Bucket name' }),
-    region: Flags.string({ description: 'Region (see cloud region:list)' }),
+    // Never sent: a bucket takes no region. Kept so scripts that pass it still run.
+    region: Flags.string({ description: 'Region (unused)', hidden: true }),
     visibility: Flags.string({ description: 'Visibility (private or public)' }),
     jurisdiction: Flags.string({ description: 'Jurisdiction (default, eu, or us)' }),
+    'location-hint': Flags.string({
+      description: `Where the bucket data is placed (${filesystemLocationHintValues.join(', ')}; only automatic with an eu or us jurisdiction)`,
+    }),
     'key-name': Flags.string({ description: 'Key name (required for S3 compatible buckets)' }),
     'key-permission': Flags.string({ description: 'Key permission (read_only or read_write)' }),
     ...CORS_FLAGS,
@@ -88,6 +93,22 @@ export default class BucketCreate extends CloudCommand {
           }),
         fallback: () => 'default',
       })
+
+      // A jurisdiction pins the data already, so a hint is only asked for without one. A flag is
+      // still sent, so the API can say why it does not apply.
+      const locationHint =
+        jurisdiction === 'default'
+          ? await form.field<string>('location_hint', {
+              prompt: (current) =>
+                ui.select({
+                  label: 'Location hint',
+                  options: LOCATION_HINTS,
+                  defaultValue: current ?? 'automatic',
+                  hint: "Where the bucket's data is placed.",
+                }),
+              fallback: () => 'automatic',
+            })
+          : form.declare('location_hint')
 
       const keyName = await form.field<string>('key_name', {
         prompt: (current) =>
@@ -139,6 +160,15 @@ export default class BucketCreate extends CloudCommand {
           name,
           visibility: this.narrow('visibility', VISIBILITIES, visibility),
           jurisdiction: this.narrow('jurisdiction', JURISDICTION_VALUES, jurisdiction),
+          ...(locationHint === undefined
+            ? {}
+            : {
+                location_hint: this.narrow(
+                  'location hint',
+                  filesystemLocationHintValues,
+                  locationHint,
+                ),
+              }),
           key_name: keyName,
           key_permission: this.narrow('key permission', KEY_PERMISSIONS, keyPermission),
           // `allowed_origins` at the top level is deprecated in favor of this.

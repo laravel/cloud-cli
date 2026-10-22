@@ -4,11 +4,13 @@ import type { RequestBody } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '@laravel/nib/oclif'
 import { CloudError } from '../../core/errors.js'
-import { findEdgeNetwork } from '../../core/resolve-edge-network.js'
+import { allOf, type Form } from '@laravel/nib/core'
+import { fetchEdgeNetworks, findEdgeNetwork } from '../../core/resolve-edge-network.js'
 import { resolveApplication } from '../../core/resolvers.js'
 import { applicationUrl } from '../../models/application.js'
 import { EnvironmentModel } from '../../models/environment.js'
-import type { Environment } from '../../models/types.js'
+import type { EdgeNetwork, Environment } from '../../models/types.js'
+import type { Ui } from '../../ui/headless.js'
 
 export default class EnvironmentCreate extends CloudCommand {
   static override description = 'Create a new environment'
@@ -32,6 +34,10 @@ export default class EnvironmentCreate extends CloudCommand {
       description:
         "Edge network ID or name, if not the organization's preferred one (see cloud edge-network:list)",
     }),
+    'build-command': Flags.string({ description: 'Build command to run on deploy' }),
+    cluster: Flags.string({
+      description: 'Dedicated cluster ID to deploy to (see cloud dedicated-cluster:list)',
+    }),
   }
 
   static override jsonModel = EnvironmentModel
@@ -53,6 +59,14 @@ export default class EnvironmentCreate extends CloudCommand {
             findEdgeNetwork(context, flags['edge-network'] ?? ''),
           )
 
+    // Only worth asking when there is a choice: most organizations have just the shared network.
+    const offered =
+      edgeNetwork === undefined && context.interactive
+        ? await ui.spin('Fetching edge networks...', () =>
+            allOf((page) => fetchEdgeNetworks(context, {}, page), 'edge networks').catch(() => []),
+          )
+        : []
+
     const environment = await form.submit(async () => {
       const branch = await this.currentBranch()
 
@@ -68,12 +82,27 @@ export default class EnvironmentCreate extends CloudCommand {
         fallback: () => (branch === '' ? undefined : branch),
       })
 
-      form.declare('edge_network_id', { flag: 'edge-network' })
+      const edgeNetworkId =
+        offered.length > 1 ? await this.askEdgeNetwork(form, ui, offered) : edgeNetwork?.id
+
+      if (offered.length <= 1) {
+        form.declare('edge_network_id', { flag: 'edge-network' })
+      }
+
+      // Never asked for, but declared so a rejection can name the value we sent.
+      const buildCommand = form.declare('build_command')
+      const clusterId = form.declare('cluster_id', { flag: 'cluster' })
 
       const body: RequestBody<'/applications/{application}/environments', 'post'> = {
         name,
         branch: onBranch,
-        ...(edgeNetwork === undefined ? {} : { edge_network_id: edgeNetwork.id }),
+        ...(edgeNetworkId === undefined || edgeNetworkId === ''
+          ? {}
+          : { edge_network_id: edgeNetworkId }),
+        ...(buildCommand === undefined || buildCommand === ''
+          ? {}
+          : { build_command: buildCommand }),
+        ...(clusterId === undefined || clusterId === '' ? {} : { cluster_id: clusterId }),
       }
 
       return ui.spin('Creating environment...', () =>
@@ -87,6 +116,23 @@ export default class EnvironmentCreate extends CloudCommand {
       { label: 'Dashboard URL', value: applicationUrl(application, environment.name) },
       { label: 'Web URL', value: environment.url },
     ])
+  }
+
+  /** The organization default is the empty value, which sends nothing. */
+  protected askEdgeNetwork(form: Form, ui: Ui, networks: readonly EdgeNetwork[]): Promise<string> {
+    return form.field('edge_network_id', {
+      flag: 'edge-network',
+      prompt: (current) =>
+        ui.select({
+          label: 'Edge network',
+          options: [
+            { value: '', label: 'Organization default' },
+            ...networks.map((network) => ({ value: network.id, label: network.name })),
+          ],
+          defaultValue: current ?? '',
+          info: (option) => (option?.value === '' ? undefined : option?.value),
+        }),
+    })
   }
 
   /** Lazily imported: it shells out through execa, which a JSON run should not pay to load. */

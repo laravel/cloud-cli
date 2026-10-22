@@ -19,6 +19,12 @@ const ENVIRONMENT = res(
   {
     ...environment().attributes,
     color: 'orange',
+    framework: 'laravel',
+    language: 'php',
+    serving: 'process',
+    start_command: null,
+    timeout: 30,
+    shutdown_timeout: 45,
     environment_variables: [
       { key: 'APP_ENV', value: 'production' },
       { key: 'APP_KEY', value: 'base64:secret' },
@@ -56,6 +62,12 @@ describe('environment:get', () => {
       vanityDomain: 'store-production.laravel.cloud',
       phpMajorVersion: '8.4',
       color: 'orange',
+      framework: 'laravel',
+      language: 'php',
+      serving: 'process',
+      startCommand: null,
+      timeout: 30,
+      shutdownTimeout: 45,
       cacheId: 'cache-1',
       databaseSchemaId: 'dbs-1',
       environmentVariables: [
@@ -155,6 +167,32 @@ describe('environment:list', () => {
     succeeded(run)
     expect(run.payload).toMatchObject([{ id: 'env-1', name: 'production' }])
   })
+
+  it('passes its filters to the API', async () => {
+    const run = await runCloud(
+      ['environment:list', 'app-1', '--name=prod', '--status=running', '--slug=production'],
+      { ...ORGANIZATION, ...READ },
+    )
+
+    succeeded(run)
+
+    const sent = run.to('GET /applications/{application}/environments').at(-1)?.query
+
+    expect(sent?.get('filter[name]')).toBe('prod')
+    expect(sent?.get('filter[status]')).toBe('running')
+    expect(sent?.get('filter[slug]')).toBe('production')
+  })
+
+  it('refuses a status it does not know before asking for any environments', async () => {
+    const run = await runCloud(['environment:list', 'app-1', '--status=asleep'], {
+      ...ORGANIZATION,
+      ...READ,
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain('--status')
+    expect(run.to('GET /applications/{application}/environments')).toHaveLength(0)
+  })
 })
 
 const edgeNetwork = (id: string, name: string, tenancy: string) =>
@@ -172,6 +210,23 @@ const EDGE_NETWORKS = {
     edgeNetwork('edge-2', 'Private', 'dedicated'),
   ]),
 }
+
+describe('edge-network:list', () => {
+  it('passes its filters to the API', async () => {
+    const run = await runCloud(
+      ['edge-network:list', '--name=Private', '--domain=private.example.com', '--status=available'],
+      { ...ORGANIZATION, ...EDGE_NETWORKS },
+    )
+
+    succeeded(run)
+
+    const sent = run.to('GET /edge-networks')[0]?.query
+
+    expect(sent?.get('filter[name]')).toBe('Private')
+    expect(sent?.get('filter[domain]')).toBe('private.example.com')
+    expect(sent?.get('filter[status]')).toBe('available')
+  })
+})
 
 describe('environment:create', () => {
   it('sends the body the API takes', async () => {
@@ -214,6 +269,32 @@ describe('environment:create', () => {
       name: 'staging',
       branch: 'develop',
       edge_network_id: 'edge-2',
+    })
+  })
+
+  it('sends a build command and a dedicated cluster when given', async () => {
+    const run = await runCloud(
+      [
+        'environment:create',
+        'app-1',
+        '--name=staging',
+        '--branch=develop',
+        '--build-command=npm run build',
+        '--cluster=cluster-1',
+      ],
+      {
+        ...ORGANIZATION,
+        ...READ,
+        'POST /applications/{application}/environments': one(ENVIRONMENT, [application()]),
+      },
+    )
+
+    succeeded(run)
+    expect(run.to('POST /applications/{application}/environments')[0]?.body).toEqual({
+      name: 'staging',
+      branch: 'develop',
+      build_command: 'npm run build',
+      cluster_id: 'cluster-1',
     })
   })
 
@@ -289,6 +370,80 @@ describe('environment:update', () => {
       response_headers_frame: 'sameorigin',
       response_headers_robots_tag: 'noindex, nofollow',
       firewall_block_path: true,
+    })
+  })
+
+  it('sends the settings the resource reads back', async () => {
+    const run = await runCloud(
+      [
+        'environment:update',
+        'env-1',
+        '--start-command=node server.js',
+        '--uses-octane=true',
+        '--sleep-timeout=15',
+        '--force',
+      ],
+      { ...ORGANIZATION, ...READ, 'PATCH /environments/{environment}': one(ENVIRONMENT) },
+    )
+
+    succeeded(run)
+    expect(run.to('PATCH /environments/{environment}')[0]?.body).toEqual({
+      start_command: 'node server.js',
+      uses_octane: true,
+      sleep_timeout: 15,
+    })
+  })
+
+  it('clears the start command with an empty value', async () => {
+    const run = await runCloud(['environment:update', 'env-1', '--start-command=', '--force'], {
+      ...ORGANIZATION,
+      ...READ,
+      'PATCH /environments/{environment}': one(ENVIRONMENT),
+    })
+
+    succeeded(run)
+    expect(run.to('PATCH /environments/{environment}')[0]?.body).toEqual({ start_command: null })
+  })
+
+  it('sends HSTS whole, keeping what was not named', async () => {
+    const withHsts = res('environments', 'env-1', {
+      ...ENVIRONMENT.attributes,
+      network_settings: {
+        response_headers: {
+          hsts: { max_age: 31_536_000, include_subdomains: true, preload: false },
+        },
+      },
+    })
+
+    const run = await runCloud(['environment:update', 'env-1', '--hsts-preload=true', '--force'], {
+      ...ORGANIZATION,
+      ...READ,
+      'GET /environments/{environment}': one(withHsts, [application()]),
+      'PATCH /environments/{environment}': one(withHsts),
+    })
+
+    succeeded(run)
+    expect(run.to('PATCH /environments/{environment}')[0]?.body).toEqual({
+      response_headers_hsts: { max_age: 31_536_000, include_subdomains: true, preload: true },
+    })
+  })
+
+  it('sends every HSTS setting it was given', async () => {
+    const run = await runCloud(
+      [
+        'environment:update',
+        'env-1',
+        '--hsts-max-age=0',
+        '--hsts-include-subdomains=false',
+        '--hsts-preload=false',
+        '--force',
+      ],
+      { ...ORGANIZATION, ...READ, 'PATCH /environments/{environment}': one(ENVIRONMENT) },
+    )
+
+    succeeded(run)
+    expect(run.to('PATCH /environments/{environment}')[0]?.body).toEqual({
+      response_headers_hsts: { max_age: 0, include_subdomains: false, preload: false },
     })
   })
 

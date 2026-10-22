@@ -5,14 +5,14 @@ import { CloudCommand } from '../../core/cloud-command.js'
 import { cli, booleanFlag } from '@laravel/nib/oclif'
 import { resolveCache } from '../../core/resolve-cache.js'
 import { CacheModel } from '../../models/cache.js'
-import type { Cache } from '../../models/types.js'
+import type { Cache, CacheType } from '../../models/types.js'
 import type { Ui } from '../../ui/headless.js'
 import {
   EVICTION_POLICIES,
-  EVICTION_POLICY_TYPES,
-  SCALE_TO_ZERO_TYPES,
   fetchCacheTypes,
+  offersScaleToZero,
   requireSize,
+  validateCacheName,
 } from '../../core/cache-types.js'
 import {
   askScaleToZero,
@@ -32,8 +32,8 @@ type Field = {
   key: keyof UpdateCache
   label: string
   flag?: string
-  /** The cache types this setting exists on; absent means all of them. */
-  types?: readonly string[]
+  /** Whether this cache's type, per `/caches/types`, has the setting; absent means every type. */
+  offered?: (type: CacheType | undefined) => boolean
   was: string | null
   ask: (current: unknown) => Promise<Value>
   /** A raw flag value, when the field takes something other than a string or a boolean. */
@@ -55,29 +55,43 @@ type Field = {
  * The cache's own size is always allowed even when it is one of the retired ones, because the API
  * permits a no-op; it is added when the type no longer lists it.
  */
-async function sizesFor(context: ResolverContext, cache: Cache) {
-  const types = await context.ui.spin('Fetching cache types...', () => fetchCacheTypes(context))
-  const sizes = types.find((type) => type.type === cache.type)?.sizes ?? []
+function sizesFor(cache: Cache, type: CacheType | undefined) {
+  const sizes = type?.sizes ?? []
 
   return sizes.some((size) => size.value === cache.size)
     ? sizes
-    : [{ value: cache.size, label: `${cache.size} (current)` }, ...sizes]
+    : [
+        { value: cache.size, label: `${cache.size} (current)`, supportsHibernation: false },
+        ...sizes,
+      ]
 }
 
 const POLICY_VALUES = EVICTION_POLICIES.map((policy) => policy.value)
 
 const flagFor = (field: Field): string => field.flag ?? field.key.replaceAll('_', '-')
 
+/** This cache's entry in `/caches/types`, fetched at most once and only when something needs it. */
+const typeOf = (context: ResolverContext, cache: Cache) =>
+  memoize(async () => {
+    const types = await context.ui.spin('Fetching cache types...', () => fetchCacheTypes(context))
+
+    return types.find((type) => type.type === cache.type)
+  })
+
 /**
- * The descriptors, closing over the cache and over one memoized fetch of its sizes.
+ * The descriptors, closing over the cache and over one memoized fetch of its type.
  *
- * `sizes()` is asked for twice on the interactive path — once to draw the options, once to check
- * the answer — and a resource must not be fetched twice to answer one question. It stays lazy, so
- * a run that changes nothing about the size never asks for it at all.
+ * The type is asked for several times — to decide what is offered, to draw the size options, to
+ * check the answer — and a resource must not be fetched twice to answer one question. It stays
+ * lazy, so a run that only renames the cache never asks for it at all.
  */
-function fieldsFor(context: ResolverContext, cache: Cache): Field[] {
+function fieldsFor(
+  context: ResolverContext,
+  cache: Cache,
+  type: () => Promise<CacheType | undefined>,
+): Field[] {
   const { ui } = context
-  const sizes = memoize(() => sizesFor(context, cache))
+  const sizes = async () => sizesFor(cache, await type())
 
   return [
     {
@@ -92,8 +106,7 @@ function fieldsFor(context: ResolverContext, cache: Cache): Field[] {
           label: 'Name',
           defaultValue: typeof current === 'string' ? current : cache.name,
           required: true,
-          validate: (value) =>
-            value.length < 3 ? 'Name must be at least 3 characters' : undefined,
+          validate: validateCacheName,
         }),
     },
     {
@@ -142,9 +155,8 @@ function fieldsFor(context: ResolverContext, cache: Cache): Field[] {
       key: 'eviction_policy',
       label: 'Eviction policy',
       flag: 'eviction-policy',
-      types: EVICTION_POLICY_TYPES,
-      // `CacheResource` does not carry it, so there is no previous value to report.
-      was: null,
+      offered: (type) => type?.supportsEvictionPolicy === true,
+      was: cache.evictionPolicy,
       write: (body, value) => {
         const policy = oneOf(POLICY_VALUES, String(value))
 
@@ -160,14 +172,15 @@ function fieldsFor(context: ResolverContext, cache: Cache): Field[] {
         ui.select({
           label: 'Eviction policy',
           options: EVICTION_POLICIES,
-          defaultValue: typeof current === 'string' ? current : 'allkeys-lru',
+          defaultValue:
+            typeof current === 'string' ? current : (cache.evictionPolicy ?? 'allkeys-lru'),
         }),
     },
     {
       key: 'uses_hibernation',
       label: 'Scale to zero',
       flag: 'scale-to-zero',
-      types: SCALE_TO_ZERO_TYPES,
+      offered: (type) => offersScaleToZero(type, cache.size),
       was: cache.usesHibernation ? String(cache.hibernationTimeout ?? '') : 'false',
       parse: scaleToZeroFromFlag,
       ask: (current) =>
@@ -200,11 +213,11 @@ export default class CacheUpdate extends CloudCommand {
       description: 'Enable a public endpoint, so the cache is reachable from outside Laravel Cloud',
     }),
     'eviction-policy': Flags.string({
-      description: `Eviction policy, Valkey and ElastiCache only (${POLICY_VALUES.join(', ')})`,
+      description: `Eviction policy, where the type has one (${POLICY_VALUES.join(', ')})`,
     }),
     'scale-to-zero': Flags.string({
       description:
-        'Minutes of inactivity before the cache sleeps, or false to keep it awake (Valkey only)',
+        'Minutes of inactivity before the cache sleeps, or false to keep it awake (see cloud cache:types)',
     }),
     force: Flags.boolean({ description: 'Skip confirmation' }),
   }
@@ -219,20 +232,22 @@ export default class CacheUpdate extends CloudCommand {
     const given = flags as Record<string, unknown>
 
     const cache = await resolveCache(context, args.cache)
-    const all = fieldsFor(context, cache)
-    const applies = (field: Field): boolean =>
-      field.types === undefined || field.types.includes(cache.type)
+    const type = typeOf(context, cache)
+    const all = fieldsFor(context, cache, type)
+    const applies = async (field: Field): Promise<boolean> =>
+      field.offered === undefined || field.offered(await type())
 
     /**
-     * Which type has which setting is mirrored from Cloud's enums, so it decides what is
-     * *offered* and nothing else — a stale list must not turn a setting the API accepts into an
-     * error of ours. A flag names what it names, and Cloud has the final word on it.
+     * What `/caches/types` says this type has decides what is *offered* and nothing else. A flag
+     * names what it names, and Cloud has the final word on it.
      *
      * Unlike an instance, where the API drops a setting belonging to another type in silence, a
      * cache answers with a 422 naming the field. There is something to report, so there is no
      * reason to refuse it here first.
      */
-    const offered = all.some((field) => given[flagFor(field)]) ? all : all.filter(applies)
+    const offered = all.some((field) => given[flagFor(field)])
+      ? all
+      : await filterAsync(all, applies)
 
     const { fields: changing, fromFlags } = await this.fieldsToChange(
       ui,
@@ -257,7 +272,7 @@ export default class CacheUpdate extends CloudCommand {
       for (const field of changing) {
         // Declared rather than asked: re-answering cannot give a cache type a setting it does not
         // have, so the API's refusal is reported once instead of reopening the same prompt.
-        if (!applies(field)) {
+        if (!(await applies(field))) {
           const raw = form.declare(field.key, { flag: flagFor(field) })
 
           if (raw !== undefined) {
@@ -295,4 +310,16 @@ export default class CacheUpdate extends CloudCommand {
 
     return resolveCache({ client, ui, interactive: false }, id, { announce: false })
   }
+}
+
+async function filterAsync<T>(items: T[], keep: (item: T) => Promise<boolean>): Promise<T[]> {
+  const kept: T[] = []
+
+  for (const item of items) {
+    if (await keep(item)) {
+      kept.push(item)
+    }
+  }
+
+  return kept
 }

@@ -7,12 +7,27 @@ import { ID_PREFIX } from './id-prefixes.js'
 import { resolver } from './resolve.js'
 import type { ResolverContext } from './resolvers.js'
 
+export type DatabaseClusterFilters = {
+  type?: string | undefined
+  region?: string | undefined
+  status?: string | undefined
+}
+
 export const fetchDatabaseClusters = async (
   context: ResolverContext,
   page = 1,
+  filters: DatabaseClusterFilters = {},
 ): Promise<Page<DatabaseCluster>> => {
   const { data } = await context.client.GET('/databases/clusters', {
-    params: { query: { include: ['databases'], ...pageQuery(page) } },
+    params: {
+      query: {
+        include: ['databases'],
+        ...(filters.type === undefined ? {} : { 'filter[type]': filters.type }),
+        ...(filters.region === undefined ? {} : { 'filter[region]': filters.region }),
+        ...(filters.status === undefined ? {} : { 'filter[status]': filters.status }),
+        ...pageQuery(page),
+      },
+    },
   })
 
   return toPage(data, (resource) => DatabaseClusterModel.fromResource(resource, data?.included))

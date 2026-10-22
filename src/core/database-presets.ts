@@ -13,11 +13,6 @@ export type PresetConfig = Record<string, unknown>
 
 export type Preset = { key: string; label: string; config: PresetConfig }
 
-/** The types `describePreset` can read, and so the only ones the CLI creates. */
-const TYPES = ['laravel_mysql', 'neon_serverless_postgres']
-
-export const hasPresets = (type: string): boolean => TYPES.includes(type)
-
 export async function fetchPresets(
   context: ResolverContext,
   type: components['schemas']['DatabaseType'],
@@ -35,13 +30,13 @@ export async function fetchPresets(
 }
 
 /**
- * The preset `--database-preset` names, any case. With nothing named it is `dev`, or the first
- * offered: a plan or region can leave `dev` out, and only an explicit choice must match.
+ * The preset a flag names, any case. With nothing named it is `dev`, or the first offered: a plan
+ * or region can leave `dev` out, and only an explicit choice must match.
  */
 export function pickPreset(
   presets: readonly Preset[],
   named: string | undefined,
-  where: { type: string; region: string },
+  where: { type: string; region: string; flag?: string },
 ): Preset {
   const wanted = (named ?? 'dev').toLowerCase()
   const preset = presets.find((candidate) => candidate.key.toLowerCase() === wanted)
@@ -63,18 +58,26 @@ export function pickPreset(
   }
 
   throw new CloudError(
-    `Unknown --database-preset value "${named}" for database type "${where.type}" in region "${where.region}". Use one of: ${presets.map((candidate) => candidate.key).join(', ')}.`,
+    `Unknown --${where.flag ?? 'database-preset'} value "${named}" for database type "${where.type}" in region "${where.region}". Use one of: ${presets.map((candidate) => candidate.key).join(', ')}.`,
   )
 }
 
 /** The line under the picker, so the difference between Dev and Prod is visible before choosing. */
 export function describePreset(type: string, config: PresetConfig): string {
-  if (type === 'laravel_mysql') {
-    const days = Number(config.retention_days)
-
-    return `${instanceSize(String(config.size))} · ${String(config.storage)}GB storage · ${days} ${days === 1 ? 'day' : 'days'} backups`
+  if (type === 'neon_serverless_postgres') {
+    return describeNeon(config)
   }
 
+  if (type !== 'laravel_mysql') {
+    return describeAny(config)
+  }
+
+  const days = Number(config.retention_days)
+
+  return `${instanceSize(String(config.size))} · ${String(config.storage)}GB storage · ${days} ${days === 1 ? 'day' : 'days'} backups`
+}
+
+function describeNeon(config: PresetConfig): string {
   const min = computeUnits(config.cu_min)
   const max = computeUnits(config.cu_max)
   const suspend = Number(config.suspend_seconds)
@@ -86,6 +89,13 @@ export function describePreset(type: string, config: PresetConfig): string {
     retention === 0 ? 'No backups' : `${retention} days PITR`,
   ].join(' · ')
 }
+
+/** A type with no summary of its own: its scalar settings, as `size: db.t4g.micro · storage: 20`. */
+const describeAny = (config: PresetConfig): string =>
+  Object.entries(config)
+    .filter(([, value]) => ['string', 'number', 'boolean'].includes(typeof value))
+    .map(([key, value]) => `${key.replaceAll('_', ' ')}: ${String(value)}`)
+    .join(' · ')
 
 const SIZE_PATTERN = /^mysql-(pro|flex)-(\d+)(gb|mb)$/
 

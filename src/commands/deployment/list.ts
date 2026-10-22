@@ -5,6 +5,8 @@ import { fetchDeployments } from '../../core/resolve-deployment.js'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 import { DeploymentModel, deploymentStatusLabel } from '../../models/deployment.js'
 import { dateTime } from '../../core/format.js'
+import { filterFlag, filterValue } from '../../core/list-filters.js'
+import { deploymentStatusValues } from '../../api/schema.js'
 
 export default class DeploymentList extends CloudCommand {
   static override description = 'List all deployments for an environment'
@@ -18,7 +20,12 @@ export default class DeploymentList extends CloudCommand {
     'deployment:list env-9f02f903-… --json --fields=id,status',
   )
 
-  static override flags = { ...listFlags }
+  static override flags = {
+    ...listFlags,
+    status: filterFlag('status', deploymentStatusValues),
+    branch: filterFlag('branch'),
+    commit: filterFlag('commit hash'),
+  }
 
   static override jsonModel = DeploymentModel
 
@@ -26,9 +33,14 @@ export default class DeploymentList extends CloudCommand {
     const { args, flags } = await this.parse(DeploymentList)
     const { ui, context } = await this.begin('Deployments', flags)
 
+    const filters = {
+      status: filterValue('status', flags.status, deploymentStatusValues),
+      branch: filterValue('branch', flags.branch),
+      commit: filterValue('commit', flags.commit),
+    }
     const environment = await resolveEnvironment(context, args.environment)
 
-    await this.browse(ui, (page) => fetchDeployments(context, environment.id, page), {
+    await this.browse(ui, (page) => fetchDeployments(context, environment.id, page, filters), {
       label: 'Deployment',
       fetching: 'Fetching deployments...',
       empty: 'No deployments found.',

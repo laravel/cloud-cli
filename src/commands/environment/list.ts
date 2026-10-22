@@ -4,6 +4,8 @@ import { CloudCommand } from '../../core/cloud-command.js'
 import type { Page } from '@laravel/nib/core'
 import { pageQuery, toPage } from '../../api/pages.js'
 import { listFlags, cli } from '@laravel/nib/oclif'
+import { environmentStatusValues } from '../../api/schema.js'
+import { filterFlag, filterValue } from '../../core/list-filters.js'
 import { resolveApplication } from '../../core/resolvers.js'
 import { EnvironmentModel, statusLabel } from '../../models/environment.js'
 import type { Environment } from '../../models/types.js'
@@ -22,12 +24,23 @@ export default class EnvironmentList extends CloudCommand {
     'environment:list my-app --json --fields=id,name,branch',
   )
 
-  static override flags = { ...listFlags }
+  static override flags = {
+    ...listFlags,
+    name: filterFlag('name'),
+    status: filterFlag('status', environmentStatusValues),
+    slug: filterFlag('slug'),
+  }
 
   static override jsonModel = EnvironmentModel
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(EnvironmentList)
+    const filters = {
+      name: filterValue('name', flags.name),
+      status: filterValue('status', flags.status, environmentStatusValues),
+      slug: filterValue('slug', flags.slug),
+    }
+
     const { ui, client, context } = await this.begin('Environments', flags)
 
     // The resolver announces the application, so the command does not.
@@ -35,7 +48,12 @@ export default class EnvironmentList extends CloudCommand {
 
     await this.browse(
       ui,
-      (page, name) => this.fetchEnvironments(client, application.id, page, name),
+      // A search narrows by name on the server, so it takes the place of `--name` while it runs.
+      (page, name) =>
+        this.fetchEnvironments(client, application.id, page, {
+          ...filters,
+          name: name ?? filters.name,
+        }),
       {
         label: 'Environment',
         fetching: 'Fetching environments...',
@@ -60,7 +78,7 @@ export default class EnvironmentList extends CloudCommand {
     client: CloudClient,
     applicationId: string,
     page: number,
-    name?: string,
+    filters: { name?: string | undefined; status?: string | undefined; slug?: string | undefined },
   ): Promise<Page<Environment>> {
     const { data } = await client.GET('/applications/{application}/environments', {
       params: {
@@ -68,7 +86,9 @@ export default class EnvironmentList extends CloudCommand {
         query: {
           include: ['application'],
           ...pageQuery(page),
-          ...(name === undefined ? {} : { 'filter[name]': name }),
+          ...(filters.name === undefined ? {} : { 'filter[name]': filters.name }),
+          ...(filters.status === undefined ? {} : { 'filter[status]': filters.status }),
+          ...(filters.slug === undefined ? {} : { 'filter[slug]': filters.slug }),
         },
       },
     })

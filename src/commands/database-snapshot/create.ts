@@ -37,7 +37,13 @@ export default class DatabaseSnapshotCreate extends CloudCommand {
     const snapshot = await form.submit(async () => {
       const name = await form.field<string>('name', {
         prompt: (current) =>
-          ui.text({ label: 'Name', defaultValue: current ?? '', required: true }),
+          ui.text({
+            label: 'Name',
+            defaultValue: current ?? '',
+            required: true,
+            validate: (value) =>
+              value.length > 100 ? 'Must be 100 characters or fewer' : undefined,
+          }),
       })
 
       const description = await form.field<string>('description', {
@@ -46,6 +52,10 @@ export default class DatabaseSnapshotCreate extends CloudCommand {
             label: 'Description',
             placeholder: 'Optional',
             defaultValue: current ?? '',
+            validate: (value) =>
+              value === '' || (value.length >= 3 && value.length <= 40)
+                ? undefined
+                : 'Must be between 3 and 40 characters',
           }),
         fallback: () => '',
       })

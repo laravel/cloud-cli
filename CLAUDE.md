@@ -805,8 +805,9 @@ in 04:32` shows only when idle.
   `1w`; anything else is refused. A relative `--from` counts back from `--to`.
   `src/core/time-window.ts`.
 - **An empty first window doesn't end `--live`.**
-- Unused API filters: `type`, `query`, `case_sensitive`, `whole_word`, `instances[]`. `--type` and
-  `--query` are the obvious next flags.
+- **Filters ride along on every tail poll**, so `--live --query=…` stays narrowed. `--type` is
+  refused before any request. The API's `cursor` has no flag: a JSON run has no shape to hand one
+  back in, since the payload is a bare array.
 
 ### `tinker`
 
@@ -897,9 +898,9 @@ in 04:32` shows only when idle.
 - **`environment:list` draws the Application box once.**
 - **`database:open` percent-encodes credentials** with `encodeURIComponent`. A form encoder writes
   a space as `+`, which is a literal plus in userinfo. The protocol must be `mysql` or `postgres`.
-- **Point-in-time restore depends on the database type.** Every type but `laravel_mysql` keeps
-  history; `supportsPointInTime` hard-codes that because the API doesn't say. A MySQL cluster with
-  no snapshots is told to take one.
+- **Point-in-time restore is offered only when the cluster's `supportsPitr` says so**, and the
+  picker starts at its `earliestRestoreTime` (retention is the fallback). A cluster with neither
+  history nor snapshots is told to take one.
 - **`Domain.dnsRecords` is an object keyed by stage**: `ssl` is an array; `dcv`, `origin`,
   `origin_cname` and `pre_verification` are each a record or null. Never read it with
   `undeclaredArray`, which answers `[]` for anything that isn't an array.

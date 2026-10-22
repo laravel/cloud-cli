@@ -26,9 +26,18 @@ const DEPLOYMENT = res(
     php_major_version: '8.4',
     uses_octane: false,
     uses_hibernation: false,
+    slug: 'brave-otter',
+    hibernation_wake_up_interval: 30,
   },
   { environment: rel('environments', 'env-1'), initiator: rel('users', 'user-1') },
 )
+
+const INITIATOR = res('users', 'user-1', {
+  name: 'Taylor',
+  email: 'taylor@example.com',
+  avatar_url: 'https://example.com/taylor.png',
+  created_at: '2026-01-01T00:00:00.000000Z',
+})
 
 const COMMAND = res(
   'codeExecutions',
@@ -53,7 +62,7 @@ const READ = {
   'GET /applications/{application}/environments': many([environment()], [application()]),
   'GET /environments/{environment}': one(environment(), [application()]),
   'GET /environments/{environment}/deployments': many([DEPLOYMENT], [environment()]),
-  'GET /deployments/{deployment}': one(DEPLOYMENT, [environment()]),
+  'GET /deployments/{deployment}': one(DEPLOYMENT, [environment(), INITIATOR]),
   'GET /environments/{environment}/commands': many([COMMAND], [environment()]),
   'GET /commands/{command}': one(COMMAND, [environment()]),
 }
@@ -70,8 +79,20 @@ describe('deployment:get', () => {
       commitMessage: 'Ship it',
       branchName: 'main',
       initiatorId: 'user-1',
+      initiator: {
+        id: 'user-1',
+        name: 'Taylor',
+        email: 'taylor@example.com',
+        avatarUrl: 'https://example.com/taylor.png',
+        createdAt: '2026-01-01T00:00:00.000000Z',
+      },
+      slug: 'brave-otter',
+      hibernationWakeUpInterval: 30,
       environment: { id: 'env-1', name: 'production' },
     })
+    expect(run.to('GET /deployments/{deployment}')[0]?.query.get('include')).toBe(
+      'environment,initiator',
+    )
   })
 })
 

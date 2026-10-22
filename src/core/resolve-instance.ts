@@ -10,11 +10,18 @@ import { resolver } from './resolve.js'
 import { replicaRange } from '../models/instance.js'
 import { memoize } from './memoize.js'
 
+export type InstanceFilters = {
+  name?: string | undefined
+  type?: string | undefined
+  size?: string | undefined
+  scalingType?: string | undefined
+}
+
 export const fetchInstances = async (
   context: ResolverContext,
   environmentId: string,
   page = 1,
-  filters: { name?: string | undefined; type?: string | undefined } = {},
+  filters: InstanceFilters = {},
 ): Promise<Page<Instance>> => {
   const { data } = await context.client.GET('/environments/{environment}/instances', {
     params: {
@@ -24,6 +31,10 @@ export const fetchInstances = async (
         ...pageQuery(page),
         ...(filters.name === undefined ? {} : { 'filter[name]': filters.name }),
         ...(filters.type === undefined ? {} : { 'filter[type]': filters.type }),
+        ...(filters.size === undefined ? {} : { 'filter[size]': filters.size }),
+        ...(filters.scalingType === undefined
+          ? {}
+          : { 'filter[scaling_type]': filters.scalingType }),
       },
     },
   })

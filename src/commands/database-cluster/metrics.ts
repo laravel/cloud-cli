@@ -1,7 +1,9 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '@laravel/nib/oclif'
+import type { MetricView } from '../../core/metrics.js'
 import { PERIOD_FLAG, periodQuery, showMetrics } from '../../core/metrics.js'
+import type { MetricSeries } from '../../models/types.js'
 import { resolveDatabaseCluster } from '../../core/resolve-database-cluster.js'
 import { DatabaseClusterMetricsModel, fromResponse } from '../../models/database-cluster-metrics.js'
 
@@ -40,31 +42,37 @@ export default class DatabaseClusterMetrics extends CloudCommand {
 
     this.respond(metrics)
 
-    showMetrics(
-      ui,
-      [
-        {
-          view: { title: 'CPU', unit: 'ratio', summary: 'average', scale: 'row' },
-          series: metrics.cpuUsage,
-        },
-        {
-          view: { title: 'Compute', unit: 'hours', summary: 'total', scale: 'row' },
-          series: metrics.computeHours,
-        },
-        {
-          view: { title: 'Memory', unit: 'memory', summary: 'current', scale: 'row' },
-          series: metrics.memoryUsage,
-        },
-        {
-          view: { title: 'Writes', unit: 'storage', summary: 'total', scale: 'row' },
-          series: metrics.writes,
-        },
-        {
-          view: { title: 'Storage', unit: 'storage', summary: 'current', scale: 'row' },
-          series: metrics.storageUsage,
-        },
-      ],
-      metrics.period,
-    )
+    const charts: { view: MetricView; series: MetricSeries | null }[] = [
+      {
+        view: { title: 'CPU', unit: 'ratio', summary: 'average', scale: 'row' },
+        series: metrics.cpuUsage,
+      },
+      {
+        view: { title: 'Compute', unit: 'hours', summary: 'total', scale: 'row' },
+        series: metrics.computeHours,
+      },
+      {
+        view: { title: 'Memory', unit: 'memory', summary: 'current', scale: 'row' },
+        series: metrics.memoryUsage,
+      },
+      {
+        view: { title: 'Writes', unit: 'storage', summary: 'total', scale: 'row' },
+        series: metrics.writes,
+      },
+      {
+        view: { title: 'Storage', unit: 'storage', summary: 'current', scale: 'row' },
+        series: metrics.storageUsage,
+      },
+    ]
+
+    // Only AWS RDS measures connections, so the chart is left off rather than "Unavailable".
+    if (metrics.connections !== null) {
+      charts.push({
+        view: { title: 'Connections', unit: 'count', summary: 'current', scale: 'row' },
+        series: metrics.connections,
+      })
+    }
+
+    showMetrics(ui, charts, metrics.period)
   }
 }

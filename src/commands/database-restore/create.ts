@@ -4,7 +4,6 @@ import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '@laravel/nib/oclif'
 import { CloudError } from '../../core/errors.js'
 import { resolveDatabaseCluster } from '../../core/resolve-database-cluster.js'
-import { supportsPointInTime } from '../../core/database-types.js'
 import { fetchSnapshots } from '../../core/resolve-database.js'
 import type { ResolverContext } from '../../core/resolvers.js'
 import { DatabaseClusterModel } from '../../models/database-cluster.js'
@@ -88,14 +87,14 @@ export default class DatabaseRestoreCreate extends CloudCommand {
       allOf((page) => fetchSnapshots(context, cluster.id, page), 'snapshots'),
     )
 
-    // A type that keeps no point-in-time history is never offered the choice: the API would
+    // A cluster that keeps no point-in-time history is never offered the choice: the API would
     // reject the restore, and a question with one real answer is not a question.
-    const pitr = supportsPointInTime(cluster.type)
+    const pitr = cluster.supportsPitr === true
 
     if (snapshots.length === 0) {
       if (!pitr) {
         throw new CloudError(
-          `${cluster.name} has no snapshots to restore from, and its type keeps no point-in-time history. Take one with \`cloud database-snapshot:create\`.`,
+          `${cluster.name} has no snapshots to restore from, and keeps no point-in-time history. Take one with \`cloud database-snapshot:create\`.`,
           { code: 'resource_not_found', tone: 'warning' },
         )
       }
@@ -129,10 +128,9 @@ export default class DatabaseRestoreCreate extends CloudCommand {
 /**
  * How far back the picker may go.
  *
- * The public API does not say how far back a cluster's history goes, so the retention the
- * cluster was configured with is the closest the CLI can get. It is an
- * approximation, generous at the far end: a cluster younger than its retention, or one that had
- * recovery switched on part way through, has less history than this. The API decides.
+ * The cluster says where its history starts. Without that, the retention it was configured with
+ * is the closest the CLI can get: generous at the far end, since a cluster younger than its
+ * retention has less history than this. The API decides.
  */
 function restoreWindow(cluster: DatabaseCluster): { earliest: Date; latest: Date } | null {
   const days = Number(cluster.config.retention_days)
@@ -145,8 +143,15 @@ function restoreWindow(cluster: DatabaseCluster): { earliest: Date; latest: Date
   }
 
   const latest = new Date()
+  const reported =
+    cluster.earliestRestoreTime === null ? Number.NaN : Date.parse(cluster.earliestRestoreTime)
 
-  return { earliest: new Date(latest.getTime() - days * 86_400_000), latest }
+  return {
+    earliest: Number.isNaN(reported)
+      ? new Date(latest.getTime() - days * 86_400_000)
+      : new Date(reported),
+    latest,
+  }
 }
 
 async function askPointInTime(ui: Ui, cluster: DatabaseCluster): Promise<string> {

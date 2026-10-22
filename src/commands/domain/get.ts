@@ -2,7 +2,12 @@ import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '@laravel/nib/oclif'
 import { resolveDomain } from '../../core/resolve-domain.js'
-import { dnsRecordLines, DomainModel, isPrimaryDomain } from '../../models/domain.js'
+import {
+  actionRequiredLabel,
+  dnsRecordLines,
+  DomainModel,
+  isPrimaryDomain,
+} from '../../models/domain.js'
 import { timestamp } from '../../core/format.js'
 
 export default class DomainGet extends CloudCommand {
@@ -34,6 +39,9 @@ export default class DomainGet extends CloudCommand {
       { label: 'Stage', value: domain.stage },
       { label: 'Primary', value: isPrimaryDomain(domain) ? 'Yes' : 'No' },
       { label: 'Redirect', value: domain.redirect },
+      { label: 'Wildcard', value: domain.wildcardEnabled ? 'Yes' : 'No' },
+      { label: 'Cloudflare Strategy', value: domain.cloudflareStrategy },
+      { label: 'Action Required', value: actionRequiredLabel(domain.actionRequired) },
       { label: 'DNS Records', value: dnsRecordLines(domain) },
       { label: 'Created At', value: timestamp(domain.createdAt) },
       { label: 'Last Verified At', value: timestamp(domain.lastVerifiedAt) },

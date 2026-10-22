@@ -7,9 +7,27 @@ import { ID_PREFIX } from './id-prefixes.js'
 import { resolver } from './resolve.js'
 import type { ResolverContext } from './resolvers.js'
 
-export const fetchCaches = async (context: ResolverContext, page = 1): Promise<Page<Cache>> => {
+export type CacheFilters = {
+  type?: string | undefined
+  region?: string | undefined
+  status?: string | undefined
+}
+
+export const fetchCaches = async (
+  context: ResolverContext,
+  page = 1,
+  filters: CacheFilters = {},
+): Promise<Page<Cache>> => {
   const { data } = await context.client.GET('/caches', {
-    params: { query: { include: ['environments'], ...pageQuery(page) } },
+    params: {
+      query: {
+        include: ['environments'],
+        ...(filters.type === undefined ? {} : { 'filter[type]': filters.type }),
+        ...(filters.region === undefined ? {} : { 'filter[region]': filters.region }),
+        ...(filters.status === undefined ? {} : { 'filter[status]': filters.status }),
+        ...pageQuery(page),
+      },
+    },
   })
 
   return toPage(data, (resource) => CacheModel.fromResource(resource))

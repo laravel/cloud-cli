@@ -258,6 +258,16 @@ describe('managed-queue:delete-failed-job --failed-before', () => {
     expect(Math.abs(sent.getTime() - expected)).toBeLessThan(60_000)
   })
 
+  it('says the jobs are queued, since Cloud answers before deleting them', async () => {
+    const run = await runCloud(
+      ['managed-queue:delete-failed-job', 'inst-mq1', '--failed-before=7d', '--force'],
+      routes,
+    )
+
+    succeeded(run)
+    expect(run.payload).toEqual({ message: 'Failed jobs queued for deletion.' })
+  })
+
   it('refuses a job ID and a moment together, before fetching anything', async () => {
     const run = await runCloud(
       ['managed-queue:delete-failed-job', 'inst-mq1', 'job-1', '--failed-before=7d', '--force'],
@@ -291,5 +301,52 @@ describe('managed-queue:failed-jobs', () => {
 
     succeeded(run)
     expect(run.payload).toMatchObject([{ id: 'job-1', queue: 'default', exception: 'Timed out' }])
+  })
+})
+
+describe('managed-queue:delete-failed-job with job IDs', () => {
+  const routes = {
+    ...ORGANIZATION,
+    ...READ,
+    ...FAILED_JOBS,
+    'DELETE /instances/{instance}/failed-jobs': { status: 202, body: null },
+    'DELETE /instances/{instance}/failed-jobs/{jobId}': { status: 204 },
+  }
+
+  it('sends several jobs in one request, however they were separated', async () => {
+    const run = await runCloud(
+      ['managed-queue:delete-failed-job', 'inst-mq1', 'job-1,job-2', 'job-3', 'job-2', '--force'],
+      routes,
+    )
+
+    succeeded(run)
+    expect(run.to('DELETE /instances/{instance}/failed-jobs')[0]?.query.get('jobIds')).toBe(
+      'job-1,job-2,job-3',
+    )
+    expect(run.to('DELETE /instances/{instance}/failed-jobs/{jobId}')).toHaveLength(0)
+    expect(run.payload).toEqual({ message: 'Failed jobs queued for deletion.' })
+  })
+
+  it('deletes one job on its own route', async () => {
+    const run = await runCloud(
+      ['managed-queue:delete-failed-job', 'inst-mq1', ' job-1 ,', '--force'],
+      routes,
+    )
+
+    succeeded(run)
+    expect(run.to('DELETE /instances/{instance}/failed-jobs/{jobId}')[0]?.path).toBe(
+      '/instances/inst-mq1/failed-jobs/job-1',
+    )
+    expect(run.payload).toEqual({ message: 'Failed job deleted.' })
+  })
+
+  it('asks for job IDs or a moment before fetching anything', async () => {
+    const run = await runCloud(['managed-queue:delete-failed-job', 'inst-mq1', '--force'], routes)
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error).toMatchObject({
+      message: 'Provide one or more job IDs, or --failed-before.',
+    })
+    expect(run.to('GET /instances/{instance}/failed-jobs')).toHaveLength(0)
   })
 })

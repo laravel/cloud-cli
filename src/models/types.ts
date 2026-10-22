@@ -88,6 +88,15 @@ export type Environment = {
   vanityDomain: string
   phpMajorVersion: string
   nodeVersion: string | null
+  framework: string | null
+  language: string | null
+  /** How the environment serves requests, as Cloud names it. */
+  serving: string | null
+  startCommand: string | null
+  /** Seconds to wait for the application to respond. */
+  timeout: number | null
+  /** Seconds the previous deployment keeps serving after a new one goes live. */
+  shutdownTimeout: number | null
   /** The color the dashboard tells environments apart by, as Cloud names it. */
   color: string | null
   usesOctane: boolean
@@ -134,6 +143,19 @@ export type Deployment = {
   usesHibernation: boolean
   environment: Environment | null
   initiatorId: string | null
+  /** Null unless the fetch included `initiator`, and for a deployment no person started. */
+  initiator: User | null
+  slug: string | null
+  /** Minutes between the wake-ups that keep a hibernating deployment warm; null when off. */
+  hibernationWakeUpInterval: number | null
+}
+
+export type User = {
+  id: string
+  name: string
+  email: string
+  avatarUrl: string | null
+  createdAt: string | null
 }
 
 export type Cache = {
@@ -145,6 +167,8 @@ export type Cache = {
   size: string
   autoUpgradeEnabled: boolean
   isPublic: boolean
+  /** Null on a type that has no eviction policy. */
+  evictionPolicy: string | null
   usesHibernation: boolean
   /** Minutes of quiet before it sleeps; null whenever scale to zero is off. */
   hibernationTimeout: number | null
@@ -171,6 +195,9 @@ export type DatabaseCluster = {
   connection: Record<string, unknown>
   createdAt: string | null
   updatedAt: string | null
+  /** Whether the cluster keeps point-in-time history to restore from. */
+  supportsPitr: boolean | null
+  earliestRestoreTime: string | null
   schemas: Database[]
 }
 
@@ -192,9 +219,30 @@ export type Domain = {
   dnsRecords: Record<string, unknown>
   wildcard: Record<string, unknown> | null
   www: Record<string, unknown> | null
+  cloudflareStrategy: string | null
+  /** Whether verification was allowed to interrupt traffic. Null when the API does not say. */
+  downtime: boolean | null
+  wildcardEnabled: boolean
+  /** What the owner has to do next — `add_txt_records`, `add_dns_records`, `failed` — or null. */
+  actionRequired: string | null
   lastVerifiedAt: string | null
   createdAt: string | null
   environmentId: string | null
+}
+
+export type InstanceProbe = {
+  path?: string
+  port?: number
+  delay?: number
+  interval?: number
+  timeout?: number
+  tries?: number
+}
+
+export type InstanceProbes = {
+  startup?: InstanceProbe
+  readiness?: InstanceProbe
+  liveness?: InstanceProbe
 }
 
 export type Instance = {
@@ -216,6 +264,13 @@ export type Instance = {
   visibilityTimeout: number | null
   shutdownTimeout: number | null
   pollingInterval: number | null
+  /** Minutes of quiet before an app cluster scales to zero; null when it doesn't, and off app clusters. */
+  hibernationTimeout: number | null
+  /** An app cluster's custom health checks, keyed by check; null when none are set. */
+  probes: InstanceProbes | null
+  /** When a discontinued size is due to retire the instance. */
+  retireAt: string | null
+  retiredAt: string | null
   createdAt: string | null
   updatedAt: string | null
   environmentId: string | null
@@ -231,6 +286,7 @@ export type Bucket = {
   status: string
   visibility: string
   jurisdiction: string
+  locationHint: string | null
   endpoint: string | null
   url: string | null
   allowedOrigins: unknown[] | null
@@ -336,7 +392,10 @@ export type DedicatedCluster = {
   id: string
   name: string
   region: string
+  type: string
+  tenancyType: string
   status: string
+  createdAt: string | null
 }
 
 export type ResendDomain = {
@@ -377,7 +436,7 @@ export type ManagedQueueFailedJob = {
   retryReservedUntil: string | null
 }
 
-export type CacheTypeSize = { value: string; label: string }
+export type CacheTypeSize = { value: string; label: string; supportsHibernation: boolean }
 
 export type CacheType = {
   type: string
@@ -385,6 +444,8 @@ export type CacheType = {
   regions: string[]
   sizes: CacheTypeSize[]
   supportsAutoUpgrade: boolean
+  supportsEvictionPolicy: boolean
+  supportsHibernation: boolean
 }
 
 export type WebsocketClusterTier = { value: number; label: string; available: boolean }
@@ -440,6 +501,7 @@ export type DatabaseClusterMetrics = {
   memoryUsage: MetricSeries | null
   writes: MetricSeries | null
   storageUsage: MetricSeries | null
+  connections: MetricSeries | null
 }
 
 export type WebsocketClusterMetrics = {

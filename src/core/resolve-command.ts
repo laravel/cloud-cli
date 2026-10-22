@@ -9,11 +9,13 @@ import { resolver } from './resolve.js'
 import type { ResolverContext } from './resolvers.js'
 import { memoize } from './memoize.js'
 
+export type CommandFilters = { command?: string | undefined; status?: string | undefined }
+
 export const fetchCommands = async (
   context: ResolverContext,
   environmentId: string,
   page = 1,
-  code?: string,
+  filters: CommandFilters = {},
 ): Promise<Page<Command>> => {
   const { data } = await context.client.GET('/environments/{environment}/commands', {
     params: {
@@ -21,7 +23,8 @@ export const fetchCommands = async (
       query: {
         include: ['environment', 'deployment', 'initiator'],
         ...pageQuery(page),
-        ...(code === undefined ? {} : { 'filter[command]': code }),
+        ...(filters.command === undefined ? {} : { 'filter[command]': filters.command }),
+        ...(filters.status === undefined ? {} : { 'filter[status]': filters.status }),
       },
     },
   })
@@ -68,7 +71,8 @@ export function resolveCommand(
     name: (item) => item.code,
     fetchOne: (inner, id) => fetchCommand(inner, id),
     scope,
-    fetchPage: async (inner, page, code) => fetchCommands(inner, (await scope()).id, page, code),
+    fetchPage: async (inner, page, code) =>
+      fetchCommands(inner, (await scope()).id, page, { command: code }),
     // What stands in for a name is what was run, and that is what `filter[command]` matches.
     filtersByName: true,
   })(context, identifier, { announce: options.announce })

@@ -14,6 +14,20 @@ export const JURISDICTIONS = [
 export const jurisdictionLabel = (value: string): string =>
   JURISDICTIONS.find((jurisdiction) => jurisdiction.value === value)?.label ?? value
 
+/** Where Cloud places a bucket's data. Only `automatic` goes with an `eu` or `us` jurisdiction. */
+export const LOCATION_HINTS = [
+  { value: 'automatic', label: 'Automatic' },
+  { value: 'wnam', label: 'Western North America' },
+  { value: 'enam', label: 'Eastern North America' },
+  { value: 'weur', label: 'Western Europe' },
+  { value: 'eeur', label: 'Eastern Europe' },
+  { value: 'apac', label: 'Asia-Pacific' },
+  { value: 'oc', label: 'Oceania' },
+]
+
+export const locationHintLabel = (value: string | null): string | null =>
+  value === null ? null : (LOCATION_HINTS.find((hint) => hint.value === value)?.label ?? value)
+
 /** The API calls this resource `filesystems`. */
 export const BucketModel = defineModel<Bucket>()({
   resourceType: 'filesystems',
@@ -24,6 +38,7 @@ export const BucketModel = defineModel<Bucket>()({
     'status',
     'visibility',
     'jurisdiction',
+    'locationHint',
     'endpoint',
     'url',
     'allowedOrigins',
@@ -38,6 +53,7 @@ export const BucketModel = defineModel<Bucket>()({
     status: resource.attributes?.status ?? '',
     visibility: resource.attributes?.visibility ?? '',
     jurisdiction: resource.attributes?.jurisdiction ?? '',
+    locationHint: resource.attributes?.location_hint ?? null,
     endpoint: resource.attributes?.endpoint ?? null,
     url: resource.attributes?.url ?? null,
     allowedOrigins: undeclaredArray(resource.attributes, 'allowed_origins'),

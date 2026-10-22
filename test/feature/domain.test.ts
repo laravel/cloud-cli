@@ -32,6 +32,10 @@ const DOMAIN = res(
       pre_verification: null,
       dcv: null,
     },
+    cloudflare_strategy: 'dns_proxy',
+    downtime: false,
+    wildcard_enabled: true,
+    action_required: 'add_txt_records',
     last_verified_at: '2026-01-02T03:04:05.000000Z',
     created_at: '2026-01-01T00:00:00.000000Z',
   },
@@ -57,6 +61,10 @@ describe('domain:get and :list', () => {
       name: 'store.example.com',
       hostnameStatus: 'active',
       stage: 'origin',
+      cloudflareStrategy: 'dns_proxy',
+      downtime: false,
+      wildcardEnabled: true,
+      actionRequired: 'add_txt_records',
       environmentId: 'env-1',
       dnsRecords: {
         ssl: [{ type: 'CNAME', name: 'store', value: 'cname.laravel.cloud' }],
@@ -78,6 +86,12 @@ describe('domain:get and :list', () => {
 })
 
 describe('domain:create', () => {
+  const CREATE = {
+    ...ORGANIZATION,
+    ...READ,
+    'POST /environments/{environment}/domains': one(DOMAIN, [environment()]),
+  }
+
   it('sends the body the API takes', async () => {
     const run = await runCloud(
       [
@@ -85,20 +99,56 @@ describe('domain:create', () => {
         'env-1',
         '--name=store.example.com',
         '--verification-method=pre_verification',
-        '--www-redirect=false',
+        '--www-redirect=root_to_www',
         '--wildcard-enabled=false',
+        '--cloudflare-strategy=dns',
+        '--allow-downtime=false',
       ],
-      {
-        ...ORGANIZATION,
-        ...READ,
-        'POST /environments/{environment}/domains': one(DOMAIN, [environment()]),
-      },
+      CREATE,
     )
 
     succeeded(run)
-    expect(run.to('POST /environments/{environment}/domains')[0]?.body).toMatchObject({
+    expect(run.to('POST /environments/{environment}/domains')[0]?.body).toEqual({
       name: 'store.example.com',
+      www_redirect: 'root_to_www',
+      wildcard_enabled: false,
+      cloudflare_strategy: 'dns',
+      allow_downtime: false,
+      verification_method: 'pre_verification',
     })
+  })
+
+  it('leaves the Cloudflare strategy and downtime to the API headlessly', async () => {
+    const run = await runCloud(['domain:create', 'env-1', '--name=store.example.com'], CREATE)
+
+    succeeded(run)
+    expect(run.to('POST /environments/{environment}/domains')[0]?.body).toEqual({
+      name: 'store.example.com',
+      www_redirect: 'www_to_root',
+      wildcard_enabled: false,
+    })
+  })
+
+  it('sends no redirect for none', async () => {
+    const run = await runCloud(
+      ['domain:create', 'env-1', '--name=store.example.com', '--www-redirect=none'],
+      CREATE,
+    )
+
+    succeeded(run)
+    expect(run.to('POST /environments/{environment}/domains')[0]?.body).not.toHaveProperty(
+      'www_redirect',
+    )
+  })
+
+  it('refuses an unknown redirect before sending anything', async () => {
+    const run = await runCloud(
+      ['domain:create', 'env-1', '--name=store.example.com', '--www-redirect=sideways'],
+      CREATE,
+    )
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.to('POST /environments/{environment}/domains')).toHaveLength(0)
   })
 })
 

@@ -27,14 +27,22 @@ type UpdateBody = Schemas['UpdateEnvironmentRequest']
 
 type Value = string | number | boolean
 
+type Hsts = NonNullable<UpdateBody['response_headers_hsts']>
+
+/**
+ * The API takes the three HSTS settings as one object, but each has its own flag; keyed by the
+ * path a rejection names, so a 422 reopens only the one it means.
+ */
+type HstsKey = `response_headers_hsts.${keyof Hsts}`
+
 type Field = {
-  key: keyof UpdateBody
+  key: keyof UpdateBody | HstsKey
   label: string
   flag?: string
   /** A raw flag value, when the field takes something other than a string. */
   parse?: (raw: string) => Value
   /** Writes the answer into the request; `body[field.key]` cannot be typed through a union key. */
-  write: (body: UpdateBody, value: Value) => void
+  write: (body: UpdateBody, value: Value, environment: Environment) => void
   was: (environment: Environment) => string | null
   ask: (
     context: ResolverContext,
@@ -140,6 +148,51 @@ const networkBoolean = (environment: Environment, group: string, key: string): b
   return typeof value === 'boolean' ? value : null
 }
 
+/** What is in force, since a change to one setting resends the other two as they stand. */
+function currentHsts(environment: Environment): Hsts {
+  const hsts = networkSetting(environment, 'response_headers', 'hsts')
+  const read = (key: keyof Hsts): unknown =>
+    hsts !== null && typeof hsts === 'object' ? (hsts as Record<string, unknown>)[key] : undefined
+  const maxAge = read('max_age')
+
+  return {
+    max_age: typeof maxAge === 'number' ? maxAge : null,
+    include_subdomains: read('include_subdomains') === true,
+    preload: read('preload') === true,
+  }
+}
+
+function hsts<K extends keyof Hsts>(
+  key: K,
+  flag: string,
+  label: string,
+  spec: {
+    parse: (raw: string) => Value
+    toWire: (value: Value) => Hsts[K]
+    ask: (ui: Ui, current: Hsts[K]) => Promise<Value>
+  },
+): Field {
+  return {
+    key: `response_headers_hsts.${key}`,
+    flag,
+    label,
+    parse: spec.parse,
+    write: (body, value, environment) => {
+      body.response_headers_hsts = {
+        ...(body.response_headers_hsts ?? currentHsts(environment)),
+        [key]: spec.toWire(value),
+      }
+    },
+    was: (environment) => {
+      const current = currentHsts(environment)[key]
+
+      return current === null ? null : String(current)
+    },
+    ask: ({ ui }, environment, current) =>
+      spec.ask(ui, current === undefined ? currentHsts(environment)[key] : spec.toWire(current)),
+  }
+}
+
 function toggle(
   key: {
     [K in keyof UpdateBody]-?: NonNullable<UpdateBody[K]> extends boolean ? K : never
@@ -223,10 +276,16 @@ function seconds(
     write: (body, value) => {
       body[key] = Number(value)
     },
-    // Neither is on the public environment resource, so there is nothing to report or open on.
-    was: () => null,
-    ask: async ({ ui }, _environment, current) => {
-      const seeded = typeof current === 'number' ? current : undefined
+    was: (environment) => {
+      const current = key === 'timeout' ? environment.timeout : environment.shutdownTimeout
+
+      return current === null ? null : String(current)
+    },
+    ask: async ({ ui }, environment, current) => {
+      const seeded =
+        typeof current === 'number'
+          ? current
+          : ((key === 'timeout' ? environment.timeout : environment.shutdownTimeout) ?? undefined)
 
       return (
         (await ui.number({
@@ -281,8 +340,7 @@ const FIELDS: readonly Field[] = [
     set: (body, value) => {
       body.color = value
     },
-    // Not on the public resource.
-    was: () => null,
+    was: (environment) => environment.color,
   }),
   {
     key: 'branch',
@@ -325,6 +383,22 @@ const FIELDS: readonly Field[] = [
         defaultValue: typeof current === 'string' ? current : (environment.deployCommand ?? ''),
       }),
   },
+  {
+    key: 'start_command',
+    flag: 'start-command',
+    label: 'Start command',
+    // Empty clears it, which the API is told with null.
+    write: (body, value) => {
+      body.start_command = value === '' ? null : String(value)
+    },
+    was: (environment) => environment.startCommand,
+    ask: ({ ui }, environment, current) =>
+      ui.text({
+        label: 'Start command',
+        defaultValue: typeof current === 'string' ? current : (environment.startCommand ?? ''),
+        hint: 'Leave empty to clear',
+      }),
+  },
   choice({
     key: 'php_version',
     flag: 'php-version',
@@ -359,6 +433,39 @@ const FIELDS: readonly Field[] = [
     max: 600,
     hint: 'How long the previous deployment keeps serving after a new one goes live (1-600)',
   }),
+  toggle(
+    'uses_octane',
+    'uses-octane',
+    'Octane',
+    'Use Octane?',
+    (environment) => environment.usesOctane,
+  ),
+  {
+    key: 'sleep_timeout',
+    flag: 'sleep-timeout',
+    label: 'Scale-to-zero timeout',
+    parse: integerFrom('sleep-timeout'),
+    write: (body, value) => {
+      body.sleep_timeout = Number(value)
+    },
+    // Not on the environment resource, so there is nothing to report or open on.
+    was: () => null,
+    ask: async ({ ui }, _environment, current) => {
+      const seeded = typeof current === 'number' ? current : undefined
+
+      return (
+        (await ui.number({
+          label: 'Minutes of inactivity before scaling to zero',
+          ...(seeded === undefined ? {} : { defaultValue: seeded }),
+          min: 1,
+          max: 60,
+          required: true,
+        })) ??
+        seeded ??
+        1
+      )
+    },
+  },
   {
     key: 'hibernation_wake_up_interval',
     flag: 'wake-up-interval',
@@ -477,6 +584,31 @@ const FIELDS: readonly Field[] = [
     },
     was: (environment) => networkString(environment, 'response_headers', 'robots_tag'),
   }),
+  hsts('max_age', 'hsts-max-age', 'HSTS max age', {
+    parse: integerFrom('hsts-max-age'),
+    toWire: (value) => Number(value),
+    ask: async (ui, current) =>
+      (await ui.number({
+        label: 'HSTS max age (seconds)',
+        hint: 'How long browsers remember to reach the site over HTTPS only',
+        ...(current === null ? {} : { defaultValue: current }),
+        min: 0,
+        required: true,
+      })) ??
+      current ??
+      0,
+  }),
+  hsts('include_subdomains', 'hsts-include-subdomains', 'HSTS include subdomains', {
+    parse: isTrue,
+    toWire: (value) => value === true,
+    ask: (ui, current) =>
+      ui.confirm({ label: 'Apply HSTS to subdomains too?', defaultValue: current }),
+  }),
+  hsts('preload', 'hsts-preload', 'HSTS preload', {
+    parse: isTrue,
+    toWire: (value) => value === true,
+    ask: (ui, current) => ui.confirm({ label: 'Allow HSTS preloading?', defaultValue: current }),
+  }),
   toggle(
     'firewall_block_path',
     'path-blocking',
@@ -573,6 +705,13 @@ export default class EnvironmentUpdate extends CloudCommand {
     'node-version': Flags.string({
       description: `Node version (${listed(NODE_VERSIONS.map((v) => v.value))})`,
     }),
+    'start-command': Flags.string({
+      description: 'Start command for applications that are not PHP (empty string to clear)',
+    }),
+    'uses-octane': trueOrFalse('Serve the application with Octane'),
+    'sleep-timeout': Flags.string({
+      description: 'Minutes of inactivity before scaling to zero (1-60)',
+    }),
     timeout: Flags.string({ description: 'Seconds to wait for the application to respond' }),
     'shutdown-timeout': Flags.string({
       description: 'Seconds the previous deployment keeps serving after a new one goes live',
@@ -599,6 +738,11 @@ export default class EnvironmentUpdate extends CloudCommand {
     'x-robots-tag': Flags.string({
       description: `X-Robots-Tag header (${listed(ROBOTS_TAGS.map((r) => r.value))})`,
     }),
+    'hsts-max-age': Flags.string({
+      description: 'Seconds browsers remember to reach the site over HTTPS only (HSTS max-age)',
+    }),
+    'hsts-include-subdomains': trueOrFalse('Apply HSTS to subdomains too'),
+    'hsts-preload': trueOrFalse('Allow HSTS preloading'),
     'path-blocking': trueOrFalse('Block common vulnerability paths at the edge'),
     'browser-integrity-check': trueOrFalse('Enable the browser integrity check'),
     'database-id': Flags.string({ description: 'Database ID to attach (empty string to detach)' }),
@@ -655,7 +799,7 @@ export default class EnvironmentUpdate extends CloudCommand {
           ...(field.sensitive === true ? { sensitive: true } : {}),
         })
 
-        field.write(body, value)
+        field.write(body, value, environment)
       }
 
       return ui.spin('Updating environment...', () => this.update(client, ui, environment.id, body))

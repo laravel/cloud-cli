@@ -1,5 +1,6 @@
 import type { ResolverContext } from './resolvers.js'
-import { isTrue } from '@laravel/nib/oclif'
+import { booleanWord } from '@laravel/nib/oclif'
+import { CloudError } from './errors.js'
 
 /**
  * What a database cluster can be. `configSchema` is the interesting part: the API describes each
@@ -81,17 +82,48 @@ export const configFieldLabel = (name: string): string => {
   return spaced.charAt(0).toUpperCase() + spaced.slice(1)
 }
 
-/** The API is strict about types inside `config`, and every prompt hands back a string. */
-export const coerceConfigValue = (field: DatabaseConfigField, value: unknown): unknown => {
+/**
+ * The API is strict about types inside `config`, and every prompt and flag hands back a string.
+ *
+ * A value that does not read as the field's type is refused rather than sent as `NaN` or `false`.
+ * `null` clears a number, which is how a setting such as `storage_autoscale_max_gb` is turned off.
+ */
+export function coerceConfigValue(field: DatabaseConfigField, value: string): unknown {
+  const flag = field.name.replaceAll('_', '-')
+  const invalid = (expected: string) =>
+    new CloudError(`Invalid --${flag} value "${value}". Must be ${expected}.`, {
+      code: 'invalid_usage',
+    })
+
   switch (field.type) {
-    case 'integer': {
-      return Math.trunc(Number(value))
-    }
+    case 'integer':
     case 'number': {
-      return Number(value)
+      const trimmed = value.trim()
+
+      if (trimmed === '' || trimmed.toLowerCase() === 'null') {
+        return null
+      }
+
+      const number = Number(trimmed)
+
+      if (!Number.isFinite(number)) {
+        throw invalid(field.type === 'integer' ? 'a whole number' : 'a number')
+      }
+
+      if (field.type === 'integer' && !Number.isInteger(number)) {
+        throw invalid('a whole number')
+      }
+
+      return number
     }
     case 'boolean': {
-      return isTrue(value)
+      const answer = booleanWord(value)
+
+      if (answer === undefined) {
+        throw invalid('true or false')
+      }
+
+      return answer
     }
     default: {
       return value
@@ -121,14 +153,3 @@ export function byVersion(a: string, b: string): number {
 
   return 0
 }
-
-/**
- * Whether a cluster of this type keeps point-in-time history at all.
- *
- * MySQL does not: its `retention_days` governs snapshots, and the API rejects a `restore_time`
- * for it outright. Every other type does.
- *
- * Hard-coded, because the public API does not say which types support it. That makes this a
- * rule that can drift, and the API stays the authority.
- */
-export const supportsPointInTime = (type: string): boolean => type !== 'laravel_mysql'

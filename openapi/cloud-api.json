@@ -2893,7 +2893,7 @@
     "\/databases\/clusters\/{database}\/metrics": {
       "get": {
         "operationId": "public.databases.clusters.metrics",
-        "description": "Get metrics for a specific database cluster.\n\n`replica_lag` is always empty on this endpoint.",
+        "description": "Get metrics for a specific database cluster.\n\n`replica_lag` is always empty on this endpoint, and `connections` is only populated for AWS RDS clusters.",
         "summary": "Get database cluster metrics",
         "tags": ["Database Clusters"],
         "parameters": [
@@ -3069,6 +3069,46 @@
                           "minItems": 0,
                           "maxItems": 0,
                           "additionalItems": false
+                        },
+                        "connections": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "data": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "x": {
+                                        "type": "string"
+                                      },
+                                      "y": {
+                                        "type": "number"
+                                      }
+                                    },
+                                    "required": ["x", "y"]
+                                  }
+                                },
+                                "current": {
+                                  "type": "number"
+                                },
+                                "max": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": ["data", "current", "max"]
+                            },
+                            {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              },
+                              "minItems": 0,
+                              "maxItems": 0,
+                              "additionalItems": false
+                            }
+                          ]
                         }
                       },
                       "required": [
@@ -3077,7 +3117,8 @@
                         "memory_usage",
                         "writes",
                         "storage_usage",
-                        "replica_lag"
+                        "replica_lag",
+                        "connections"
                       ]
                     },
                     "meta": {
@@ -11714,6 +11755,17 @@
       "CreateApplicationRequest": {
         "type": "object",
         "properties": {
+          "starter_kit": {
+            "anyOf": [
+              {
+                "description": "The starter kit to create the application from. Cloud creates a new private GitHub repository named by `repository`, which must not exist yet. Requires `source_control_provider_type` to be `github`, and cannot be used with `root_directory`, `build_command` or `serving`.",
+                "$ref": "#\/components\/schemas\/StarterKit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "build_command": {
             "type": ["string", "null"],
             "description": "Optional build command. Omit it or send null to skip the build command for a static website.",
@@ -12092,12 +12144,12 @@
                       "cu_min": {
                         "type": "number",
                         "description": "Minimum compute units for auto-scaling",
-                        "enum": [0.25, 0.5, 1, 2, 4, 8, 10]
+                        "enum": [0.25, 0.5, 1, 2, 4, 8, 10, 16]
                       },
                       "cu_max": {
                         "type": "number",
                         "description": "Maximum compute units for auto-scaling",
-                        "enum": [0.25, 0.5, 1, 2, 4, 8, 10]
+                        "enum": [0.25, 0.5, 1, 2, 4, 8, 10, 16]
                       },
                       "suspend_seconds": {
                         "type": "integer",
@@ -13800,8 +13852,10 @@
           "astro",
           "javascript",
           "go",
+          "hugo",
           "ruby",
           "rails",
+          "jekyll",
           "django",
           "fastapi",
           "flask",
@@ -14752,6 +14806,26 @@
         },
         "title": "StartEnvironmentRequest"
       },
+      "StarterKit": {
+        "type": "string",
+        "description": "The starter kits the public API can create an application from.\n",
+        "enum": [
+          "laravel",
+          "laravel-react",
+          "laravel-vue",
+          "laravel-livewire",
+          "laravel-svelte",
+          "nextjs",
+          "nuxt",
+          "express",
+          "go",
+          "django",
+          "fastapi",
+          "rails",
+          "astro"
+        ],
+        "title": "StarterKit"
+      },
       "StoreCacheRequest": {
         "type": "object",
         "properties": {
@@ -14839,12 +14913,12 @@
                   "cu_min": {
                     "type": "number",
                     "description": "Minimum compute units for auto-scaling",
-                    "enum": [0.25, 0.5, 1, 2, 4, 8, 10]
+                    "enum": [0.25, 0.5, 1, 2, 4, 8, 10, 16]
                   },
                   "cu_max": {
                     "type": "number",
                     "description": "Maximum compute units for auto-scaling",
-                    "enum": [0.25, 0.5, 1, 2, 4, 8, 10]
+                    "enum": [0.25, 0.5, 1, 2, 4, 8, 10, 16]
                   },
                   "suspend_seconds": {
                     "type": "integer",
@@ -15446,12 +15520,12 @@
                   "cu_min": {
                     "type": "number",
                     "description": "Minimum compute units for auto-scaling",
-                    "enum": [0.25, 0.5, 1, 2, 4, 8, 10]
+                    "enum": [0.25, 0.5, 1, 2, 4, 8, 10, 16]
                   },
                   "cu_max": {
                     "type": "number",
                     "description": "Maximum compute units for auto-scaling",
-                    "enum": [0.25, 0.5, 1, 2, 4, 8, 10]
+                    "enum": [0.25, 0.5, 1, 2, 4, 8, 10, 16]
                   },
                   "suspend_seconds": {
                     "type": "integer",

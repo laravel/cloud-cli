@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { many, one, ORGANIZATION, REGIONS, rels, res } from '../helpers/fixtures.js'
+import {
+  DATABASE_PRESETS,
+  many,
+  one,
+  ORGANIZATION,
+  REGIONS,
+  rels,
+  res,
+} from '../helpers/fixtures.js'
 import { runCloud, succeeded } from '../helpers/run-cloud.js'
+import schemas from '../unit/database-schemas.json' with { type: 'json' }
 
 const CLUSTER = res(
   'databases',
@@ -98,28 +107,273 @@ describe('database-cluster:get', () => {
       connection: { host: 'db.internal', username: 'forge', password: '*****' },
     })
   })
+
+  it('reads point-in-time support, which the API sends as a string', async () => {
+    const neon = res('databases', 'db-1', {
+      ...CLUSTER.attributes,
+      supports_pitr: 'true',
+      earliest_restore_time: '2026-01-05T00:00:00.000000Z',
+    })
+
+    const run = await runCloud(['database-cluster:get', 'db-1'], {
+      ...ORGANIZATION,
+      'GET /databases/clusters/{database}': one(neon),
+    })
+
+    succeeded(run)
+    expect(run.payload).toMatchObject({
+      supportsPitr: true,
+      earliestRestoreTime: '2026-01-05T00:00:00.000000Z',
+    })
+  })
 })
 
+/** Each type's schema as `/databases/types` sent it, so flags are checked against the real fields. */
+const RECORDED_TYPES = {
+  'GET /databases/types': {
+    data: [
+      {
+        type: 'laravel_mysql',
+        label: 'Laravel MySQL',
+        versions: ['8.0', '8.4'],
+        regions: ['us-east-2'],
+        config_schema: schemas.laravel_mysql,
+      },
+      {
+        type: 'neon_serverless_postgres',
+        label: 'Neon Serverless Postgres',
+        versions: ['17', '18'],
+        regions: ['us-east-2'],
+        config_schema: schemas.neon_serverless_postgres,
+      },
+      {
+        type: 'aws_rds_mysql',
+        label: 'AWS RDS MySQL',
+        versions: ['8.0'],
+        regions: ['us-east-2'],
+        config_schema: schemas.aws_rds_mysql,
+      },
+      // Retired: still listed, with nothing left to create.
+      {
+        type: 'laravel_mysql_84',
+        label: 'Laravel MySQL 8.4',
+        versions: [],
+        regions: ['us-east-2'],
+        config_schema: schemas.laravel_mysql,
+      },
+    ],
+  },
+}
+
+const CREATE = {
+  ...ORGANIZATION,
+  ...REGIONS,
+  ...RECORDED_TYPES,
+  ...DATABASE_PRESETS,
+  ...READ,
+  'POST /databases/clusters': one(CLUSTER),
+}
+
+const create = (...flags: string[]) =>
+  runCloud(
+    [
+      'database-cluster:create',
+      '--name=primary',
+      '--db-version=8.4',
+      '--region=us-east-2',
+      ...flags,
+    ],
+    CREATE,
+  )
+
+const sent = (run: Awaited<ReturnType<typeof create>>) =>
+  run.to('POST /databases/clusters')[0]?.body as Record<string, unknown> | undefined
+
 describe('database-cluster:create', () => {
-  it('stops with the field it could not fill rather than sending a body the API will reject', async () => {
-    // **A cluster cannot be created headlessly.** `config.*` is declared to the form so a 422 can
-    // name it, but no flag carries it, so a script gets this far and no further. Pinned as it
-    // stands: the shape to keep is exit 5 and a message naming the field, whatever flags arrive
-    // later.
+  it('starts from the first preset offered when none is named', async () => {
+    const run = await create('--type=laravel_mysql')
+
+    succeeded(run)
+    expect(sent(run)).toEqual({
+      type: 'laravel_mysql',
+      version: '8.4',
+      name: 'primary',
+      region: 'us-east-2',
+      config: {
+        suspend_seconds: 300,
+        retention_days: 1,
+        size: 'mysql-flex-512mb',
+        storage: 5,
+        uses_scheduled_snapshots: true,
+        is_public: false,
+      },
+    })
+  })
+
+  it('takes the preset --preset names, in any case', async () => {
+    const run = await create('--type=laravel_mysql', '--preset=PROD')
+
+    succeeded(run)
+    expect(sent(run)?.['config']).toEqual({
+      retention_days: 7,
+      size: 'mysql-flex-2gb',
+      storage: 20,
+      uses_scheduled_snapshots: true,
+      is_public: false,
+    })
+  })
+
+  it('refuses a preset that is not offered, before creating anything', async () => {
+    const run = await create('--type=laravel_mysql', '--preset=huge')
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain('Use one of: dev, prod, scale.')
+    expect(run.to('POST /databases/clusters')).toHaveLength(0)
+  })
+
+  it('writes config flags over the preset, typed as the schema says', async () => {
+    const run = await create(
+      '--type=laravel_mysql',
+      '--size=mysql-pro-4gb',
+      '--storage=50',
+      '--is-public=true',
+      '--maintenance-window=sun:06:00-sun:06:30',
+      '--storage-autoscale-max-gb=null',
+    )
+
+    succeeded(run)
+    expect(sent(run)?.['config']).toEqual({
+      suspend_seconds: 300,
+      retention_days: 1,
+      size: 'mysql-pro-4gb',
+      storage: 50,
+      uses_scheduled_snapshots: true,
+      is_public: true,
+      maintenance_window: 'sun:06:00-sun:06:30',
+      storage_autoscale_max_gb: null,
+    })
+  })
+
+  it('reads fractional compute units on Neon', async () => {
     const run = await runCloud(
       [
         'database-cluster:create',
         '--name=primary',
-        '--type=laravel_mysql',
-        '--db-version=8.4',
+        '--type=neon_serverless_postgres',
         '--region=us-east-2',
+        '--cu-max=2',
+        '--suspend-seconds=0',
       ],
-      { ...ORGANIZATION, ...REGIONS, ...TYPES, ...READ, 'POST /databases/clusters': one(CLUSTER) },
+      CREATE,
+    )
+
+    succeeded(run)
+    expect(sent(run)?.['config']).toEqual({
+      cu_min: 0.25,
+      cu_max: 2,
+      suspend_seconds: 0,
+      retention_days: 1,
+    })
+  })
+
+  it('refuses a setting the type does not have', async () => {
+    const run = await create('--type=laravel_mysql', '--cu-min=1')
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toBe('The --cu-min option does not apply to Laravel MySQL clusters.')
+    expect(run.to('POST /databases/clusters')).toHaveLength(0)
+  })
+
+  it('refuses a value that does not read as the field’s type', async () => {
+    const storage = await create('--type=laravel_mysql', '--storage=abc')
+    const retention = await create('--type=laravel_mysql', '--retention-days=1.5')
+
+    expect(storage.error?.message).toBe('Invalid --storage value "abc". Must be a whole number.')
+    expect(retention.error?.message).toBe(
+      'Invalid --retention-days value "1.5". Must be a whole number.',
+    )
+    expect(storage.to('POST /databases/clusters')).toHaveLength(0)
+    expect(retention.to('POST /databases/clusters')).toHaveLength(0)
+  })
+
+  it('refuses a misspelled yes or no before any request', async () => {
+    const run = await create('--type=laravel_mysql', '--is-public=ture')
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.requests).toHaveLength(0)
+  })
+
+  it('sends the dedicated cluster and default-database choice only when given', async () => {
+    const given = await create(
+      '--type=laravel_mysql',
+      '--cluster=cluster-abc',
+      '--create-default-database=false',
+    )
+    const left = await create('--type=laravel_mysql')
+
+    succeeded(given)
+    expect(sent(given)).toMatchObject({ cluster_id: 'cluster-abc', create_default_database: false })
+    expect(sent(left)).not.toHaveProperty('cluster_id')
+    expect(sent(left)).not.toHaveProperty('create_default_database')
+  })
+
+  it('accepts a two-character name', async () => {
+    const run = await runCloud(
+      ['database-cluster:create', '--name=db', '--type=laravel_mysql', '--region=us-east-2'],
+      CREATE,
+    )
+
+    succeeded(run)
+    expect(sent(run)?.['name']).toBe('db')
+  })
+
+  it('refuses a retired type, pointing at the version flag', async () => {
+    const run = await create('--type=laravel_mysql_84')
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain('pass the version with --db-version')
+    expect(run.to('GET /databases/presets')).toHaveLength(0)
+  })
+
+  it('creates an RDS cluster, from flags when the region offers no presets', async () => {
+    const run = await runCloud(
+      [
+        'database-cluster:create',
+        '--name=reports',
+        '--type=aws_rds_mysql',
+        '--region=us-east-2',
+        '--size=db.t4g.micro',
+        '--storage=20',
+        '--is-public=false',
+        '--uses-pitr=true',
+        '--retention-days=7',
+        '--deployment-option=single-az-with-read-replicas',
+        '--read-replicas=2',
+      ],
+      { ...CREATE, 'GET /databases/presets': { data: [] } },
+    )
+
+    succeeded(run)
+    expect(sent(run)?.['config']).toEqual({
+      size: 'db.t4g.micro',
+      storage: 20,
+      is_public: false,
+      uses_pitr: true,
+      retention_days: 7,
+      deployment_option: 'single-az-with-read-replicas',
+      read_replicas: 2,
+    })
+  })
+
+  it('stops with the field it could not fill when there is no preset to start from', async () => {
+    const run = await runCloud(
+      ['database-cluster:create', '--name=reports', '--type=aws_rds_mysql', '--region=us-east-2'],
+      { ...CREATE, 'GET /databases/presets': { data: [] } },
     )
 
     expect(run.exitCode).toBe(5)
     expect(run.error?.code).toBe('validation_failed')
-    expect(run.error?.message).toContain('config.size')
+    expect(run.error?.message).toContain('--size')
     expect(run.to('POST /databases/clusters')).toHaveLength(0)
   })
 })
@@ -138,6 +392,91 @@ describe('database-cluster:update', () => {
     expect(run.to('PATCH /databases/clusters/{database}')[0]?.body).toEqual({
       config: { size: 'mysql-flex-512mb', storage: 20, retention_days: 7 },
     })
+  })
+
+  const updating = (cluster: typeof CLUSTER, ...flags: string[]) =>
+    runCloud(['database-cluster:update', 'db-1', ...flags, '--force'], {
+      ...ORGANIZATION,
+      ...RECORDED_TYPES,
+      'GET /databases/clusters/{database}': one(cluster),
+      'PATCH /databases/clusters/{database}': one(cluster),
+    })
+
+  it('sets storage autoscaling, and turns it off with null', async () => {
+    const set = await updating(CLUSTER, '--storage-autoscale-max-gb=100')
+    const off = await updating(CLUSTER, '--storage-autoscale-max-gb=null')
+
+    succeeded(set)
+    succeeded(off)
+    expect(set.to('PATCH /databases/clusters/{database}')[0]?.body).toMatchObject({
+      config: { storage_autoscale_max_gb: 100 },
+    })
+    expect(off.to('PATCH /databases/clusters/{database}')[0]?.body).toMatchObject({
+      config: { storage_autoscale_max_gb: null },
+    })
+  })
+
+  it('sets read replicas alongside the deployment option', async () => {
+    const rds = res('databases', 'db-1', {
+      ...CLUSTER.attributes,
+      type: 'aws_rds_mysql',
+      config: { size: 'db.t4g.micro', storage: 20, deployment_option: 'single-az' },
+    })
+
+    const run = await updating(
+      rds,
+      '--deployment-option=single-az-with-read-replicas',
+      '--read-replicas=2',
+    )
+
+    succeeded(run)
+    expect(run.to('PATCH /databases/clusters/{database}')[0]?.body).toEqual({
+      config: {
+        size: 'db.t4g.micro',
+        storage: 20,
+        deployment_option: 'single-az-with-read-replicas',
+        read_replicas: 2,
+      },
+    })
+  })
+})
+
+describe('database-cluster:list', () => {
+  it('passes filters to the API, and leaves a blank one out', async () => {
+    const run = await runCloud(
+      [
+        'database-cluster:list',
+        '--type=neon_serverless_postgres',
+        '--region=us-east-2',
+        '--status=available',
+      ],
+      { ...ORGANIZATION, ...READ },
+    )
+    const blank = await runCloud(['database-cluster:list', '--status='], {
+      ...ORGANIZATION,
+      ...READ,
+    })
+
+    succeeded(run)
+    succeeded(blank)
+
+    const query = run.to('GET /databases/clusters')[0]?.query
+
+    expect(query?.get('filter[type]')).toBe('neon_serverless_postgres')
+    expect(query?.get('filter[region]')).toBe('us-east-2')
+    expect(query?.get('filter[status]')).toBe('available')
+    expect(blank.to('GET /databases/clusters')[0]?.query.has('filter[status]')).toBe(false)
+  })
+
+  it('refuses a status the API does not have, before any request', async () => {
+    const run = await runCloud(['database-cluster:list', '--status=sleeping'], {
+      ...ORGANIZATION,
+      ...READ,
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain('Unknown --status [sleeping]')
+    expect(run.to('GET /databases/clusters')).toHaveLength(0)
   })
 })
 
@@ -315,6 +654,7 @@ describe('database-cluster:metrics', () => {
       writes: { data: [{ x: '2026-09-23T00:00:00.000000Z', y: 1024 }], total: 24576 },
       storage_usage: { data: [{ x: '2026-09-23T00:00:00.000000Z', y: 5e8 }], current: 5e8 },
       replica_lag: [],
+      connections: [],
     },
     meta: { period: '24h', available_periods: ['6h', '24h', '3d', '7d', '30d'] },
   }
@@ -355,6 +695,35 @@ describe('database-cluster:metrics', () => {
         labels: ['primary'],
         average: [5e8],
         data: [{ x: '2026-09-23T00:00:00.000000Z', y: [5e8] }],
+      },
+      // Measured only on AWS RDS; anything else sends `[]`.
+      connections: null,
+    })
+  })
+
+  it('reads connections where the cluster measures them', async () => {
+    const run = await runCloud(['database-cluster:metrics', 'db-1'], {
+      ...ORGANIZATION,
+      ...READ,
+      'GET /databases/clusters/{database}/metrics': {
+        ...METRICS,
+        data: {
+          ...METRICS.data,
+          connections: {
+            data: [{ x: '2026-09-23T00:00:00.000000Z', y: 12 }],
+            current: 12,
+            max: 40,
+          },
+        },
+      },
+    })
+
+    succeeded(run)
+    expect(run.payload).toMatchObject({
+      connections: {
+        labels: ['primary'],
+        average: [12],
+        data: [{ x: '2026-09-23T00:00:00.000000Z', y: [12] }],
       },
     })
   })

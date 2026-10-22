@@ -10,17 +10,18 @@ export type UsageCredits = { usedCents: number; totalCents: number }
 export type UsageAlert = { thresholdCents: number; remainingPercentage: number }
 export type UsagePeriod = { from: string | null; to: string | null }
 
+/** One line of a database's bill: what it cost, and how much of what. */
+export type UsageDatabaseMetric = { cents: number; units: number; unitLabel: string }
+
 export type UsageDatabase = {
   name: string
   identifier: string
   type: string
-  storageGb: number
-  storageCents: number | null
-  computeUnits: number
-  computeUnitLabel: string
-  computeCents: number | null
-  backupsGb: number
-  backupsCents: number | null
+  storage: UsageDatabaseMetric
+  compute: UsageDatabaseMetric
+  /** Null for a type that bills none. */
+  dataTransfer: UsageDatabaseMetric | null
+  backup: UsageDatabaseMetric | null
   totalCents: number
 }
 
@@ -140,13 +141,10 @@ export async function fetchUsage(
       name: text(item, 'name'),
       identifier: text(item, 'identifier'),
       type: text(item, 'type'),
-      storageGb: count(item, 'storage_gb'),
-      storageCents: cents(item, 'storage_cents'),
-      computeUnits: count(item, 'compute_units'),
-      computeUnitLabel: text(item, 'compute_unit_label'),
-      computeCents: cents(item, 'compute_cents'),
-      backupsGb: count(item, 'backups_gb'),
-      backupsCents: cents(item, 'backups_cents'),
+      storage: metricFrom(item.storage) ?? NOTHING,
+      compute: metricFrom(item.compute) ?? NOTHING,
+      dataTransfer: metricFrom(item.data_transfer),
+      backup: metricFrom(item.backup),
       totalCents: count(item, 'total_cents'),
     })),
     caches: list(resources.caches).map((item) => ({
@@ -197,6 +195,17 @@ export async function fetchUsage(
 }
 
 const list = (value: unknown): Item[] => (Array.isArray(value) ? (value as Item[]) : [])
+
+const NOTHING: UsageDatabaseMetric = { cents: 0, units: 0, unitLabel: '' }
+
+const metricFrom = (value: unknown): UsageDatabaseMetric | null =>
+  isItem(value)
+    ? {
+        cents: count(value, 'cents'),
+        units: count(value, 'units'),
+        unitLabel: text(value, 'unit_label'),
+      }
+    : null
 
 const bandwidthFrom = (value: unknown): UsageBandwidth | null =>
   isItem(value)

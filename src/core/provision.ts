@@ -2,7 +2,7 @@ import type { CloudClient } from '../api/client.js'
 import type { RequestBody } from '../api/requests.js'
 import { asClusterConfig } from '../api/requests.js'
 import { byVersion, fetchDatabaseTypes } from './database-types.js'
-import { fetchPresets, hasPresets, pickPreset } from './database-presets.js'
+import { fetchPresets, pickPreset } from './database-presets.js'
 import { CloudError } from './errors.js'
 import { creatableType, fetchWebsocketClusterTypes, smallestTier } from './websocket.js'
 import { DatabaseClusterModel } from '../models/database-cluster.js'
@@ -91,7 +91,7 @@ export async function createDatabaseCluster(
   const types = await fetchDatabaseTypes(context)
   const type = types.find((candidate) => candidate.type === input.type)
 
-  if (type === undefined || !hasPresets(type.type)) {
+  if (type === undefined) {
     throw new CloudError(
       `Laravel Cloud does not offer the database type "${input.type}" for this organization.`,
       { code: 'resource_not_found' },

@@ -37,6 +37,7 @@ describe('the harness', () => {
         isPublic: false,
         usesHibernation: false,
         hibernationTimeout: null,
+        evictionPolicy: null,
         createdAt: null,
         connection: {},
         environmentIds: [],

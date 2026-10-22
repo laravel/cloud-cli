@@ -4,9 +4,9 @@ import type { components } from '../../api/schema.js'
 import {
   EVICTION_POLICIES,
   fetchCacheTypes,
+  offersScaleToZero,
   requireSize,
-  supportsEvictionPolicy,
-  supportsScaleToZero,
+  validateCacheName,
 } from '../../core/cache-types.js'
 import {
   askScaleToZero,
@@ -48,6 +48,9 @@ export default class CacheCreate extends CloudCommand {
     'scale-to-zero': Flags.string({
       description: 'Minutes of inactivity before the cache sleeps, or false to keep it awake',
     }),
+    'cluster-id': Flags.string({
+      description: 'Dedicated cluster ID to create the cache on (see cloud dedicated-cluster:list)',
+    }),
   }
 
   static override jsonModel = CacheModel
@@ -77,13 +80,7 @@ export default class CacheCreate extends CloudCommand {
             label: 'Cache name',
             defaultValue: current ?? '',
             required: true,
-            validate: (value) => {
-              if (value.length < 3) {
-                return 'Name must be at least 3 characters'
-              }
-
-              return value.length > 40 ? 'Name must be less than 40 characters' : undefined
-            },
+            validate: validateCacheName,
           }),
       })
 
@@ -127,29 +124,33 @@ export default class CacheCreate extends CloudCommand {
         parse: isTrue,
       })
 
-      // Which type has which setting is mirrored from Cloud's enums, so it decides what is
-      // *asked* and nothing else. A flag for a setting we believe this type lacks is declared
-      // rather than refused: a stale list would otherwise turn a setting the API accepts into an
-      // error of ours, and Cloud answers a genuine one with a 422 naming the field.
-      const evictionPolicy = supportsEvictionPolicy(typeName)
-        ? await form.field<string>('eviction_policy', {
-            prompt: (current) =>
-              ui.select({
-                label: 'Eviction policy',
-                options: EVICTION_POLICIES,
-                defaultValue: current ?? 'allkeys-lru',
-              }),
-          })
-        : form.declare('eviction_policy')
+      // Asked where `/caches/types` says the type has the setting. A flag for one it lacks is still
+      // sent rather than refused: Cloud answers with a 422 naming the field, and declaring it
+      // reports that once instead of reopening a prompt no answer can satisfy.
+      const evictionPolicy =
+        type?.supportsEvictionPolicy === true
+          ? await form.field<string>('eviction_policy', {
+              prompt: (current) =>
+                ui.select({
+                  label: 'Eviction policy',
+                  options: EVICTION_POLICIES,
+                  defaultValue: current ?? 'allkeys-lru',
+                }),
+              fallback: () => 'allkeys-lru',
+            })
+          : form.declare('eviction_policy')
 
-      const sleepAfter = supportsScaleToZero(typeName)
-        ? await form.field<number | null>('uses_hibernation', {
-            flag: 'scale-to-zero',
-            prompt: (current) => askScaleToZero(ui, current ?? null),
-            parse: scaleToZeroFromFlag,
-            fallback: () => null,
-          })
-        : minutesFromFlag(form.declare('uses_hibernation', { flag: 'scale-to-zero' }))
+      // Asked, never defaulted: with nobody to answer, nothing is sent and Cloud's default applies.
+      const sleepAfter =
+        offersScaleToZero(type, size) && context.interactive
+          ? await form.field<number | null>('uses_hibernation', {
+              flag: 'scale-to-zero',
+              prompt: (current) => askScaleToZero(ui, current ?? null),
+              parse: scaleToZeroFromFlag,
+            })
+          : minutesFromFlag(form.declare('uses_hibernation', { flag: 'scale-to-zero' }))
+
+      const clusterId = form.declare('cluster_id', { flag: 'cluster-id' })
 
       return ui.spin('Creating cache...', () =>
         this.createCache(client, {
@@ -164,6 +165,7 @@ export default class CacheCreate extends CloudCommand {
           is_public: isPublic,
           ...(evictionPolicy === undefined ? {} : { eviction_policy: evictionPolicy }),
           ...(sleepAfter === undefined ? {} : scaleToZeroBody(sleepAfter)),
+          ...(clusterId === undefined || clusterId === '' ? {} : { cluster_id: clusterId }),
         } as StoreCache),
       )
     })
