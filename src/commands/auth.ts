@@ -25,7 +25,7 @@ export default class Auth extends CloudCommand {
 
   async run(): Promise<void> {
     const { flags } = await this.parse(Auth)
-    const ui = await this.open('Authentication', flags)
+    const ui = this.open('Authentication', flags)
 
     const port = await findAvailablePort()
 

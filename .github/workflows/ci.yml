@@ -52,7 +52,7 @@ jobs:
             cloud-cli/pnpm-lock.yaml
             nib/pnpm-lock.yaml
 
-      # Cloud's overrides point React, Ink and oclif into nib's node_modules, so nib installs first.
+      # Cloud's override points oclif into nib's node_modules, so nib installs first.
       - run: pnpm install --frozen-lockfile && pnpm run build
         working-directory: nib
 

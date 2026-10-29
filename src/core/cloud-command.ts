@@ -3,7 +3,7 @@ import { BaseCommand } from '@laravel/nib/oclif'
 import { Flags } from '@oclif/core'
 import type { CloudClient } from '../api/client.js'
 import { createCloudClient } from '../api/client.js'
-import type { Ui } from '../ui/headless.js'
+import { headlessUi, type Ui } from '../ui/headless.js'
 import { sendsTokenInCleartext } from './cloud.js'
 import { ConfigStore } from './config-store.js'
 import type { ResolverContext } from './resolvers.js'
@@ -25,15 +25,21 @@ export abstract class CloudCommand extends BaseCommand<Ui> {
 
   protected configStore = new ConfigStore()
 
-  /** Cloud's surface: nib's, plus the deploy monitor, the log views and the watchtower. */
-  protected override async ui(): Promise<Ui> {
-    if (this.jsonEnabled()) {
-      const { headlessUi } = await import('../ui/headless.js')
+  /** Cloud's timeline, once `init` has loaded it for a person to see. */
+  private timeline: Ui | undefined
 
-      return headlessUi
+  /** As nib's: the timeline is imported only when someone is watching. */
+  override async init(): Promise<void> {
+    await super.init()
+
+    if (!this.jsonEnabled()) {
+      this.timeline = await import('../ui/output.js')
     }
+  }
 
-    return import('../ui/output.js')
+  /** Cloud's surface: nib's, plus the deploy monitor, the log views and the watchtower. */
+  protected override ui(): Ui {
+    return this.jsonEnabled() ? headlessUi : (this.timeline ?? headlessUi)
   }
 
   /**
@@ -61,7 +67,7 @@ export abstract class CloudCommand extends BaseCommand<Ui> {
     flags: Record<string, unknown>,
     options: { organization?: string | undefined; ignoreLocalConfig?: boolean } = {},
   ): Promise<{ ui: Ui; client: CloudClient; context: ResolverContext }> {
-    const ui = await this.open(intro, flags)
+    const ui = this.open(intro, flags)
 
     return { ui, ...(await this.connect(ui, options)) }
   }

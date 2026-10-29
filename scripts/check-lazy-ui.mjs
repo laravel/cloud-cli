@@ -1,17 +1,18 @@
 /**
  * Fails if the terminal UI stack is statically reachable from the CLI entry point.
  *
- * Ink pulls in React, react-reconciler and yoga's wasm: about 120ms, most of a JSON run's startup.
- * Nothing on a `--json` path should touch it, so `src/ui/output.tsx` must only ever be reached
- * through a dynamic `await import(...)`. One stray top-level `import { Box } from 'ink'` in a
- * shared module undoes that, and no test would notice — startup would just quietly get slower.
+ * nib's timeline — every prompt and view, and the Unicode width tables they measure with — takes
+ * about 35ms to load, a large share of a JSON run's startup. Nothing on a `--json` path should
+ * touch it, so `src/ui/output.ts` must only ever be reached through a dynamic `await import(...)`.
+ * One stray top-level `import { block } from '@laravel/nib'` in a shared module undoes that, and no
+ * test would notice — startup would just quietly get slower.
  *
  * It walks every chunk the entry imports statically, not just the entry: the bundle splits shared
- * code into chunks, and a static import of Ink in any of them costs the same as one in the entry.
- * Dynamic imports are where the walk stops, which is the whole point of them.
+ * code into chunks, and a static import of the timeline in any of them costs the same as one in the
+ * entry. Dynamic imports are where the walk stops, which is the whole point of them.
  *
  * What costs startup is Node resolving and evaluating a module, which is exactly what a static
- * import causes; the build externalizes dependencies, so Ink's own code is never inlined.
+ * import causes; the build externalizes dependencies, so nib's own code is never inlined.
  */
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
@@ -19,16 +20,9 @@ import { dirname, join, relative } from 'node:path'
 const ENTRY = 'dist/index.js'
 
 const FORBIDDEN = new Map([
-  ['@laravel/nib', "nib's surface, which loads Ink"],
-  ['@laravel/nib/components', "nib's view pieces, which load Ink"],
-  ['ink', 'the terminal renderer'],
-  ['ink-testing-library', 'a test-only dependency'],
-  ['@inkjs/ui', 'Ink prompt components'],
-  ['react', 'pulled in by Ink'],
-  ['react/jsx-runtime', 'what compiled JSX imports'],
-  ['react-dom', 'pulled in by Ink'],
-  ['react-reconciler', "Ink's reconciler"],
-  ['yoga-layout', "Ink's flexbox engine (wasm)"],
+  ['@laravel/nib', "nib's surface: every prompt and view"],
+  ['@laravel/nib/components', "nib's view pieces, which load the same"],
+  ['@laravel/nib/testing', 'a test-only entry'],
 ])
 
 if (!existsSync(ENTRY)) {

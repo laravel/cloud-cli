@@ -18,12 +18,10 @@ catalog:
   vite-plus: 0.3.1
 overrides:
   '@laravel/nib': link:../nib
-  # A linked nib resolves its peers from its own node_modules. A second React breaks every hook in
-  # Cloud's own views; a second oclif runs commands that extend nib's `BaseCommand` on a different
-  # copy from the one they were built on. Remove all four once nib is published.
+  # A linked nib resolves its peers from its own node_modules. A second oclif runs commands that
+  # extend nib's `BaseCommand` on a different copy from the one they were built on. Remove both
+  # once nib is published.
   '@oclif/core': link:../nib/node_modules/@oclif/core
-  ink: link:../nib/node_modules/ink
-  react: link:../nib/node_modules/react
   vite@*: 'catalog:'
   vitest@*: 'catalog:'
 peerDependencyRules:

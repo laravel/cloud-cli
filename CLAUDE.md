@@ -28,7 +28,7 @@ release. Add a tool name to select part of the graph. For example, run
 
 # Cloud CLI (TypeScript)
 
-The command line for Laravel Cloud, built on oclif (commands) and Ink (interactive UI). Internals
+The command line for Laravel Cloud, built on oclif (commands) and nib (interactive UI). Internals
 are ours to shape. The public surface — `--json`, `--fields`, exit codes, the config file — is a
 contract with its consumers.
 
@@ -43,7 +43,7 @@ breaking them. If a rule looks wrong, say so and wait; don't quietly undo it.
 4. [Writing a command](#writing-a-command) — skeleton, resolvers, lists, writes, request bodies
 5. [Output](#output) — the timeline, copy rules, components, color, timestamps
 6. [Masking](#masking)
-7. [Ink](#ink)
+7. [Views](#views)
 8. [Testing](#testing)
 9. [The spec](#the-spec)
 10. [Command notes](#command-notes) — rules that apply to one command
@@ -73,7 +73,7 @@ pnpm run api:generate   # normalize spec, regenerate src/api/schema.ts
   command is "not a cloud command" until the next build. Never register a command conditionally —
   hide it instead.
 - **A pty capture is not the screen.** It holds every frame ever written, erased ones included.
-  It cannot tell you whether there is a blank line. Assert on `renderToString` output, or ask the
+  It cannot tell you whether there is a blank line. Assert on `renderView` frames, or ask the
   user to look. Don't build a screen emulator; that was tried and was worse than useless.
 - **Suspect the pty harness before the code.** `sleep` in an expect script does not drain the
   pty, so a large frame blocks the child mid-write and looks frozen. `expect` also sends faster
@@ -141,37 +141,37 @@ expect eof
 - **Generated types stay behind `src/api/`.** `schema.ts` is the wire format; `src/models/` maps it
   to what we print.
 - **The framework is `@laravel/nib`**, a separate package in `../nib`, linked with `link:`. Its
-  entries: `@laravel/nib` (the surface) and `/components` (pieces for views) load Ink; `/core`
+  entries: `@laravel/nib` (the surface) and `/components` (pieces for views) load the timeline; `/core`
   (`wantsJson`, `--fields`, masking, exit codes, JSON writers, errors, `form`, `listing`),
   `/oclif` (`BaseCommand`, list flags), `/headless`, `/callout`, `/highlight` and `/utils` never
-  do, so JSON paths may import them statically. `src/ui/` keeps only what is Cloud's:
-  `DeployMonitor`, `LogView`, `Watchtower`, and `help.ts`, which is nib's `BaseHelp` retitled
+  do, so JSON paths may import them statically. `src/ui/` keeps only what is Cloud's: the views in
+  `src/ui/views/` (deploy monitor, logs, watchtower), and `help.ts`, which is nib's `BaseHelp` retitled
   "Laravel Cloud CLI". nib supplies help's colors, so `package.json` has no `oclif.theme`; adding
   one overrides nib's key by key.
-- **A linked nib must share Cloud's React, Ink and oclif.** It resolves them from
-  `../nib/node_modules`, so `pnpm-workspace.yaml` overrides `react`, `ink` and `@oclif/core` to
-  those copies. Two copies of React fail every hook in Cloud's views ("Invalid hook call"); two of
-  oclif run commands on a different copy from the `BaseCommand` they extend. Remove the overrides
-  when nib is published.
+- **A linked nib must share Cloud's oclif.** It resolves it from `../nib/node_modules`, so
+  `pnpm-workspace.yaml` overrides `@oclif/core` to that copy. Two copies of oclif run commands on a
+  different copy from the `BaseCommand` they extend. Remove the override when nib is published.
+- **Ink is still installed, and is not ours.** `@oclif/plugin-commands` draws `cloud commands` with
+  `@oclif/table`, which brings Ink 5 and React 18. Nothing in `src` may import either.
 - **`CloudCommand` is nib's `BaseCommand`** (`@laravel/nib/oclif`, the one nib entry that imports
   oclif) plus `connect`/`begin`/`client`, the config store, the cleartext-token warning, and
   Cloud's own surface from `ui()`. Emitting, masking, `browse`, `destroy`, `fieldsToChange`,
   `runSubcommand` and `catch` are nib's; so are `listFlags` and the `--limit` wording.
 - **`codeBlock` holds output with no language, `output` or `result`; any other language is code.**
-  nib colors only languages a CLI registers, and Cloud registers PHP in `src/ui/output.tsx`. The
+  nib colors only languages a CLI registers, and Cloud registers PHP in `src/ui/output.ts`. The
   `shell` blocks in `completions` are code but stay uncolored.
 - **Rebuild nib after changing it** (`pnpm run dev` there watches). Cloud reads its `dist`.
 - **Errors are nib's `CliError`.** `CloudError` subclasses it to narrow `code` to Cloud's codes,
   and nib's `BaseCommand.catch` matches the base class, since nib's `form` and `listing` throw
   their own. `CloudApiError` sets `rejected` on a 422, which is what `form` asks again about.
-- **Only nib's screen writes human output to stdout.** Cloud's views go through its
-  `writeBlock` and `withScreen`, so they take turns with nib's prompts and spinners.
-- **JSON runs never load Ink.** `CloudCommand.ui()` returns `headlessUi`, a no-op surface, so
-  commands call `ui.intro(...)` unconditionally. `Ui` is derived from `src/ui/output.tsx`'s exports
-  (nib's surface plus Cloud's views), never restated. `pnpm run check:lazy-ui` fails the build
-  when anything statically reachable from `dist/index.js` — every chunk, not just the entry —
-  imports ink, react, yoga, `@laravel/nib` or `@laravel/nib/components`. Loading them costs about
-  120ms of a 0.5s JSON run.
+- **Only nib's screen writes human output to stdout.** Cloud's views go through `ui.show` and
+  `ui.block`, so they take turns with nib's prompts and spinners.
+- **JSON runs never load the timeline.** `CloudCommand.init()` imports `src/ui/output.ts` only when
+  someone is watching, and `ui()` returns `headlessUi`, a no-op surface, otherwise, so commands call
+  `ui.intro(...)` unconditionally. `Ui` is derived from `src/ui/output.ts`'s exports (nib's surface
+  plus Cloud's views), never restated. `pnpm run check:lazy-ui` fails the build when anything
+  statically reachable from `dist/index.js` — every chunk, not just the entry — imports
+  `@laravel/nib` or `@laravel/nib/components`. Loading them costs about 35ms.
 
 ## The contract
 
@@ -470,7 +470,7 @@ between blocks.
 - A blank line sits outside each cap; no rail line sits between a cap and a block.
 - **There is no `outro`.** A command's last word is `success`.
 - `watchtower` is the one view off the timeline. It takes the alternate screen, so its boxes are
-  `closed` (own left edge and padding). Everything on the timeline is `Gutter` + `TitledBox`.
+  `closed` (own left edge and padding). Everything on the timeline is `gutter` + `titledBox`.
 
 ### Copy
 
@@ -515,7 +515,7 @@ the thing (`Could not push: <stderr>`), or a spinner's `...`. Errors say "Could 
 ```
 
 **Backticks mark anything someone might type back** — in prose, callouts, notes, box titles,
-spinner and task labels. `CodeSpans` in nib's `src/components/Code.tsx` is the one implementation. It
+spinner and task labels. `codeSpans` in nib's `src/render/spans.ts` is the one implementation. It
 styles the text _around_ a span rather than wrapping it, so a cyan name stays full strength inside
 a dim title.
 
@@ -531,11 +531,11 @@ a dim title.
 | wraps work      | subject first, callback last | `spin(label, work)`, `task(options, work)`                                             |
 
 - No `with*` or `run*` prefixes. `dataTable` is interactive; `details` is static.
-- **`TitledBox` is the template for every boxed component.** Never hand-roll borders. Its header
+- **`titledBox` is the template for every boxed block.** Never hand-roll borders. Its header
   documents how to use it.
 - **`info`, `success`, `warning` and `error` are one line; `callout` is a titled box for a message
   with steps**, and takes the same four as its `type`. Callout content is a string or parts from `@laravel/nib/callout`,
-  which holds no Ink, so commands import it statically:
+  which holds no timeline, so commands import it statically:
 
   ```ts
   ui.callout(
@@ -565,7 +565,7 @@ a dim title.
 - **Boxes take `BOX_WIDTH`** (64, clamped to the terminal); content wraps rather than widening.
   Notes wrap to the same measure.
 - **Nothing writes into the terminal's last cell.** Every clamp goes through `usable()` in
-  nib's `screen.tsx` (terminal less a one-column `MARGIN`); `contentColumns()` takes the rail off that.
+  nib's `screen.ts` (terminal less a one-column `MARGIN`); `contentColumns()` takes the rail off that.
 - **Wrap prose with `wrapProse`** (nib's `src/wrap.ts`), which breaks on tokens. A backtick span and
   anything that looks like a URL are one token however long, so they stay copyable. A token wider
   than the measure gets its own line. Punctuation right after a token stays attached.
@@ -574,17 +574,17 @@ a dim title.
 - **Only something unbreakable widens a block.** `measureFor` grows it to the widest unbreakable
   token, up to the terminal, keeping a column of air before the right border. `longestToken`
   measures a string; `calloutMeasure` measures a callout including markers and key columns.
-- **`callout` knows its measure** through `contentWidth` on `TitledBox`.
+- **`callout` knows its measure** through `contentWidth` beside `titledBox`.
 
 ### Color and glyphs
 
-| role                                | color                             |
-| ----------------------------------- | --------------------------------- |
-| rail, box borders, connectors, caps | `RAIL_COLOR` (gray / `90`)        |
-| labels, box titles, trailing ids    | dim (`2`)                         |
-| values                              | green                             |
-| intro and active/search state       | cyan                              |
-| status glyphs                       | per `glyph` in nib's `glyphs.tsx` |
+| role                                | color                            |
+| ----------------------------------- | -------------------------------- |
+| rail, box borders, connectors, caps | `RAIL_COLOR` (gray / `90`)       |
+| labels, box titles, trailing ids    | dim (`2`)                        |
+| values                              | green                            |
+| intro and active/search state       | cyan                             |
+| status glyphs                       | per `glyph` in nib's `glyphs.ts` |
 
 | glyph | means                              | color  |
 | ----- | ---------------------------------- | ------ |
@@ -635,28 +635,27 @@ A form field marked `sensitive` is reported as `*****` in the headless error pay
 in CI logs. `secret:create`, `secret:update` and `environment:variables` mark their values.
 `test/unit/masking.test.ts` covers all of this.
 
-## Ink
+## Views
 
-- **`useInput` handlers see stale values.** A held key arrives as one chunk and fires the handler
-  repeatedly in one render. Use functional `setState` updaters only.
-- **One callback can carry several keystrokes.** Fold each character through a reducer.
-- **Enter can arrive without `key.return`**: a pty sends CR+LF and Ink reports `\n`.
+A view is nib's `View`: a state, a `render(state, columns)` returning `Lines`, a `keypress` and a
+`start` for timers and fetching. `ui.show` draws it at the bottom of the timeline until it ends.
+nib's `docs/AGENTS.md` is the reference.
+
+- **Build every visible string with `paint`** (or `dim`, `cyan`), which strips terminal control
+  sequences from API strings. A string already painted — a glyph — goes through `raw()` if it has
+  to pass through `paint` again, or the escapes are stripped.
+- **Cut a styled line with `line()`** in `src/ui/views/line.ts`, never `truncate` after painting,
+  which splits an escape sequence. `spread` puts two pieces at either end of a line.
+- **Ctrl-C never reaches `keypress`**; it rejects `ui.show` with `Interrupted`. Cloud's watches
+  treat it as `q` (`watch` in `src/ui/output.ts`).
+- **One read can carry several keystrokes**; nib splits them, so `keypress` sees one key at a time.
 - **`process.stdout.columns` can be `0`.** Use `|| 80`, never `?? 80`.
-- **A frame taller than the terminal can't be erased**; the view appears to repeat. The cause is
-  almost always content with no width limit (see `flexBasis={0}` in `TitledBox`).
-- **`cleanup()`, not `unmount()`.** Unmount leaves the instance registered, and the next `render()`
-  reuses it without stdin.
-- **Nested `<Text>` is inline.** Ink joins Text children into one string, dropping the spaces line
-  breaks consumed. Lines are a `<Box flexDirection="column">` of `<Text>`.
-- **Import `Text` from `@laravel/nib/components`**, which strips terminal control sequences
-  from API strings. Lint forbids Ink's `Text` elsewhere.
-- `<Transform>` is Text-level and can't wrap a `<Box>`. `minWidth` is border-box. A live view
-  carries its own leading blank line so clearing removes it.
-- **Put non-SGR escapes (OSC 8 links) only in `<Transform>`**; anywhere else they count as visible
-  width.
-- **`<Static>` items are written once above the live frame and survive unmount.** Use it for
+- **A frame taller than the terminal can't be erased**; nib draws only its bottom rows. Size a
+  full-screen view to `rows - 1` yourself, as the watchtower does, rather than lose its top.
+- **`ui.block` during a view writes above its frame**, once, and survives the view. Use it for
   anything that must stay on screen (finished deployments, log lines).
-- `renderToString` needs no terminal; component tests are string assertions.
+- Views need no terminal: nib's `renderView` (`@laravel/nib/testing`) drives one and returns its
+  frames as strings.
 
 ## Testing
 
@@ -755,17 +754,15 @@ handing off to `deploy`.
 
 ### `deploy:monitor`
 
-- **The component owns the clock and keys; the caller owns fetching.** `DeployMonitor` takes a
+- **The view owns the clock and keys; the caller owns fetching.** `deployMonitor` takes a
   `poll` closure. Copy this split for every future monitor.
-- **A finished deployment goes in `<Static>`**, so a session that watched three leaves three boxes.
+- **A finished deployment goes to `ui.block`**, so a session that watched three leaves three boxes.
 - **It reports only what it watched.** A deployment already finished at start counts as nothing;
   only one seen running is followed by id.
 - **The give-up clock is an idle timer**, reset whenever something is happening. `Stops watching
 in 04:32` shows only when idle.
 - No `ensureRemoteGitRepo` and no hand-off to `ship`: watching is passive.
 - `--timeout` is in seconds, default 300. Zero means "don't wait", not "don't look".
-- **`ui.deployMonitor` can't run beneath another view** — the component resolves its promise — so
-  it throws rather than hang.
 
 ### `command:run`
 
@@ -785,7 +782,8 @@ in 04:32` shows only when idle.
 
 ### `environment:logs`
 
-- **Log lines go in `<Static>`**, never a cursor-rewind footer, which corrupts on resize or wrap.
+- **Log lines go to `ui.block`, then `ui.writeAbove`**, never a cursor-rewind footer, which corrupts
+  on resize or wrap. `writeAbove` extends the last block, so tail batches read as one log.
 - **Tail with `meta.cursor`**, not a moving `from`/`to` window, so boundaries can't duplicate or
   drop lines. That allows a three-second interval.
 - **Dense lines, not boxes:**
@@ -799,7 +797,7 @@ in 04:32` shows only when idle.
   ```
 
   The channel sits in the bracket. The message sits beside the header only while it fits;
-  otherwise it goes underneath, indented. Wrapping is Ink's, since log text is machine text.
+  otherwise it goes underneath, indented. Wrapping is at characters (`wrap`), since log text is machine text.
 
 - **No natural-language dates.** `--from`/`--to` take an absolute moment or `30m`, `2h`, `3d`,
   `1w`; anything else is refused. A relative `--from` counts back from `--to`.

@@ -41,7 +41,7 @@ export default class AuthToken extends CloudCommand {
   async run(): Promise<void> {
     const { flags } = await this.parse(AuthToken)
 
-    const ui = await this.open('API Tokens', flags)
+    const ui = this.open('API Tokens', flags)
     const tokens = this.configStore.apiTokens()
 
     if (flags.reveal === true) {

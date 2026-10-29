@@ -5,7 +5,6 @@
     "module": "preserve",
     "moduleResolution": "bundler",
     "moduleDetection": "force",
-    "jsx": "react-jsx",
 
     "strict": true,
     "noUncheckedIndexedAccess": true,

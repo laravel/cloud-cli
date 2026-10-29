@@ -5,7 +5,7 @@ import { headlessUi as nibHeadless } from '@laravel/nib/headless'
  * restated here — restating it meant every new prompt had to be declared twice, and they drifted.
  *
  * `typeof import` is erased, so naming the module costs nothing at runtime and JSON runs still
- * never load Ink. The whole module rather than a list of names on purpose: a new export belongs to
+ * never load the UI layer. The whole module rather than a list of names on purpose: a new export belongs to
  * the surface by default, and this file stops compiling until it has a no-op.
  */
 export type Ui = typeof import('./output.js')

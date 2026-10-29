@@ -15,7 +15,7 @@ import {
   type WatchOptions,
 } from '../core/watchtower.js'
 import { WatchtowerModel } from '../models/watchtower.js'
-import type { Failure } from '../ui/components/Watchtower.js'
+import type { Failure } from '../ui/views/watchtower.js'
 
 /** Two minutes of access logs: long enough for a rate to settle, short enough to read as now. */
 const WINDOW_SECONDS = 120

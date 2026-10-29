@@ -40,26 +40,13 @@ export default defineConfig({
       // Blank lines around declarations, control flow and returns. oxlint has no
       // padding-line-between-statements, so this is a local plugin.
       'house-style/padded-statements': 'error',
-      // Ink's `Text` prints API strings raw; ours strips what a terminal would act on.
-      'no-restricted-imports': [
-        'error',
-        {
-          paths: [
-            {
-              name: 'ink',
-              importNames: ['Text'],
-              message: 'Import Text from @laravel/nib/components, which cleans API strings.',
-            },
-          ],
-        },
-      ],
     },
   },
 
   test: {
     // Commands mutate process.env and stdout, and oclif's Config caches per process.
     pool: 'forks',
-    include: ['test/**/*.test.ts', 'test/**/*.test.tsx'],
+    include: ['test/**/*.test.ts'],
     setupFiles: ['test/setup.ts'],
   },
 })

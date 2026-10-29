@@ -100,7 +100,7 @@ export default class EnvironmentLogs extends CloudCommand {
       return
     }
 
-    await this.tail(context, environment, first.cursor, window.to, filters)
+    await this.tail(context, environment, first.cursor, window.to, filters, found.length > 0)
   }
 
   /**
@@ -116,11 +116,13 @@ export default class EnvironmentLogs extends CloudCommand {
     cursor: string | null,
     from: Date,
     filters: LogFilters,
+    continues: boolean,
   ): Promise<void> {
     let next = cursor
 
     await context.ui.logTail({
       everyMs: EVERY_MS,
+      continues,
       poll: async (): Promise<readonly EnvironmentLog[]> => {
         const page = await fetchLogs(context, environment.id, {
           ...filters,

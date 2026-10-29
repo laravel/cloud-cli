@@ -1,0 +1,97 @@
+import { block, show } from '@laravel/nib'
+import { contentColumns, Interrupted, type View } from '@laravel/nib/components'
+import { registerLanguage } from '@laravel/nib/highlight'
+import php from 'highlight.js/lib/languages/php'
+import type { EnvironmentLog } from '../models/types.js'
+import {
+  deployMonitor as deployMonitorView,
+  type DeployMonitorOptions,
+} from './views/deploy-monitor.js'
+import { logLines, logTail as logTailView, type LogTailOptions } from './views/log-view.js'
+import { watchtower as watchtowerView, type WatchtowerOptions } from './views/watchtower.js'
+
+/**
+ * nib's surface plus the views only Cloud has. Everything reaches the terminal through nib's
+ * screen, so these take the same turns as its prompts and spinners.
+ */
+export * from '@laravel/nib'
+
+// `tinker` shows the PHP it runs. Registered here because only a run with a person watching loads
+// this module.
+registerLanguage('php', php)
+
+/** Everything that was already in the window, as one block. */
+export function logs(entries: readonly EnvironmentLog[]): void {
+  if (entries.length === 0) {
+    return
+  }
+
+  block(logLines(entries, contentColumns()))
+}
+
+/** Tails until `q`, Ctrl-C, or a failed fetch. */
+export async function logTail(options: LogTailOptions): Promise<void> {
+  if (!process.stdout.isTTY) {
+    return
+  }
+
+  await watch(logTailView(options))
+}
+
+/** Watches an environment until there is nothing left to watch, `q` is pressed, or polling fails. */
+export async function deployMonitor(options: DeployMonitorOptions): Promise<void> {
+  if (!process.stdout.isTTY) {
+    return
+  }
+
+  await watch(deployMonitorView(options))
+}
+
+const ALTERNATE_SCREEN = '\u001B[?1049h'
+const MAIN_SCREEN = '\u001B[?1049l'
+const HOME = '\u001B[H'
+
+/**
+ * An environment on the whole screen until `q`.
+ *
+ * The one view drawn off the timeline: it takes the terminal's alternate screen, so what was on
+ * screen before comes back untouched when it closes and the timeline carries on under the intro.
+ */
+export async function watchtower(options: WatchtowerOptions): Promise<void> {
+  if (!process.stdout.isTTY) {
+    return
+  }
+
+  // Ahead of the exit handler that draws the closing cap, so a run that dies mid-watch still
+  // hands the terminal back and the cap lands on the main screen rather than in the one leaving.
+  const leave = (): void => {
+    process.stdout.write(MAIN_SCREEN)
+  }
+
+  process.prependListener('exit', leave)
+  process.stdout.write(`${ALTERNATE_SCREEN}${HOME}`)
+
+  try {
+    await watch(watchtowerView(options))
+  } finally {
+    process.off('exit', leave)
+    leave()
+  }
+}
+
+/**
+ * A watch ends the way `q` ends it on Ctrl-C too. It is a command's whole body, not a question,
+ * so there is nothing to abandon — what was watched is still worth its closing line.
+ */
+async function watch<State>(view: View<State, void>): Promise<void> {
+  try {
+    await show(view)
+  } catch (error) {
+    if (!(error instanceof Interrupted)) {
+      throw error
+    }
+  }
+}
+
+export type { DeployMonitorOptions, LogTailOptions, WatchtowerOptions }
+export type { FinishedDeployment, Poll, RunningDeployment } from './views/deploy-monitor.js'

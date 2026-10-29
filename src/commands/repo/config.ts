@@ -33,7 +33,7 @@ export default class RepoConfig extends CloudCommand {
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(RepoConfig)
-    const ui = await this.open('Configure Repository Defaults', flags)
+    const ui = this.open('Configure Repository Defaults', flags)
 
     if (!(await isRepo())) {
       throw new CloudError('This directory is not a Git repository.')

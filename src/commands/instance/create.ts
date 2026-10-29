@@ -57,7 +57,7 @@ export default class InstanceCreate extends CloudCommand {
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(InstanceCreate)
-    const ui = await this.open('Create Instance', flags)
+    const ui = this.open('Create Instance', flags)
 
     // Ahead of the client and the environment: nothing should be fetched or asked for a run that
     // cannot produce the instance being asked for.

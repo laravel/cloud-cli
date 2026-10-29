@@ -32,7 +32,7 @@ export default class SkillsInstall extends CloudCommand {
 
   async run(): Promise<void> {
     const { flags } = await this.parse(SkillsInstall)
-    const ui = await this.open('Install Agent Skills', flags)
+    const ui = this.open('Install Agent Skills', flags)
 
     const skills = await ui.spin('Fetching skills from GitHub...', () => fetchSkills())
 
