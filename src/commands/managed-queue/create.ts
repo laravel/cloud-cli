@@ -7,7 +7,12 @@ import { cli } from '@laravel/baton/oclif'
 import { neededPackage, requirePackage } from '../../core/composer.js'
 import { CloudError } from '../../core/errors.js'
 import type { Form } from '@laravel/baton/core'
-import { fetchInstanceSizes, type InstanceSize, sizeOption } from '../../core/instance-sizes.js'
+import {
+  byGeneration,
+  fetchInstanceSizes,
+  isCurrentGeneration,
+  sizeOption,
+} from '../../core/instance-sizes.js'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 import { InstanceModel } from '../../models/instance.js'
 import type { Instance } from '../../models/types.js'
@@ -21,23 +26,6 @@ const QUEUE_PACKAGES = {
 } as const
 
 const SYMFONY_BUNDLE = 'Laravel\\Cloud\\Symfony\\LaravelCloudBundle'
-
-/**
- * Whether a managed-queue size belongs to the current generation.
- *
- * `/instances/sizes` sends every managed-queue size there has ever been, previous generation
- * first, and which of the two an organization may create is decided by a feature flag the public
- * API never exposes — so the CLI cannot narrow the list and the API answers a wrong-generation
- * size with "The size value is invalid." What it can do is open the picker on a current size and
- * send the body that generation takes. The current generation's names are the dot-separated ones.
- */
-const isCurrentGeneration = (size: string): boolean => size.startsWith('mq.')
-
-/** Current generation first, each group in the order the API sent it. */
-const byGeneration = (sizes: readonly InstanceSize[]): InstanceSize[] => [
-  ...sizes.filter((size) => isCurrentGeneration(size.name)),
-  ...sizes.filter((size) => !isCurrentGeneration(size.name)),
-]
 
 type Body = RequestBody<'/environments/{environment}/instances', 'post'>
 

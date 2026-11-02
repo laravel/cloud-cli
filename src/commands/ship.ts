@@ -21,6 +21,13 @@ import { detectProject, projectRoot, speaksPusher, type Project } from '../core/
 import { fetchRegions } from '../core/regions.js'
 import { remoteRepo } from '../core/git.js'
 import {
+  askQueueKind,
+  dispatchesQueuedJobs,
+  provisionQueue,
+  QUEUE_KINDS,
+  type QueueKind,
+} from '../core/queue-worker.js'
+import {
   detectProvider,
   SOURCE_PROVIDER_LABELS,
   SOURCE_PROVIDERS,
@@ -43,7 +50,9 @@ import { fetchApplications } from '../core/resolvers.js'
  * asks what to switch on, offering a database and a WebSocket cluster only when the project looks
  * like it wants them. **Headlessly** it decides for you — scheduler on for PHP, Octane if the project has
  * it, a database cluster at the Dev preset, a WebSocket cluster if Reverb is installed — because
- * a script has nobody to ask and an application with no database is not shipped.
+ * a script has nobody to ask and an application with no database is not shipped. A queue is the
+ * exception: headless runs create one only when `--queue` names it, since nothing in a checkout
+ * says which of three it should be.
  *
  * That second path is the one to know about: `ship -n` provisions billable infrastructure. It is
  * what the flags are for.
@@ -84,6 +93,11 @@ export default class Ship extends CloudCommand {
     cluster: Flags.string({
       description: 'Dedicated cluster ID to deploy to (see cloud dedicated-cluster:list)',
     }),
+    queue: Flags.string({
+      description:
+        'Queue to set up for a Laravel app: worker, managed or horizon. Default: none when non-interactive',
+      options: [...QUEUE_KINDS],
+    }),
     'source-provider': Flags.string({
       description:
         'Source provider (github, gitlab, gitlab_self_hosted, bitbucket). Default: detected from the origin remote',
@@ -93,11 +107,19 @@ export default class Ship extends CloudCommand {
   async run(): Promise<void> {
     const { flags } = await this.parse(Ship)
     const { ui, client, context } = await this.begin('Ship Application to Laravel Cloud', flags)
+    const rootDirectory = normalizeRoot(flags['root-directory'])
+    const requestedQueue = oneOf(QUEUE_KINDS, flags.queue)
+
+    // Ahead of everything, so a run that cannot have the queue it named creates nothing at all.
+    if (requestedQueue !== undefined && !offered(await detect(rootDirectory)).queue) {
+      throw new CloudError(
+        '--queue sets up a Laravel queue, and this is not a Laravel application.',
+      )
+    }
 
     await ensureRemoteGitRepo(ui, this.isInteractive)
 
     const repository = await remoteRepo()
-    const rootDirectory = normalizeRoot(flags['root-directory'])
 
     const existing = await ui.spin('Checking for an existing application...', () =>
       applicationsFor(client, repository, rootDirectory),
@@ -129,9 +151,18 @@ export default class Ship extends CloudCommand {
       announce: false,
     })
 
+    let queue: QueueKind | null
+
     if (this.isInteractive) {
       await this.pushEnvironmentVariables(ui, client, environment, rootDirectory)
-      await this.askWhatToEnable(ui, context, whole, environment, rootDirectory)
+      queue = await this.askWhatToEnable(
+        ui,
+        context,
+        whole,
+        environment,
+        rootDirectory,
+        requestedQueue,
+      )
 
       ui.callout('Dashboard', [link(applicationUrl(whole))])
 
@@ -144,6 +175,12 @@ export default class Ship extends CloudCommand {
       }
     } else {
       await this.applyOpinionatedOptions(ui, context, whole, environment, rootDirectory, flags)
+
+      queue = requestedQueue ?? null
+
+      if (queue !== null) {
+        await provisionQueue(context, queue, environment, await detect(rootDirectory))
+      }
     }
 
     // Ahead of the hand-off, not after it: `deploy` ends the process on a JSON run, so a summary
@@ -152,6 +189,14 @@ export default class Ship extends CloudCommand {
       application_id: whole.id,
       environment_id: environment.id,
       url: environment.url,
+      ...(queue === null ? {} : { queue }),
+      ...(queue === null && (await this.queuesJobs(rootDirectory))
+        ? {
+            suggestions: [
+              `The app has queued jobs but no queue worker. Create one with cloud background-process:create ${environment.instances?.[0] ?? '<instance>'} --type=worker or cloud managed-queue:create ${environment.id}.`,
+            ],
+          }
+        : {}),
     })
 
     await this.runSubcommand('deploy', [whole.id, environment.name])
@@ -361,15 +406,28 @@ export default class Ship extends CloudCommand {
     })
   }
 
-  /** The interactive half: a multiselect of what this project could use, then the ones picked. */
+  /** Whether a Laravel app's own code queues work, which is the case for setting up a queue. */
+  protected async queuesJobs(rootDirectory: string | null): Promise<boolean> {
+    return (
+      offered(await detect(rootDirectory)).queue &&
+      dispatchesQueuedJobs(await projectRoot(rootDirectory))
+    )
+  }
+
+  /**
+   * The interactive half: a multiselect of what this project could use, then the ones picked.
+   * Returns the queue it set up, if any.
+   */
   protected async askWhatToEnable(
     ui: Ui,
     context: ResolverContext,
     application: Application,
     environment: Environment,
     rootDirectory: string | null,
-  ): Promise<void> {
-    const offer = offered(await detect(rootDirectory))
+    requestedQueue: QueueKind | undefined,
+  ): Promise<QueueKind | null> {
+    const project = await detect(rootDirectory)
+    const offer = offered(project)
 
     const options = [
       ...(offer.scheduler ? [{ value: 'scheduler', label: 'Scheduler' }] : []),
@@ -378,12 +436,31 @@ export default class Ship extends CloudCommand {
       ...(offer.inertiaSsr ? [{ value: 'inertia_ssr', label: 'Inertia SSR' }] : []),
       ...(offer.octane ? [{ value: 'octane', label: 'Laravel Octane' }] : []),
       ...(offer.websockets ? [{ value: 'websockets', label: 'WebSocket cluster' }] : []),
+      ...(offer.queue ? [{ value: 'queue', label: 'Queue' }] : []),
     ]
 
-    const picked = await ui.multiselect({ label: 'Enable any of these?', options })
+    const picked = await ui.multiselect({
+      label: 'Enable any of these?',
+      options,
+      defaultValues:
+        offer.queue && (requestedQueue !== undefined || (await this.queuesJobs(rootDirectory)))
+          ? ['queue']
+          : [],
+    })
 
     if (picked.length === 0) {
-      return
+      return null
+    }
+
+    const queue =
+      picked.includes('queue') && project !== null
+        ? await askQueueKind(ui, project, requestedQueue)
+        : null
+
+    if (queue !== null && queue !== 'managed' && picked.includes('scale_to_zero')) {
+      ui.warning(
+        'Queue workers on the app cluster stop while it is scaled to zero, so jobs wait for the next request.',
+      )
     }
 
     const instance: UpdateInstance = {
@@ -423,6 +500,12 @@ export default class Ship extends CloudCommand {
     }
 
     await this.applySettings(ui, context.client, environment, instance, environmentBody)
+
+    if (queue !== null) {
+      await provisionQueue(context, queue, environment, project)
+    }
+
+    return queue
   }
 
   /** The headless half: the same decisions, made rather than asked. */
@@ -623,8 +706,9 @@ const detect = async (rootDirectory: string | null): Promise<Project | null> =>
   detectProject(await projectRoot(rootDirectory))
 
 /**
- * Cloud runs scheduled tasks for PHP applications only, and Octane and Inertia SSR are Laravel
- * packages. Anywhere else they are settings that do nothing, and offering one reads as a feature.
+ * Cloud runs scheduled tasks for PHP applications only, and Octane, Inertia SSR and every queue
+ * `ship` can set up are Laravel's. Anywhere else they are settings that do nothing, and offering
+ * one reads as a feature.
  *
  * A WebSocket cluster is offered to any app with a Pusher SDK, but created headlessly only for
  * Reverb: a Pusher SDK may be talking to Pusher itself, and a cluster is billed.
@@ -635,6 +719,7 @@ function offered(project: Project | null): {
   inertiaSsr: boolean
   websockets: boolean
   reverb: boolean
+  queue: boolean
 } {
   const laravel = project?.framework === 'laravel'
   const packages = project?.packages ?? new Set<string>()
@@ -645,6 +730,7 @@ function offered(project: Project | null): {
     inertiaSsr: laravel && packages.has('inertiajs/inertia-laravel'),
     websockets: speaksPusher(project),
     reverb: packages.has('laravel/reverb'),
+    queue: laravel,
   }
 }
 

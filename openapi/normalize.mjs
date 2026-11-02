@@ -119,24 +119,12 @@ const stripNullRequired = (node, path) => {
 }
 
 /**
- * Three request schemas disagree with the API they describe. Each was found by the compiler
+ * Request schemas that disagree with the API they describe. Each was found by the compiler
  * refusing a body the endpoint accepts in practice, so the endpoint is the authority here and the
  * schema is the thing that is wrong.
  */
 const fixRequestSchemas = () => {
   const schemas = spec.components?.schemas ?? {}
-
-  const drop = (name, keys, why) => {
-    const schema = schemas[name]
-    const present = (schema?.required ?? []).filter((key) => keys.includes(key))
-
-    if (present.length === 0) {
-      return
-    }
-
-    schema.required = schema.required.filter((key) => !keys.includes(key))
-    fixes.requests.push(`${name}: ${present.join(', ')} no longer required — ${why}`)
-  }
 
   // `version` is required and its enum is `[""]`, which nothing could satisfy. It stays required —
   // the API rejects a create without it — and loses the enum, so a real version can be sent.
@@ -146,14 +134,6 @@ const fixRequestSchemas = () => {
     delete version.enum
     fixes.requests.push('StoreDatabaseRequest: version is a plain string — its enum was [""]')
   }
-
-  // Only a managed queue sets these; a plain instance omits them and the API accepts the request.
-  drop('CreateInstanceRequest', ['visibility_timeout', 'shutdown_timeout'], 'optional in practice')
-
-  // A previous-generation managed queue always scales to zero, and `CreateInstanceRequest` marks
-  // `min_replicas` `prohibited` for one — so a schema that requires it describes a body the API
-  // refuses. Everything else still sends it.
-  drop('CreateInstanceRequest', ['min_replicas'], 'prohibited for a previous-generation queue')
 
   // `polling_interval` is on the instance resource, so the API stores it, and it is accepted on
   // both create and update — but no request schema declares it.

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import {
   application,
   DATABASE_PRESETS,
+  MANAGED_QUEUE_SIZES,
   environment,
   many,
   one,
@@ -372,6 +373,138 @@ describe('ship --no-interaction', () => {
       url: 'https://store-production.laravel.cloud',
     })
     expect(run.json.at(-1)).toMatchObject({ status: 'deployment.succeeded' })
+  })
+})
+
+describe('ship --queue', () => {
+  const LARAVEL = { 'composer.json': composer({ 'laravel/framework': '^12.0' }) }
+
+  const QUEUE_ROUTES = {
+    ...ROUTES,
+    ...MANAGED_QUEUE_SIZES,
+    'POST /instances/{instance}/background-processes': one(
+      res('backgroundProcesses', 'process-1', { type: 'worker', processes: 1 }),
+    ),
+    'POST /environments/{environment}/instances': one(
+      res('instances', 'inst-2', { name: 'default', type: 'managed_queue' }),
+    ),
+  }
+
+  it('creates a queue worker on the app cluster', async () => {
+    const run = await runCloud([...SHIP, '--queue=worker'], QUEUE_ROUTES, {
+      repo: 'laravel/store',
+      files: LARAVEL,
+    })
+
+    succeeded(run)
+
+    const [worker] = run.to('POST /instances/{instance}/background-processes')
+
+    expect(worker?.path).toBe('/instances/inst-1/background-processes')
+    expect(worker?.body).toEqual({
+      type: 'worker',
+      processes: 1,
+      config: {
+        connection: 'database',
+        queue: 'default',
+        tries: 1,
+        backoff: 30,
+        sleep: 10,
+        rest: 0,
+        timeout: 60,
+        force: false,
+      },
+    })
+    expect(run.json).toContainEqual(expect.objectContaining({ queue: 'worker' }))
+  })
+
+  it('runs Horizon as a custom process', async () => {
+    const run = await runCloud([...SHIP, '--queue=horizon'], QUEUE_ROUTES, {
+      repo: 'laravel/store',
+      files: LARAVEL,
+    })
+
+    succeeded(run)
+    expect(run.to('POST /instances/{instance}/background-processes')[0]?.body).toEqual({
+      type: 'custom',
+      processes: 1,
+      command: 'php artisan horizon',
+    })
+  })
+
+  it('creates a managed queue at the first current-generation size', async () => {
+    const run = await runCloud([...SHIP, '--queue=managed'], QUEUE_ROUTES, {
+      repo: 'laravel/store',
+      files: {
+        'composer.json': composer({ 'laravel/framework': '^12.0', 'aws/aws-sdk-php': '^3' }),
+      },
+    })
+
+    succeeded(run)
+
+    const [queue] = run.to('POST /environments/{environment}/instances')
+
+    expect(queue?.path).toBe('/environments/env-1/instances')
+    expect(queue?.body).toEqual({
+      name: 'default',
+      type: 'managed_queue',
+      size: 'mq.flex.256mb',
+      scaling_type: 'custom',
+      min_replicas: 1,
+      max_replicas: 3,
+      visibility_timeout: 60,
+      shutdown_timeout: 90,
+      background_processes: [
+        {
+          type: 'worker',
+          processes: 1,
+          config: { connection: 'cloud', queue: 'default', backoff: 0, tries: 1, timeout: 60 },
+        },
+      ],
+    })
+    expect(run.to('POST /instances/{instance}/background-processes')).toEqual([])
+  })
+
+  it('refuses a queue for an app that is not Laravel, before creating anything', async () => {
+    const run = await runCloud([...SHIP, '--queue=worker'], QUEUE_ROUTES, {
+      repo: 'laravel/store',
+      files: { 'package.json': JSON.stringify({ dependencies: { express: '5' } }) },
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain('not a Laravel application')
+    expect(run.to('POST /applications')).toEqual([])
+  })
+
+  it('refuses a queue it does not know, before creating anything', async () => {
+    const run = await runCloud([...SHIP, '--queue=sidekiq'], QUEUE_ROUTES, {
+      repo: 'laravel/store',
+      files: LARAVEL,
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.to('POST /applications')).toEqual([])
+  })
+
+  it('creates none without the flag, and suggests one when the app queues jobs', async () => {
+    const run = await runCloud(SHIP, QUEUE_ROUTES, {
+      repo: 'laravel/store',
+      files: {
+        ...LARAVEL,
+        'app/Jobs/SendInvoice.php': '<?php class SendInvoice implements ShouldQueue {}',
+      },
+    })
+
+    succeeded(run)
+    expect(run.to('POST /instances/{instance}/background-processes')).toEqual([])
+    expect(run.to('POST /environments/{environment}/instances')).toEqual([])
+    expect(run.json).toContainEqual(
+      expect.objectContaining({
+        suggestions: [
+          expect.stringContaining('cloud background-process:create inst-1 --type=worker'),
+        ],
+      }),
+    )
   })
 })
 

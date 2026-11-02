@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import {
   application,
   environment,
+  MANAGED_QUEUE_SIZES,
   many,
   one,
   ORGANIZATION,
@@ -27,34 +28,6 @@ const QUEUE = res(
   },
   { environment: rel('environments', 'env-1') },
 )
-
-const SIZES = {
-  'GET /instances/sizes': {
-    data: {
-      general: [],
-      managed_queue: [
-        {
-          name: 'mq-pro-256mb',
-          label: 'Pro',
-          description: '256 MiB',
-          cpu_type: 'pro',
-          compute_class: 'mq',
-          cpu_count: 1,
-          memory_mib: 256,
-        },
-        {
-          name: 'mq.flex.256mb',
-          label: 'Flex',
-          description: '256 MiB',
-          cpu_type: 'flex',
-          compute_class: 'mq',
-          cpu_count: 1,
-          memory_mib: 256,
-        },
-      ],
-    },
-  },
-}
 
 const READ = {
   'GET /applications': many([application()], [organization()]),
@@ -98,7 +71,7 @@ describe('managed-queue:create', () => {
       ],
       {
         ...ORGANIZATION,
-        ...SIZES,
+        ...MANAGED_QUEUE_SIZES,
         ...READ,
         'POST /environments/{environment}/instances': one(QUEUE, [environment()]),
       },
@@ -147,7 +120,7 @@ describe('managed-queue:create', () => {
       ],
       {
         ...ORGANIZATION,
-        ...SIZES,
+        ...MANAGED_QUEUE_SIZES,
         ...READ,
         'POST /environments/{environment}/instances': one(QUEUE, [environment()]),
       },

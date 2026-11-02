@@ -212,6 +212,27 @@ describe('application:update', () => {
     succeeded(run)
     expect(run.to('PATCH /applications/{application}')[0]?.body).toEqual({ name: 'Shop' })
   })
+
+  it('uploads the avatar as multipart form data, not JSON:API', async () => {
+    const run = await runCloud(
+      ['application:update', 'app-1', '--avatar=logo.png', '--force'],
+      {
+        ...ORGANIZATION,
+        ...READ,
+        'PATCH /applications/{application}': one(WITH_RELATIONS, [organization()]),
+        'POST /applications/{application}/avatar': one(WITH_RELATIONS, [organization()]),
+      },
+      { files: { 'logo.png': 'not really a png' } },
+    )
+
+    succeeded(run)
+
+    const [upload] = run.to('POST /applications/{application}/avatar')
+
+    expect(upload?.headers['content-type']).toMatch(/^multipart\/form-data; boundary=/)
+    expect(upload?.body).toContain('filename="avatar.png"')
+    expect(upload?.body).toContain('not really a png')
+  })
 })
 
 describe('application:delete-avatar', () => {

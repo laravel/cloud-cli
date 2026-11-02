@@ -197,7 +197,7 @@ ignored, not an error), exit codes, and `~/.config/cloud/config.json`. A non-def
 - Agent detection is presence-based: `CLAUDECODE=""` and `CURSOR_AGENT=0` both count.
 - A request body strips only null, so no field can be cleared by sending null.
 - `skills:install --json` exits 0 even when every skill was skipped; the payload names them.
-- `environment:logs` with an empty window emits `{"logs": []}` (a bare array otherwise) and exits 0.
+- `environment:logs` with an empty window exits 0 on a JSON run; only a person sees the non-zero code.
 - `deploy -n` with no application emits `{"status":"redirect","command":"ship"}` and exits
   non-zero.
 
@@ -705,8 +705,7 @@ so it goes quiet when upstream fixes them:
    `environment_variables` and websocket `key`/`secret` vanish from the types.
 3. `null` entries in `required`.
 4. Request schemas that disagree with the API: `StoreDatabaseRequest.version` keeps `required` and
-   loses its impossible `[""]` enum; `CreateInstanceRequest` stops requiring the managed-queue-only
-   timeouts; `polling_interval` is added to create and update.
+   loses its impossible `[""]` enum; `polling_interval` is added to create and update.
 
 **Correct a schema; don't relax it.** Making `version` optional once hid a bug where every
 `database-cluster:create` failed.
@@ -752,6 +751,11 @@ handing off to `deploy`.
   WebSockets when the project has Reverb or a Pusher server SDK in any runtime (`speaksPusher`).
   Headless `ship` decides: scheduler on, Octane if present, a Dev-preset database cluster,
   WebSockets only if Reverb is installed, since a Pusher SDK may be talking to Pusher itself.
+- **A queue is Laravel-only and never assumed.** Interactive `ship` offers one to a Laravel app,
+  ticked when its `app/` holds a `ShouldQueue` class, then asks which (`src/core/queue-worker.ts`
+  recommends one from Horizon, the AWS SDK or `QUEUE_CONNECTION`). Headless `ship` creates one only
+  for `--queue`, and refuses that flag outside Laravel before creating anything. With no queue and
+  queued jobs, the summary carries a `suggestions` entry naming the commands that would add one.
 - **`--database` takes a word** (`postgres18`, `mysql`). `ALIASES` in `src/core/provision.ts` maps
   it to a type and a major, filtered against what `/databases/types` offers.
 - **"Please wait a few seconds"** when attaching a new database is retried, not reported.
@@ -791,8 +795,11 @@ in 04:32` shows only when idle.
 
 - **Log lines go to `ui.block`, then `ui.writeAbove`**, never a cursor-rewind footer, which corrupts
   on resize or wrap. `writeAbove` extends the last block, so tail batches read as one log.
-- **Tail with `meta.cursor`**, not a moving `from`/`to` window, so boundaries can't duplicate or
-  drop lines. That allows a three-second interval.
+- **The cursor only reaches back.** A page is the window's newest entries, oldest first, and
+  `meta.cursor` fetches the page before it. Polling with it returns nothing new, ever, so a tail
+  polls a window starting at the newest entry shown and drops what it already showed in that
+  second (`since` in `src/core/environment-logs.ts`). Each poll walks back through its own window,
+  so a burst of more than a page arrives whole.
 - **Dense lines, not boxes:**
 
   ```
@@ -811,8 +818,12 @@ in 04:32` shows only when idle.
   `src/core/time-window.ts`.
 - **An empty first window doesn't end `--live`.**
 - **Filters ride along on every tail poll**, so `--live --query=…` stays narrowed. `--type` is
-  refused before any request. The API's `cursor` has no flag: a JSON run has no shape to hand one
-  back in, since the payload is a bare array.
+  refused before any request.
+- **A run hands its cursor back.** `--json` is `{"logs": [...], "cursor": ...}`, with an empty
+  API cursor read as `null`, and `--cursor` fetches the older page. A person gets that run
+  spelled out, window pinned and filters kept, since the default window moves with the clock.
+- **`--tail` is the last N, not a page.** It walks back as many pages as N needs and hands back no
+  cursor, which would skip whatever the tail left off.
 
 ### `tinker`
 

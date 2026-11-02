@@ -11,6 +11,7 @@ import {
   res,
 } from '../helpers/fixtures.js'
 import { runCloud, succeeded } from '../helpers/run-cloud.js'
+import type { RecordedRequest } from '../helpers/stub-api.js'
 
 /** The logs endpoint is the one that is not JSON:API: a flat `data` array and a `meta.cursor`. */
 const log = (message: string, extra: Record<string, unknown> = {}) => ({
@@ -53,16 +54,19 @@ describe('environment:logs --no-interaction', () => {
 
     succeeded(run)
     expect(run.json).toEqual([
-      [
-        {
-          message: 'User logged in',
-          level: 'info',
-          type: 'application',
-          loggedAt: '2026-01-02T03:04:05.000000Z',
-          data: { channel: 'production', context: null, extra: null },
-        },
-        expect.objectContaining({ type: 'access', message: '' }),
-      ],
+      {
+        logs: [
+          {
+            message: 'User logged in',
+            level: 'info',
+            type: 'application',
+            loggedAt: '2026-01-02T03:04:05.000000Z',
+            data: { channel: 'production', context: null, extra: null },
+          },
+          expect.objectContaining({ type: 'access', message: '' }),
+        ],
+        cursor: 'cursor-1',
+      },
     ])
   })
 
@@ -99,26 +103,66 @@ describe('environment:logs --no-interaction', () => {
     })
 
     succeeded(run)
-    expect((run.json[0] as { message: string }[]).map((entry) => entry.message)).toEqual([
-      'two',
-      'three',
+    expect(
+      (run.json[0] as { logs: { message: string }[] }).logs.map((entry) => entry.message),
+    ).toEqual(['two', 'three'])
+  })
+
+  it('walks back through pages for a --tail longer than one, and hands back no cursor', async () => {
+    // The API sends the newest page first and the cursor reaches back; each page is oldest first.
+    const run = await runCloud([...LOGS, '--tail=3'], {
+      ...READ,
+      'GET /environments/{environment}/logs': (request: RecordedRequest) =>
+        request.query.get('cursor') === 'older'
+          ? page([log('one'), log('two')], '')
+          : page([log('three'), log('four')], 'older'),
+    })
+
+    succeeded(run)
+    expect(
+      run.to('GET /environments/{environment}/logs').map((r) => r.query.get('cursor')),
+    ).toEqual([null, 'older'])
+    expect(run.json).toEqual([
+      {
+        logs: ['two', 'three', 'four'].map((message) => expect.objectContaining({ message })),
+        cursor: null,
+      },
     ])
   })
 
-  it('keeps the shape and exit code a script already sees for an empty window', async () => {
-    // Two quirks kept on purpose. The payload is `{"logs": []}` where a window with something in
-    // it is a bare array — inconsistent, and what a script reading this command already sees.
-    // And the exit code is 0: the JSON is emitted and the process ends before the failure branch
-    // is reached, so only a human ever sees the non-zero one. `skills:install` has the same shape
-    // for the same reason, and here the accident is the better behavior — a quiet window is not a
-    // failed command.
+  it('keeps the shape and exits 0 for an empty window', async () => {
+    // A quiet window is not a failed command, so a JSON run exits 0; only a person sees the
+    // non-zero code. The API marks the last page with an empty cursor, which is no cursor at all.
     const run = await runCloud(LOGS, {
       ...READ,
-      'GET /environments/{environment}/logs': page([]),
+      'GET /environments/{environment}/logs': page([], ''),
     })
 
     expect(run.exitCode).toBe(0)
-    expect(run.json).toEqual([{ logs: [] }])
+    expect(run.json).toEqual([{ logs: [], cursor: null }])
+  })
+
+  it('fetches the page a --cursor points at', async () => {
+    const run = await runCloud([...LOGS, '--cursor=cursor-1'], {
+      ...READ,
+      'GET /environments/{environment}/logs': page([log('older')], 'cursor-2'),
+    })
+
+    succeeded(run)
+    expect(run.to('GET /environments/{environment}/logs')[0]?.query.get('cursor')).toBe('cursor-1')
+    expect(run.json).toEqual([
+      { logs: [expect.objectContaining({ message: 'older' })], cursor: 'cursor-2' },
+    ])
+  })
+
+  it('reaches into the logs with --fields', async () => {
+    const run = await runCloud([...LOGS, '--fields=logs.message,cursor'], {
+      ...READ,
+      'GET /environments/{environment}/logs': page([log('User logged in')]),
+    })
+
+    succeeded(run)
+    expect(run.json).toEqual([{ logs: [{ message: 'User logged in' }], cursor: 'cursor-1' }])
   })
 })
 

@@ -60,6 +60,23 @@ export const sizeOption = (size: InstanceSize): { value: string; label: string }
   label: `${size.label} · ${size.description} (${size.name})`,
 })
 
+/**
+ * Whether a managed-queue size belongs to the current generation.
+ *
+ * `/instances/sizes` sends every managed-queue size there has ever been, previous generation
+ * first, and which of the two an organization may create is decided by a feature flag the public
+ * API never exposes — so the CLI cannot narrow the list and the API answers a wrong-generation
+ * size with "The size value is invalid." What it can do is open the picker on a current size and
+ * send the body that generation takes. The current generation's names are the dot-separated ones.
+ */
+export const isCurrentGeneration = (size: string): boolean => size.startsWith('mq.')
+
+/** Current generation first, each group in the order the API sent it. */
+export const byGeneration = (sizes: readonly InstanceSize[]): InstanceSize[] => [
+  ...sizes.filter((size) => isCurrentGeneration(size.name)),
+  ...sizes.filter((size) => !isCurrentGeneration(size.name)),
+]
+
 const toSize = (size: {
   name: string
   label: string

@@ -154,6 +154,35 @@ export const DATABASE_PRESETS: StubRoutes = {
 }
 
 /** Recorded from `/websocket-servers/types`. The top tier is off the plan, as it was there. */
+/** Both generations of managed-queue size, previous first, as `/instances/sizes` sends them. */
+export const MANAGED_QUEUE_SIZES: StubRoutes = {
+  'GET /instances/sizes': {
+    data: {
+      general: [],
+      managed_queue: [
+        {
+          name: 'mq-pro-256mb',
+          label: 'Pro',
+          description: '256 MiB',
+          cpu_type: 'pro',
+          compute_class: 'mq',
+          cpu_count: 1,
+          memory_mib: 256,
+        },
+        {
+          name: 'mq.flex.256mb',
+          label: 'Flex',
+          description: '256 MiB',
+          cpu_type: 'flex',
+          compute_class: 'mq',
+          cpu_count: 1,
+          memory_mib: 256,
+        },
+      ],
+    },
+  },
+}
+
 export const WEBSOCKET_TYPES: StubRoutes = {
   'GET /websocket-servers/types': {
     data: [

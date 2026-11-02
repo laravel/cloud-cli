@@ -3,7 +3,13 @@ import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '@laravel/baton/oclif'
 import { oneOf } from '../../api/requests.js'
 import { CloudError } from '../../core/errors.js'
-import { fetchLogs, LOG_TYPES, type LogFilters } from '../../core/environment-logs.js'
+import {
+  fetchBack,
+  fetchLogs,
+  LOG_TYPES,
+  since,
+  type LogFilters,
+} from '../../core/environment-logs.js'
 import { dateTime } from '../../core/format.js'
 import { resolveApplication } from '../../core/resolvers.js'
 import type { ResolverContext } from '../../core/resolvers.js'
@@ -12,13 +18,7 @@ import { timeWindow } from '../../core/time-window.js'
 import { EnvironmentLogModel } from '../../models/environment-log.js'
 import type { EnvironmentLog, Environment } from '../../models/types.js'
 
-/**
- * How often a tail asks for more.
- *
- * Walking a `from`/`to` window forward has to be slow, because every boundary is a chance to
- * duplicate or drop a line. Following the cursor has no boundary to trip over, so this can be as
- * often as is useful to watch.
- */
+/** How often a tail asks for more. */
 const EVERY_MS = 3000
 
 export default class EnvironmentLogs extends CloudCommand {
@@ -37,6 +37,7 @@ export default class EnvironmentLogs extends CloudCommand {
     'environment:logs --from=30m --live',
     'environment:logs --tail=50 --json',
     'environment:logs --type=application --query="payment failed"',
+    'environment:logs my-app production --from=2026-09-16T08:00:00Z --to=2026-09-16T09:00:00Z --cursor=…',
   )
 
   static override flags = {
@@ -45,7 +46,7 @@ export default class EnvironmentLogs extends CloudCommand {
     days: Flags.integer({ description: 'Number of days to fetch logs' }),
     hours: Flags.integer({ description: 'Number of hours to fetch logs' }),
     minutes: Flags.integer({ description: 'Number of minutes to fetch logs' }),
-    tail: Flags.integer({ description: 'Number of lines to show from the end' }),
+    tail: Flags.integer({ description: 'Number of lines to show from the end', min: 1 }),
     live: Flags.boolean({ description: 'Keep watching for new logs' }),
     type: Flags.string({ description: `Log type (${LOG_TYPES.join(', ')})` }),
     query: Flags.string({ description: 'Only show logs containing this text' }),
@@ -54,6 +55,9 @@ export default class EnvironmentLogs extends CloudCommand {
     instance: Flags.string({
       description: 'Only show logs from this instance ID (repeatable)',
       multiple: true,
+    }),
+    cursor: Flags.string({
+      description: 'Cursor from a previous run, to fetch the older logs before it',
     }),
   }
 
@@ -74,70 +78,120 @@ export default class EnvironmentLogs extends CloudCommand {
         : `Fetching logs between ${dateTime(window.from.toISOString())} and ${dateTime(window.to.toISOString())}.`,
     )
 
-    const first = await ui.spin('Fetching logs...', () =>
-      fetchLogs(context, environment.id, { ...window, ...filters }),
-    )
+    const query = {
+      ...window,
+      ...filters,
+      ...(flags.cursor === undefined ? {} : { cursor: flags.cursor }),
+    }
 
-    const found = flags.tail === undefined ? first.logs : first.logs.slice(-flags.tail)
+    // `--tail` is the last N however many pages that takes, and is not itself a page, so it hands
+    // back no cursor: one pointing past the page would skip whatever the tail left off.
+    const first =
+      flags.tail === undefined
+        ? await ui.spin('Fetching logs...', () => fetchLogs(context, environment.id, query))
+        : {
+            logs: (
+              await ui.spin('Fetching logs...', () =>
+                fetchBack(context, environment.id, query, flags.tail),
+              )
+            ).slice(-(flags.tail ?? 0)),
+            cursor: null,
+          }
+
+    const found = first.logs
 
     if (found.length === 0 && flags.live !== true) {
-      // Two shapes kept for the `--json` contract. The payload is `{"logs": []}` where a window
-      // with something in it is a bare array, which is inconsistent and is what a script already
-      // reads. And this exits 0 on a JSON run: a quiet window is not a failed command, and only a
-      // human sees the non-zero code below.
-      this.respond({ logs: [] })
+      // Exits 0 on a JSON run: a quiet window is not a failed command, and only a human sees the
+      // non-zero code below.
+      this.respond({ logs: [], cursor: first.cursor })
 
       ui.warning('No logs found.')
 
       return this.exit(1)
     }
 
-    this.respond(found)
+    this.respond({ logs: found, cursor: first.cursor })
 
     ui.logs(found)
 
     if (flags.live !== true) {
+      if (first.cursor !== null) {
+        ui.info(
+          `Older logs may exist. Fetch them with \`${nextPage(application.id, environment.id, window, first.cursor, flags)}\`.`,
+        )
+      }
+
       return
     }
 
-    await this.tail(context, environment, first.cursor, window.to, filters, found.length > 0)
+    await this.tail(context, environment, found, window.to, filters)
   }
 
   /**
-   * Follows `meta.cursor` rather than walking the window forward.
-   *
-   * Setting `from = to` after each pass makes every boundary a chance to see a line twice or miss
-   * one — what `from` and `to` are inclusive of is the API's business and nothing here knows. The
-   * cursor is the API's own answer to "what have I already given you".
+   * Polls a window that starts at the newest entry shown, never with a cursor: the cursor only
+   * reaches back. Each poll walks back through its own window, so a burst of more than a page
+   * between polls still arrives whole.
    */
   protected async tail(
     context: ResolverContext,
     environment: Environment,
-    cursor: string | null,
-    from: Date,
+    shown: readonly EnvironmentLog[],
+    to: Date,
     filters: LogFilters,
-    continues: boolean,
   ): Promise<void> {
-    let next = cursor
+    const seen = since(shown, to)
 
     await context.ui.logTail({
       everyMs: EVERY_MS,
-      continues,
-      poll: async (): Promise<readonly EnvironmentLog[]> => {
-        const page = await fetchLogs(context, environment.id, {
-          ...filters,
-          from,
-          to: new Date(),
-          ...(next === null ? {} : { cursor: next }),
-        })
-
-        next = page.cursor ?? next
-
-        return page.logs
-      },
+      continues: shown.length > 0,
+      poll: async (): Promise<readonly EnvironmentLog[]> =>
+        seen.fresh(
+          await fetchBack(context, environment.id, {
+            ...filters,
+            from: seen.from(),
+            to: new Date(),
+          }),
+        ),
     })
   }
 }
+
+/**
+ * The same run, one page on. The default window moves with the clock, so the command pins it to
+ * this run's, and every filter rides along.
+ */
+function nextPage(
+  applicationId: string,
+  environmentId: string,
+  window: { from: Date; to: Date },
+  cursor: string,
+  flags: {
+    type?: string | undefined
+    query?: string | undefined
+    'case-sensitive'?: boolean | undefined
+    'whole-word'?: boolean | undefined
+    instance?: string[] | undefined
+  },
+): string {
+  const options = [
+    `--from=${window.from.toISOString()}`,
+    `--to=${window.to.toISOString()}`,
+    `--cursor=${shellValue(cursor)}`,
+    ...(flags.type === undefined ? [] : [`--type=${shellValue(flags.type)}`]),
+    ...(flags.query === undefined || flags.query === ''
+      ? []
+      : [`--query=${shellValue(flags.query)}`]),
+    ...(flags['case-sensitive'] === true ? ['--case-sensitive'] : []),
+    ...(flags['whole-word'] === true ? ['--whole-word'] : []),
+    ...(flags.instance ?? []).map((instance) => `--instance=${shellValue(instance)}`),
+  ]
+
+  return ['cloud environment:logs', applicationId, environmentId, ...options].join(' ')
+}
+
+/** Quoted only when the shell would read it differently, so the usual cursor stays copyable. */
+const shellValue = (value: string): string =>
+  /^[\w.:+/=-]+$/.test(value) ? value : `'${value.replaceAll("'", `'\\''`)}'`
 
 /** Checked before anything is fetched, so a mistyped type costs no request. */
 function filtersFrom(flags: {

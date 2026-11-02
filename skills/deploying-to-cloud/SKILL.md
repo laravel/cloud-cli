@@ -191,6 +191,7 @@ Delegate these to a subagent:
 - `cloud deploy:monitor -n` — deployment logs can be very long
 - `cloud deployment:get --json -n` — full deployment details
 - `cloud deployment:logs --json -n` — every step's full build or deploy output
+- `cloud environment:logs {application} {environment} --json -n` — runtime logs, as `{"logs": [...], "cursor": ...}`; pass the cursor back with `--cursor` for older logs
 - `cloud <resource>:list --json -n` — listing many resources produces large JSON
 - `cloud command:run` — when output may be long
 - `cloud usage --detailed --json -n` — the payload includes every database, cache, bucket, websocket, and application
@@ -208,7 +209,7 @@ Follow exact steps:
 
 - Flag selection — always use the documented combos above
 - Deploy sequence — let `deploy -n` run to completion and read how it ended; never assume a deployment succeeded
-- Billable provisioning — `ship -n` creates an application, a database cluster, and a WebSocket cluster when Laravel Reverb is installed. Confirm with the user first. To give another stack WebSockets, create them with `websocket-cluster:create` and `websocket-application:create` and attach with `environment:update --websocket-application-id`. Cloud injects `PUSHER_*` variables for the Pusher SDKs.
+- Billable provisioning — `ship -n` creates an application, a database cluster, and a WebSocket cluster when Laravel Reverb is installed. Confirm with the user first. For a Laravel app that queues jobs, add `--queue=worker`, `--queue=managed` or `--queue=horizon` to create a queue too; without it, `ship` creates none and its summary's `suggestions` says how to add one. To give another stack WebSockets, create them with `websocket-cluster:create` and `websocket-application:create` and attach with `environment:update --websocket-application-id`. Cloud injects `PUSHER_*` variables for the Pusher SDKs.
 - Destructive commands — always confirm with the user first, show the command and wait for approval. This includes deleting applications, environments, databases, caches, buckets, domains, or secrets, and detaching Resend.
 - Error loop — diagnose, fix once, ask user if it fails again
 
