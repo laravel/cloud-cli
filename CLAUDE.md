@@ -743,9 +743,10 @@ handing off to `deploy`.
 - **`deploy -n` never hands off to `ship`**, so a CI job against an unknown checkout can't quietly
   create a database cluster. It emits the redirect payload and exits non-zero. Interactively it
   asks.
-- Interactive `ship` offers Octane, Inertia SSR and WebSockets only when `composer.json` has the
-  package. Headless `ship` decides: scheduler on, Octane if present, a Dev-preset database cluster,
-  WebSockets if Reverb is installed.
+- Interactive `ship` offers Octane and Inertia SSR only when `composer.json` has the package, and
+  WebSockets when the project has Reverb or a Pusher server SDK in any runtime (`speaksPusher`).
+  Headless `ship` decides: scheduler on, Octane if present, a Dev-preset database cluster,
+  WebSockets only if Reverb is installed, since a Pusher SDK may be talking to Pusher itself.
 - **`--database` takes a word** (`postgres18`, `mysql`). `ALIASES` in `src/core/provision.ts` maps
   it to a type and a major, filtered against what `/databases/types` offers.
 - **"Please wait a few seconds"** when attaching a new database is retried, not reported.

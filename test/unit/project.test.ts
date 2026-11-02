@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vite-plus/test'
-import { detectProject } from '../../src/core/project.js'
+import { detectProject, speaksPusher } from '../../src/core/project.js'
 
 function checkout(files: Record<string, string>): string {
   const root = mkdtempSync(join(tmpdir(), 'cloud-project-'))
@@ -319,5 +319,31 @@ describe('detectProject', () => {
 
       expect(project).toMatchObject({ runtime: 'rust', framework: null })
     })
+  })
+})
+
+describe('speaksPusher', () => {
+  it('finds Reverb or a Pusher server SDK in every runtime the docs name', async () => {
+    const projects = await Promise.all(
+      [
+        { 'composer.json': JSON.stringify({ require: { 'laravel/reverb': '^1' } }) },
+        { 'composer.json': JSON.stringify({ require: { 'pusher/pusher-php-server': '^7' } }) },
+        { 'package.json': packageJson({ pusher: '5' }) },
+        { 'requirements.txt': 'pusher\n' },
+        { 'go.mod': 'module app\n\nrequire github.com/pusher/pusher-http-go/v5 v5.1.1\n' },
+        { Gemfile: 'gem "pusher"\n' },
+      ].map((files) => detectProject(checkout(files))),
+    )
+
+    expect(projects.map(speaksPusher)).toEqual([true, true, true, true, true, true])
+  })
+
+  it('ignores a browser-only client and an app with neither', async () => {
+    const clientOnly = await detectProject(
+      checkout({ 'package.json': packageJson({ 'pusher-js': '8' }) }),
+    )
+    const neither = await detectProject(checkout({ Gemfile: "gem 'rails'\n" }))
+
+    expect([clientOnly, neither, null].map(speaksPusher)).toEqual([false, false, false])
   })
 })

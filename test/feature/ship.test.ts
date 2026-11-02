@@ -224,6 +224,20 @@ describe('ship --no-interaction', () => {
     })
   })
 
+  it('creates no WebSocket cluster for a Pusher SDK, which may be talking to Pusher itself', async () => {
+    const run = await runCloud(
+      SHIP,
+      { ...ROUTES, ...WEBSOCKET_TYPES },
+      {
+        repo: 'laravel/store',
+        files: { Gemfile: "gem 'rails'\ngem 'pusher'\n" },
+      },
+    )
+
+    succeeded(run)
+    expect(run.to('POST /websocket-servers')).toEqual([])
+  })
+
   it('sends no PHP settings for a Node app', async () => {
     const run = await runCloud(SHIP, ROUTES, {
       repo: 'laravel/store',

@@ -17,7 +17,7 @@ import {
   databaseWordFrom,
   derivedName,
 } from '../core/provision.js'
-import { detectProject, projectRoot, type Project } from '../core/project.js'
+import { detectProject, projectRoot, speaksPusher, type Project } from '../core/project.js'
 import { fetchRegions } from '../core/regions.js'
 import { remoteRepo } from '../core/git.js'
 import {
@@ -465,7 +465,7 @@ export default class Ship extends CloudCommand {
 
     environmentBody.database_schema_id = schema.id
 
-    if (offer.websockets) {
+    if (offer.reverb) {
       const websocketCluster = await ui.spin('Creating WebSocket cluster...', () =>
         createWebsocketCluster(context, {
           name: derivedName(application.name, 'websockets'),
@@ -625,12 +625,16 @@ const detect = async (rootDirectory: string | null): Promise<Project | null> =>
 /**
  * Cloud runs scheduled tasks for PHP applications only, and Octane and Inertia SSR are Laravel
  * packages. Anywhere else they are settings that do nothing, and offering one reads as a feature.
+ *
+ * A WebSocket cluster is offered to any app with a Pusher SDK, but created headlessly only for
+ * Reverb: a Pusher SDK may be talking to Pusher itself, and a cluster is billed.
  */
 function offered(project: Project | null): {
   scheduler: boolean
   octane: boolean
   inertiaSsr: boolean
   websockets: boolean
+  reverb: boolean
 } {
   const laravel = project?.framework === 'laravel'
   const packages = project?.packages ?? new Set<string>()
@@ -639,7 +643,8 @@ function offered(project: Project | null): {
     scheduler: project?.runtime === 'php',
     octane: laravel && packages.has('laravel/octane'),
     inertiaSsr: laravel && packages.has('inertiajs/inertia-laravel'),
-    websockets: packages.has('laravel/reverb'),
+    websockets: speaksPusher(project),
+    reverb: packages.has('laravel/reverb'),
   }
 }
 

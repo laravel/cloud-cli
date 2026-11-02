@@ -203,6 +203,18 @@ function build(
   return { root, runtime, framework, packages, version }
 }
 
+/**
+ * Whether the app can talk to a Cloud WebSocket cluster: Reverb, or one of the Pusher server SDKs
+ * the WebSockets docs name for each stack. Package names never collide across runtimes (Composer's
+ * always have a vendor), so one list serves them all.
+ */
+export const speaksPusher = (project: Project | null): boolean =>
+  [...(project?.packages ?? [])].some(
+    (name) => PUSHER_SDKS.has(name) || name.startsWith('github.com/pusher/pusher-http-go'),
+  )
+
+const PUSHER_SDKS = new Set(['laravel/reverb', 'pusher/pusher-php-server', 'pusher'])
+
 async function readAll(root: string, names: readonly string[]): Promise<Files> {
   const contents = await Promise.all(
     names.map((name) => readFile(join(root, name), 'utf8').catch(() => null)),
