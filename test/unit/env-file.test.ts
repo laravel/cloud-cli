@@ -148,6 +148,29 @@ describe('customVariables', () => {
     expect(variables).toEqual({ MAIL_API_KEY: 'key' })
   })
 
+  it('drops Cloud’s Rails defaults and keeps the secrets a migrating app needs', async () => {
+    const variables = await offered(
+      {
+        '.env':
+          'RAILS_ENV=development\nRACK_ENV=development\nRAILS_LOG_TO_STDOUT=1\nPORT=3000\nSECRET_KEY_BASE=abc\nRAILS_MASTER_KEY=def\n',
+      },
+      project('ruby', 'rails'),
+    )
+
+    expect(variables).toEqual({ SECRET_KEY_BASE: 'abc', RAILS_MASTER_KEY: 'def' })
+  })
+
+  it('drops the port on Rust, and Rocket’s own address and port', async () => {
+    const env = { '.env': 'PORT=8000\nROCKET_PORT=8000\nROCKET_ADDRESS=::\nAPI_KEY=k\n' }
+
+    expect(await offered(env, project('rust'))).toEqual({
+      ROCKET_PORT: '8000',
+      ROCKET_ADDRESS: '::',
+      API_KEY: 'k',
+    })
+    expect(await offered(env, project('rust', 'rocket'))).toEqual({ API_KEY: 'k' })
+  })
+
   it('still reads .env when it cannot tell what the project is', async () => {
     const variables = await offered({ '.env': 'APP_NAME=Store\nA=1\n' }, null)
 

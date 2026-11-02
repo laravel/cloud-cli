@@ -131,6 +131,20 @@ const SYMFONY_ENV_KEYS: ReadonlySet<string> = new Set([
 /** Cloud sets the port, and a local `NODE_ENV` is almost always `development`. */
 const NODE_ENV_KEYS: ReadonlySet<string> = new Set(['NODE_ENV', 'PORT'])
 
+/** The production defaults Cloud sets on every Ruby app. */
+const RUBY_ENV_KEYS = ['RACK_ENV', 'BUNDLE_WITHOUT', 'PORT']
+
+/**
+ * Rails gets more. `SECRET_KEY_BASE` and `RAILS_MASTER_KEY` stay on offer: Cloud generates a new
+ * secret, and a migrating app needs its own to keep sessions and decrypt its credentials.
+ */
+const RAILS_ENV_KEYS: ReadonlySet<string> = new Set([
+  ...RUBY_ENV_KEYS,
+  'RAILS_ENV',
+  'DISABLE_SPRING',
+  'RAILS_LOG_TO_STDOUT',
+])
+
 function stockKeys(project: Project | null): ReadonlySet<string> {
   switch (project?.framework) {
     case 'laravel':
@@ -141,6 +155,11 @@ function stockKeys(project: Project | null): ReadonlySet<string> {
       return new Set(['DEBUG', 'ALLOWED_HOSTS'])
     case 'flask':
       return new Set(['FLASK_APP', 'FLASK_DEBUG'])
+    case 'rails':
+      return RAILS_ENV_KEYS
+    case 'rocket':
+      // Rocket reads its own address and port, and Cloud sets both.
+      return new Set(['PORT', 'ROCKET_ADDRESS', 'ROCKET_PORT'])
   }
 
   switch (project?.runtime) {
@@ -148,7 +167,10 @@ function stockKeys(project: Project | null): ReadonlySet<string> {
     case 'bun':
     case 'deno':
       return NODE_ENV_KEYS
+    case 'ruby':
+      return new Set(RUBY_ENV_KEYS)
     case 'go':
+    case 'rust':
       return new Set(['PORT'])
     default:
       return new Set()

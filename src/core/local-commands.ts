@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs'
-import { readFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { readdir, readFile } from 'node:fs/promises'
+import { basename, join } from 'node:path'
 import { execa } from 'execa'
 import type { Application } from '../models/types.js'
 import { remoteRepo } from './git.js'
@@ -9,7 +9,8 @@ import { detectProject } from './project.js'
 
 /**
  * The commands of the checkout you are standing in, so `command:run` can complete them: Artisan or
- * Symfony's console, a `package.json`'s scripts, a `deno.json`'s tasks, Django's `manage.py`.
+ * Symfony's console, a `package.json`'s scripts, a `deno.json`'s tasks, Django's `manage.py`,
+ * Rails' `bin/rails`, a Rust package's binaries.
  *
  * Only when the checkout *is* the application's: completing against somebody else's project would
  * offer commands the environment does not have, which is worse than offering none.
@@ -62,6 +63,11 @@ export async function localCommands(
       }
     case 'python':
       return existsSync(join(root, 'manage.py')) ? djangoCommands(root) : null
+    case 'ruby':
+      return existsSync(join(root, 'bin/rails')) ? railsCommands(root) : null
+    case 'rust':
+      // Cloud puts every binary on the `PATH`, so a command is just its name.
+      return { prefix: '', commands: await rustBinaries(root) }
     default:
       return null
   }
@@ -141,6 +147,78 @@ async function djangoCommands(root: string): Promise<LocalCommands> {
   return { prefix: 'python manage.py ', commands }
 }
 
+/**
+ * `-T` loads the app's Rakefile, so it gets the same timeout as the others. Run through `ruby`
+ * rather than the binstub's shebang, which Windows cannot follow.
+ */
+async function railsCommands(root: string): Promise<LocalCommands> {
+  const result = await execa('ruby', ['bin/rails', '-T'], {
+    cwd: root,
+    reject: false,
+    timeout: 5000,
+  })
+
+  const commands =
+    result.exitCode === 0 && typeof result.stdout === 'string' ? parseRailsTasks(result.stdout) : {}
+
+  return { prefix: 'bin/rails ', commands }
+}
+
+/**
+ * Cargo's own rules: the package's name for `src/main.rs`, a file or directory per binary under
+ * `src/bin` unless `autobins` is off, and every `[[bin]]` by name.
+ */
+export async function rustBinaries(root: string): Promise<CommandMap> {
+  const contents = await readFile(join(root, 'Cargo.toml'), 'utf8').catch(() => null)
+
+  if (contents === null) {
+    return {}
+  }
+
+  const { parse } = await import('smol-toml')
+  let manifest: Record<string, unknown>
+
+  try {
+    manifest = parse(contents)
+  } catch {
+    return {}
+  }
+
+  const pkg = record(manifest.package)
+  const names = new Set<string>()
+
+  if (typeof pkg.name === 'string' && existsSync(join(root, 'src/main.rs'))) {
+    names.add(pkg.name)
+  }
+
+  if (pkg.autobins !== false) {
+    const entries = await readdir(join(root, 'src/bin'), { withFileTypes: true }).catch(() => [])
+
+    for (const entry of entries) {
+      if (entry.isFile() && entry.name.endsWith('.rs')) {
+        names.add(basename(entry.name, '.rs'))
+      } else if (entry.isDirectory() && existsSync(join(root, 'src/bin', entry.name, 'main.rs'))) {
+        names.add(entry.name)
+      }
+    }
+  }
+
+  for (const bin of Array.isArray(manifest.bin) ? manifest.bin : []) {
+    const name = record(bin).name
+
+    if (typeof name === 'string') {
+      names.add(name)
+    }
+  }
+
+  return Object.fromEntries([...names].map((name) => [name, []]))
+}
+
+const record = (value: unknown): Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {}
+
 async function scripts(root: string): Promise<CommandMap> {
   return namesOf(await readJson(join(root, 'package.json')), 'scripts')
 }
@@ -178,6 +256,18 @@ export const parseDjangoCommands = (stdout: string): CommandMap =>
       .split('\n')
       .map((line) => line.trim())
       .filter((line) => /^[\w.:-]+$/.test(line))
+      .map((name) => [name, []]),
+  )
+
+/**
+ * `bin/rails db:migrate  # Migrate the database`. Older Rails prints `rails` or `rake` in front, and
+ * a task taking arguments shows them in brackets, which are not part of what you type.
+ */
+export const parseRailsTasks = (stdout: string): CommandMap =>
+  Object.fromEntries(
+    stdout
+      .split('\n')
+      .flatMap((line) => /^(?:bin\/rails|rails|rake)\s+([\w:.-]+)/.exec(line)?.[1] ?? [])
       .map((name) => [name, []]),
   )
 

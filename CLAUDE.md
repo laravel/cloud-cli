@@ -773,8 +773,9 @@ in 04:32` shows only when idle.
 - **`--copy-output` copies before JSON is emitted**, and says so after the callout.
 - **`src/core/local-commands.ts` completes local commands only when the checkout is the
   application's** — by `.cloud/config.json`, then by the git remote matching `repositoryFullName`.
-  It reads Artisan / Symfony console, `package.json` scripts, `deno.json` tasks and Django's
-  `manage.py`. Framework boots run with no shell, a five-second timeout, and under a spinner.
+  It reads Artisan / Symfony console, `package.json` scripts, `deno.json` tasks, Django's
+  `manage.py`, Rails' `bin/rails -T` and a Rust package's binaries (no prefix: Cloud puts them on
+  the `PATH`). Framework boots run with no shell, a five-second timeout, and under a spinner.
 - **With no checkout, the prompt opens empty.** The API doesn't report a runtime, and a wrong
   prefix is worse than none.
 - **No fixed suggestions** beyond what the project lists.
