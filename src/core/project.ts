@@ -10,7 +10,7 @@ import { join, resolve } from 'node:path'
  * Cloud will conclude from the same files.
  */
 
-export type Runtime = 'php' | 'node' | 'bun' | 'deno' | 'go' | 'python'
+export type Runtime = 'php' | 'node' | 'bun' | 'deno' | 'go' | 'python' | 'ruby' | 'rust'
 
 export type Framework =
   | 'laravel'
@@ -23,6 +23,11 @@ export type Framework =
   | 'django'
   | 'fastapi'
   | 'flask'
+  | 'rails'
+  | 'axum'
+  | 'actix'
+  | 'rocket'
+  | 'warp'
 
 export type Project = {
   root: string
@@ -31,9 +36,9 @@ export type Project = {
   /** Every dependency, dev ones included. Python names are PEP 503 normalized. */
   packages: ReadonlySet<string>
   /**
-   * The version the checkout pins, for the two runtimes where Cloud reads it from the checkout
-   * rather than from a dashboard setting: Go's `go` directive, Python's `.python-version` or
-   * `requires-python`. Null everywhere else.
+   * The version the checkout pins: Go's `go` directive, Python's `.python-version` or
+   * `requires-python`. Null everywhere else, Ruby and Rust included, though Cloud reads theirs
+   * from the checkout too.
    */
   version: string | null
 }
@@ -42,7 +47,10 @@ export type Project = {
  * First match wins. Meta-frameworks come before what they are built on, so a Next.js app that
  * also pulls in Express is still a Next.js app.
  */
-const FRAMEWORKS: Record<'php' | 'js' | 'python', ReadonlyArray<[Framework, readonly string[]]>> = {
+const FRAMEWORKS: Record<
+  'php' | 'js' | 'python' | 'ruby' | 'rust',
+  ReadonlyArray<[Framework, readonly string[]]>
+> = {
   php: [
     ['laravel', ['laravel/framework']],
     ['symfony', ['symfony/framework-bundle']],
@@ -58,6 +66,13 @@ const FRAMEWORKS: Record<'php' | 'js' | 'python', ReadonlyArray<[Framework, read
     ['django', ['django']],
     ['fastapi', ['fastapi']],
     ['flask', ['flask']],
+  ],
+  ruby: [['rails', ['rails', 'railties']]],
+  rust: [
+    ['axum', ['axum']],
+    ['actix', ['actix-web']],
+    ['rocket', ['rocket']],
+    ['warp', ['warp']],
   ],
 }
 
@@ -111,6 +126,8 @@ async function detect(root: string): Promise<Project | null> {
   const files = await readAll(root, [
     'composer.json',
     'go.mod',
+    'Cargo.toml',
+    'Gemfile',
     ...PYTHON_MANIFESTS,
     '.python-version',
     ...BUN_FILES,
@@ -121,7 +138,7 @@ async function detect(root: string): Promise<Project | null> {
   const has = (name: string): boolean => files.get(name) !== null
 
   // Order matters because most repositories match more than one runtime: a Laravel app carries a
-  // `package.json` for Vite, and so does many a Django app. Server-side manifests go first.
+  // `package.json` for Vite, and so does many a Django or Rails app. Server-side manifests go first.
   if (has('composer.json')) {
     return build(root, 'php', composerPackages(files.get('composer.json')), 'php', null)
   }
@@ -130,6 +147,14 @@ async function detect(root: string): Promise<Project | null> {
     const goMod = files.get('go.mod') ?? ''
 
     return build(root, 'go', goModules(goMod), null, goDirective(goMod))
+  }
+
+  if (has('Cargo.toml')) {
+    return build(root, 'rust', await cargoCrates(files.get('Cargo.toml')), 'rust', null)
+  }
+
+  if (has('Gemfile')) {
+    return build(root, 'ruby', gems(files.get('Gemfile') ?? ''), 'ruby', null)
   }
 
   if (PYTHON_MANIFESTS.some(has)) {
@@ -269,6 +294,26 @@ function goModules(contents: string): Set<string> {
   modules.delete('')
 
   return modules
+}
+
+/** `gem 'rails', '~> 8.0'` and `gem "puma"`; a gem named only through a variable names nothing. */
+const gems = (contents: string): Set<string> =>
+  new Set(
+    [...contents.matchAll(/^\s*gem\s*\(?\s*['"]([^'"]+)['"]/gm)].flatMap((match) => match[1] ?? []),
+  )
+
+/** A workspace root lists its shared crates under `[workspace.dependencies]`. */
+async function cargoCrates(contents: string | null | undefined): Promise<Set<string>> {
+  const manifest = await toml(contents)
+
+  return new Set(
+    keys(
+      manifest.dependencies,
+      manifest['dev-dependencies'],
+      manifest['build-dependencies'],
+      table(manifest.workspace).dependencies,
+    ),
+  )
 }
 
 /** PEP 503, so `Django`, `django` and `DJANGO` are one package, as are `psycopg2_binary` and `psycopg2-binary`. */

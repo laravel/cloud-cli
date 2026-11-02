@@ -266,4 +266,58 @@ describe('detectProject', () => {
       expect(project).toMatchObject({ runtime: 'python', framework: null })
     })
   })
+
+  describe('ruby', () => {
+    it('detects Rails over the package.json it carries for assets', async () => {
+      const project = await detectProject(
+        checkout({
+          Gemfile:
+            "source 'https://rubygems.org'\n\ngem \"rails\", \"~> 8.0\"\ngem('puma')\n# gem 'skipped'\n",
+          'package.json': packageJson({ esbuild: '0' }),
+        }),
+      )
+
+      expect(project).toMatchObject({ runtime: 'ruby', framework: 'rails', version: null })
+      expect([...(project?.packages ?? [])]).toEqual(['rails', 'puma'])
+    })
+
+    it('is plain Ruby without Rails', async () => {
+      const project = await detectProject(checkout({ Gemfile: "gem 'sinatra'\n" }))
+
+      expect(project).toMatchObject({ runtime: 'ruby', framework: null })
+    })
+  })
+
+  describe('rust', () => {
+    it('reads every dependency table, the workspace one included', async () => {
+      const project = await detectProject(
+        checkout({
+          'Cargo.toml': [
+            '[workspace.dependencies]',
+            'serde = "1"',
+            '[dependencies]',
+            'actix-web = "4"',
+            'tokio = { version = "1", features = ["full"] }',
+            '[dev-dependencies]',
+            'insta = "1"',
+          ].join('\n'),
+          'package.json': packageJson({ vite: '7' }),
+        }),
+      )
+
+      expect(project).toMatchObject({ runtime: 'rust', framework: 'actix', version: null })
+      expect([...(project?.packages ?? [])].sort()).toEqual([
+        'actix-web',
+        'insta',
+        'serde',
+        'tokio',
+      ])
+    })
+
+    it('is still Rust when Cargo.toml cannot be parsed', async () => {
+      const project = await detectProject(checkout({ 'Cargo.toml': '[package\n' }))
+
+      expect(project).toMatchObject({ runtime: 'rust', framework: null })
+    })
+  })
 })
