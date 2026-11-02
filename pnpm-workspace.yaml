@@ -2,6 +2,8 @@ allowBuilds:
   # esbuild's install script links its platform binary; tsx and vitest need it.
   esbuild: true
 minimumReleaseAgeExclude:
+  # Pilot builds against the nib beta it just resolved, which can be minutes old.
+  - '@laravel/nib'
   - '@biomejs/biome@2.5.13'
   - '@biomejs/cli-darwin-arm64@2.5.13'
   - '@biomejs/cli-darwin-x64@2.5.13'

@@ -151,6 +151,9 @@ expect eof
 - **A linked nib must share Cloud's oclif.** It resolves it from `../nib/node_modules`, so
   `pnpm-workspace.yaml` overrides `@oclif/core` to that copy. Two copies of oclif run commands on a
   different copy from the `BaseCommand` they extend. Remove the override when nib is published.
+- **Pilot builds against published nib, not the link.** `pilot.yml` resolves the newest
+  `@laravel/nib` beta, drops both `link:../nib` overrides, pins that exact version and runs
+  `verify` before publishing, so testers get the nib Cloud was tested with.
 - **Ink is still installed, and is not ours.** `@oclif/plugin-commands` draws `cloud commands` with
   `@oclif/table`, which brings Ink 5 and React 18. Nothing in `src` may import either.
 - **`CloudCommand` is nib's `BaseCommand`** (`@laravel/nib/oclif`, the one nib entry that imports
