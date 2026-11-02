@@ -1,6 +1,6 @@
 ---
 name: deploying-to-cloud
-description: 'Deploys and manages Laravel applications on Laravel Cloud using the `cloud` CLI. Use when the user wants to deploy an app, ship to cloud, create/manage applications, environments, databases, caches, object storage, queues, domains, instances, background processes, secrets, compute, scheduled tasks, check billing/usage/spend, or any Laravel Cloud infrastructure. Triggers on deploy, ship, cloud management, environment setup, database provisioning, billing/usage queries, the `cloud` CLI, and troubleshooting Laravel Cloud deployments.'
+description: 'Deploys and manages applications on Laravel Cloud using the `cloud` CLI: Laravel and Symfony, Node.js, Bun and Deno (Next.js, Nuxt, Express, Hono), Python (Django, FastAPI, Flask), Go, Ruby (Rails) and Rust. Use when the user wants to deploy an app, ship to cloud, create/manage applications, environments, databases, caches, object storage, queues, domains, instances, background processes, secrets, compute, scheduled tasks, check billing/usage/spend, or any Laravel Cloud infrastructure. Triggers on deploy, ship, cloud management, environment setup, database provisioning, billing/usage queries, the `cloud` CLI, and troubleshooting Laravel Cloud deployments.'
 license: MIT
 metadata:
   author: laravel
@@ -10,30 +10,66 @@ metadata:
 
 Use the [Laravel Cloud documentation](https://cloud.laravel.com/docs/llms.txt) for detailed and current feature behavior. Use the Cloud CLI for Cloud operations rather than guessing dashboard or API workflows. It is a Node package and needs Node 22 or later; see [Setup](#setup).
 
+## Know The Stack First
+
+Cloud is not only for Laravel. Before giving advice or changing settings, find out what the application is, the same way Cloud does:
+
+| File in the application directory                              | Runtime                         | Deploy guide                                                                                                                                                                                       |
+| -------------------------------------------------------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `composer.json`                                                | PHP (Laravel, Symfony)          | [Laravel](https://cloud.laravel.com/docs/deploy-guides/laravel.md)                                                                                                                                 |
+| `go.mod`                                                       | Go                              | [Go](https://cloud.laravel.com/docs/deploy-guides/go.md)                                                                                                                                           |
+| `Cargo.toml`                                                   | Rust                            | [Rust](https://cloud.laravel.com/docs/deploy-guides/rust.md)                                                                                                                                       |
+| `Gemfile`                                                      | Ruby (Rails)                    | [Ruby and Rails](https://cloud.laravel.com/docs/deploy-guides/ruby.md)                                                                                                                             |
+| `pyproject.toml`, `requirements.txt`, `Pipfile`, `setup.py`    | Python (Django, FastAPI, Flask) | [Python](https://cloud.laravel.com/docs/deploy-guides/python.md)                                                                                                                                   |
+| `package.json`, with `bun.lock` or `deno.json` for Bun or Deno | JavaScript                      | [Next.js](https://cloud.laravel.com/docs/deploy-guides/nextjs.md), [Nuxt](https://cloud.laravel.com/docs/deploy-guides/nuxt.md), [Node.js](https://cloud.laravel.com/docs/deploy-guides/nodejs.md) |
+
+Most repositories match more than one row: a Laravel or Rails app carries a `package.json` for its assets. The server-side manifest wins, in the order above. For a deployed environment, `cloud environment:get {environment} --json -n` reports `language` and `framework`.
+
+Fetch the matching deploy guide before configuring build, start or deploy commands. Never apply Laravel advice (Composer, Artisan, Flysystem, Octane) to another stack.
+
 ## Application Setup
 
-- Laravel Cloud deploys from GitHub, GitLab, or Bitbucket. A new Laravel application requires PHP 8.2 or greater, Laravel 9 or greater, a connected Git provider, and a deployment region.
+- Laravel Cloud deploys from GitHub, GitLab, or Bitbucket, and needs a connected Git provider and a deployment region. A new Laravel application requires PHP 8.2 or greater and Laravel 9 or greater.
 - Cloud creates environments for applications. Use separate production, staging, and preview environments; each environment has its own compute, resources, and deployment settings.
 - Keep application compute and attached resources in the same region where possible.
-- Cloud builds a Docker image using the selected PHP version, runs the configured build and deploy commands, and switches traffic to a successful deployment with zero downtime. Push-to-deploy is enabled by default, and manual deployments and deploy hooks are also available.
+- Cloud builds an image for the application's runtime, runs the configured build and deploy commands, and switches traffic to a successful deployment with zero downtime. Push-to-deploy is enabled by default, and manual deployments and deploy hooks are also available.
 
 ## Build And Deploy
 
-- A typical Laravel build command is `composer install --no-dev && npm run build`.
-- Run optimization and cache-building commands during the build, not the deploy. A typical deploy command is `php artisan migrate --force`.
 - Build and deploy commands have a 15-minute timeout. Deploy commands run immediately before the release becomes live, and filesystem changes made by deploy commands are not persisted.
-- Do not add `php artisan queue:restart`, `php artisan horizon:terminate`, `php artisan optimize:clear`, or `php artisan storage:link` to deploy commands. Cloud handles worker restarts and process management; deploy filesystem changes are not persistent.
+- Cloud pre-fills build and start commands for each stack. Check them against the deploy guide rather than writing your own from memory.
+- Run database migrations in the deploy commands, never the start command: the start command runs every time an instance starts.
+- Compile in the build commands, so instances start fast. Don't run development tools such as `nodemon`, `tsx watch` or `ts-node` in production.
+- Outside PHP, the app's server must listen on the `PORT` variable and accept IPv6 connections by binding to `::`. Cloud's startup probes reach it over IPv6, so a server bound to `0.0.0.0` or `127.0.0.1` fails its deployment. `next start` and Nuxt's server already do this; a custom server must do it itself. The deploy guides show how for each framework.
 - After changing environment settings, attached resources, or linked secrets, redeploy the environment for the changes to take effect.
+
+Typical deploy commands, from the deploy guides:
+
+| Stack               | Deploy command                                                                        |
+| ------------------- | ------------------------------------------------------------------------------------- |
+| Laravel             | `php artisan migrate --force`                                                         |
+| Rails               | `bin/rails db:prepare`                                                                |
+| Django              | `python manage.py migrate`                                                            |
+| Node.js with Prisma | `npx prisma migrate deploy`                                                           |
+| Rust                | a migration binary by name, such as `migrate` (Cloud puts every binary on the `PATH`) |
+
+### Laravel
+
+- A typical build command is `composer install --no-dev && npm run build`. Run optimization and cache-building commands during the build, not the deploy.
+- Do not add `php artisan queue:restart`, `php artisan horizon:terminate`, `php artisan optimize:clear`, or `php artisan storage:link` to deploy commands. Cloud handles worker restarts and process management; deploy filesystem changes are not persistent.
 
 ## Configuration And Resources
 
 - Attached databases, caches, and object storage inject their connection variables automatically. Custom environment variables take precedence over injected values.
+- Cloud sets variables on the application's process, so read them from the environment as usual; no `dotenv` loader is needed. Outside Laravel, a database arrives as `DATABASE_URL` and a cache as `REDIS_URL` (a `rediss://` URL, so the client needs TLS).
 - Use Secrets Manager for encrypted organization-level values shared across environments. Secret values cannot be read after creation; redeploy affected environments after creating, updating, linking, unlinking, or deleting a secret.
 - Environment filesystems are ephemeral and are not shared between replicas. Use a database or Laravel Valkey for persistent cache and sessions, and Laravel Cloud Object Storage for persistent files. Do not rely on local files surviving a deployment.
 
 ### Object Storage And File Visibility
 
 - Laravel Cloud Object Storage is backed by Cloudflare R2. R2 applies visibility at the bucket level; a bucket cannot contain a mix of private and public objects.
+  Laravel:
+
 - For private files, always use `Storage::disk()` with no arguments, such as `Storage::disk()->put(...)`, so Laravel uses the environment's default disk. Do not pass a disk name for private/default storage. Attach a private Cloud bucket as the environment's default disk.
 - For public files, use the named public disk: `Storage::disk('public')->put(...)`. Attach a second Cloud bucket configured as public and give it the `public` disk name.
 - Applications that use both private and public files therefore need two Cloud Object Storage buckets attached to the environment: a private default bucket and a public bucket named `public`.
@@ -41,13 +77,20 @@ Use the [Laravel Cloud documentation](https://cloud.laravel.com/docs/llms.txt) f
 - Private buckets are not internet-accessible, but Laravel can generate temporary public URLs with `Storage::temporaryUrl(...)`. Public buckets expose all objects through their Cloud-provided public URL.
 - Install the S3 Flysystem adapter before using Cloud Object Storage: `composer require league/flysystem-aws-s3-v3 "^3.0" --with-all-dependencies`.
 
+Other stacks:
+
+- Attach the bucket as the environment's default disk. Cloud then injects `AWS_BUCKET`, `AWS_ENDPOINT_URL`, `AWS_REGION`, `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`, plus `AWS_URL` for a bucket with a public URL. Use any S3-compatible client.
+- These are global AWS SDK settings. An app that also talks to other AWS services should set its own `AWS_*` variables and configure the bucket's S3 client explicitly.
+
 ## Queues And Scheduling
 
-- Managed queues are the recommended queue option. They provision dedicated workers and autoscale based on queued work.
-- Managed queues require a supported recent Laravel version and `aws/aws-sdk-php`; check the current Cloud documentation before changing dependencies.
-- Enable the scheduler on an App or Worker cluster to run `php artisan schedule:run` every minute. When an environment has multiple replicas, use Laravel's `onOneServer` for tasks that must run once.
-- To run a single command on a cron schedule without Laravel's scheduler, use `scheduled-command` on the instance. Schedules are evaluated in UTC, and each command can be scheduled once per instance.
-- Only Flex compute sizes can scale to zero. Scale-to-zero environments wake for Laravel scheduled tasks and queued jobs, but long-running jobs may be interrupted when the sleep timeout is reached. Use managed queues for workloads that must not be interrupted.
+- Managed queues are for Laravel and Symfony applications. They provision dedicated workers and autoscale based on queued work.
+  - Laravel needs a recent framework version and `aws/aws-sdk-php`; check the current Cloud documentation before changing dependencies.
+  - Symfony needs `laravel/laravel-cloud-symfony`, which provides a `cloud` Messenger transport.
+- Every other stack runs its job workers as background processes (`background-process:create`), such as Sidekiq or Solid Queue for Rails, or a worker binary for Go or Rust.
+- The scheduler toggle works for Laravel and Symfony only. It runs `php artisan schedule:run` every minute on Laravel. When an environment has multiple replicas, use Laravel's `onOneServer` for tasks that must run once.
+- Every other stack, and any single command on a cron schedule, uses `scheduled-command` on the instance. For example, Rails runs `bundle exec bin/rails runner 'CleanupJob.perform_now'`. Schedules are evaluated in UTC, and each command can be scheduled once per instance.
+- Only Flex compute sizes can scale to zero. Scale-to-zero environments wake for scheduled tasks and queued jobs, but long-running jobs may be interrupted when the sleep timeout is reached. Use managed queues or a worker cluster that stays awake for workloads that must not be interrupted.
 
 ## Domains And Storage
 
@@ -165,7 +208,7 @@ Follow exact steps:
 
 - Flag selection — always use the documented combos above
 - Deploy sequence — let `deploy -n` run to completion and read how it ended; never assume a deployment succeeded
-- Billable provisioning — `ship` creates an application, a database cluster, and a WebSocket cluster when Reverb is installed. Confirm with the user first.
+- Billable provisioning — `ship -n` creates an application, a database cluster, and a WebSocket cluster when Laravel Reverb is installed. Confirm with the user first. To give another stack WebSockets, create them with `websocket-cluster:create` and `websocket-application:create` and attach with `environment:update --websocket-application-id`. Cloud injects `PUSHER_*` variables for the Pusher SDKs.
 - Destructive commands — always confirm with the user first, show the command and wait for approval. This includes deleting applications, environments, databases, caches, buckets, domains, or secrets, and detaching Resend.
 - Error loop — diagnose, fix once, ask user if it fails again
 
@@ -211,7 +254,8 @@ cloud resend:detach {environment} --force -n
 - The sender address must use a verified sending domain. `--from-name` defaults to the application name.
 - `resend:attach` creates a new sending key. To share one with another environment, pass `--reuse-key-id` with an ID from `resend:keys`.
 - Attaching makes Cloud set `RESEND_API_KEY`, `MAIL_MAILER`, `MAIL_FROM_ADDRESS`, and `MAIL_FROM_NAME`, replacing any the environment already had. stderr names any it replaced.
-- The application needs `resend/resend-php`. Under `-n`, `resend:attach` only warns on stderr when it is missing; run `composer require resend/resend-php` in the project.
+- A Laravel application needs Resend's Laravel package: `composer require resend/resend-laravel`. Under `-n`, `resend:attach` only warns on stderr when a Resend package is missing.
+- Other stacks read `RESEND_API_KEY` from the environment and pass it to Resend's API or one of its SDKs.
 - Without an environment, `resend:attach` picks from environments without Resend, and `resend:update` and `resend:detach` from those with it.
 - Detaching deletes the sending key unless another environment uses it.
 - Redeploy the environment after attaching, updating, or detaching Resend.
@@ -220,7 +264,7 @@ cloud resend:detach {environment} --force -n
 
 #### Tinker
 
-Run PHP code directly in a Cloud environment:
+Run PHP code directly in a Cloud environment. PHP applications only; use `command:run` for any other stack.
 
 ```shell
 cloud tinker {environment} --code='Your PHP code here' --timeout=60 -n
@@ -235,11 +279,13 @@ Always pass `--code` and `-n` to avoid interactive prompts.
 
 #### Remote Commands
 
-Run shell commands on a Cloud environment:
+Run shell commands on a Cloud environment, on any stack:
 
 ```shell
 cloud command:run {environment} --cmd='your command here' -n
 ```
+
+Use the stack's own tooling: `php artisan …`, `bin/rails …`, `python manage.py …`, `npm run …`, or a Rust or Go binary by name.
 
 - `--cmd` — the command to run (required in non-interactive mode)
 - `--no-monitor` — skip real-time output streaming

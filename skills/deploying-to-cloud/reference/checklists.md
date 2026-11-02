@@ -21,6 +21,7 @@ Use these checklists when performing complex setups. Copy the relevant checklist
 
 ```
 - [ ] Confirm with the user: `ship` creates billable infrastructure
+- [ ] Identify the stack and read its deploy guide (see SKILL.md, Know The Stack First)
 - [ ] Run `cloud ship -n` with required options
 - [ ] Check how the deployment ended (`ship` hands off to `deploy`, which waits for it)
 - [ ] Set environment variables if needed
@@ -52,7 +53,7 @@ Use these checklists when performing complex setups. Copy the relevant checklist
 - [ ] Check for verified sending domains (`resend:domains --status=verified --json -n`)
 - [ ] If there are none, send the user to the dashboard to connect Resend and verify a domain
 - [ ] Attach Resend (`resend:attach {environment} --from-address=... --json -n`)
-- [ ] Install `resend/resend-php` in the project if it is missing
+- [ ] Laravel: install `resend/resend-laravel` if it is missing. Other stacks: read `RESEND_API_KEY` with Resend's SDK
 - [ ] Commit and redeploy (`deploy -n`)
 ```
 
