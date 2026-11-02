@@ -16,6 +16,7 @@ export default class ScheduledCommandCreate extends CloudCommand {
   static override examples = cli(
     'scheduled-command:create',
     'scheduled-command:create inst-… --command="php artisan model:prune" --schedule=@daily',
+    `scheduled-command:create inst-… --command="bundle exec bin/rails runner 'CleanupJob.perform_now'" --schedule=@hourly`,
   )
 
   static override flags = {

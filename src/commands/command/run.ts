@@ -36,6 +36,7 @@ export default class CommandRun extends CloudCommand {
   static override examples = cli(
     'command:run',
     'command:run --cmd="php artisan migrate --force"',
+    'command:run staging --cmd="bin/rails db:migrate"',
     'command:run --history',
   )
 

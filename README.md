@@ -2,6 +2,8 @@
 
 Deploy and manage applications on [Laravel Cloud](https://cloud.laravel.com) from the terminal: applications, environments, databases, caches, object storage, domains, WebSockets, queues and more.
 
+It works with every stack Cloud runs: Laravel and Symfony, Node.js, Bun and Deno, Python, Go, Ruby and Rust.
+
 ## Requirements
 
 - **Node.js 22+**

@@ -10,6 +10,7 @@ import { commandSuggestions, localCommands } from '../../core/local-commands.js'
 import { memoize } from '../../core/memoize.js'
 import { fetchEnvironment } from '../../core/resolve-environment.js'
 import { resolveInstance } from '../../core/resolve-instance.js'
+import { runsLaravel } from '../../models/environment.js'
 import { BackgroundProcessModel } from '../../models/background-process.js'
 import type { BackgroundProcess } from '../../models/types.js'
 import type { Ui } from '../../ui/headless.js'
@@ -111,10 +112,11 @@ export default class BackgroundProcessCreate extends CloudCommand {
   static override examples = cli(
     'background-process:create',
     'background-process:create --type=worker --queue=emails',
+    'background-process:create --type=custom --command="bundle exec sidekiq"',
   )
 
   static override flags = {
-    type: Flags.string({ description: 'Process type (worker|custom)' }),
+    type: Flags.string({ description: 'Process type: worker (a Laravel queue worker) or custom' }),
     command: Flags.string({ description: 'The command to run (only for custom processes)' }),
     connection: Flags.string({
       description: 'Queue connection (worker only)',
@@ -173,16 +175,19 @@ export default class BackgroundProcessCreate extends CloudCommand {
     )
 
     const process = await form.submit(async (errors) => {
+      // A worker runs Laravel's `queue:work`, so on any other stack there is nothing to choose.
       const chosenType = await form.field<string>('type', {
-        prompt: (current) =>
-          ui.select({
-            label: 'Process type',
-            options: [
-              { value: 'worker', label: 'Worker' },
-              { value: 'custom', label: 'Custom' },
-            ],
-            defaultValue: current ?? 'worker',
-          }),
+        prompt: async (current) =>
+          runsLaravel(instance.environment)
+            ? ui.select({
+                label: 'Process type',
+                options: [
+                  { value: 'worker', label: 'Laravel queue worker' },
+                  { value: 'custom', label: 'Custom' },
+                ],
+                defaultValue: current ?? 'worker',
+              })
+            : 'custom',
       })
 
       const type = oneOf(PROCESS_TYPES, chosenType)
