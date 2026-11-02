@@ -415,6 +415,11 @@ form.declare('root_directory') // never asked for, but a 422 can still name it
 - **A mirrored capability decides what is offered, never what is refused.** Our hard-coded lists
   have been wrong (eviction policy was not Valkey-only). A flag for a setting the type is believed
   to lack goes through `form.declare`, so a 422 is reported once rather than reopening a prompt.
+- **What the environment runs decides what is offered, not what is sent.** `runsPhp` and
+  `runsLaravel` (`src/models/environment.ts`) read the API's `language` and `framework`, and a
+  missing one counts as a match. They keep the PHP version, Octane, Inertia SSR and the scheduler
+  out of prompts, multiselects and detail views on other stacks; a flag naming one is still sent.
+  `tinker` is the exception: its code is PHP, so it refuses outright.
 - **Where the API groups a list, keep the group.** `/instances/sizes` sends `general` and
   `managed_queue`; ask for the group by name. Never flatten and guess it back from a string prefix.
 

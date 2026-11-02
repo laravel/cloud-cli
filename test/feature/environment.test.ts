@@ -468,6 +468,30 @@ describe('environment:update', () => {
     })
   })
 
+  it('still sends a PHP setting by flag to an environment that does not run PHP', async () => {
+    const node = res('environments', 'env-1', {
+      ...ENVIRONMENT.attributes,
+      framework: 'next',
+      language: 'javascript',
+    })
+
+    const run = await runCloud(
+      ['environment:update', 'env-1', '--php-version=8.5', '--uses-octane=true', '--force'],
+      {
+        ...ORGANIZATION,
+        ...READ,
+        'GET /environments/{environment}': one(node, [application()]),
+        'PATCH /environments/{environment}': one(node),
+      },
+    )
+
+    succeeded(run)
+    expect(run.to('PATCH /environments/{environment}')[0]?.body).toMatchObject({
+      php_version: expect.stringMatching(/^8\.5/),
+      uses_octane: true,
+    })
+  })
+
   it('refuses a value outside the list before sending anything', async () => {
     const run = await runCloud(['environment:update', 'env-1', '--php-version=7.4', '--force'], {
       ...ORGANIZATION,

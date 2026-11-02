@@ -12,6 +12,7 @@ import {
   editorUrl,
 } from '../core/editors.js'
 import { CloudError } from '../core/errors.js'
+import { languageName, runsPhp } from '../models/environment.js'
 import { EXIT_CODES } from '@laravel/nib/core'
 import { duration } from '../core/format.js'
 import { TICK_MS } from '../core/polling.js'
@@ -78,6 +79,12 @@ export default class Tinker extends CloudCommand {
     const { args, flags } = await this.parse(Tinker, valuelessEditor(this.argv))
     const { context } = await this.begin('Tinker', flags)
     const environment = await resolveEnvironment(context, args.environment)
+
+    if (!runsPhp(environment)) {
+      throw new CloudError(
+        `Tinker runs PHP, and \`${environment.name}\` runs ${languageName(environment.language ?? '')}. Run commands there with \`cloud command:run\`.`,
+      )
+    }
 
     // `--code` takes the one-shot path even in a terminal: you asked for a snippet to be run, not
     // for a session.

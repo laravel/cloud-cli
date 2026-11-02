@@ -47,6 +47,30 @@ export function displayName(environment: Environment): string | RawString {
 }
 
 /** Only hibernating reads as something other than its own value. */
+/**
+ * What the environment runs, for settings and rows that only mean something there. An environment
+ * the API sent no language or framework for is given the benefit of the doubt, as before either
+ * existed.
+ */
+export const runsPhp = (environment: Environment | null | undefined): boolean =>
+  environment?.language == null || environment.language === 'php'
+
+export const runsLaravel = (environment: Environment | null | undefined): boolean =>
+  environment?.framework == null || environment.framework === 'laravel'
+
+const LANGUAGE_NAMES: Record<string, string> = {
+  html: 'HTML',
+  php: 'PHP',
+  javascript: 'JavaScript',
+  python: 'Python',
+  go: 'Go',
+  ruby: 'Ruby',
+  java: 'Java',
+  rust: 'Rust',
+}
+
+export const languageName = (language: string): string => LANGUAGE_NAMES[language] ?? language
+
 export const statusLabel = (environment: Environment): string =>
   environment.status === null
     ? '—'

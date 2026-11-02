@@ -24,6 +24,7 @@ import {
 } from '../../core/instance-probes.js'
 import { resolveInstance } from '../../core/resolve-instance.js'
 import type { ResolverContext } from '../../core/resolvers.js'
+import { runsLaravel, runsPhp } from '../../models/environment.js'
 import { InstanceModel } from '../../models/instance.js'
 import type { Instance } from '../../models/types.js'
 import type { Ui } from '../../ui/headless.js'
@@ -54,6 +55,11 @@ type Field = {
    * prompt, a change report and a success line for a request the API threw away.
    */
   types?: readonly string[]
+  /**
+   * Whether the multiselect lists it for what the environment runs; absent means always. Unlike
+   * `types`, a flag is sent regardless: nobody has checked that the API ignores these elsewhere.
+   */
+  offered?: boolean
 }
 
 const SCALING_TYPES: { value: InstanceScalingType; label: string }[] = [
@@ -88,7 +94,7 @@ export default class InstanceUpdate extends CloudCommand {
     'scaling-type': Flags.string({
       description: `Scaling type (${SCALING_TYPES.map((type) => type.value).join(', ')})`,
     }),
-    'uses-scheduler': booleanFlag({ description: 'Run the Laravel scheduler' }),
+    'uses-scheduler': booleanFlag({ description: 'Run the Laravel or Symfony scheduler' }),
     'scaling-cpu-threshold-percentage': Flags.string({
       description: 'CPU use, in percent, that adds a replica (50-95)',
     }),
@@ -173,7 +179,9 @@ export default class InstanceUpdate extends CloudCommand {
       )
     }
 
-    const fields = all.filter(applies)
+    const fields = all.filter(
+      (field) => applies(field) && (field.offered !== false || given[field.flag] !== undefined),
+    )
 
     const { fields: changing, fromFlags } = await this.fieldsToChange(
       ui,
@@ -448,10 +456,13 @@ function fieldsFor(instance: Instance): Field[] {
         }
       },
     },
-    toggle('uses_scheduler', 'uses-scheduler', 'Uses scheduler', 'Use scheduler?', {
-      was: instance.usesScheduler,
-      defaultValue: false,
-    }),
+    {
+      ...toggle('uses_scheduler', 'uses-scheduler', 'Uses scheduler', 'Use scheduler?', {
+        was: instance.usesScheduler,
+        defaultValue: false,
+      }),
+      offered: runsPhp(environment),
+    },
     threshold(
       'scaling_cpu_threshold_percentage',
       'scaling-cpu-threshold-percentage',
@@ -470,6 +481,7 @@ function fieldsFor(instance: Instance): Field[] {
         defaultValue: false,
       }),
       types: ['app'],
+      offered: runsLaravel(environment),
     },
     {
       ...toggle('uses_inertia_ssr', 'uses-inertia-ssr', 'Inertia SSR', 'Use Inertia SSR?', {
@@ -477,6 +489,7 @@ function fieldsFor(instance: Instance): Field[] {
         defaultValue: false,
       }),
       types: ['app'],
+      offered: runsLaravel(environment),
     },
     scaleToZero(instance),
     {

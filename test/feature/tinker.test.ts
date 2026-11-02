@@ -80,6 +80,21 @@ describe('tinker --no-interaction', () => {
     expect(run.json.at(-1)).toMatchObject({ status: 'command.success', output: null })
   }, 20_000)
 
+  it('refuses an environment that does not run PHP, before sending anything', async () => {
+    const run = await runCloud(['tinker', 'env-1', '--code=1'], {
+      ...READ,
+      'GET /environments/{environment}': one(
+        environment({ language: 'ruby', framework: 'rails' }),
+        [application()],
+      ),
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain('runs Ruby')
+    expect(run.error?.message).toContain('command:run')
+    expect(run.to('POST /environments/{environment}/code-executions')).toHaveLength(0)
+  })
+
   it('has nothing to run without --code', async () => {
     const run = await runCloud(['tinker', 'env-1'], READ)
 

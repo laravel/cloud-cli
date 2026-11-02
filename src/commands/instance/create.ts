@@ -8,6 +8,7 @@ import { CloudError } from '../../core/errors.js'
 import type { Form } from '@laravel/nib/core'
 import { fetchInstanceSizes, sizeOption } from '../../core/instance-sizes.js'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
+import { runsPhp } from '../../models/environment.js'
 import { InstanceModel } from '../../models/instance.js'
 import type { Instance } from '../../models/types.js'
 import type { Ui } from '../../ui/headless.js'
@@ -47,7 +48,7 @@ export default class InstanceCreate extends CloudCommand {
     'scaling-memory-threshold-percentage': Flags.string({
       description: 'Memory use, in percent, that adds a replica (50-95)',
     }),
-    'uses-scheduler': booleanFlag({ description: 'Run the Laravel scheduler' }),
+    'uses-scheduler': booleanFlag({ description: 'Run the Laravel or Symfony scheduler' }),
     'scale-to-zero': booleanFlag({
       description: 'Scale to zero with the app cluster, waking on traffic',
     }),
@@ -123,8 +124,11 @@ export default class InstanceCreate extends CloudCommand {
           }
         : {}
 
+      // Cloud schedules only PHP apps; elsewhere the question has one answer.
       const usesScheduler = await form.field<boolean>('uses_scheduler', {
-        prompt: () => ui.confirm({ label: 'Use scheduler?', defaultValue: false }),
+        prompt: async () =>
+          runsPhp(environment) &&
+          (await ui.confirm({ label: 'Use scheduler?', defaultValue: false })),
         fallback: () => false,
         parse: isTrue,
       })

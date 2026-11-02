@@ -18,7 +18,7 @@ import { cli, booleanFlag, isTrue } from '@laravel/nib/oclif'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 import type { ResolverContext } from '../../core/resolvers.js'
 import { MASK } from '@laravel/nib/core'
-import { EnvironmentModel } from '../../models/environment.js'
+import { EnvironmentModel, runsLaravel, runsPhp } from '../../models/environment.js'
 import type { Environment } from '../../models/types.js'
 import type { Ui } from '../../ui/headless.js'
 
@@ -52,6 +52,11 @@ type Field = {
   ) => Promise<Value>
   /** Named in the change report and a headless failure, never quoted. */
   sensitive?: boolean
+  /**
+   * Whether the multiselect lists it for this environment; absent means always. A flag is sent
+   * regardless, since the API, not our idea of the stack, decides what a setting does.
+   */
+  offered?: (environment: Environment) => boolean
 }
 
 type Option<T extends string> = { value: T; label: string }
@@ -399,20 +404,23 @@ const FIELDS: readonly Field[] = [
         hint: 'Leave empty to clear',
       }),
   },
-  choice({
-    key: 'php_version',
-    flag: 'php-version',
-    label: 'PHP version',
-    options: PHP_VERSIONS,
-    set: (body, value) => {
-      body.php_version = value
-    },
-    accept: (raw) =>
-      PHP_VERSIONS.find((option) => option.value.split(':')[0] === raw)?.value ?? raw,
-    was: (environment) =>
-      PHP_VERSIONS.find((option) => option.value.startsWith(`${environment.phpMajorVersion}:`))
-        ?.value ?? null,
-  }),
+  {
+    ...choice({
+      key: 'php_version',
+      flag: 'php-version',
+      label: 'PHP version',
+      options: PHP_VERSIONS,
+      set: (body, value) => {
+        body.php_version = value
+      },
+      accept: (raw) =>
+        PHP_VERSIONS.find((option) => option.value.split(':')[0] === raw)?.value ?? raw,
+      was: (environment) =>
+        PHP_VERSIONS.find((option) => option.value.startsWith(`${environment.phpMajorVersion}:`))
+          ?.value ?? null,
+    }),
+    offered: runsPhp,
+  },
   choice({
     key: 'node_version',
     flag: 'node-version',
@@ -433,13 +441,16 @@ const FIELDS: readonly Field[] = [
     max: 600,
     hint: 'How long the previous deployment keeps serving after a new one goes live (1-600)',
   }),
-  toggle(
-    'uses_octane',
-    'uses-octane',
-    'Octane',
-    'Use Octane?',
-    (environment) => environment.usesOctane,
-  ),
+  {
+    ...toggle(
+      'uses_octane',
+      'uses-octane',
+      'Octane',
+      'Use Octane?',
+      (environment) => environment.usesOctane,
+    ),
+    offered: runsLaravel,
+  },
   {
     key: 'sleep_timeout',
     flag: 'sleep-timeout',
@@ -767,7 +778,9 @@ export default class EnvironmentUpdate extends CloudCommand {
     const { fields: changing, fromFlags } = await this.fieldsToChange(
       ui,
       given,
-      FIELDS,
+      FIELDS.filter(
+        (field) => field.offered?.(environment) !== false || given[flagFor(field)] !== undefined,
+      ),
       (field) => field.label,
     )
 

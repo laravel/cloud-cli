@@ -47,6 +47,7 @@ import {
   deploymentStatusLabel,
 } from '../../models/deployment.js'
 import { logLabel, typeColor } from '../../models/environment-log.js'
+import { runsPhp } from '../../models/environment.js'
 import type {
   Deployment,
   EnvironmentLog,
@@ -368,7 +369,7 @@ function header(watch: Watch, width: number): Lines {
 
   const facts = [
     application.region,
-    `PHP ${environment.phpMajorVersion}`,
+    runsPhp(environment) ? `PHP ${environment.phpMajorVersion}` : null,
     environment.nodeVersion === null ? null : `Node ${environment.nodeVersion}`,
     environment.usesOctane ? 'Octane' : null,
     environment.usesHibernation ? 'Scale to zero' : null,

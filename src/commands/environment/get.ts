@@ -4,7 +4,7 @@ import { cli } from '@laravel/nib/oclif'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 import { resolveApplication } from '../../core/resolvers.js'
 import { applicationUrl } from '../../models/application.js'
-import { EnvironmentModel, sender, statusLabel } from '../../models/environment.js'
+import { EnvironmentModel, runsPhp, sender, statusLabel } from '../../models/environment.js'
 import type { DetailEntry } from '@laravel/nib/components'
 import type { Environment } from '../../models/types.js'
 import { maskEnvironmentVariables } from '../../models/environment.js'
@@ -57,7 +57,9 @@ export default class EnvironmentGet extends CloudCommand {
       { label: 'Color', value: environment.color },
       { label: 'Web URL', value: environment.url },
       { label: 'Dashboard URL', value: applicationUrl(application, environment.name) },
-      { label: 'PHP Version', value: environment.phpMajorVersion },
+      ...(runsPhp(environment)
+        ? [{ label: 'PHP Version', value: environment.phpMajorVersion }]
+        : []),
       { label: 'Node Version', value: environment.nodeVersion },
       // `deploy`'s failure hint sends you here to check these two, and they were not on the list.
       { label: 'Build Command', value: environment.buildCommand },
