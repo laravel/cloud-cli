@@ -1,7 +1,6 @@
 import { relationshipId, relationshipIds, resolveIncluded } from '../api/jsonapi.js'
 import { defineModel } from './define-model.js'
 import { EnvironmentModel } from './environment.js'
-import { undeclaredString } from './read.js'
 import type { Instance } from './types.js'
 
 export const InstanceModel = defineModel<Instance>()({
@@ -29,7 +28,6 @@ export const InstanceModel = defineModel<Instance>()({
     'retireAt',
     'retiredAt',
     'createdAt',
-    'updatedAt',
     'environmentId',
     'backgroundProcessIds',
     'environment',
@@ -58,7 +56,6 @@ export const InstanceModel = defineModel<Instance>()({
     retireAt: resource.attributes?.retire_at ?? null,
     retiredAt: resource.attributes?.retired_at ?? null,
     createdAt: resource.attributes?.created_at ?? null,
-    updatedAt: undeclaredString(resource.attributes, 'updated_at'),
     environmentId: relationshipId(resource.relationships?.environment),
     backgroundProcessIds: relationshipIds(resource.relationships?.backgroundProcesses),
     environment: environmentFrom(included, resource.relationships?.environment),

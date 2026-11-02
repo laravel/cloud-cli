@@ -12,6 +12,7 @@
 - `usage --json` reports each database's costs as `storage`, `compute`, `dataTransfer` and `backup`, each `{"cents", "units", "unitLabel"}` or `null`. These replace `storageGb`, `storageCents`, `computeUnits`, `computeUnitLabel`, `computeCents`, `backupsGb` and `backupsCents`, which were always zero.
 - `bucket:list` refuses a `--type`, `--status` or `--visibility` the API doesn't know, where it used to send it and list nothing.
 - Headless `domain:create` leaves `cloudflare_strategy` and `allow_downtime` to the API unless `--cloudflare-strategy` or `--allow-downtime` is given, where it used to send `none` and `true`.
+- `database-cluster`, `deployment`, `environment` and `instance` no longer publish `updatedAt`. The API never sends it for these resources, so it was always `null`.
 
 ## [v0.6.0](https://github.com/laravel/cloud-cli/compare/v0.5.3...v0.6.0) - 2026-09-04
 

@@ -9,7 +9,6 @@ import { printable, raw, type RawString } from '@laravel/nib/utils'
 import { ApplicationModel } from './application.js'
 import type { Model } from './define-model.js'
 import { defineModel } from './define-model.js'
-import { undeclaredString } from './read.js'
 import { SecretModel } from './secret.js'
 import type { Environment, EnvironmentResend, EnvironmentStatus } from './types.js'
 
@@ -87,7 +86,6 @@ export const EnvironmentModel: Model<Environment, 'environments'> = defineModel<
     'environmentVariables',
     'networkSettings',
     'createdAt',
-    'updatedAt',
     'application',
     'branchId',
     'deploymentIds',
@@ -149,7 +147,6 @@ export const EnvironmentModel: Model<Environment, 'environments'> = defineModel<
       environmentVariables: attributes?.environment_variables ?? [],
       networkSettings: attributes?.network_settings ?? [],
       createdAt: attributes?.created_at ?? null,
-      updatedAt: undeclaredString(attributes, 'updated_at'),
       application: application ? ApplicationModel.fromResource(application, included) : null,
       // Nothing on the environment resource carries it. Published, and permanently null.
       branchId: null,

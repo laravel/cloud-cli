@@ -108,7 +108,6 @@ export type Environment = {
   /** Passed through from the API untouched; `[]` when the API omits it. */
   networkSettings: Record<string, unknown> | unknown[]
   createdAt: string | null
-  updatedAt: string | null
   application: Application | null
   /** Always null: nothing populates it. Kept because it is part of the `--json` shape. */
   branchId: string | null
@@ -133,7 +132,6 @@ export type Deployment = {
   startedAt: string | null
   finishedAt: string | null
   createdAt: string | null
-  updatedAt: string | null
   failureReason: string | null
   branchName: string
   phpMajorVersion: string
@@ -194,7 +192,6 @@ export type DatabaseCluster = {
   config: Record<string, unknown>
   connection: Record<string, unknown>
   createdAt: string | null
-  updatedAt: string | null
   /** Whether the cluster keeps point-in-time history to restore from. */
   supportsPitr: boolean | null
   earliestRestoreTime: string | null
@@ -272,7 +269,6 @@ export type Instance = {
   retireAt: string | null
   retiredAt: string | null
   createdAt: string | null
-  updatedAt: string | null
   environmentId: string | null
   backgroundProcessIds: string[]
   /** Side-loaded when an instance is fetched by id. */

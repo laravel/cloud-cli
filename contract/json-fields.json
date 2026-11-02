@@ -108,7 +108,6 @@
       "config",
       "connection",
       "createdAt",
-      "updatedAt",
       "supportsPitr",
       "earliestRestoreTime",
       "schemas"
@@ -136,7 +135,6 @@
       "startedAt",
       "finishedAt",
       "createdAt",
-      "updatedAt",
       "failureReason",
       "branchName",
       "phpMajorVersion",
@@ -199,7 +197,6 @@
       "environmentVariables",
       "networkSettings",
       "createdAt",
-      "updatedAt",
       "application",
       "branchId",
       "deploymentIds",
@@ -281,7 +278,6 @@
       "retireAt",
       "retiredAt",
       "createdAt",
-      "updatedAt",
       "environment",
       "backgroundProcessIds"
     ],

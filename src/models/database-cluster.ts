@@ -3,7 +3,7 @@ import { maskConnection } from '../core/sensitive.js'
 import { resolveIncludedCollection } from '../api/jsonapi.js'
 import { DatabaseModel } from './database.js'
 import { defineModel } from './define-model.js'
-import { undeclaredRecord, undeclaredString } from './read.js'
+import { undeclaredRecord } from './read.js'
 import type { DatabaseCluster } from './types.js'
 
 /**
@@ -22,7 +22,6 @@ export const DatabaseClusterModel = defineModel<DatabaseCluster>()({
     'config',
     'connection',
     'createdAt',
-    'updatedAt',
     'supportsPitr',
     'earliestRestoreTime',
     'schemas',
@@ -41,7 +40,6 @@ export const DatabaseClusterModel = defineModel<DatabaseCluster>()({
     config: undeclaredRecord(resource.attributes, 'config'),
     connection: undeclaredRecord(resource.attributes, 'connection'),
     createdAt: resource.attributes?.created_at ?? null,
-    updatedAt: undeclaredString(resource.attributes, 'updated_at'),
     supportsPitr: readSupportsPitr(resource.attributes?.supports_pitr),
     earliestRestoreTime: resource.attributes?.earliest_restore_time ?? null,
     schemas: resolveIncludedCollection(
