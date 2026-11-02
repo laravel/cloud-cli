@@ -1,4 +1,4 @@
-import { block, writeAbove } from '@laravel/nib'
+import { block, writeAbove } from '@laravel/baton'
 import {
   contentColumns,
   contentColumnsAt,
@@ -11,7 +11,7 @@ import {
   wrap,
   type Lines,
   type View,
-} from '@laravel/nib/components'
+} from '@laravel/baton/components'
 import stringWidth from 'string-width'
 import { dateTime, duration } from '../../core/format.js'
 import {

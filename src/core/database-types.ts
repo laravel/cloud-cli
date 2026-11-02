@@ -1,5 +1,5 @@
 import type { ResolverContext } from './resolvers.js'
-import { booleanWord } from '@laravel/nib/oclif'
+import { booleanWord } from '@laravel/baton/oclif'
 import { CloudError } from './errors.js'
 
 /**

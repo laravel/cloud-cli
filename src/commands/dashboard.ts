@@ -1,7 +1,7 @@
 import { Args } from '@oclif/core'
 import type { CloudClient } from '../api/client.js'
 import { CloudCommand } from '../core/cloud-command.js'
-import { cli } from '@laravel/nib/oclif'
+import { cli } from '@laravel/baton/oclif'
 import { openUrl } from '../core/open.js'
 import { ensureRemoteGitRepo } from '../core/remote-repo.js'
 import { resolveEnvironment } from '../core/resolve-environment.js'

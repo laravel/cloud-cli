@@ -3,7 +3,7 @@ import { defaultRegion } from '../../core/default-region.js'
 import { fetchRegions } from '../../core/regions.js'
 import { oneOf } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '@laravel/nib/oclif'
+import { cli } from '@laravel/baton/oclif'
 import { CloudError } from '../../core/errors.js'
 import { WebsocketClusterModel } from '../../models/websocket-cluster.js'
 import {

@@ -1,4 +1,4 @@
-import { booleanWord } from '@laravel/nib/oclif'
+import { booleanWord } from '@laravel/baton/oclif'
 import { maskConnection } from '../core/sensitive.js'
 import { resolveIncludedCollection } from '../api/jsonapi.js'
 import { DatabaseModel } from './database.js'

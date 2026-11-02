@@ -1,4 +1,4 @@
-import { headlessUi as nibHeadless } from '@laravel/nib/headless'
+import { headlessUi as nibHeadless } from '@laravel/baton/headless'
 
 /**
  * The human-output surface, taken straight from the module that implements it rather than

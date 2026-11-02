@@ -1,7 +1,7 @@
 import { Args, Flags } from '@oclif/core'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '@laravel/nib/oclif'
+import { cli } from '@laravel/baton/oclif'
 import { duration } from '../../core/format.js'
 import { notify } from '../../core/notify.js'
 import { STATUS_POLL_MS } from '../../core/polling.js'

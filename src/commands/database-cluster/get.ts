@@ -1,6 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '@laravel/nib/oclif'
+import { cli } from '@laravel/baton/oclif'
 import { resolveDatabaseCluster } from '../../core/resolve-database-cluster.js'
 import { DatabaseClusterModel } from '../../models/database-cluster.js'
 import { recordLines } from '../../core/format.js'

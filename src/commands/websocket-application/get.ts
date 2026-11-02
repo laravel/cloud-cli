@@ -1,13 +1,13 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '@laravel/nib/oclif'
+import { cli } from '@laravel/baton/oclif'
 import {
   fetchWebsocketApplication,
   resolveWebsocketApplication,
 } from '../../core/resolve-websocket.js'
 import { WebsocketApplicationModel } from '../../models/websocket-application.js'
 import { timestamp } from '../../core/format.js'
-import { mask } from '@laravel/nib/core'
+import { mask } from '@laravel/baton/core'
 
 export default class WebsocketApplicationGet extends CloudCommand {
   static override description = 'Get WebSocket application details'

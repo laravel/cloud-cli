@@ -3,7 +3,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { CloudApiError } from '../api/errors.js'
 import type { CloudClient } from '../api/client.js'
 import { CloudCommand } from '../core/cloud-command.js'
-import { cli } from '@laravel/nib/oclif'
+import { cli } from '@laravel/baton/oclif'
 import {
   canonicalEditor,
   EDITOR_NAMES,
@@ -13,7 +13,7 @@ import {
 } from '../core/editors.js'
 import { CloudError } from '../core/errors.js'
 import { languageName, runsPhp } from '../models/environment.js'
-import { EXIT_CODES } from '@laravel/nib/core'
+import { EXIT_CODES } from '@laravel/baton/core'
 import { duration } from '../core/format.js'
 import { TICK_MS } from '../core/polling.js'
 import { resolveEnvironment } from '../core/resolve-environment.js'

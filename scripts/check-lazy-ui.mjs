@@ -4,7 +4,7 @@
  * nib's timeline — every prompt and view, and the Unicode width tables they measure with — takes
  * about 35ms to load, a large share of a JSON run's startup. Nothing on a `--json` path should
  * touch it, so `src/ui/output.ts` must only ever be reached through a dynamic `await import(...)`.
- * One stray top-level `import { block } from '@laravel/nib'` in a shared module undoes that, and no
+ * One stray top-level `import { block } from '@laravel/baton'` in a shared module undoes that, and no
  * test would notice — startup would just quietly get slower.
  *
  * It walks every chunk the entry imports statically, not just the entry: the bundle splits shared
@@ -20,9 +20,9 @@ import { dirname, join, relative } from 'node:path'
 const ENTRY = 'dist/index.js'
 
 const FORBIDDEN = new Map([
-  ['@laravel/nib', "nib's surface: every prompt and view"],
-  ['@laravel/nib/components', "nib's view pieces, which load the same"],
-  ['@laravel/nib/testing', 'a test-only entry'],
+  ['@laravel/baton', "nib's surface: every prompt and view"],
+  ['@laravel/baton/components', "nib's view pieces, which load the same"],
+  ['@laravel/baton/testing', 'a test-only entry'],
 ])
 
 if (!existsSync(ENTRY)) {

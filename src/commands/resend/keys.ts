@@ -1,6 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { listFlags, cli } from '@laravel/nib/oclif'
+import { listFlags, cli } from '@laravel/baton/oclif'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 import { fetchSendingKeys, SENDING_KEY_COLUMNS, whenResendIsAvailable } from '../../core/resend.js'
 import { ResendSendingKeyModel } from '../../models/resend-sending-key.js'

@@ -1,6 +1,6 @@
 import { zoneStatusValues } from '../../api/schema.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { listFlags, cli } from '@laravel/nib/oclif'
+import { listFlags, cli } from '@laravel/baton/oclif'
 import { fetchEdgeNetworks } from '../../core/resolve-edge-network.js'
 import { filterFlag, filterValue } from '../../core/list-filters.js'
 import { announceOrganization } from '../../core/resolvers.js'

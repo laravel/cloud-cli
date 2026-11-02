@@ -1,6 +1,6 @@
 import { Args, Flags } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '@laravel/nib/oclif'
+import { cli } from '@laravel/baton/oclif'
 import { resolveBucket, resolveBucketKey } from '../../core/resolve-bucket.js'
 
 export default class BucketKeyDelete extends CloudCommand {

@@ -1,4 +1,4 @@
-import { allOf, CommandExit, EXIT_CODES, type Form, type Page } from '@laravel/nib/core'
+import { allOf, CommandExit, EXIT_CODES, type Form, type Page } from '@laravel/baton/core'
 import { CloudApiError } from '../api/errors.js'
 import { pageQuery, toPage } from '../api/pages.js'
 import { integrationsUrl, OrganizationModel } from '../models/organization.js'

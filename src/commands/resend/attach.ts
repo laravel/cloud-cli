@@ -1,8 +1,8 @@
 import { Args, Flags } from '@oclif/core'
-import { writeWarningJson } from '@laravel/nib/core'
+import { writeWarningJson } from '@laravel/baton/core'
 import type { RequestBody } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '@laravel/nib/oclif'
+import { cli } from '@laravel/baton/oclif'
 import { neededPackage, requirePackage } from '../../core/composer.js'
 import {
   fetchSendingKeys,

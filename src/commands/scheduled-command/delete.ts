@@ -1,6 +1,6 @@
 import { Args, Flags } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '@laravel/nib/oclif'
+import { cli } from '@laravel/baton/oclif'
 import { resolveScheduledCommand } from '../../core/resolve-scheduled-command.js'
 
 export default class ScheduledCommandDelete extends CloudCommand {

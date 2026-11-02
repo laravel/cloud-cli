@@ -1,5 +1,5 @@
 import { CloudCommand } from '../../core/cloud-command.js'
-import { listFlags, cli } from '@laravel/nib/oclif'
+import { listFlags, cli } from '@laravel/baton/oclif'
 import { CACHE_COLUMNS, fetchCaches } from '../../core/resolve-cache.js'
 import { CacheModel } from '../../models/cache.js'
 import { announceOrganization } from '../../core/resolvers.js'

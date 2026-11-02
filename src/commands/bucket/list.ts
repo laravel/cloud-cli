@@ -1,5 +1,5 @@
 import { CloudCommand } from '../../core/cloud-command.js'
-import { listFlags, cli } from '@laravel/nib/oclif'
+import { listFlags, cli } from '@laravel/baton/oclif'
 import { BUCKET_COLUMNS, fetchBuckets } from '../../core/resolve-bucket.js'
 import { announceOrganization } from '../../core/resolvers.js'
 import { BucketModel } from '../../models/bucket.js'

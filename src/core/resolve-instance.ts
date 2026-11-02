@@ -1,5 +1,5 @@
 import { nullIfNotFound } from '../api/errors.js'
-import type { Page } from '@laravel/nib/core'
+import type { Page } from '@laravel/baton/core'
 import { pageQuery, toPage } from '../api/pages.js'
 import { InstanceModel } from '../models/instance.js'
 import type { Environment, Instance } from '../models/types.js'

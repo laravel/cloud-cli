@@ -1,6 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { listFlags, cli } from '@laravel/nib/oclif'
+import { listFlags, cli } from '@laravel/baton/oclif'
 import { fetchCommands } from '../../core/resolve-command.js'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 import { CommandModel, commandStatusLabel } from '../../models/command.js'

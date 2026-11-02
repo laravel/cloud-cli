@@ -13,8 +13,8 @@ import {
   type View,
   width as widthOf,
   wrap,
-} from '@laravel/nib/components'
-import { raw, sparkline, truncate } from '@laravel/nib/utils'
+} from '@laravel/baton/components'
+import { raw, sparkline, truncate } from '@laravel/baton/utils'
 import { centsToDollars, duration, relativeTime } from '../../core/format.js'
 import { formatMetric } from '../../core/metrics.js'
 import {

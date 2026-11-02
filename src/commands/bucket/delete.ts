@@ -1,8 +1,8 @@
 import { Args, Flags } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '@laravel/nib/oclif'
+import { cli } from '@laravel/baton/oclif'
 import { fetchBucketKeys, resolveBucket } from '../../core/resolve-bucket.js'
-import { allOf } from '@laravel/nib/core'
+import { allOf } from '@laravel/baton/core'
 
 export default class BucketDelete extends CloudCommand {
   static override description = 'Delete an object storage bucket'

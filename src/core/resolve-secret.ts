@@ -1,4 +1,4 @@
-import { type Page, listing } from '@laravel/nib/core'
+import { type Page, listing } from '@laravel/baton/core'
 import type { pathsSecretsGetParametersQuerySortValues } from '../api/schema.js'
 import { pageQuery, toPage } from '../api/pages.js'
 import { SecretModel } from '../models/secret.js'

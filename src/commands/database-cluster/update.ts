@@ -2,7 +2,7 @@ import { Args, Flags } from '@oclif/core'
 import type { CloudClient } from '../../api/client.js'
 import { asClusterConfig } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '@laravel/nib/oclif'
+import { cli } from '@laravel/baton/oclif'
 import { askConfigField, CONFIG_FLAGS, configFlag, updateKind } from '../../core/database-config.js'
 import type { DatabaseConfigField } from '../../core/database-types.js'
 import {

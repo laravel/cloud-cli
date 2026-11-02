@@ -1,6 +1,6 @@
 import { CloudCommand } from '../../core/cloud-command.js'
 
-import { listFlags, cli } from '@laravel/nib/oclif'
+import { listFlags, cli } from '@laravel/baton/oclif'
 import { APPLICATION_COLUMNS, fetchApplications } from '../../core/resolvers.js'
 import { ApplicationModel } from '../../models/application.js'
 import { filterFlag, filterValue } from '../../core/list-filters.js'

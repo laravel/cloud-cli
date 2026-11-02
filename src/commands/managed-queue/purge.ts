@@ -1,6 +1,6 @@
 import { Args, Flags } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '@laravel/nib/oclif'
+import { cli } from '@laravel/baton/oclif'
 import { actOnQueue } from '../../core/queue-action.js'
 import { resolveInstance } from '../../core/resolve-instance.js'
 import { InstanceModel } from '../../models/instance.js'

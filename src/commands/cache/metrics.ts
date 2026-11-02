@@ -1,6 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '@laravel/nib/oclif'
+import { cli } from '@laravel/baton/oclif'
 import { PERIOD_FLAG, periodQuery, showMetrics } from '../../core/metrics.js'
 import { resolveCache } from '../../core/resolve-cache.js'
 import { CacheMetricsModel, fromResponse } from '../../models/cache-metrics.js'

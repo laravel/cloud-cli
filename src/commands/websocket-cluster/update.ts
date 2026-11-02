@@ -1,7 +1,7 @@
 import { Args, Flags } from '@oclif/core'
 import type { RequestBody, WebsocketServerMaxConnection } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '@laravel/nib/oclif'
+import { cli } from '@laravel/baton/oclif'
 import { resolveWebsocketCluster } from '../../core/resolve-websocket.js'
 import type { ResolverContext } from '../../core/resolvers.js'
 import { WebsocketClusterModel } from '../../models/websocket-cluster.js'

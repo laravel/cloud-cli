@@ -10,7 +10,7 @@ import type {
 import { oneOf } from '../../api/requests.js'
 import { CORS_FLAGS, CORS_SETTINGS, type Cors } from '../../core/bucket-cors.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '@laravel/nib/oclif'
+import { cli } from '@laravel/baton/oclif'
 import { CloudError } from '../../core/errors.js'
 import { BucketModel, JURISDICTIONS, LOCATION_HINTS } from '../../models/bucket.js'
 import { filesystemLocationHintValues } from '../../api/schema.js'

@@ -1,5 +1,5 @@
-import { writeWarningJson } from '@laravel/nib/core'
-import { BaseCommand } from '@laravel/nib/oclif'
+import { writeWarningJson } from '@laravel/baton/core'
+import { BaseCommand } from '@laravel/baton/oclif'
 import { Flags } from '@oclif/core'
 import type { CloudClient } from '../api/client.js'
 import { createCloudClient } from '../api/client.js'

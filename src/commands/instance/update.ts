@@ -2,10 +2,10 @@ import { Args, Flags } from '@oclif/core'
 import type { InstanceScalingType, RequestBody } from '../../api/requests.js'
 import { asInstanceSize, oneOf } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli, booleanFlag, booleanWord, isTrue } from '@laravel/nib/oclif'
+import { cli, booleanFlag, booleanWord, isTrue } from '@laravel/baton/oclif'
 import { CloudError } from '../../core/errors.js'
 import { orList } from '../../core/format.js'
-import { writeWarningJson } from '@laravel/nib/core'
+import { writeWarningJson } from '@laravel/baton/core'
 import {
   categoryForInstanceType,
   fetchInstanceSizes,

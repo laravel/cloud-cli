@@ -3,10 +3,10 @@ import { sameResource } from '../../api/jsonapi.js'
 import type { BucketKeyPermission } from '../../api/requests.js'
 import { oneOf } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '@laravel/nib/oclif'
+import { cli } from '@laravel/baton/oclif'
 import { CloudError } from '../../core/errors.js'
 import { resolveBucket } from '../../core/resolve-bucket.js'
-import { mask } from '@laravel/nib/core'
+import { mask } from '@laravel/baton/core'
 import { BucketKeyModel } from '../../models/bucket-key.js'
 
 const PERMISSIONS: { value: BucketKeyPermission; label: string }[] = [

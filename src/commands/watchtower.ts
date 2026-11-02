@@ -1,6 +1,6 @@
 import { Args, Flags } from '@oclif/core'
 import { CloudCommand } from '../core/cloud-command.js'
-import { cli } from '@laravel/nib/oclif'
+import { cli } from '@laravel/baton/oclif'
 import { duration } from '../core/format.js'
 import { PERIOD_FLAG, periodQuery } from '../core/metrics.js'
 import { resolveEnvironment } from '../core/resolve-environment.js'

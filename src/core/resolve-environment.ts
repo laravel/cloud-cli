@@ -1,4 +1,4 @@
-import { type Page, allOf } from '@laravel/nib/core'
+import { type Page, allOf } from '@laravel/baton/core'
 import { nullIfNotFound } from '../api/errors.js'
 import { pageQuery, toPage } from '../api/pages.js'
 import { displayName, EnvironmentModel } from '../models/environment.js'

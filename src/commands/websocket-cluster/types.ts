@@ -1,5 +1,5 @@
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '@laravel/nib/oclif'
+import { cli } from '@laravel/baton/oclif'
 import { fetchWebsocketClusterTypes } from '../../core/websocket.js'
 
 /** A blank line after every stacked cell but the last row's, since the table draws no separators. */

@@ -2,7 +2,7 @@ import { Flags } from '@oclif/core'
 import ansis from 'ansis'
 import type { CloudClient } from '../api/client.js'
 import { CloudCommand } from '../core/cloud-command.js'
-import { cli } from '@laravel/nib/oclif'
+import { cli } from '@laravel/baton/oclif'
 import {
   bytes,
   centsToDollars,
@@ -25,7 +25,7 @@ import { fetchUsage, periodDateRange } from '../core/usage.js'
 import type { Ui } from '../ui/headless.js'
 import type { DetailEntry } from '../ui/output.js'
 import { fetchApplications } from '../core/resolvers.js'
-import { allOf } from '@laravel/nib/core'
+import { allOf } from '@laravel/baton/core'
 import { CloudError } from '../core/errors.js'
 
 /** `--period` takes a word or an offset; the API only takes the offset. */

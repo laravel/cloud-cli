@@ -16,7 +16,7 @@ import {
 import { defaultRegion } from '../../core/default-region.js'
 import { fetchRegions } from '../../core/regions.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli, booleanFlag, isTrue } from '@laravel/nib/oclif'
+import { cli, booleanFlag, isTrue } from '@laravel/baton/oclif'
 import { CloudError } from '../../core/errors.js'
 import { CacheModel } from '../../models/cache.js'
 import type { Cache } from '../../models/types.js'

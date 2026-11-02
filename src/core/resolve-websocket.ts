@@ -1,5 +1,5 @@
 import { nullIfNotFound } from '../api/errors.js'
-import type { Page } from '@laravel/nib/core'
+import type { Page } from '@laravel/baton/core'
 import { pageQuery, toPage } from '../api/pages.js'
 import { WebsocketApplicationModel } from '../models/websocket-application.js'
 import { WebsocketClusterModel } from '../models/websocket-cluster.js'

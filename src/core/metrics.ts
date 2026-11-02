@@ -2,7 +2,7 @@ import { Flags } from '@oclif/core'
 import { oneOf } from '../api/requests.js'
 import { metricPeriodValues } from '../api/schema.js'
 import type { MetricSeries, WebsocketClusterMetrics } from '../models/types.js'
-import { metricLayout, type MetricRow } from '@laravel/nib/utils'
+import { metricLayout, type MetricRow } from '@laravel/baton/utils'
 import type { Ui } from '../ui/headless.js'
 import { CloudError } from './errors.js'
 

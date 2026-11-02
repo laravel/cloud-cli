@@ -1,9 +1,9 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '@laravel/nib/oclif'
+import { cli } from '@laravel/baton/oclif'
 import { fetchBucketKey, resolveBucket, resolveBucketKey } from '../../core/resolve-bucket.js'
 import { BucketKeyModel } from '../../models/bucket-key.js'
-import { mask } from '@laravel/nib/core'
+import { mask } from '@laravel/baton/core'
 import { timestamp } from '../../core/format.js'
 
 export default class BucketKeyGet extends CloudCommand {

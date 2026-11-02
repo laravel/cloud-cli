@@ -1,4 +1,4 @@
-import type { Color } from '@laravel/nib/components'
+import type { Color } from '@laravel/baton/components'
 import type { FieldPath } from './define-model.js'
 import type { EnvironmentLog, LogLevel, LogType } from './types.js'
 

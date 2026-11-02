@@ -1,6 +1,6 @@
 import { Args, Flags } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '@laravel/nib/oclif'
+import { cli } from '@laravel/baton/oclif'
 import { resolveDatabaseSnapshot } from '../../core/resolve-database.js'
 import { resolveDatabaseCluster } from '../../core/resolve-database-cluster.js'
 

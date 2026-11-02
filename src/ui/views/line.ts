@@ -1,5 +1,5 @@
-import { padEnd, paint, width, type Style } from '@laravel/nib/components'
-import { printable, raw, RawString } from '@laravel/nib/utils'
+import { padEnd, paint, width, type Style } from '@laravel/baton/components'
+import { printable, raw, RawString } from '@laravel/baton/utils'
 
 /**
  * One line from differently styled pieces, cut to fit with an ellipsis where it would overflow.

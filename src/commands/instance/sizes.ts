@@ -1,5 +1,5 @@
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '@laravel/nib/oclif'
+import { cli } from '@laravel/baton/oclif'
 import { fetchInstanceSizeCategories } from '../../core/instance-sizes.js'
 
 export default class InstanceSizes extends CloudCommand {

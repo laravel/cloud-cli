@@ -1,6 +1,6 @@
 import { Args, Flags } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '@laravel/nib/oclif'
+import { cli } from '@laravel/baton/oclif'
 import { oneOf } from '../../api/requests.js'
 import { CloudError } from '../../core/errors.js'
 import { fetchLogs, LOG_TYPES, type LogFilters } from '../../core/environment-logs.js'

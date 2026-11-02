@@ -1,7 +1,7 @@
 /** Turning values into the shapes a person reads: money, timestamps, durations, truncation. */
 
-import type { DetailItem } from '@laravel/nib/components'
-import { relativeTime } from '@laravel/nib/utils'
+import type { DetailItem } from '@laravel/baton/components'
+import { relativeTime } from '@laravel/baton/utils'
 
 export const centsToDollars = (cents: number): string =>
   `$${(cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -117,7 +117,7 @@ export function dateTime(value: string | null): string | null {
 }
 
 /** nib's, so the date prompt and every detail view say relative time the same way. */
-export { relativeTime } from '@laravel/nib/utils'
+export { relativeTime } from '@laravel/baton/utils'
 
 /**
  * A timestamp for a `details`: the moment, with how long ago it was trailing dim behind it.

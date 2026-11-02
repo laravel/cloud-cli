@@ -1,6 +1,6 @@
-import { block, show } from '@laravel/nib'
-import { contentColumns, Interrupted, type View } from '@laravel/nib/components'
-import { registerLanguage } from '@laravel/nib/highlight'
+import { block, show } from '@laravel/baton'
+import { contentColumns, Interrupted, type View } from '@laravel/baton/components'
+import { registerLanguage } from '@laravel/baton/highlight'
 import php from 'highlight.js/lib/languages/php'
 import type { EnvironmentLog } from '../models/types.js'
 import {
@@ -14,7 +14,7 @@ import { watchtower as watchtowerView, type WatchtowerOptions } from './views/wa
  * nib's surface plus the views only Cloud has. Everything reaches the terminal through nib's
  * screen, so these take the same turns as its prompts and spinners.
  */
-export * from '@laravel/nib'
+export * from '@laravel/baton'
 
 // `tinker` shows the PHP it runs. Registered here because only a run with a person watching loads
 // this module.

@@ -1,12 +1,12 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '@laravel/nib/oclif'
+import { cli } from '@laravel/baton/oclif'
 import { timestamp } from '../../core/format.js'
 import { CHECKS, checkName, formatProbe } from '../../core/instance-probes.js'
 import { resolveInstance } from '../../core/resolve-instance.js'
 import { InstanceModel, replicaRange } from '../../models/instance.js'
 import type { Instance } from '../../models/types.js'
-import type { DetailEntry } from '@laravel/nib/components'
+import type { DetailEntry } from '@laravel/baton/components'
 
 export default class InstanceGet extends CloudCommand {
   static override description = 'Get instance details'

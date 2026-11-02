@@ -2,7 +2,7 @@ import { fetchCaches } from './resolve-cache.js'
 import { fetchDatabaseClusters } from './resolve-database-cluster.js'
 import { fetchWebsocketApplications, fetchWebsocketClusters } from './resolve-websocket.js'
 import type { ResolverContext } from './resolvers.js'
-import { allOf } from '@laravel/nib/core'
+import { allOf } from '@laravel/baton/core'
 
 /**
  * Picking the database, cache or WebSocket application an environment is wired to.

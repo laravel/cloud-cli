@@ -1,6 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '@laravel/nib/oclif'
+import { cli } from '@laravel/baton/oclif'
 import { timestamp } from '../../core/format.js'
 import { resolveScheduledCommand } from '../../core/resolve-scheduled-command.js'
 import { ScheduledCommandModel } from '../../models/scheduled-command.js'

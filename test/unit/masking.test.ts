@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { createForm, MASK } from '@laravel/nib/core'
+import { createForm, MASK } from '@laravel/baton/core'
 import { headlessUi } from '../../src/ui/headless.js'
 import { maskConnection } from '../../src/core/sensitive.js'
 import { maskEnvironmentVariables } from '../../src/models/environment.js'

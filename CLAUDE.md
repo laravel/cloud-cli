@@ -140,8 +140,8 @@ expect eof
   `src/index.ts` is generated from both shapes.
 - **Generated types stay behind `src/api/`.** `schema.ts` is the wire format; `src/models/` maps it
   to what we print.
-- **The framework is `@laravel/nib`**, a separate package in `../nib`, linked with `link:`. Its
-  entries: `@laravel/nib` (the surface) and `/components` (pieces for views) load the timeline; `/core`
+- **The framework is `@laravel/baton`**, a separate package in `../nib`, linked with `link:`. Its
+  entries: `@laravel/baton` (the surface) and `/components` (pieces for views) load the timeline; `/core`
   (`wantsJson`, `--fields`, masking, exit codes, JSON writers, errors, `form`, `listing`),
   `/oclif` (`BaseCommand`, list flags), `/headless`, `/callout`, `/highlight` and `/utils` never
   do, so JSON paths may import them statically. `src/ui/` keeps only what is Cloud's: the views in
@@ -153,7 +153,7 @@ expect eof
   different copy from the `BaseCommand` they extend. Remove the override when nib is published.
 - **Ink is still installed, and is not ours.** `@oclif/plugin-commands` draws `cloud commands` with
   `@oclif/table`, which brings Ink 5 and React 18. Nothing in `src` may import either.
-- **`CloudCommand` is nib's `BaseCommand`** (`@laravel/nib/oclif`, the one nib entry that imports
+- **`CloudCommand` is nib's `BaseCommand`** (`@laravel/baton/oclif`, the one nib entry that imports
   oclif) plus `connect`/`begin`/`client`, the config store, the cleartext-token warning, and
   Cloud's own surface from `ui()`. Emitting, masking, `browse`, `destroy`, `fieldsToChange`,
   `runSubcommand` and `catch` are nib's; so are `listFlags` and the `--limit` wording.
@@ -171,7 +171,7 @@ expect eof
   `ui.intro(...)` unconditionally. `Ui` is derived from `src/ui/output.ts`'s exports (nib's surface
   plus Cloud's views), never restated. `pnpm run check:lazy-ui` fails the build when anything
   statically reachable from `dist/index.js` — every chunk, not just the entry — imports
-  `@laravel/nib` or `@laravel/nib/components`. Loading them costs about 35ms.
+  `@laravel/baton` or `@laravel/baton/components`. Loading them costs about 35ms.
 
 ## The contract
 
@@ -232,7 +232,7 @@ Exceptions: `auth`, `auth:token`, `completions`, `repo:config` and `skills:insta
 - **`parse` stays at the call site.** It needs the concrete class to type its flags; a generic one
   in the base turns `flags.timeout` into `unknown`, which is the check that caught `min_replicas`
   going out as `"3"`.
-- **Examples go through nib's `cli()`** (`@laravel/nib/oclif`):
+- **Examples go through nib's `cli()`** (`@laravel/baton/oclif`):
   `cli('cache:get', 'cache:get my-cache --json')`. Only examples that pipe _into_ the CLI spell
   `<%= config.bin %>` inline.
 - **Anything that costs a request says so:** `spin('Fetching applications...')`.
@@ -539,7 +539,7 @@ a dim title.
 - **`titledBox` is the template for every boxed block.** Never hand-roll borders. Its header
   documents how to use it.
 - **`info`, `success`, `warning` and `error` are one line; `callout` is a titled box for a message
-  with steps**, and takes the same four as its `type`. Callout content is a string or parts from `@laravel/nib/callout`,
+  with steps**, and takes the same four as its `type`. Callout content is a string or parts from `@laravel/baton/callout`,
   which holds no timeline, so commands import it statically:
 
   ```ts
@@ -562,7 +562,7 @@ a dim title.
 - **A textarea opens with the cursor at the start; a text input at the end.** The textarea's
   viewport opens at the top, so a cursor at the end would sit off-screen.
 - **The table is a scrolling viewport**, not pages.
-- Shared helpers in `@laravel/nib/utils`: the key helpers (one stdin callback can be several
+- Shared helpers in `@laravel/baton/utils`: the key helpers (one stdin callback can be several
   keys), scrolling, `truncate`.
 
 ### Width and wrapping
@@ -659,7 +659,7 @@ nib's `docs/AGENTS.md` is the reference.
   full-screen view to `rows - 1` yourself, as the watchtower does, rather than lose its top.
 - **`ui.block` during a view writes above its frame**, once, and survives the view. Use it for
   anything that must stay on screen (finished deployments, log lines).
-- Views need no terminal: nib's `renderView` (`@laravel/nib/testing`) drives one and returns its
+- Views need no terminal: nib's `renderView` (`@laravel/baton/testing`) drives one and returns its
   frames as strings.
 
 ## Testing

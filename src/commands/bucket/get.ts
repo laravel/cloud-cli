@@ -1,6 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '@laravel/nib/oclif'
+import { cli } from '@laravel/baton/oclif'
 import { resolveBucket } from '../../core/resolve-bucket.js'
 import { BucketModel, jurisdictionLabel, locationHintLabel } from '../../models/bucket.js'
 import { recordLines, timestamp } from '../../core/format.js'

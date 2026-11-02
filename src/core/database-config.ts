@@ -1,7 +1,7 @@
 import type { Ui } from '../ui/headless.js'
 import type { DatabaseConfigField } from './database-types.js'
 import { Flags } from '@oclif/core'
-import { booleanFlag, isTrue } from '@laravel/nib/oclif'
+import { booleanFlag, isTrue } from '@laravel/baton/oclif'
 import { databaseDeploymentOptionValues } from '../api/schema.js'
 
 /**

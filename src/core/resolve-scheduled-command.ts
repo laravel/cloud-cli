@@ -1,5 +1,5 @@
 import { nullIfNotFound } from '../api/errors.js'
-import type { Page } from '@laravel/nib/core'
+import type { Page } from '@laravel/baton/core'
 import { pageQuery, toPage } from '../api/pages.js'
 import { ScheduledCommandModel } from '../models/scheduled-command.js'
 import type { Environment, Instance, ScheduledCommand } from '../models/types.js'
@@ -7,7 +7,7 @@ import { ID_PREFIX } from './id-prefixes.js'
 import { resolveInstance } from './resolve-instance.js'
 import { resolver } from './resolve.js'
 import type { ResolverContext } from './resolvers.js'
-import { truncate } from '@laravel/nib/utils'
+import { truncate } from '@laravel/baton/utils'
 import { memoize } from './memoize.js'
 
 export const fetchScheduledCommands = async (

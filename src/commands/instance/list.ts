@@ -1,6 +1,6 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { listFlags, cli } from '@laravel/nib/oclif'
+import { listFlags, cli } from '@laravel/baton/oclif'
 import { instanceScalingTypeValues, instanceTypeValues } from '../../api/schema.js'
 import { filterFlag, filterValue } from '../../core/list-filters.js'
 import { resolveEnvironment } from '../../core/resolve-environment.js'

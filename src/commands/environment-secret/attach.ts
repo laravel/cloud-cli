@@ -1,13 +1,13 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '@laravel/nib/oclif'
+import { cli } from '@laravel/baton/oclif'
 import { CloudError } from '../../core/errors.js'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 import { fetchSecrets } from '../../core/resolve-secret.js'
 import type { ResolverContext } from '../../core/resolvers.js'
 import { EnvironmentModel } from '../../models/environment.js'
 import type { Environment, Secret } from '../../models/types.js'
-import { allOf } from '@laravel/nib/core'
+import { allOf } from '@laravel/baton/core'
 
 export default class EnvironmentSecretAttach extends CloudCommand {
   static override description = 'Attach secrets to an environment'

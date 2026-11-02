@@ -1,5 +1,5 @@
 import { CloudCommand } from '../../core/cloud-command.js'
-import { listFlags, cli } from '@laravel/nib/oclif'
+import { listFlags, cli } from '@laravel/baton/oclif'
 import { announceOrganization } from '../../core/resolvers.js'
 import { SecretModel } from '../../models/secret.js'
 import { fetchSecrets, SECRET_COLUMNS } from '../../core/resolve-secret.js'

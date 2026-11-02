@@ -4,8 +4,8 @@ import {
   resolveIncluded,
   resolveIncludedCollection,
 } from '../api/jsonapi.js'
-import { MASK } from '@laravel/nib/core'
-import { printable, raw, type RawString } from '@laravel/nib/utils'
+import { MASK } from '@laravel/baton/core'
+import { printable, raw, type RawString } from '@laravel/baton/utils'
 import { ApplicationModel } from './application.js'
 import type { Model } from './define-model.js'
 import { defineModel } from './define-model.js'

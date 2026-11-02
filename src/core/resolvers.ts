@@ -1,4 +1,4 @@
-import { CliError, type Page, feedFor, listing, type Listing } from '@laravel/nib/core'
+import { CliError, type Page, feedFor, listing, type Listing } from '@laravel/baton/core'
 import { nullIfNotFound } from '../api/errors.js'
 import type { CloudClient } from '../api/client.js'
 import { pageQuery, toPage } from '../api/pages.js'

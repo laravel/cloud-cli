@@ -1,4 +1,4 @@
-import { block } from '@laravel/nib'
+import { block } from '@laravel/baton'
 import {
   boxWidth,
   contentColumnsAt,
@@ -14,8 +14,8 @@ import {
   titledBox,
   type Lines,
   type View,
-} from '@laravel/nib/components'
-import { truncate } from '@laravel/nib/utils'
+} from '@laravel/baton/components'
+import { truncate } from '@laravel/baton/utils'
 import { duration } from '../../core/format.js'
 import { STATUS_POLL_MS } from '../../core/polling.js'
 import { line } from './line.js'

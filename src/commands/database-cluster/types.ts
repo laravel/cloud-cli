@@ -1,6 +1,6 @@
 import { CloudCommand } from '../../core/cloud-command.js'
 import { byVersion, fetchDatabaseTypes } from '../../core/database-types.js'
-import { cli } from '@laravel/nib/oclif'
+import { cli } from '@laravel/baton/oclif'
 
 /** A blank line after every stacked cell but the last row's, since the table draws no separators. */
 const stack = (values: readonly string[], isLast: boolean): string =>

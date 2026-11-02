@@ -1,5 +1,5 @@
-import type { Columns } from '@laravel/nib/oclif'
-import { type Page, feedFor, listing, type Listing } from '@laravel/nib/core'
+import type { Columns } from '@laravel/baton/oclif'
+import { type Page, feedFor, listing, type Listing } from '@laravel/baton/core'
 import { CloudError } from './errors.js'
 import type { ResolverContext } from './resolvers.js'
 

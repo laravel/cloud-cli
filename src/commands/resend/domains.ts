@@ -1,6 +1,6 @@
 import { Flags } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { listFlags, cli } from '@laravel/nib/oclif'
+import { listFlags, cli } from '@laravel/baton/oclif'
 import { announceOrganization } from '../../core/resolvers.js'
 import {
   fetchResendDomains,

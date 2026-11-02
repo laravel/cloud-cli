@@ -1,11 +1,11 @@
 import { Args } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '@laravel/nib/oclif'
+import { cli } from '@laravel/baton/oclif'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 import { resolveApplication } from '../../core/resolvers.js'
 import { applicationUrl } from '../../models/application.js'
 import { EnvironmentModel, runsPhp, sender, statusLabel } from '../../models/environment.js'
-import type { DetailEntry } from '@laravel/nib/components'
+import type { DetailEntry } from '@laravel/baton/components'
 import type { Environment } from '../../models/types.js'
 import { maskEnvironmentVariables } from '../../models/environment.js'
 

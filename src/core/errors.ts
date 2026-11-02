@@ -1,4 +1,4 @@
-import { CliError } from '@laravel/nib/core'
+import { CliError } from '@laravel/baton/core'
 
 /**
  * A stable machine-readable error identifier. Callers can branch on `code` instead of matching

@@ -3,7 +3,7 @@ import type { CloudClient } from '../api/client.js'
 import { updateCommands } from '../core/build-deploy-commands.js'
 import { CloudCommand } from '../core/cloud-command.js'
 import { CloudError } from '../core/errors.js'
-import { cli } from '@laravel/nib/oclif'
+import { cli } from '@laravel/baton/oclif'
 import { customVariables, localVariables, notOnCloud } from '../core/env-file.js'
 import { duration } from '../core/format.js'
 import { detectProject, projectRoot } from '../core/project.js'
@@ -20,7 +20,7 @@ import {
   deploymentSeconds,
 } from '../models/deployment.js'
 import type { Application, Deployment, Environment } from '../models/types.js'
-import { link } from '@laravel/nib/callout'
+import { link } from '@laravel/baton/callout'
 import type { Ui } from '../ui/headless.js'
 
 /** What a failed deployment offers next. Named once, so an option and its branch cannot drift. */

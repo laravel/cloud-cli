@@ -1,5 +1,5 @@
 import { CloudError, type ErrorCode } from '../core/errors.js'
-import { EXIT_CODES } from '@laravel/nib/core'
+import { EXIT_CODES } from '@laravel/baton/core'
 
 type ValidationFields = Record<string, string[]>
 

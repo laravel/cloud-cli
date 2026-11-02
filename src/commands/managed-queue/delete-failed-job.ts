@@ -1,6 +1,6 @@
 import { Args, Flags } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '@laravel/nib/oclif'
+import { cli } from '@laravel/baton/oclif'
 import { resolveInstance } from '../../core/resolve-instance.js'
 import { moment } from '../../core/time-window.js'
 import { failedJobFromResource } from '../../models/managed-queue-failed-job.js'

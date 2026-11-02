@@ -1,4 +1,4 @@
-import { isSensitiveKey, maskSensitiveKeys } from '@laravel/nib/core'
+import { isSensitiveKey, maskSensitiveKeys } from '@laravel/baton/core'
 
 /** A connection's URL carries its password, so Cloud masks URLs on top of nib's secret names. */
 const isConnectionSecret = (key: string): boolean => isSensitiveKey(key) || /url|uri/i.test(key)

@@ -1,7 +1,7 @@
 import { Flags } from '@oclif/core'
 import type { IpAddressesByRegion } from '../../api/undocumented.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '@laravel/nib/oclif'
+import { cli } from '@laravel/baton/oclif'
 import type { Ui } from '../../ui/headless.js'
 
 type Addresses = { region: string; ipv4: string[]; ipv6: string[] }

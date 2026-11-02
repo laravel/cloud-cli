@@ -53,7 +53,7 @@ jobs:
 
       # After the install, or the frozen lockfile no longer matches. Testers resolve nib from Pilot,
       # which publishes nib's version with a `-beta.N` suffix.
-      - run: npm pkg set "dependencies.@laravel/nib=^$(node -p 'require("../nib/package.json").version')-beta.0"
+      - run: npm pkg set "dependencies.@laravel/baton=^$(node -p 'require("../nib/package.json").version')-beta.0"
 
       - run: npm version "$(node -p 'require("./package.json").version')-beta.${{ github.run_number }}" --no-git-tag-version
 

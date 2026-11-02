@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { chartOf, formatMetric, readSeries } from '../../src/core/metrics.js'
-import { sparkline } from '@laravel/nib/utils'
+import { sparkline } from '@laravel/baton/utils'
 
 describe('sparkline', () => {
   it('scales each value against the ceiling', () => {

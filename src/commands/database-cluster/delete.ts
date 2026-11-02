@@ -1,10 +1,10 @@
 import { Args, Flags } from '@oclif/core'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '@laravel/nib/oclif'
+import { cli } from '@laravel/baton/oclif'
 import { resolveDatabaseCluster } from '../../core/resolve-database-cluster.js'
 import { fetchDatabases } from '../../core/resolve-database.js'
-import { allOf } from '@laravel/nib/core'
+import { allOf } from '@laravel/baton/core'
 
 /** The API asks for a moment between deletes; this is how long it is given. */
 const PAUSE_MS = 5000

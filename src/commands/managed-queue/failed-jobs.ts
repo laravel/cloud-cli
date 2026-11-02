@@ -1,15 +1,15 @@
 import { Args } from '@oclif/core'
-import { type Page, feedFor } from '@laravel/nib/core'
+import { type Page, feedFor } from '@laravel/baton/core'
 import { pageQuery, toPage } from '../../api/pages.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { listFlags, cli } from '@laravel/nib/oclif'
+import { listFlags, cli } from '@laravel/baton/oclif'
 import { resolveInstance } from '../../core/resolve-instance.js'
 import {
   failedJobFromResource,
   ManagedQueueFailedJobModel,
 } from '../../models/managed-queue-failed-job.js'
 import type { ManagedQueueFailedJob } from '../../models/types.js'
-import { truncate } from '@laravel/nib/utils'
+import { truncate } from '@laravel/baton/utils'
 import { dateTime, timestamp } from '../../core/format.js'
 
 export default class ManagedQueueFailedJobList extends CloudCommand {

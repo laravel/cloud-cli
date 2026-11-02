@@ -1,4 +1,4 @@
-import { type Page, allOf } from '@laravel/nib/core'
+import { type Page, allOf } from '@laravel/baton/core'
 import { pageQuery, toPage } from '../api/pages.js'
 import { EdgeNetworkModel } from '../models/edge-network.js'
 import type { EdgeNetwork } from '../models/types.js'
