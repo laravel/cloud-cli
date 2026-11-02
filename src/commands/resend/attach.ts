@@ -3,7 +3,7 @@ import { writeWarningJson } from '@laravel/nib/core'
 import type { RequestBody } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '@laravel/nib/oclif'
-import { lacksPackage, requirePackage } from '../../core/composer.js'
+import { neededPackage, requirePackage } from '../../core/composer.js'
 import {
   fetchSendingKeys,
   resolveResendEnvironment,
@@ -22,7 +22,11 @@ type Body = RequestBody<'/environments/{environment}/resend', 'post'>
 /** Cloud sets these from the integration, and removes any copies from the environment's own. */
 const INJECTED_VARIABLES = ['RESEND_API_KEY', 'MAIL_MAILER', 'MAIL_FROM_ADDRESS', 'MAIL_FROM_NAME']
 
-const RESEND_PACKAGE = 'resend/resend-php'
+/**
+ * Only Laravel needs a package: every other stack reads `RESEND_API_KEY` itself. Resend's Laravel
+ * package is what the docs install; the bare SDK also works with Laravel's own transport.
+ */
+const RESEND_PACKAGES = { laravel: ['resend/resend-laravel', 'resend/resend-php'] } as const
 
 export default class ResendAttach extends CloudCommand {
   static override description = 'Attach Resend to an environment so it can send email'
@@ -105,7 +109,7 @@ export default class ResendAttach extends CloudCommand {
       )
     })
 
-    const missingPackage = await lacksPackage(RESEND_PACKAGE)
+    const missingPackage = await neededPackage(RESEND_PACKAGES)
     const replaced = INJECTED_VARIABLES.filter((key) =>
       environment.environmentVariables.some((variable) => variable.key === key),
     )
@@ -118,9 +122,9 @@ export default class ResendAttach extends CloudCommand {
         : [
             `Resend now sets ${INJECTED_VARIABLES.join(', ')}, so these were removed from the environment variables: ${replaced.join(', ')}.`,
           ]),
-      ...(missingPackage && !this.isInteractive
+      ...(missingPackage !== null && !this.isInteractive
         ? [
-            `Laravel needs the ${RESEND_PACKAGE} package to send through Resend. Run \`composer require ${RESEND_PACKAGE}\`, then deploy.`,
+            `Laravel needs the ${missingPackage} package to send through Resend. Run \`composer require ${missingPackage}\`, then deploy.`,
           ]
         : []),
     ]
@@ -135,8 +139,8 @@ export default class ResendAttach extends CloudCommand {
 
     this.respond(updated)
 
-    if (missingPackage) {
-      await offerToInstallPackage(ui)
+    if (missingPackage !== null) {
+      await offerToInstallPackage(ui, missingPackage)
     }
 
     ui.success(`Resend attached to \`${updated.name}\`.`)
@@ -173,17 +177,17 @@ async function selectSendingKey(
  * Running `composer require` in someone's repository is not something to do unasked, so a run
  * with nobody there is only told. Resend is attached either way.
  */
-async function offerToInstallPackage(ui: Ui): Promise<void> {
-  ui.warning(`Laravel needs the \`${RESEND_PACKAGE}\` package to send through Resend.`)
+async function offerToInstallPackage(ui: Ui, name: string): Promise<void> {
+  ui.warning(`Laravel needs the \`${name}\` package to send through Resend.`)
 
-  if (!(await ui.confirm({ label: `Install \`${RESEND_PACKAGE}\` now?` }))) {
+  if (!(await ui.confirm({ label: `Install \`${name}\` now?` }))) {
     return
   }
 
   try {
-    await ui.spin(`Installing \`${RESEND_PACKAGE}\`...`, () => requirePackage(RESEND_PACKAGE))
+    await ui.spin(`Installing \`${name}\`...`, () => requirePackage(name))
   } catch {
-    ui.error(`Could not install \`${RESEND_PACKAGE}\`. Run \`composer require ${RESEND_PACKAGE}\`.`)
+    ui.error(`Could not install \`${name}\`. Run \`composer require ${name}\`.`)
 
     return
   }

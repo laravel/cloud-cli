@@ -204,7 +204,28 @@ describe('resend:attach', () => {
 
     succeeded(run)
     expect(run.stderr).toContain('removed from the environment variables: MAIL_MAILER')
-    expect(run.stderr).toContain('composer require resend/resend-php')
+    expect(run.stderr).toContain('composer require resend/resend-laravel')
+  })
+
+  it('asks for no package when Laravel has the bare SDK, or the app is not Laravel', async () => {
+    for (const files of [
+      {
+        'composer.json': JSON.stringify({
+          require: { 'laravel/framework': '^12.0', 'resend/resend-php': '^1.0' },
+        }),
+      },
+      { 'composer.json': JSON.stringify({ require: { 'symfony/framework-bundle': '^7.0' } }) },
+      { Gemfile: "gem 'rails'\n" },
+    ]) {
+      const run = await runCloud(
+        ['resend:attach', 'env-1', '--from-address=team@example.com'],
+        ROUTES,
+        { files },
+      )
+
+      succeeded(run)
+      expect(run.stderr).not.toContain('composer require')
+    }
   })
 
   it('picks the only environment without Resend when none is given', async () => {

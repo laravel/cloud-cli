@@ -4,7 +4,7 @@ import type { RequestBody } from '../../api/requests.js'
 import { asInstanceSize } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '@laravel/nib/oclif'
-import { lacksPackage, requirePackage } from '../../core/composer.js'
+import { neededPackage, requirePackage } from '../../core/composer.js'
 import { CloudError } from '../../core/errors.js'
 import type { Form } from '@laravel/nib/core'
 import { fetchInstanceSizes, type InstanceSize, sizeOption } from '../../core/instance-sizes.js'
@@ -14,7 +14,13 @@ import type { Instance } from '../../models/types.js'
 import type { Ui } from '../../ui/headless.js'
 
 /** A managed queue dispatches through the AWS SDK, so the application has to have it. */
-const AWS_SDK = 'aws/aws-sdk-php'
+/** What each framework dispatches to a managed queue with; no other stack can use one. */
+const QUEUE_PACKAGES = {
+  laravel: ['aws/aws-sdk-php'],
+  symfony: ['laravel/laravel-cloud-symfony'],
+} as const
+
+const SYMFONY_BUNDLE = 'Laravel\\Cloud\\Symfony\\LaravelCloudBundle'
 
 /**
  * Whether a managed-queue size belongs to the current generation.
@@ -74,7 +80,7 @@ export default class ManagedQueueCreate extends CloudCommand {
     const { args, flags } = await this.parse(ManagedQueueCreate)
     const { ui, client, context } = await this.begin('Create Managed Queue', flags)
 
-    await offerToInstallSdk(ui)
+    await offerToInstallPackage(ui)
 
     const form = this.form(ui, { flags, args })
 
@@ -213,15 +219,24 @@ export default class ManagedQueueCreate extends CloudCommand {
  * Running `composer require` in someone's repository is not something to do unasked, so a run
  * with nobody there skips it. The queue is created either way.
  */
-async function offerToInstallSdk(ui: Ui): Promise<void> {
-  if (!(await lacksPackage(AWS_SDK))) {
+async function offerToInstallPackage(ui: Ui): Promise<void> {
+  const name = await neededPackage(QUEUE_PACKAGES)
+
+  if (name === null) {
     return
   }
 
-  ui.warning('The aws/aws-sdk-php package is required to create a managed queue.')
+  ui.warning(`The \`${name}\` package is required to use a managed queue.`)
 
-  if (await ui.confirm({ label: 'Install it now?' })) {
-    await ui.spin('Installing aws/aws-sdk-php...', () => requirePackage(AWS_SDK))
+  if (!(await ui.confirm({ label: 'Install it now?' }))) {
+    return
+  }
+
+  await ui.spin(`Installing \`${name}\`...`, () => requirePackage(name))
+
+  // The package has no Flex recipe, so nothing registers the bundle for you.
+  if (name === QUEUE_PACKAGES.symfony[0]) {
+    ui.info(`Register \`${SYMFONY_BUNDLE}\` in \`config/bundles.php\`.`)
   }
 }
 
