@@ -17,9 +17,9 @@ catalog:
   vite-plus: 0.3.1
 overrides:
   '@laravel/baton': link:../nib
-  # A linked nib resolves its peers from its own node_modules. A second oclif runs commands that
-  # extend nib's `BaseCommand` on a different copy from the one they were built on. Remove both
-  # once nib is published.
+  # A linked Baton resolves its peers from its own node_modules. A second oclif runs commands that
+  # extend Baton's `BaseCommand` on a different copy from the one they were built on. Remove both
+  # once Baton is published.
   '@oclif/core': link:../nib/node_modules/@oclif/core
   vite@*: 'catalog:'
   vitest@*: 'catalog:'

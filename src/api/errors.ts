@@ -30,7 +30,7 @@ export class CloudApiError extends CloudError {
             ? EXIT_CODES.authRequired
             : EXIT_CODES.failure,
       ...(options.fields ? { fields: options.fields } : {}),
-      // A 422 is the API refusing what was sent, which is what nib's `form` asks again about.
+      // A 422 is the API refusing what was sent, which is what Baton's `form` asks again about.
       rejected: status === 422,
     })
     this.name = 'CloudApiError'

@@ -1,4 +1,4 @@
-import { headlessUi as nibHeadless } from '@laravel/baton/headless'
+import { headlessUi as batonHeadless } from '@laravel/baton/headless'
 
 /**
  * The human-output surface, taken straight from the module that implements it rather than
@@ -12,7 +12,7 @@ export type Ui = typeof import('./output.js')
 
 /** Handed back on JSON runs, so human chrome can never leak into machine output. */
 export const headlessUi: Ui = {
-  ...nibHeadless,
+  ...batonHeadless,
 
   // A headless run has the loop in the command instead: it emits a line per status change,
   // which is the same events without a thousand identical ones in a CI log.

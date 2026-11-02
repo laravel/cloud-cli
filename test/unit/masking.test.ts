@@ -17,7 +17,7 @@ describe('sensitive values', () => {
     expect(maskEnvironmentVariables(variables, true)).toEqual(variables)
   })
 
-  // nib leaves URLs alone; a Cloud connection's URL carries its password.
+  // Baton leaves URLs alone; a Cloud connection's URL carries its password.
   it('masks a connection’s URL along with its secrets', () => {
     const connection = {
       hostname: 'db.example.com',

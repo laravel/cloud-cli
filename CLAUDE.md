@@ -28,7 +28,7 @@ release. Add a tool name to select part of the graph. For example, run
 
 # Cloud CLI (TypeScript)
 
-The command line for Laravel Cloud, built on oclif (commands) and nib (interactive UI). Internals
+The command line for Laravel Cloud, built on oclif (commands) and Baton (interactive UI). Internals
 are ours to shape. The public surface — `--json`, `--fields`, exit codes, the config file — is a
 contract with its consumers.
 
@@ -131,7 +131,7 @@ expect eof
 | ----------- | ------------------------------------------------------- |
 | `api/`      | the wire: generated `schema.ts`, client, errors, paging |
 | `models/`   | the shapes we print, mapped from the wire               |
-| `ui/`       | Cloud's own views, on top of nib                        |
+| `ui/`       | Cloud's own views, on top of Baton                      |
 | `commands/` | the surface                                             |
 | `core/`     | the machinery the rest stand on                         |
 
@@ -140,35 +140,35 @@ expect eof
   `src/index.ts` is generated from both shapes.
 - **Generated types stay behind `src/api/`.** `schema.ts` is the wire format; `src/models/` maps it
   to what we print.
-- **The framework is `@laravel/baton`**, a separate package in `../nib`, linked with `link:`. Its
+- **The framework is `@laravel/baton`**, a separate package in `../nib` (the checkout kept nib's old name, and `airlift` links it there too), linked with `link:`. Its
   entries: `@laravel/baton` (the surface) and `/components` (pieces for views) load the timeline; `/core`
   (`wantsJson`, `--fields`, masking, exit codes, JSON writers, errors, `form`, `listing`),
   `/oclif` (`BaseCommand`, list flags), `/headless`, `/callout`, `/highlight` and `/utils` never
   do, so JSON paths may import them statically. `src/ui/` keeps only what is Cloud's: the views in
-  `src/ui/views/` (deploy monitor, logs, watchtower), and `help.ts`, which is nib's `BaseHelp` retitled
-  "Laravel Cloud CLI". nib supplies help's colors, so `package.json` has no `oclif.theme`; adding
-  one overrides nib's key by key.
-- **A linked nib must share Cloud's oclif.** It resolves it from `../nib/node_modules`, so
+  `src/ui/views/` (deploy monitor, logs, watchtower), and `help.ts`, which is Baton's `BaseHelp` retitled
+  "Laravel Cloud CLI". Baton supplies help's colors, so `package.json` has no `oclif.theme`; adding
+  one overrides Baton's key by key.
+- **A linked Baton must share Cloud's oclif.** It resolves it from `../nib/node_modules`, so
   `pnpm-workspace.yaml` overrides `@oclif/core` to that copy. Two copies of oclif run commands on a
-  different copy from the `BaseCommand` they extend. Remove the override when nib is published.
+  different copy from the `BaseCommand` they extend. Remove the override when Baton is published.
 - **Ink is still installed, and is not ours.** `@oclif/plugin-commands` draws `cloud commands` with
   `@oclif/table`, which brings Ink 5 and React 18. Nothing in `src` may import either.
-- **`CloudCommand` is nib's `BaseCommand`** (`@laravel/baton/oclif`, the one nib entry that imports
+- **`CloudCommand` is Baton's `BaseCommand`** (`@laravel/baton/oclif`, the one Baton entry that imports
   oclif) plus `connect`/`begin`/`client`, the config store, the cleartext-token warning, and
   Cloud's own surface from `ui()`. Emitting, masking, `browse`, `destroy`, `fieldsToChange`,
-  `runSubcommand` and `catch` are nib's; so are `listFlags` and the `--limit` wording.
+  `runSubcommand` and `catch` are Baton's; so are `listFlags` and the `--limit` wording.
 - **`codeBlock` holds output with no language, `output` or `result`; any other language is code.**
-  nib colors only languages a CLI registers, and Cloud registers PHP in `src/ui/output.ts`. The
+  Baton colors only languages a CLI registers, and Cloud registers PHP in `src/ui/output.ts`. The
   `shell` blocks in `completions` are code but stay uncolored.
-- **Rebuild nib after changing it** (`pnpm run dev` there watches). Cloud reads its `dist`.
-- **Errors are nib's `CliError`.** `CloudError` subclasses it to narrow `code` to Cloud's codes,
-  and nib's `BaseCommand.catch` matches the base class, since nib's `form` and `listing` throw
+- **Rebuild Baton after changing it** (`pnpm run dev` there watches). Cloud reads its `dist`.
+- **Errors are Baton's `CliError`.** `CloudError` subclasses it to narrow `code` to Cloud's codes,
+  and Baton's `BaseCommand.catch` matches the base class, since Baton's `form` and `listing` throw
   their own. `CloudApiError` sets `rejected` on a 422, which is what `form` asks again about.
-- **Only nib's screen writes human output to stdout.** Cloud's views go through `ui.show` and
-  `ui.block`, so they take turns with nib's prompts and spinners.
+- **Only Baton's screen writes human output to stdout.** Cloud's views go through `ui.show` and
+  `ui.block`, so they take turns with Baton's prompts and spinners.
 - **JSON runs never load the timeline.** `CloudCommand.init()` imports `src/ui/output.ts` only when
   someone is watching, and `ui()` returns `headlessUi`, a no-op surface, otherwise, so commands call
-  `ui.intro(...)` unconditionally. `Ui` is derived from `src/ui/output.ts`'s exports (nib's surface
+  `ui.intro(...)` unconditionally. `Ui` is derived from `src/ui/output.ts`'s exports (Baton's surface
   plus Cloud's views), never restated. `pnpm run check:lazy-ui` fails the build when anything
   statically reachable from `dist/index.js` — every chunk, not just the entry — imports
   `@laravel/baton` or `@laravel/baton/components`. Loading them costs about 35ms.
@@ -232,7 +232,7 @@ Exceptions: `auth`, `auth:token`, `completions`, `repo:config` and `skills:insta
 - **`parse` stays at the call site.** It needs the concrete class to type its flags; a generic one
   in the base turns `flags.timeout` into `unknown`, which is the check that caught `min_replicas`
   going out as `"3"`.
-- **Examples go through nib's `cli()`** (`@laravel/baton/oclif`):
+- **Examples go through Baton's `cli()`** (`@laravel/baton/oclif`):
   `cli('cache:get', 'cache:get my-cache --json')`. Only examples that pipe _into_ the CLI spell
   `<%= config.bin %>` inline.
 - **Anything that costs a request says so:** `spin('Fetching applications...')`.
@@ -326,7 +326,7 @@ Every list endpoint pages at 100. `normalize.mjs` adds `page` and `per_page` to 
 operation; `per_page=100` goes out on every request even though the API ignores it today.
 
 - **A fetcher returns one `Page`, never an array** (`src/api/pages.ts` reads Laravel's paginator
-  into nib's `Page`; nib's `listing` walks). The caller decides how far to go.
+  into Baton's `Page`; Baton's `listing` walks). The caller decides how far to go.
 - **Printing stops at `--limit`** (default 1000, `0` for all). A JSON run that stopped short warns
   with `writeWarningJson` and still emits a bare array; a person is told before the table. Use
   `listing`, `respondWithList` and `explainLimit` on `CloudCommand`.
@@ -361,7 +361,7 @@ operation; `per_page=100` goes out on every request even though the API ignores 
 
 ### Writes: forms
 
-nib's `createForm` holds a command's inputs. The body goes inside `form.submit(...)` and re-runs on
+Baton's `createForm` holds a command's inputs. The body goes inside `form.submit(...)` and re-runs on
 a 422: resolved fields return instantly, and only fields the API named are asked again, seeded with
 the rejected value.
 
@@ -507,7 +507,7 @@ the thing (`Could not push: <stderr>`), or a spinner's `...`. Errors say "Could 
 - A delete names what it removed.
 - No `successfully`; the green `✔` says it.
 - A message that is also a `--json` payload is split: backticks and the stop belong to the human
-  line only. `destroy()` already has separate `json` and `done`. An error needs nothing: nib
+  line only. `destroy()` already has separate `json` and `done`. An error needs nothing: Baton
   writes a `CliError`'s `machineMessage`, which drops the backticks, so write the human line.
 - Exceptions: commands whose last word is a bare URL (`application:create`, `application:update`,
   `dashboard`, `browser`), and `ship`'s `Shipped!`.
@@ -520,7 +520,7 @@ the thing (`Could not push: <stderr>`), or a spinner's `...`. Errors say "Could 
 ```
 
 **Backticks mark anything someone might type back** — in prose, callouts, notes, box titles,
-spinner and task labels. `codeSpans` in nib's `src/render/spans.ts` is the one implementation. It
+spinner and task labels. `codeSpans` in Baton's `src/render/spans.ts` is the one implementation. It
 styles the text _around_ a span rather than wrapping it, so a cyan name stays full strength inside
 a dim title.
 
@@ -570,8 +570,8 @@ a dim title.
 - **Boxes take `BOX_WIDTH`** (64, clamped to the terminal); content wraps rather than widening.
   Notes wrap to the same measure.
 - **Nothing writes into the terminal's last cell.** Every clamp goes through `usable()` in
-  nib's `screen.ts` (terminal less a one-column `MARGIN`); `contentColumns()` takes the rail off that.
-- **Wrap prose with `wrapProse`** (nib's `src/wrap.ts`), which breaks on tokens. A backtick span and
+  Baton's `screen.ts` (terminal less a one-column `MARGIN`); `contentColumns()` takes the rail off that.
+- **Wrap prose with `wrapProse`** (Baton's `src/wrap.ts`), which breaks on tokens. A backtick span and
   anything that looks like a URL are one token however long, so they stay copyable. A token wider
   than the measure gets its own line. Punctuation right after a token stays attached.
 - **`wrapLines` is different**: character-exact slices so a textarea cursor maps to a row and
@@ -583,13 +583,13 @@ a dim title.
 
 ### Color and glyphs
 
-| role                                | color                            |
-| ----------------------------------- | -------------------------------- |
-| rail, box borders, connectors, caps | `RAIL_COLOR` (gray / `90`)       |
-| labels, box titles, trailing ids    | dim (`2`)                        |
-| values                              | green                            |
-| intro and active/search state       | cyan                             |
-| status glyphs                       | per `glyph` in nib's `glyphs.ts` |
+| role                                | color                              |
+| ----------------------------------- | ---------------------------------- |
+| rail, box borders, connectors, caps | `RAIL_COLOR` (gray / `90`)         |
+| labels, box titles, trailing ids    | dim (`2`)                          |
+| values                              | green                              |
+| intro and active/search state       | cyan                               |
+| status glyphs                       | per `glyph` in Baton's `glyphs.ts` |
 
 | glyph | means                              | color  |
 | ----- | ---------------------------------- | ------ |
@@ -611,14 +611,14 @@ a dim title.
 
 - **Shown to a person as `2026-09-16 08:49:12 UTC`**, via `dateTime` in `src/core/format.ts`.
   `--json` keeps ISO 8601.
-- **Always UTC.** Cloud runs in UTC, so every `ui.dateTime` passes `utc: true` (nib's prompt is
+- **Always UTC.** Cloud runs in UTC, so every `ui.dateTime` passes `utc: true` (Baton's prompt is
   local time otherwise); converting only what is read would restore a database to the wrong hour.
 - **Detail views add relative time**, trailing dim: `timestamp()` gives
   `2026-09-16 08:49:12 UTC 3 hours ago`. Tables and picker labels stay on `dateTime()`.
-- **`relativeTime`** (nib's `src/time.ts`) is the one wording; `core/format.ts` re-exports it and
-  nib's `moment.ts` delegates to it.
+- **`relativeTime`** (Baton's `src/time.ts`) is the one wording; `core/format.ts` re-exports it and
+  Baton's `moment.ts` delegates to it.
 - **The `dateTime` prompt is a bounded moment edited a field at a time**, not a calendar. Its rules
-  live in nib's `src/moment.ts`; read it before changing the component.
+  live in Baton's `src/moment.ts`; read it before changing the component.
 - **Turn a moment into a `Date` only through `toDate`**, which takes the zone. The `Date`
   constructor always reads local time. Catch this class of bug with `TZ=Asia/Tokyo vp test`.
 
@@ -629,7 +629,7 @@ Masked, and lifted by `--show-sensitive`:
 - `ApiToken.token`, with a four-character suffix so tokens stay tellable apart
 - `BucketKey.secretAccessKey`
 - `Cache.connection` and `DatabaseCluster.connection`, by key, recursively, through
-  `maskConnection` (`src/core/sensitive.ts`), which adds `url` and `uri` to nib's secret names
+  `maskConnection` (`src/core/sensitive.ts`), which adds `url` and `uri` to Baton's secret names
 - `Environment.environmentVariables`
 - `WebsocketApplication.secret`
 
@@ -642,9 +642,9 @@ in CI logs. `secret:create`, `secret:update` and `environment:variables` mark th
 
 ## Views
 
-A view is nib's `View`: a state, a `render(state, columns)` returning `Lines`, a `keypress` and a
+A view is Baton's `View`: a state, a `render(state, columns)` returning `Lines`, a `keypress` and a
 `start` for timers and fetching. `ui.show` draws it at the bottom of the timeline until it ends.
-nib's `docs/AGENTS.md` is the reference.
+Baton's `docs/AGENTS.md` is the reference.
 
 - **Build every visible string with `paint`** (or `dim`, `cyan`), which strips terminal control
   sequences from API strings. A string already painted — a glyph — goes through `raw()` if it has
@@ -653,13 +653,13 @@ nib's `docs/AGENTS.md` is the reference.
   which splits an escape sequence. `spread` puts two pieces at either end of a line.
 - **Ctrl-C never reaches `keypress`**; it rejects `ui.show` with `Interrupted`. Cloud's watches
   treat it as `q` (`watch` in `src/ui/output.ts`).
-- **One read can carry several keystrokes**; nib splits them, so `keypress` sees one key at a time.
+- **One read can carry several keystrokes**; Baton splits them, so `keypress` sees one key at a time.
 - **`process.stdout.columns` can be `0`.** Use `|| 80`, never `?? 80`.
-- **A frame taller than the terminal can't be erased**; nib draws only its bottom rows. Size a
+- **A frame taller than the terminal can't be erased**; Baton draws only its bottom rows. Size a
   full-screen view to `rows - 1` yourself, as the watchtower does, rather than lose its top.
 - **`ui.block` during a view writes above its frame**, once, and survives the view. Use it for
   anything that must stay on screen (finished deployments, log lines).
-- Views need no terminal: nib's `renderView` (`@laravel/baton/testing`) drives one and returns its
+- Views need no terminal: Baton's `renderView` (`@laravel/baton/testing`) drives one and returns its
   frames as strings.
 
 ## Testing
@@ -865,15 +865,15 @@ in 04:32` shows only when idle.
 
 ### `completions`, the not-found hook, `skills:install`
 
-- **`completions` is nib's `Completions` command**, subclassed only to take Cloud's global flags.
-  It generates scripts from `this.config.commands` for zsh, bash and fish (nib's
+- **`completions` is Baton's `Completions` command**, subclassed only to take Cloud's global flags.
+  It generates scripts from `this.config.commands` for zsh, bash and fish (Baton's
   `src/completions.ts`) and writes them where the shell already reads. Key aliases by id —
   oclif lists each alias twice. zsh's `_arguments` needs `\\` on every line but the last; check
   with `zsh -n`.
 - **Don't add `@oclif/plugin-autocomplete` back.** Wrong command name, no fish, powershell errors
   on `:`, and it installs into oclif's cache. `@oclif/plugin-commands` stays; the surface diff reads
   `cloud commands --json`.
-- **nib's `commandNotFound` replaces `@oclif/plugin-not-found`**, so the error draws on our
+- **Baton's `commandNotFound` replaces `@oclif/plugin-not-found`**, so the error draws on our
   timeline and no second prompt library reads stdin. `src/index.ts` exports it as
   `COMMAND_NOT_FOUND`, declared in `package.json` under `oclif.hooks`. Exit code 127. Suggestions
   cap at edit distance `max(2, length / 3)`. With none to offer it points at `cloud --help`.

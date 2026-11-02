@@ -91,7 +91,7 @@ type WatchtowerState = {
 /** Four tiles need about twenty columns each to say anything useful. */
 const TILES_ACROSS = 88
 
-/** One column short of the edge, for the reason `usable()` in nib's `screen.ts` gives. */
+/** One column short of the edge, for the reason `usable()` in Baton's `screen.ts` gives. */
 const MARGIN = 1
 
 const SPARK = 16

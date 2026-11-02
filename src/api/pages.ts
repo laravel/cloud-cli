@@ -1,8 +1,8 @@
 import type { Page } from '@laravel/baton/core'
 
 /**
- * The wire half of pagination: what to ask for, and Laravel's paginator read into nib's `Page`.
- * Walking the pages is nib's `listing`.
+ * The wire half of pagination: what to ask for, and Laravel's paginator read into Baton's `Page`.
+ * Walking the pages is Baton's `listing`.
  */
 
 /** What every list endpoint serves today, whatever `per_page` asks for. */

@@ -139,7 +139,7 @@ describe('--fields', () => {
   })
 
   it('emits {} when a filter matches nothing', async () => {
-    // It emitted `[]` until nib took over `--fields`, a leftover of PHP's one array type.
+    // It emitted `[]` until Baton took over `--fields`, a leftover of PHP's one array type.
     const run = await runCloud(['application:get', 'app-1', '--fields=nonsense'], {
       ...ORGANIZATION,
       'GET /applications/{application}': { data: application(), included: [organization()] },

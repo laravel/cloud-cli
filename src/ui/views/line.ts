@@ -4,7 +4,7 @@ import { printable, raw, RawString } from '@laravel/baton/utils'
 /**
  * One line from differently styled pieces, cut to fit with an ellipsis where it would overflow.
  *
- * nib's `truncate` measures plain text, and cutting a line after it is styled would split an escape
+ * Baton's `truncate` measures plain text, and cutting a line after it is styled would split an escape
  * sequence; so each piece is measured and cut before it is painted. A plain string is unstyled
  * text, a tuple is text and its style, and a `RawString` is something already painted — a glyph —
  * which is kept whole or dropped, never cut.

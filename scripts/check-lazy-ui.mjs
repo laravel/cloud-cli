@@ -1,7 +1,7 @@
 /**
  * Fails if the terminal UI stack is statically reachable from the CLI entry point.
  *
- * nib's timeline — every prompt and view, and the Unicode width tables they measure with — takes
+ * Baton's timeline — every prompt and view, and the Unicode width tables they measure with — takes
  * about 35ms to load, a large share of a JSON run's startup. Nothing on a `--json` path should
  * touch it, so `src/ui/output.ts` must only ever be reached through a dynamic `await import(...)`.
  * One stray top-level `import { block } from '@laravel/baton'` in a shared module undoes that, and no
@@ -12,7 +12,7 @@
  * entry. Dynamic imports are where the walk stops, which is the whole point of them.
  *
  * What costs startup is Node resolving and evaluating a module, which is exactly what a static
- * import causes; the build externalizes dependencies, so nib's own code is never inlined.
+ * import causes; the build externalizes dependencies, so Baton's own code is never inlined.
  */
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
@@ -20,8 +20,8 @@ import { dirname, join, relative } from 'node:path'
 const ENTRY = 'dist/index.js'
 
 const FORBIDDEN = new Map([
-  ['@laravel/baton', "nib's surface: every prompt and view"],
-  ['@laravel/baton/components', "nib's view pieces, which load the same"],
+  ['@laravel/baton', "Baton's surface: every prompt and view"],
+  ['@laravel/baton/components', "Baton's view pieces, which load the same"],
   ['@laravel/baton/testing', 'a test-only entry'],
 ])
 

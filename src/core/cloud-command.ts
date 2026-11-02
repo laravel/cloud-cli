@@ -10,7 +10,7 @@ import type { ResolverContext } from './resolvers.js'
 import { resolveApiToken } from './token.js'
 
 /**
- * nib's `BaseCommand`, plus what only Cloud has: its own views on the surface, and a client whose
+ * Baton's `BaseCommand`, plus what only Cloud has: its own views on the surface, and a client whose
  * token — and so whose organization — may take a question to choose.
  */
 export abstract class CloudCommand extends BaseCommand<Ui> {
@@ -28,7 +28,7 @@ export abstract class CloudCommand extends BaseCommand<Ui> {
   /** Cloud's timeline, once `init` has loaded it for a person to see. */
   private timeline: Ui | undefined
 
-  /** As nib's: the timeline is imported only when someone is watching. */
+  /** As Baton's: the timeline is imported only when someone is watching. */
   override async init(): Promise<void> {
     await super.init()
 
@@ -37,7 +37,7 @@ export abstract class CloudCommand extends BaseCommand<Ui> {
     }
   }
 
-  /** Cloud's surface: nib's, plus the deploy monitor, the log views and the watchtower. */
+  /** Cloud's surface: Baton's, plus the deploy monitor, the log views and the watchtower. */
   protected override ui(): Ui {
     return this.jsonEnabled() ? headlessUi : (this.timeline ?? headlessUi)
   }

@@ -116,7 +116,7 @@ export function dateTime(value: string | null): string | null {
   return `${date} ${time} UTC`
 }
 
-/** nib's, so the date prompt and every detail view say relative time the same way. */
+/** Baton's, so the date prompt and every detail view say relative time the same way. */
 export { relativeTime } from '@laravel/baton/utils'
 
 /**

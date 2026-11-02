@@ -20,7 +20,7 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
-      # Cloud depends on `link:../nib`, so nib must sit beside it.
+      # Cloud depends on `link:../nib`, so Baton must sit beside it.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: cloud-cli
@@ -28,7 +28,7 @@ jobs:
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: laravel/nib
+          repository: laravel/baton
           path: nib
           token: ${{ secrets.NIB_CHECKOUT_TOKEN }}
           persist-credentials: false
@@ -45,14 +45,14 @@ jobs:
             cloud-cli/pnpm-lock.yaml
             nib/pnpm-lock.yaml
 
-      # Cloud's override points oclif into nib's node_modules, so nib installs first.
+      # Cloud's override points oclif into Baton's node_modules, so Baton installs first.
       - run: pnpm install --frozen-lockfile && pnpm run build
         working-directory: nib
 
       - run: pnpm install --frozen-lockfile
 
-      # After the install, or the frozen lockfile no longer matches. Testers resolve nib from Pilot,
-      # which publishes nib's version with a `-beta.N` suffix.
+      # After the install, or the frozen lockfile no longer matches. Testers resolve Baton from Pilot,
+      # which publishes Baton's version with a `-beta.N` suffix.
       - run: npm pkg set "dependencies.@laravel/baton=^$(node -p 'require("../nib/package.json").version')-beta.0"
 
       - run: npm version "$(node -p 'require("./package.json").version')-beta.${{ github.run_number }}" --no-git-tag-version

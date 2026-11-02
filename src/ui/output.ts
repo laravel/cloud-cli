@@ -11,7 +11,7 @@ import { logLines, logTail as logTailView, type LogTailOptions } from './views/l
 import { watchtower as watchtowerView, type WatchtowerOptions } from './views/watchtower.js'
 
 /**
- * nib's surface plus the views only Cloud has. Everything reaches the terminal through nib's
+ * Baton's surface plus the views only Cloud has. Everything reaches the terminal through Baton's
  * screen, so these take the same turns as its prompts and spinners.
  */
 export * from '@laravel/baton'

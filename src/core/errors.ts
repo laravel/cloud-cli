@@ -17,7 +17,7 @@ export type ErrorCode =
   /** A flag or argument oclif's parser refused: unknown, missing, or a value it cannot take. */
   | 'invalid_usage'
 
-/** Cloud's errors: nib's, with `code` narrowed to the codes above. */
+/** Cloud's errors: Baton's, with `code` narrowed to the codes above. */
 export class CloudError extends CliError<ErrorCode> {
   constructor(message: string, options: ConstructorParameters<typeof CliError<ErrorCode>>[1] = {}) {
     super(message, options)
