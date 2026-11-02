@@ -5,12 +5,6 @@ import { detectProject } from './project.js'
  * `managed-queue:create` needs the AWS SDK to dispatch to; `resend:attach` needs Resend's.
  */
 
-export async function hasPackage(name: string, directory = process.cwd()): Promise<boolean> {
-  const project = await detectProject(directory)
-
-  return project?.runtime === 'php' && project.packages.has(name)
-}
-
 /** Only a Composer project can be missing a package; anywhere else there is nothing to add it to. */
 export async function lacksPackage(name: string, directory = process.cwd()): Promise<boolean> {
   const project = await detectProject(directory)

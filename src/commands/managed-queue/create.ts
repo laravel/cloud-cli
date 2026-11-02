@@ -4,7 +4,7 @@ import type { RequestBody } from '../../api/requests.js'
 import { asInstanceSize } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '@laravel/nib/oclif'
-import { hasPackage, requirePackage } from '../../core/composer.js'
+import { lacksPackage, requirePackage } from '../../core/composer.js'
 import { CloudError } from '../../core/errors.js'
 import type { Form } from '@laravel/nib/core'
 import { fetchInstanceSizes, type InstanceSize, sizeOption } from '../../core/instance-sizes.js'
@@ -214,7 +214,7 @@ export default class ManagedQueueCreate extends CloudCommand {
  * with nobody there skips it. The queue is created either way.
  */
 async function offerToInstallSdk(ui: Ui): Promise<void> {
-  if (await hasPackage(AWS_SDK)) {
+  if (!(await lacksPackage(AWS_SDK))) {
     return
   }
 
