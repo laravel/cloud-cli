@@ -297,6 +297,7 @@
       "retryReservedUntil"
     ],
     "organization": ["id", "name", "slug"],
+    "scheduled-command": ["id", "command", "schedule", "name", "createdAt", "instanceId"],
     "secret": ["id", "key", "notes", "createdAt", "updatedAt"],
     "websocket-application": [
       "id",

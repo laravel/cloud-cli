@@ -1432,6 +1432,58 @@ export interface paths {
     patch: operations['public.buckets.update']
     trace?: never
   }
+  '/instances/{instance}/scheduled-commands': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List scheduled commands
+     * @description Get a list of all scheduled commands for the given instance.
+     */
+    get: operations['public.instances.scheduled-commands.index']
+    put?: never
+    /**
+     * Create scheduled command
+     * @description Schedule a new command to run on an instance.
+     */
+    post: operations['public.instances.scheduled-commands.store']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/scheduled-commands/{scheduledCommand}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Get scheduled command
+     * @description Get the details of a specific scheduled command.
+     */
+    get: operations['public.scheduled-commands.show']
+    put?: never
+    post?: never
+    /**
+     * Delete scheduled command
+     * @description Delete a scheduled command.
+     */
+    delete: operations['public.scheduled-commands.destroy']
+    options?: never
+    head?: never
+    /**
+     * Update scheduled command
+     * @description Update a scheduled command.
+     */
+    patch: operations['public.scheduled-commands.update']
+    trace?: never
+  }
   '/secrets/public-key': {
     parameters: {
       query?: never
@@ -1858,7 +1910,6 @@ export interface components {
           /** @constant */
           protocol: 'redis'
           username?: string | null
-          password?: string | null
         }
       }
       relationships?: {
@@ -2022,7 +2073,12 @@ export interface components {
       type: 'commands'
       attributes?: {
         command: string
+        /** @description The command output. When `output_truncated` is true, this is only the last ~1 MB of the output, or null when the output is too large to return. */
         output: string | null
+        /** @description Whether `output` is incomplete. Download the full output from `output_url`. */
+        output_truncated: boolean
+        /** @description A short-lived signed URL that downloads the full output. Present only when `output_truncated` is true. */
+        output_url: string | null
         status: components['schemas']['CommandStatus']
         exit_code: components['schemas']['ExitCode'] | null
         failure_reason: string | null
@@ -2257,6 +2313,24 @@ export interface components {
       /** @description How often, in seconds (1–60), the queue is polled for new jobs. Null for non-queue instances. */
       polling_interval?: number | null
     }
+    /** CreateScheduledCommandRequest */
+    CreateScheduledCommandRequest: {
+      /**
+       * @description A friendly name for the scheduled command.
+       * @example Prune stale models
+       */
+      name?: string | null
+      /**
+       * @description The command to run. Each command can only be scheduled once per instance.
+       * @example php artisan model:prune
+       */
+      command: string
+      /**
+       * @description A five-field cron expression, evaluated in UTC. The @yearly, @annually, @monthly, @weekly, @daily, @midnight, and @hourly descriptors are also accepted.
+       * @example 0 0 * * *
+       */
+      schedule: string
+    }
     /**
      * DaemonStrategyType
      * @enum {string}
@@ -2398,7 +2472,6 @@ export interface components {
           /** @enum {string} */
           driver: 'mysql' | 'pgsql'
           username?: string
-          password?: string
         }
       }
       relationships?: {
@@ -2965,10 +3038,12 @@ export interface components {
       | 'django'
       | 'fastapi'
       | 'flask'
+      | 'pelican'
       | 'python'
       | 'java'
       | 'spring'
       | 'rust'
+      | 'zola'
       | 'axum'
       | 'rocket'
       | 'actix'
@@ -3003,6 +3078,10 @@ export interface components {
         sleep_with_app: boolean | null
         /** @description Minutes of inactivity before the app hibernates. Null when hibernation is off, and for non-app instances. */
         hibernation_timeout: number | null
+        /** @description Whether the app is served by Laravel Octane. Null for non-app instances. */
+        uses_octane: boolean | null
+        /** @description Whether the app runs an Inertia SSR server. Null for non-app instances. */
+        uses_inertia_ssr: boolean | null
         /**
          * @description Custom health checks for the app's web process, keyed by `startup`, `readiness`, and `liveness`. Unset checks and
          *     fields use the platform defaults. A path selects HTTP and a port alone selects TCP. Timing overrides without a path or port keep the default handler. Null when no custom checks are set, and for non-app instances.
@@ -3044,6 +3123,9 @@ export interface components {
         }
         backgroundProcesses?: {
           data: components['schemas']['BackgroundProcessResourceIdentifier'][]
+        }
+        scheduledCommands?: {
+          data: components['schemas']['ScheduledCommandResourceIdentifier'][]
         }
       }
     }
@@ -3345,6 +3427,31 @@ export interface components {
      * @enum {string}
      */
     RobotsTag: 'index, follow' | 'noindex, nofollow'
+    /** ScheduledCommandResource */
+    ScheduledCommandResource: {
+      id: string
+      /** @enum {string} */
+      type: 'scheduled_commands'
+      attributes?: {
+        name: string | null
+        command: string
+        /** @description The cron expression the command runs on, evaluated in UTC. */
+        schedule: string
+        /** Format: date-time */
+        created_at: string | null
+      }
+      relationships?: {
+        instance?: {
+          data: components['schemas']['InstanceResourceIdentifier'] | null
+        }
+      }
+    }
+    /** ScheduledCommandResourceIdentifier */
+    ScheduledCommandResourceIdentifier: {
+      /** @enum {string} */
+      type: 'scheduled_commands'
+      id: string
+    }
     /** SecretResource */
     SecretResource: {
       id: string
@@ -4011,6 +4118,24 @@ export interface components {
       from_address: string
       from_name: string
     }
+    /** UpdateScheduledCommandRequest */
+    UpdateScheduledCommandRequest: {
+      /**
+       * @description A friendly name for the scheduled command.
+       * @example Prune stale models
+       */
+      name?: string | null
+      /**
+       * @description The command to run. Each command can only be scheduled once per instance.
+       * @example php artisan model:prune
+       */
+      command?: string
+      /**
+       * @description A five-field cron expression, evaluated in UTC. The @yearly, @annually, @monthly, @weekly, @daily, @midnight, and @hourly descriptors are also accepted.
+       * @example 0 0 * * *
+       */
+      schedule?: string
+    }
     /** UpdateSecretRequest */
     UpdateSecretRequest: {
       key_pair_id?: string
@@ -4070,7 +4195,6 @@ export interface components {
         /** Format: date-time */
         created_at: string | null
         key?: string
-        secret?: string
       }
       relationships?: {
         server?: {
@@ -7700,7 +7824,7 @@ export interface operations {
         'filter[type]'?: string
         'filter[size]'?: string
         'filter[scaling_type]'?: string
-        include?: ('environment' | 'backgroundProcesses')[]
+        include?: ('environment' | 'backgroundProcesses' | 'scheduledCommands')[]
         page?: number
         per_page?: number
       }
@@ -7749,6 +7873,7 @@ export interface operations {
             included?: (
               | components['schemas']['EnvironmentResource']
               | components['schemas']['BackgroundProcessResource']
+              | components['schemas']['ScheduledCommandResource']
             )[]
           }
         }
@@ -7784,6 +7909,7 @@ export interface operations {
             included?: (
               | components['schemas']['EnvironmentResource']
               | components['schemas']['BackgroundProcessResource']
+              | components['schemas']['ScheduledCommandResource']
             )[]
           }
         }
@@ -7836,7 +7962,7 @@ export interface operations {
   'public.instances.show': {
     parameters: {
       query?: {
-        include?: ('environment' | 'backgroundProcesses')[]
+        include?: ('environment' | 'backgroundProcesses' | 'scheduledCommands')[]
       }
       header?: never
       path: {
@@ -7858,6 +7984,7 @@ export interface operations {
             included?: (
               | components['schemas']['EnvironmentResource']
               | components['schemas']['BackgroundProcessResource']
+              | components['schemas']['ScheduledCommandResource']
             )[]
           }
         }
@@ -7917,6 +8044,7 @@ export interface operations {
             included?: (
               | components['schemas']['EnvironmentResource']
               | components['schemas']['BackgroundProcessResource']
+              | components['schemas']['ScheduledCommandResource']
             )[]
           }
         }
@@ -7949,6 +8077,7 @@ export interface operations {
             included?: (
               | components['schemas']['EnvironmentResource']
               | components['schemas']['BackgroundProcessResource']
+              | components['schemas']['ScheduledCommandResource']
             )[]
           }
           'application/json': string
@@ -7982,6 +8111,7 @@ export interface operations {
             included?: (
               | components['schemas']['EnvironmentResource']
               | components['schemas']['BackgroundProcessResource']
+              | components['schemas']['ScheduledCommandResource']
             )[]
           }
           'application/json': string
@@ -8015,6 +8145,7 @@ export interface operations {
             included?: (
               | components['schemas']['EnvironmentResource']
               | components['schemas']['BackgroundProcessResource']
+              | components['schemas']['ScheduledCommandResource']
             )[]
           }
           'application/json': string
@@ -8048,6 +8179,7 @@ export interface operations {
             included?: (
               | components['schemas']['EnvironmentResource']
               | components['schemas']['BackgroundProcessResource']
+              | components['schemas']['ScheduledCommandResource']
             )[]
           }
           'application/json': string
@@ -8460,6 +8592,182 @@ export interface operations {
           'application/vnd.api+json': {
             data: components['schemas']['FilesystemResource']
             included?: components['schemas']['FilesystemKeyResource'][]
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+      422: components['responses']['ValidationException']
+    }
+  }
+  'public.instances.scheduled-commands.index': {
+    parameters: {
+      query?: {
+        include?: 'instance'[]
+        page?: number
+        per_page?: number
+      }
+      header?: never
+      path: {
+        /** @description The instance identifier */
+        instance: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Paginated set of `ScheduledCommandResource` */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/vnd.api+json': {
+            data: components['schemas']['ScheduledCommandResource'][]
+            links: {
+              first?: string
+              last?: string
+              prev?: string
+              next?: string
+            }
+            meta: {
+              current_page: number
+              from: number | null
+              last_page: number
+              /** @description Generated paginator links. */
+              links: {
+                url: string | null
+                label: string
+                active: boolean
+              }[]
+              /** @description Base path for paginator generated URLs. */
+              path: string | null
+              /** @description Number of items shown per page. */
+              per_page: number
+              /** @description Number of the last item in the slice. */
+              to: number | null
+              /** @description Total number of items being paginated. */
+              total: number
+            }
+            included?: components['schemas']['InstanceResource'][]
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+    }
+  }
+  'public.instances.scheduled-commands.store': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description The instance identifier */
+        instance: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateScheduledCommandRequest']
+      }
+    }
+    responses: {
+      /** @description `ScheduledCommandResource` */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/vnd.api+json': {
+            data: components['schemas']['ScheduledCommandResource']
+            included?: components['schemas']['InstanceResource'][]
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+      422: components['responses']['ValidationException']
+    }
+  }
+  'public.scheduled-commands.show': {
+    parameters: {
+      query?: {
+        include?: 'instance'[]
+      }
+      header?: never
+      path: {
+        /** @description The scheduled command identifier */
+        scheduledCommand: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description `ScheduledCommandResource` */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/vnd.api+json': {
+            data: components['schemas']['ScheduledCommandResource']
+            included?: components['schemas']['InstanceResource'][]
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+    }
+  }
+  'public.scheduled-commands.destroy': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description The scheduled command identifier */
+        scheduledCommand: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+    }
+  }
+  'public.scheduled-commands.update': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description The scheduled command identifier */
+        scheduledCommand: string
+      }
+      cookie?: never
+    }
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['UpdateScheduledCommandRequest']
+      }
+    }
+    responses: {
+      /** @description `ScheduledCommandResource` */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/vnd.api+json': {
+            data: components['schemas']['ScheduledCommandResource']
+            included?: components['schemas']['InstanceResource'][]
           }
         }
       }
@@ -9420,16 +9728,22 @@ export const pathsEnvironmentsEnvironmentGetParametersQueryIncludeValues: Readon
 ]
 export const pathsEnvironmentsEnvironmentInstancesGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/environments/{environment}/instances']['get']['parameters']['query']['include']
-> = ['environment', 'backgroundProcesses']
+> = ['environment', 'backgroundProcesses', 'scheduledCommands']
 export const pathsInstancesInstanceGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/instances/{instance}']['get']['parameters']['query']['include']
-> = ['environment', 'backgroundProcesses']
+> = ['environment', 'backgroundProcesses', 'scheduledCommands']
 export const pathsBucketsGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/buckets']['get']['parameters']['query']['include']
 > = ['keys']
 export const pathsBucketsFilesystemGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/buckets/{filesystem}']['get']['parameters']['query']['include']
 > = ['keys']
+export const pathsInstancesInstanceScheduledCommandsGetParametersQueryIncludeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/instances/{instance}/scheduled-commands']['get']['parameters']['query']['include']
+> = ['instance']
+export const pathsScheduledCommandsScheduledCommandGetParametersQueryIncludeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/scheduled-commands/{scheduledCommand}']['get']['parameters']['query']['include']
+> = ['instance']
 export const pathsSecretsGetParametersQuerySortValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/secrets']['get']['parameters']['query']['sort']
 > = ['key', '-key', 'created_at', '-created_at']
@@ -9906,10 +10220,12 @@ export const frameworkValues: ReadonlyArray<
   'django',
   'fastapi',
   'flask',
+  'pelican',
   'python',
   'java',
   'spring',
   'rust',
+  'zola',
   'axum',
   'rocket',
   'actix',
@@ -10068,6 +10384,12 @@ export const resendRegionValues: ReadonlyArray<
 export const robotsTagValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['RobotsTag']
 > = ['index, follow', 'noindex, nofollow']
+export const scheduledCommandResourceTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['ScheduledCommandResource']['type']
+> = ['scheduled_commands']
+export const scheduledCommandResourceIdentifierTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['ScheduledCommandResourceIdentifier']['type']
+> = ['scheduled_commands']
 export const secretResourceTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['SecretResource']['type']
 > = ['secrets']

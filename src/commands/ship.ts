@@ -1,5 +1,4 @@
 import { Flags } from '@oclif/core'
-import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import type { CloudClient } from '../api/client.js'
 import { oneOf, type RequestBody } from '../api/requests.js'
@@ -18,7 +17,7 @@ import {
   databaseWordFrom,
   derivedName,
 } from '../core/provision.js'
-import type { Project } from '../core/project.js'
+import { detectProject, projectRoot, type Project } from '../core/project.js'
 import { fetchRegions } from '../core/regions.js'
 import { remoteRepo } from '../core/git.js'
 import {
@@ -312,7 +311,7 @@ export default class Ship extends CloudCommand {
   ): Promise<void> {
     try {
       const { avatarCandidates, uploadAvatar } = await import('../core/avatars.js')
-      const [path] = await avatarCandidates(await projectPath(rootDirectory))
+      const [path] = await avatarCandidates(await projectRoot(rootDirectory))
 
       if (path === undefined) {
         return
@@ -332,7 +331,7 @@ export default class Ship extends CloudCommand {
     rootDirectory: string | null,
   ): Promise<void> {
     const variables = await customVariables(
-      await projectPath(rootDirectory),
+      await projectRoot(rootDirectory),
       await detect(rootDirectory),
     )
 
@@ -620,27 +619,8 @@ const normalizeRoot = (value: string | undefined): string | null => {
   return trimmed === '' ? null : trimmed
 }
 
-/**
- * Where the application lives on disk, which is not always where the command was run.
- *
- * Shipping a monorepo means running from the repository root and naming a subdirectory, so the
- * project this command inspects for `composer.json`, `.env` and an icon is that subdirectory.
- */
-async function projectPath(rootDirectory: string | null): Promise<string> {
-  if (rootDirectory === null) {
-    return process.cwd()
-  }
-
-  const { getRoot } = await import('../core/git.js')
-
-  return join((await getRoot()) ?? process.cwd(), rootDirectory)
-}
-
-async function detect(rootDirectory: string | null): Promise<Project | null> {
-  const { detectProject } = await import('../core/project.js')
-
-  return detectProject(await projectPath(rootDirectory))
-}
+const detect = async (rootDirectory: string | null): Promise<Project | null> =>
+  detectProject(await projectRoot(rootDirectory))
 
 /**
  * Cloud runs scheduled tasks for PHP applications only, and Octane and Inertia SSR are Laravel

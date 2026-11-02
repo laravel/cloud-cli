@@ -75,6 +75,22 @@ type Files = Map<string, string | null>
 const detected = new Map<string, Promise<Project | null>>()
 
 /**
+ * Where the application lives on disk, which is not always where the command was run.
+ *
+ * A monorepo is run from the repository root with a subdirectory named, so the project a command
+ * inspects for `composer.json`, `.env` and an icon is that subdirectory.
+ */
+export async function projectRoot(rootDirectory: string | null): Promise<string> {
+  if (rootDirectory === null) {
+    return process.cwd()
+  }
+
+  const { getRoot } = await import('./git.js')
+
+  return join((await getRoot()) ?? process.cwd(), rootDirectory)
+}
+
+/**
  * Null when nothing here is something Cloud can build. Each caller decides what that means for
  * it; guessing a runtime would put Laravel questions in front of a Go app, which is the problem
  * this exists to solve.

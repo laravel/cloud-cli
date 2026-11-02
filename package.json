@@ -37,7 +37,7 @@
     "prepack": "pnpm run build",
     "dev": "tsx bin/dev.ts",
     "manifest": "oclif manifest",
-    "api:fetch": "curl -sSL https://cloud.laravel.com/api-docs/api.json -o openapi/cloud-api.json",
+    "api:fetch": "curl -sSL https://cloud.laravel.com/api-docs/api.json -o openapi/cloud-api.json && vp fmt openapi/cloud-api.json",
     "api:normalize": "node openapi/normalize.mjs",
     "api:generate": "pnpm run api:normalize && node openapi/generate.mjs && vp fmt src/api/schema.ts",
     "test": "vp test run",
@@ -189,6 +189,9 @@
       },
       "resend": {
         "description": "Send an environment's email through Resend"
+      },
+      "scheduled-command": {
+        "description": "Manage commands that run on a schedule"
       },
       "secret": {
         "description": "Manage secrets"

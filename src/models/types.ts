@@ -325,6 +325,17 @@ export type BackgroundProcess = {
   force: boolean | null
 }
 
+export type ScheduledCommand = {
+  id: string
+  /** Unique on its instance, so it is the handle; the name is an optional label beside it. */
+  command: string
+  /** A five-field cron expression or a descriptor such as `@daily`, evaluated in UTC. */
+  schedule: string
+  name: string | null
+  createdAt: string | null
+  instanceId: string | null
+}
+
 export type Command = {
   id: string
   /**

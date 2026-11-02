@@ -5,9 +5,9 @@ import type { Project } from './project.js'
 /**
  * A project's own environment file, and which of its variables are worth offering.
  *
- * `ship` reads it to ask whether the variables a person added themselves should go up with the
- * application. Two kinds are never offered. A key the framework's starter ships with is not
- * interesting — Cloud sets its own `DB_*`, `REDIS_*` and the rest. And a value pointing at the
+ * `ship` and `deploy --push-env` read it to offer the variables a person added themselves. Two
+ * kinds are never offered. A key the framework's starter ships with is not interesting — Cloud
+ * sets its own `DB_*`, `REDIS_*` and the rest. And a value pointing at the
  * local machine would be actively wrong on Cloud, whatever the key is called: a `DB_HOST` of
  * `127.0.0.1`, a `DATABASE_URL` at `localhost`.
  */
@@ -183,12 +183,11 @@ const LOCAL_HOST =
 
 export const pointsAtLocalMachine = (value: string): boolean => LOCAL_HOST.test(value)
 
-/** What someone added on top of the framework's starter, with nothing that only works locally. */
-export async function customVariables(
+/** Every variable the project's environment files set, stock keys and local hosts included. */
+export async function localVariables(
   root: string,
   project: Project | null,
 ): Promise<Map<string, string>> {
-  const stock = stockKeys(project)
   const variables = new Map<string, string>()
 
   for (const file of envFiles(project)) {
@@ -197,6 +196,17 @@ export async function customVariables(
     }
   }
 
+  return variables
+}
+
+/** What someone added on top of the framework's starter, with nothing that only works locally. */
+export async function customVariables(
+  root: string,
+  project: Project | null,
+): Promise<Map<string, string>> {
+  const stock = stockKeys(project)
+  const variables = await localVariables(root, project)
+
   for (const [key, value] of variables) {
     if (stock.has(key) || pointsAtLocalMachine(value)) {
       variables.delete(key)
@@ -204,4 +214,14 @@ export async function customVariables(
   }
 
   return variables
+}
+
+/** The local keys Cloud lacks or holds a different value for, in the order the file has them. */
+export function notOnCloud(
+  local: ReadonlyMap<string, string>,
+  remote: readonly { key: string; value: string }[],
+): string[] {
+  const cloud = new Map(remote.map(({ key, value }) => [key, value]))
+
+  return [...local].filter(([key, value]) => cloud.get(key) !== value).map(([key]) => key)
 }

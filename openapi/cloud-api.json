@@ -35,6 +35,9 @@
       "name": "Background Processes"
     },
     {
+      "name": "Scheduled Commands"
+    },
+    {
       "name": "Database Clusters"
     },
     {
@@ -7621,7 +7624,7 @@
               "type": "array",
               "items": {
                 "type": "string",
-                "enum": ["environment", "backgroundProcesses"]
+                "enum": ["environment", "backgroundProcesses", "scheduledCommands"]
               }
             },
             "explode": false
@@ -7732,6 +7735,9 @@
                           },
                           {
                             "$ref": "#\/components\/schemas\/BackgroundProcessResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/ScheduledCommandResource"
                           }
                         ]
                       }
@@ -7796,6 +7802,9 @@
                           },
                           {
                             "$ref": "#\/components\/schemas\/BackgroundProcessResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/ScheduledCommandResource"
                           }
                         ]
                       }
@@ -7946,7 +7955,7 @@
               "type": "array",
               "items": {
                 "type": "string",
-                "enum": ["environment", "backgroundProcesses"]
+                "enum": ["environment", "backgroundProcesses", "scheduledCommands"]
               }
             },
             "explode": false
@@ -7972,6 +7981,9 @@
                           },
                           {
                             "$ref": "#\/components\/schemas\/BackgroundProcessResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/ScheduledCommandResource"
                           }
                         ]
                       }
@@ -8035,6 +8047,9 @@
                           },
                           {
                             "$ref": "#\/components\/schemas\/BackgroundProcessResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/ScheduledCommandResource"
                           }
                         ]
                       }
@@ -8125,6 +8140,9 @@
                           },
                           {
                             "$ref": "#\/components\/schemas\/BackgroundProcessResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/ScheduledCommandResource"
                           }
                         ]
                       }
@@ -8206,6 +8224,9 @@
                           },
                           {
                             "$ref": "#\/components\/schemas\/BackgroundProcessResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/ScheduledCommandResource"
                           }
                         ]
                       }
@@ -8287,6 +8308,9 @@
                           },
                           {
                             "$ref": "#\/components\/schemas\/BackgroundProcessResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/ScheduledCommandResource"
                           }
                         ]
                       }
@@ -8368,6 +8392,9 @@
                           },
                           {
                             "$ref": "#\/components\/schemas\/BackgroundProcessResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/ScheduledCommandResource"
                           }
                         ]
                       }
@@ -9162,6 +9189,360 @@
           },
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
+          }
+        }
+      }
+    },
+    "\/instances\/{instance}\/scheduled-commands": {
+      "get": {
+        "operationId": "public.instances.scheduled-commands.index",
+        "description": "Get a list of all scheduled commands for the given instance.",
+        "summary": "List scheduled commands",
+        "tags": ["Scheduled Commands"],
+        "parameters": [
+          {
+            "name": "instance",
+            "in": "path",
+            "required": true,
+            "description": "The instance identifier",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "include",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": ["instance"]
+              }
+            },
+            "explode": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated set of `ScheduledCommandResource`",
+            "content": {
+              "application\/vnd.api+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#\/components\/schemas\/ScheduledCommandResource"
+                      }
+                    },
+                    "links": {
+                      "type": "object",
+                      "properties": {
+                        "first": {
+                          "type": "string"
+                        },
+                        "last": {
+                          "type": "string"
+                        },
+                        "prev": {
+                          "type": "string"
+                        },
+                        "next": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "current_page": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "from": {
+                          "type": ["integer", "null"],
+                          "minimum": 1
+                        },
+                        "last_page": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "links": {
+                          "type": "array",
+                          "description": "Generated paginator links.",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "url": {
+                                "type": ["string", "null"]
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "active": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": ["url", "label", "active"]
+                          }
+                        },
+                        "path": {
+                          "type": ["string", "null"],
+                          "description": "Base path for paginator generated URLs."
+                        },
+                        "per_page": {
+                          "type": "integer",
+                          "description": "Number of items shown per page.",
+                          "minimum": 0
+                        },
+                        "to": {
+                          "type": ["integer", "null"],
+                          "description": "Number of the last item in the slice.",
+                          "minimum": 1
+                        },
+                        "total": {
+                          "type": "integer",
+                          "description": "Total number of items being paginated.",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "current_page",
+                        "from",
+                        "last_page",
+                        "links",
+                        "path",
+                        "per_page",
+                        "to",
+                        "total"
+                      ]
+                    },
+                    "included": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#\/components\/schemas\/InstanceResource"
+                      }
+                    }
+                  },
+                  "required": ["data", "links", "meta"]
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#\/components\/responses\/ModelNotFoundException"
+          },
+          "403": {
+            "$ref": "#\/components\/responses\/AuthorizationException"
+          }
+        }
+      },
+      "post": {
+        "operationId": "public.instances.scheduled-commands.store",
+        "description": "Schedule a new command to run on an instance.",
+        "summary": "Create scheduled command",
+        "tags": ["Scheduled Commands"],
+        "parameters": [
+          {
+            "name": "instance",
+            "in": "path",
+            "required": true,
+            "description": "The instance identifier",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application\/json": {
+              "schema": {
+                "$ref": "#\/components\/schemas\/CreateScheduledCommandRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "`ScheduledCommandResource`",
+            "content": {
+              "application\/vnd.api+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#\/components\/schemas\/ScheduledCommandResource"
+                    },
+                    "included": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#\/components\/schemas\/InstanceResource"
+                      }
+                    }
+                  },
+                  "required": ["data"]
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#\/components\/responses\/ModelNotFoundException"
+          },
+          "403": {
+            "$ref": "#\/components\/responses\/AuthorizationException"
+          },
+          "422": {
+            "$ref": "#\/components\/responses\/ValidationException"
+          }
+        }
+      }
+    },
+    "\/scheduled-commands\/{scheduledCommand}": {
+      "get": {
+        "operationId": "public.scheduled-commands.show",
+        "description": "Get the details of a specific scheduled command.",
+        "summary": "Get scheduled command",
+        "tags": ["Scheduled Commands"],
+        "parameters": [
+          {
+            "name": "scheduledCommand",
+            "in": "path",
+            "required": true,
+            "description": "The scheduled command identifier",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "include",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": ["instance"]
+              }
+            },
+            "explode": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`ScheduledCommandResource`",
+            "content": {
+              "application\/vnd.api+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#\/components\/schemas\/ScheduledCommandResource"
+                    },
+                    "included": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#\/components\/schemas\/InstanceResource"
+                      }
+                    }
+                  },
+                  "required": ["data"]
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#\/components\/responses\/ModelNotFoundException"
+          },
+          "403": {
+            "$ref": "#\/components\/responses\/AuthorizationException"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "public.scheduled-commands.update",
+        "description": "Update a scheduled command.",
+        "summary": "Update scheduled command",
+        "tags": ["Scheduled Commands"],
+        "parameters": [
+          {
+            "name": "scheduledCommand",
+            "in": "path",
+            "required": true,
+            "description": "The scheduled command identifier",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application\/json": {
+              "schema": {
+                "$ref": "#\/components\/schemas\/UpdateScheduledCommandRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "`ScheduledCommandResource`",
+            "content": {
+              "application\/vnd.api+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#\/components\/schemas\/ScheduledCommandResource"
+                    },
+                    "included": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#\/components\/schemas\/InstanceResource"
+                      }
+                    }
+                  },
+                  "required": ["data"]
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#\/components\/responses\/ModelNotFoundException"
+          },
+          "403": {
+            "$ref": "#\/components\/responses\/AuthorizationException"
+          },
+          "422": {
+            "$ref": "#\/components\/responses\/ValidationException"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "public.scheduled-commands.destroy",
+        "description": "Delete a scheduled command.",
+        "summary": "Delete scheduled command",
+        "tags": ["Scheduled Commands"],
+        "parameters": [
+          {
+            "name": "scheduledCommand",
+            "in": "path",
+            "required": true,
+            "description": "The scheduled command identifier",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No content"
+          },
+          "404": {
+            "$ref": "#\/components\/responses\/ModelNotFoundException"
+          },
+          "403": {
+            "$ref": "#\/components\/responses\/AuthorizationException"
           }
         }
       }
@@ -11372,11 +11753,30 @@
                           "username": {
                             "type": ["string", "null"]
                           },
-                          "password": {
-                            "type": ["string", "null"]
+                          "": {
+                            "anyOf": [
+                              {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                },
+                                "minItems": 0,
+                                "maxItems": 0,
+                                "additionalItems": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "password": {
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["password"]
+                              }
+                            ]
                           }
                         },
-                        "required": ["username", "password"]
+                        "required": ["username", null]
                       },
                       {
                         "type": "array",
@@ -11623,7 +12023,16 @@
                 "type": "string"
               },
               "output": {
-                "type": ["string", "null"]
+                "type": ["string", "null"],
+                "description": "The command output. When `output_truncated` is true, this is only the last ~1 MB of the output, or null when the output is too large to return."
+              },
+              "output_truncated": {
+                "type": "boolean",
+                "description": "Whether `output` is incomplete. Download the full output from `output_url`."
+              },
+              "output_url": {
+                "type": ["string", "null"],
+                "description": "A short-lived signed URL that downloads the full output. Present only when `output_truncated` is true."
               },
               "status": {
                 "$ref": "#\/components\/schemas\/CommandStatus"
@@ -11657,6 +12066,8 @@
             "required": [
               "command",
               "output",
+              "output_truncated",
+              "output_url",
               "status",
               "exit_code",
               "failure_reason",
@@ -12089,6 +12500,31 @@
         "required": ["name", "type", "size", "scaling_type"],
         "title": "CreateInstanceRequest"
       },
+      "CreateScheduledCommandRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": ["string", "null"],
+            "description": "A friendly name for the scheduled command.",
+            "examples": ["Prune stale models"],
+            "maxLength": 255
+          },
+          "command": {
+            "type": "string",
+            "description": "The command to run. Each command can only be scheduled once per instance.",
+            "examples": ["php artisan model:prune"],
+            "maxLength": 500
+          },
+          "schedule": {
+            "type": "string",
+            "description": "A five-field cron expression, evaluated in UTC. The @yearly, @annually, @monthly, @weekly, @daily, @midnight, and @hourly descriptors are also accepted.",
+            "examples": ["0 0 * * *"],
+            "maxLength": 255
+          }
+        },
+        "required": ["command", "schedule"],
+        "title": "CreateScheduledCommandRequest"
+      },
       "DaemonStrategyType": {
         "type": "string",
         "enum": ["none", "growth_rate", "queue_size"],
@@ -12346,11 +12782,30 @@
                           "username": {
                             "type": "string"
                           },
-                          "password": {
-                            "type": "string"
+                          "": {
+                            "anyOf": [
+                              {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                },
+                                "minItems": 0,
+                                "maxItems": 0,
+                                "additionalItems": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "password": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["password"]
+                              }
+                            ]
                           }
                         },
-                        "required": ["username", "password"]
+                        "required": ["username", null]
                       },
                       {
                         "type": "array",
@@ -13859,10 +14314,12 @@
           "django",
           "fastapi",
           "flask",
+          "pelican",
           "python",
           "java",
           "spring",
           "rust",
+          "zola",
           "axum",
           "rocket",
           "actix",
@@ -13948,6 +14405,14 @@
               "hibernation_timeout": {
                 "type": ["integer", "null"],
                 "description": "Minutes of inactivity before the app hibernates. Null when hibernation is off, and for non-app instances."
+              },
+              "uses_octane": {
+                "type": ["boolean", "null"],
+                "description": "Whether the app is served by Laravel Octane. Null for non-app instances."
+              },
+              "uses_inertia_ssr": {
+                "type": ["boolean", "null"],
+                "description": "Whether the app runs an Inertia SSR server. Null for non-app instances."
               },
               "probes": {
                 "type": ["object", "null"],
@@ -14053,6 +14518,8 @@
               "uses_scheduler",
               "sleep_with_app",
               "hibernation_timeout",
+              "uses_octane",
+              "uses_inertia_ssr",
               "scaling_cpu_threshold_percentage",
               "scaling_memory_threshold_percentage",
               "created_at"
@@ -14084,6 +14551,18 @@
                     "type": "array",
                     "items": {
                       "$ref": "#\/components\/schemas\/BackgroundProcessResourceIdentifier"
+                    }
+                  }
+                },
+                "required": ["data"]
+              },
+              "scheduledCommands": {
+                "type": "object",
+                "properties": {
+                  "data": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#\/components\/schemas\/ScheduledCommandResourceIdentifier"
                     }
                   }
                 },
@@ -14629,6 +15108,75 @@
         "enum": ["index, follow", "noindex, nofollow"],
         "title": "RobotsTag"
       },
+      "ScheduledCommandResource": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": ["scheduled_commands"]
+          },
+          "attributes": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": ["string", "null"]
+              },
+              "command": {
+                "type": "string"
+              },
+              "schedule": {
+                "type": "string",
+                "description": "The cron expression the command runs on, evaluated in UTC."
+              },
+              "created_at": {
+                "type": ["string", "null"],
+                "format": "date-time"
+              }
+            },
+            "required": ["name", "command", "schedule", "created_at"]
+          },
+          "relationships": {
+            "type": "object",
+            "properties": {
+              "instance": {
+                "type": "object",
+                "properties": {
+                  "data": {
+                    "anyOf": [
+                      {
+                        "$ref": "#\/components\/schemas\/InstanceResourceIdentifier"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": ["data"]
+              }
+            }
+          }
+        },
+        "required": ["id", "type"],
+        "title": "ScheduledCommandResource"
+      },
+      "ScheduledCommandResourceIdentifier": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["scheduled_commands"]
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": ["type", "id"],
+        "title": "ScheduledCommandResourceIdentifier"
+      },
       "SecretResource": {
         "type": "object",
         "properties": {
@@ -15141,7 +15689,7 @@
           "description": {
             "type": ["string", "null"],
             "minLength": 3,
-            "maxLength": 40
+            "maxLength": 255
           }
         },
         "required": ["name"],
@@ -15185,7 +15733,7 @@
               "required": ["key", "value"]
             },
             "minItems": 1,
-            "maxItems": 200
+            "maxItems": 210
           }
         },
         "required": ["method", "variables"],
@@ -16154,6 +16702,30 @@
         "required": ["from_address", "from_name"],
         "title": "UpdateResendRequest"
       },
+      "UpdateScheduledCommandRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": ["string", "null"],
+            "description": "A friendly name for the scheduled command.",
+            "examples": ["Prune stale models"],
+            "maxLength": 255
+          },
+          "command": {
+            "type": "string",
+            "description": "The command to run. Each command can only be scheduled once per instance.",
+            "examples": ["php artisan model:prune"],
+            "maxLength": 500
+          },
+          "schedule": {
+            "type": "string",
+            "description": "A five-field cron expression, evaluated in UTC. The @yearly, @annually, @monthly, @weekly, @daily, @midnight, and @hourly descriptors are also accepted.",
+            "examples": ["0 0 * * *"],
+            "maxLength": 255
+          }
+        },
+        "title": "UpdateScheduledCommandRequest"
+      },
       "UpdateSecretRequest": {
         "type": "object",
         "properties": {
@@ -16182,8 +16754,7 @@
         "properties": {
           "name": {
             "type": "string",
-            "minLength": 3,
-            "maxLength": 100
+            "minLength": 3
           }
         },
         "required": ["name"],
@@ -16328,11 +16899,30 @@
                       "key": {
                         "type": "string"
                       },
-                      "secret": {
-                        "type": "string"
+                      "": {
+                        "anyOf": [
+                          {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "minItems": 0,
+                            "maxItems": 0,
+                            "additionalItems": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "secret": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["secret"]
+                          }
+                        ]
                       }
                     },
-                    "required": ["key", "secret"]
+                    "required": ["key", null]
                   },
                   {
                     "type": "array",

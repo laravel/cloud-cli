@@ -2,7 +2,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vite-plus/test'
-import { customVariables, pointsAtLocalMachine } from '../../src/core/env-file.js'
+import { customVariables, notOnCloud, pointsAtLocalMachine } from '../../src/core/env-file.js'
 import type { Framework, Project, Runtime } from '../../src/core/project.js'
 
 function checkout(files: Record<string, string>): string {
@@ -156,5 +156,23 @@ describe('customVariables', () => {
 
   it('offers nothing when there is no file to read', async () => {
     expect(await offered({}, project('php', 'laravel'))).toEqual({})
+  })
+})
+
+describe('notOnCloud', () => {
+  it('keeps what Cloud lacks or holds differently, and drops what matches', () => {
+    const local = new Map([
+      ['NEW_KEY', 'new'],
+      ['SAME_KEY', 'same'],
+      ['CHANGED_KEY', 'local'],
+    ])
+
+    expect(
+      notOnCloud(local, [
+        { key: 'SAME_KEY', value: 'same' },
+        { key: 'CHANGED_KEY', value: 'remote' },
+        { key: 'CLOUD_ONLY', value: 'x' },
+      ]),
+    ).toEqual(['NEW_KEY', 'CHANGED_KEY'])
   })
 })

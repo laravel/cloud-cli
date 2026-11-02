@@ -216,3 +216,73 @@ describe('deploy', () => {
     expect(run.to('POST /applications')).toHaveLength(0)
   })
 })
+
+describe('deploy --push-env-keys', () => {
+  const ENV_FILE = { '.env': 'APP_NAME=Local\nNEW_KEY=new\nSAME_KEY="same"\n' }
+
+  const routes = {
+    ...ORGANIZATION,
+    ...READ,
+    'POST /environments/{environment}/variables': one(environment()),
+    'POST /environments/{environment}/deployments': one(deployment('pending')),
+  }
+
+  it('sets the named keys, stock ones included, before starting the deployment', async () => {
+    const run = await runCloud(
+      ['deploy', 'app-1', 'production', '--no-wait', '--push-env-keys=SAME_KEY, APP_NAME'],
+      routes,
+      { repo: 'laravel/store', files: ENV_FILE },
+    )
+
+    succeeded(run)
+    expect(run.to('POST /environments/{environment}/variables')[0]?.body).toEqual({
+      method: 'set',
+      variables: [
+        { key: 'SAME_KEY', value: 'same' },
+        { key: 'APP_NAME', value: 'Local' },
+      ],
+    })
+    // Set first, so the deployment reads them.
+    const sent = run.requests.map((request) => `${request.method} ${request.path}`)
+
+    expect(sent.indexOf('POST /environments/env-1/variables')).toBeGreaterThan(-1)
+    expect(sent.indexOf('POST /environments/env-1/variables')).toBeLessThan(
+      sent.indexOf('POST /environments/env-1/deployments'),
+    )
+  })
+
+  it('sets nothing and deploys nothing when a named key is not in the local file', async () => {
+    const run = await runCloud(
+      ['deploy', 'app-1', 'production', '--no-wait', '--push-env-keys=NEW_KEY,MISSING_KEY'],
+      routes,
+      { repo: 'laravel/store', files: ENV_FILE },
+    )
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.stderr).toContain('MISSING_KEY')
+    expect(run.to('POST /environments/{environment}/variables')).toHaveLength(0)
+    expect(run.to('POST /environments/{environment}/deployments')).toHaveLength(0)
+  })
+
+  it('needs the keys named when nobody can pick them', async () => {
+    const run = await runCloud(
+      ['deploy', 'app-1', 'production', '--no-wait', '--push-env'],
+      routes,
+      { repo: 'laravel/store', files: ENV_FILE },
+    )
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.stderr).toContain('--push-env-keys')
+    expect(run.to('POST /environments/{environment}/deployments')).toHaveLength(0)
+  })
+
+  it('leaves variables alone without the flag', async () => {
+    const run = await runCloud(['deploy', 'app-1', 'production', '--no-wait'], routes, {
+      repo: 'laravel/store',
+      files: ENV_FILE,
+    })
+
+    succeeded(run)
+    expect(run.to('POST /environments/{environment}/variables')).toHaveLength(0)
+  })
+})

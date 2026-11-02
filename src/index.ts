@@ -107,6 +107,11 @@ import ResendDetach from './commands/resend/detach.js'
 import ResendDomains from './commands/resend/domains.js'
 import ResendKeys from './commands/resend/keys.js'
 import ResendUpdate from './commands/resend/update.js'
+import ScheduledCommandCreate from './commands/scheduled-command/create.js'
+import ScheduledCommandDelete from './commands/scheduled-command/delete.js'
+import ScheduledCommandGet from './commands/scheduled-command/get.js'
+import ScheduledCommandList from './commands/scheduled-command/list.js'
+import ScheduledCommandUpdate from './commands/scheduled-command/update.js'
 import SecretCreate from './commands/secret/create.js'
 import SecretDelete from './commands/secret/delete.js'
 import SecretList from './commands/secret/list.js'
@@ -234,6 +239,11 @@ export const COMMANDS = {
   'resend:domains': ResendDomains,
   'resend:keys': ResendKeys,
   'resend:update': ResendUpdate,
+  'scheduled-command:create': ScheduledCommandCreate,
+  'scheduled-command:delete': ScheduledCommandDelete,
+  'scheduled-command:get': ScheduledCommandGet,
+  'scheduled-command:list': ScheduledCommandList,
+  'scheduled-command:update': ScheduledCommandUpdate,
   'secret:create': SecretCreate,
   'secret:delete': SecretDelete,
   'secret:list': SecretList,

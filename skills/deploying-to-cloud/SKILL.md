@@ -46,6 +46,7 @@ Use the [Laravel Cloud documentation](https://cloud.laravel.com/docs/llms.txt) f
 - Managed queues are the recommended queue option. They provision dedicated workers and autoscale based on queued work.
 - Managed queues require a supported recent Laravel version and `aws/aws-sdk-php`; check the current Cloud documentation before changing dependencies.
 - Enable the scheduler on an App or Worker cluster to run `php artisan schedule:run` every minute. When an environment has multiple replicas, use Laravel's `onOneServer` for tasks that must run once.
+- To run a single command on a cron schedule without Laravel's scheduler, use `scheduled-command` on the instance. Schedules are evaluated in UTC, and each command can be scheduled once per instance.
 - Only Flex compute sizes can scale to zero. Scale-to-zero environments wake for Laravel scheduled tasks and queued jobs, but long-running jobs may be interrupted when the sleep timeout is reached. Use managed queues for workloads that must not be interrupted.
 
 ## Domains And Storage
@@ -70,7 +71,7 @@ With Homebrew, `brew install laravel/tap/cloud` installs it along with Node. Whe
 
 Commands follow a CRUD pattern: `resource:list`, `resource:get`, `resource:create`, `resource:update`, `resource:delete`.
 
-Available resources: `application`, `environment`, `instance`, `database-cluster`, `database`, `database-snapshot`, `database-restore`, `cache`, `bucket`, `bucket-key`, `domain`, `edge-network`, `websocket-cluster`, `websocket-application`, `managed-queue`, `background-process`, `secret`, `environment-secret`, `command`, `deployment`, `dedicated-cluster`.
+Available resources: `application`, `environment`, `instance`, `database-cluster`, `database`, `database-snapshot`, `database-restore`, `cache`, `bucket`, `bucket-key`, `domain`, `edge-network`, `websocket-cluster`, `websocket-application`, `managed-queue`, `background-process`, `scheduled-command`, `secret`, `environment-secret`, `command`, `deployment`, `dedicated-cluster`.
 
 Some resources have additional commands (e.g., `domain:verify`, `database:open`, `instance:sizes`, `cache:types`, `database-cluster:types`, `<resource>:metrics`). Discover these via `cloud -h`.
 
@@ -106,6 +107,8 @@ cloud deploy {app_name} {environment} -n
 Watching a deployment started elsewhere (push-to-deploy, or `deploy --no-wait`)? → `cloud deploy:monitor {app_name} {environment} -n`. It waits up to `--timeout` seconds (default 300) for a deployment to be in progress, and exits non-zero if none is. Do not run it after a `deploy -n` that has already finished.
 
 Environment variables? → `echo "$VALUE" | cloud environment:variables {environment} --action=set --key=NAME -n --force` (`--action` is `append`, `set` or `delete`)
+
+New keys in the local `.env` to send up with a deploy? → `cloud deploy {app_name} {environment} -n --push-env-keys=KEY_ONE,KEY_TWO` sets them on the environment, then deploys. A key missing from `.env` fails before anything is set or deployed.
 
 Secrets? → `echo "$VALUE" | cloud secret:create --name=NAME --json -n` then `cloud environment-secret:attach`
 

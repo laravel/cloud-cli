@@ -21,6 +21,7 @@ export const ID_PREFIX = {
   domain: 'domain-',
   environment: 'env-',
   instance: 'inst-',
+  scheduledCommand: 'schcmd-',
   secret: 'scrt-',
   websocketApplication: 'wsa-',
   websocketCluster: 'ws-',

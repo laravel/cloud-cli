@@ -4,7 +4,9 @@ import { updateCommands } from '../core/build-deploy-commands.js'
 import { CloudCommand } from '../core/cloud-command.js'
 import { CloudError } from '../core/errors.js'
 import { cli } from '@laravel/nib/oclif'
+import { customVariables, localVariables, notOnCloud } from '../core/env-file.js'
 import { duration } from '../core/format.js'
+import { detectProject, projectRoot } from '../core/project.js'
 import { startDeployment, watchDeployment } from '../core/deployments.js'
 import { ensureRemoteGitRepo } from '../core/remote-repo.js'
 import { fetchFailedStep, outputTail, TAIL_LINES } from '../core/resolve-deployment.js'
@@ -17,7 +19,7 @@ import {
   deploymentMonitorLabel,
   deploymentSeconds,
 } from '../models/deployment.js'
-import type { Deployment, Environment } from '../models/types.js'
+import type { Application, Deployment, Environment } from '../models/types.js'
 import { link } from '@laravel/nib/callout'
 import type { Ui } from '../ui/headless.js'
 
@@ -36,6 +38,8 @@ export default class Deploy extends CloudCommand {
     'deploy',
     'deploy my-app production --open',
     'deploy --no-wait --json',
+    'deploy --push-env',
+    'deploy my-app production --push-env-keys=SLACK_BOT_TOKEN,STRIPE_KEY -n',
   )
 
   static override flags = {
@@ -43,11 +47,30 @@ export default class Deploy extends CloudCommand {
       description: 'Open the site in the browser after a successful deployment',
     }),
     'no-wait': Flags.boolean({ description: 'Initiate deployment and return immediately' }),
+    'push-env': Flags.boolean({
+      description: 'Choose variables from the local .env to set before deploying',
+    }),
+    'push-env-keys': Flags.string({
+      description: 'Comma-separated keys from the local .env to set before deploying',
+    }),
   }
 
   async run(): Promise<void> {
     const { args, flags } = await this.parse(Deploy)
     const { ui, client, context } = await this.begin('Deploy Application to Laravel Cloud', flags)
+
+    const pushKeys = (flags['push-env-keys'] ?? '')
+      .split(',')
+      .map((key) => key.trim())
+      .filter((key) => key !== '')
+    const pushing = flags['push-env'] === true || flags['push-env-keys'] !== undefined
+
+    if (pushing && pushKeys.length === 0 && !this.isInteractive) {
+      throw new CloudError(
+        'Name the variables to set with `--push-env-keys`, e.g. `--push-env-keys=KEY_ONE,KEY_TWO`.',
+        { code: 'invalid_usage' },
+      )
+    }
 
     await ensureRemoteGitRepo(ui, this.isInteractive)
 
@@ -58,6 +81,11 @@ export default class Deploy extends CloudCommand {
     }
 
     const environment = await resolveEnvironment(context, args.environment, { application })
+
+    if (pushing) {
+      await this.pushVariables(ui, client, application, environment, pushKeys)
+    }
+
     const started = await ui.spin('Starting deployment...', () =>
       startDeployment(client, environment.id),
     )
@@ -123,6 +151,76 @@ export default class Deploy extends CloudCommand {
 
       await openUrl(environment.url)
     }
+  }
+
+  /**
+   * Sets variables from the local environment file before the deployment that will read them.
+   *
+   * A key named outright goes up whatever it is, a stock one included. The picker offers only what
+   * `ship` would, and of that only what is new or different on Cloud, so the list is the handful a
+   * package's install step just wrote rather than the whole file.
+   */
+  protected async pushVariables(
+    ui: Ui,
+    client: CloudClient,
+    application: Application,
+    environment: Environment,
+    named: string[],
+  ): Promise<void> {
+    const root = await projectRoot(application.rootDirectory)
+    const project = await detectProject(root)
+
+    let local: Map<string, string>
+    let keys: readonly string[]
+
+    if (named.length > 0) {
+      local = await localVariables(root, project)
+
+      const missing = named.filter((key) => !local.has(key))
+
+      if (missing.length > 0) {
+        throw new CloudError(
+          `Not in the local environment file: ${missing.map((key) => `\`${key}\``).join(', ')}`,
+          { code: 'validation_failed' },
+        )
+      }
+
+      keys = named
+    } else {
+      local = await customVariables(root, project)
+
+      const changed = notOnCloud(local, environment.environmentVariables)
+
+      if (changed.length === 0) {
+        ui.info('No new or changed variables in the local environment file.')
+
+        return
+      }
+
+      keys = await ui.multiselect({
+        label: `Which local variables should be set on \`${environment.name}\`?`,
+        options: changed.map((key) => ({ value: key, label: key })),
+        hint: 'New or changed compared to Cloud.',
+      })
+    }
+
+    if (keys.length === 0) {
+      return
+    }
+
+    await ui.spin('Setting environment variables...', () =>
+      client.POST('/environments/{environment}/variables', {
+        params: { path: { environment: environment.id } },
+        body: {
+          method: 'set',
+          variables: keys.map((key) => ({ key, value: local.get(key) ?? '' })),
+        },
+      }),
+    )
+
+    ui.success(
+      `Environment variables ${keys.map((key) => `\`${key}\``).join(', ')} set on \`${environment.name}\`.`,
+    )
   }
 
   /**
