@@ -516,6 +516,58 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/databases/clusters/{database}/users': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List database users
+     * @description Get a list of all users for a specific database cluster. Passwords are not included.
+     */
+    get: operations['public.databases.clusters.users.index']
+    put?: never
+    /**
+     * Create a database user
+     * @description Create a new user in a MySQL or AWS RDS database cluster, with access to the given databases. The response includes the generated password, which cannot be retrieved again.
+     */
+    post: operations['public.databases.clusters.users.store']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/databases/clusters/{database}/users/{databaseUser}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Get a database user
+     * @description Get a specific database user. The password is not included.
+     */
+    get: operations['public.databases.clusters.users.show']
+    put?: never
+    post?: never
+    /**
+     * Delete a database user
+     * @description Delete a database user. The cluster's superuser cannot be deleted.
+     */
+    delete: operations['public.databases.clusters.users.destroy']
+    options?: never
+    head?: never
+    /**
+     * Update a database user
+     * @description Update a database user's permission and the databases it may access. The password is not included.
+     */
+    patch: operations['public.databases.clusters.users.update']
+    trace?: never
+  }
   '/databases/clusters/{database}/databases': {
     parameters: {
       query?: never
@@ -656,9 +708,33 @@ export interface paths {
     put?: never
     /**
      * Initiate deployment
-     * @description Initiate a deployment for the given environment.
+     * @description Initiate a deployment for the given environment. While the environment's resources are still
+     *     provisioning, the deployment is queued instead and a queued deployment is returned with a 202
+     *     status and a `Content-Location` header pointing to it.
      */
     post: operations['public.environments.deployments.store']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/environments/{environment}/queued-deployments': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List queued deployments
+     * @description Get a list of the deployments requested for the given environment while its resources were
+     *     still provisioning. Once a queued deployment is `promoted`, its `deployment` relationship is
+     *     the deployment it started.
+     */
+    get: operations['public.environments.queued-deployments.index']
+    put?: never
+    post?: never
     delete?: never
     options?: never
     head?: never
@@ -697,6 +773,29 @@ export interface paths {
      * @description Get the build and deploy logs for a specific deployment.
      */
     get: operations['public.deployments.logs']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/queued-deployments/{queuedDeployment}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Get queued deployment
+     * @description Get a deployment requested while the environment's resources were still provisioning. A
+     *     `pending` queued deployment is still waiting and a `cancelled` one was replaced by a newer
+     *     request. For a `promoted` one, the `deployment` relationship is the deployment it started;
+     *     for a `failed` or `expired` one, it is the failed deployment recorded in its place.
+     */
+    get: operations['public.queued-deployments.show']
     put?: never
     post?: never
     delete?: never
@@ -993,7 +1092,8 @@ export interface paths {
      *
      *     By default everything cached for the environment is purged. Optionally provide
      *     a `path`, `prefix`, or `tag` to purge a subset of the cache. Only one of
-     *     these may be provided per request.
+     *     these may be provided per request. `tag` accepts a single value or a list
+     *     of up to 100 values.
      */
     post: operations['public.environments.purge-edge-cache']
     delete?: never
@@ -1335,6 +1435,28 @@ export interface paths {
      * @description Permanently remove a failed job from the given managed queue.
      */
     delete: operations['public.instances.failed-jobs.destroy']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/feedback': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Submit agent feedback
+     * @description Tell the Laravel Cloud team what got in an agent's way: a wrong result, a confusing error, a documentation gap or a missing endpoint, or a question the documentation could not answer. The feedback is sent with the organization and the user who created the API token, so the team can follow up.
+     *
+     *     An organization and a user may each submit 20 per day.
+     */
+    post: operations['public.feedback.store']
+    delete?: never
     options?: never
     head?: never
     patch?: never
@@ -1750,6 +1872,11 @@ export interface paths {
 export type webhooks = Record<string, never>
 export interface components {
   schemas: {
+    /**
+     * AgentFeedbackType
+     * @enum {string}
+     */
+    AgentFeedbackType: 'feedback' | 'question'
     /** ApplicationResource */
     ApplicationResource: {
       id: string
@@ -2227,7 +2354,15 @@ export interface components {
       name: string
       /** @enum {string} */
       type: 'service' | 'managed_queue'
+      /**
+       * @description Whether to create a FIFO managed queue, which delivers jobs exactly once and in order. Only applicable to
+       *     managed queues. The `.fifo` suffix is appended to the name, which can then have at most 34 characters.
+       * @default false
+       * @example true
+       */
+      fifo?: boolean
       size: components['schemas']['InstanceSize']
+      /** @description The autoscaling strategy. The `dedicated.c-0.25vcpu-512mb` and `dedicated.c-0.5vcpu-1gb` sizes only support `none`. */
       scaling_type: components['schemas']['InstanceScalingType']
       /**
        * @description The maximum number of replicas the instance can scale to. Only applicable to the `custom` scaling type, and rejected when used with `auto`.
@@ -2580,6 +2715,39 @@ export interface components {
       | 'aws_rds_mysql'
       | 'aws_rds_postgres'
       | 'neon_serverless_postgres'
+    /** DatabaseUserResource */
+    DatabaseUserResource: {
+      id: string
+      /** @enum {string} */
+      type: 'databaseUsers'
+      attributes?: {
+        username: string
+        type: components['schemas']['DatabaseUserType']
+        status: components['schemas']['DatabaseUserStatus']
+        /** Format: date-time */
+        created_at: string | null
+        /** @description The user's password. Only returned when the user is created; it cannot be retrieved again. */
+        password?: string
+      }
+      relationships?: {
+        database?: {
+          data: components['schemas']['DatabaseResourceIdentifier'] | null
+        }
+        databases?: {
+          data: components['schemas']['DatabaseSchemaResourceIdentifier'][]
+        }
+      }
+    }
+    /**
+     * DatabaseUserStatus
+     * @enum {string}
+     */
+    DatabaseUserStatus: 'creating' | 'available' | 'failed' | 'deleted'
+    /**
+     * DatabaseUserType
+     * @enum {string}
+     */
+    DatabaseUserType: 'superuser' | 'read_write' | 'read_only'
     /** DeleteEnvironmentVariablesRequest */
     DeleteEnvironmentVariablesRequest: {
       keys: string[]
@@ -2808,6 +2976,8 @@ export interface components {
         build_command: string | null
         node_version: components['schemas']['NodeVersion']
         deploy_command: string | null
+        /** @description The commands that run after the deployment goes live. Not returned for preview environments. */
+        post_deploy_command?: string | null
         start_command: string | null
         uses_octane: boolean
         uses_hibernation: boolean
@@ -3048,6 +3218,7 @@ export interface components {
       | 'rocket'
       | 'actix'
       | 'warp'
+      | 'laravel-rust'
     /** InstanceResource */
     InstanceResource: {
       id: string
@@ -3061,6 +3232,7 @@ export interface components {
         min_replicas: number
         max_replicas: number
         queue_status: components['schemas']['SqsQueueStatus'] | null
+        queue_type: components['schemas']['SqsQueueType'] | null
         /** @description Whether the managed queue is currently paused. Null for non-queue instances. */
         paused: boolean | null
         /** @description When the instance is scheduled to be retired because its size is being discontinued. */
@@ -3262,11 +3434,6 @@ export interface components {
       }
     }
     /**
-     * MetricPeriod
-     * @enum {string}
-     */
-    MetricPeriod: '1h' | '6h' | '24h' | '3d' | '7d' | '30d'
-    /**
      * NodeVersion
      * @enum {string}
      */
@@ -3354,11 +3521,45 @@ export interface components {
        */
       prefix?: string | null
       /**
-       * @description A `Cache-Tag` value to purge. Requires the environment to use a dedicated edge network.
+       * @description A `Cache-Tag` value, or a list of up to 100 values, to purge. Requires the environment to use a dedicated edge network.
        * @example blog-posts
        */
-      tag?: string | null
+      tag?: string | string[]
     }
+    /** QueuedDeploymentResource */
+    QueuedDeploymentResource: {
+      id: string
+      /** @enum {string} */
+      type: 'queuedDeployments'
+      attributes?: {
+        /** @description The queued deployment's status. A `pending` deployment is waiting on the environment's resources to finish provisioning. */
+        status: components['schemas']['QueuedDeploymentStatus']
+        branch_name: string | null
+        commit_hash: string
+        commit_message: string
+        commit_author: string | null
+        /** @description Why the queued deployment did not start. */
+        failure_reason: string | null
+        /** Format: date-time */
+        created_at: string | null
+      }
+      relationships?: {
+        environment?: {
+          data: components['schemas']['EnvironmentResourceIdentifier'] | null
+        }
+        initiator?: {
+          data: components['schemas']['UserResourceIdentifier'] | null
+        }
+        deployment?: {
+          data: components['schemas']['DeploymentResourceIdentifier'] | null
+        }
+      }
+    }
+    /**
+     * QueuedDeploymentStatus
+     * @enum {string}
+     */
+    QueuedDeploymentStatus: 'pending' | 'promoted' | 'failed' | 'expired' | 'cancelled'
     /**
      * RateLimitLevel
      * @enum {string}
@@ -3513,6 +3714,11 @@ export interface components {
      * @enum {string}
      */
     SqsQueueStatus: 'creating' | 'updating' | 'available' | 'deleting' | 'deleted' | 'unknown'
+    /**
+     * SqsQueueType
+     * @enum {string}
+     */
+    SqsQueueType: 'standard' | 'fifo'
     /** StartEnvironmentRequest */
     StartEnvironmentRequest: {
       /** @description Pass true to redeploy the environment with the same commit as the latest deployment. Otherwise, the latest commit will be used. */
@@ -3686,6 +3892,21 @@ export interface components {
       name: string
       description?: string | null
     }
+    /** StoreDatabaseUserRequest */
+    StoreDatabaseUserRequest: {
+      /**
+       * @description The username. It must start with a lowercase letter or underscore, and may only contain lowercase letters, numbers, and underscores. It must have at least 3 characters, and at most 32 on MySQL clusters or 63 on Postgres clusters. It must be unique across the cluster.
+       * @example app_tenant_1
+       */
+      username: string
+      /**
+       * @description Whether the user may read and write data, or only read it.
+       * @enum {string}
+       */
+      type: 'read_write' | 'read_only'
+      /** @description The identifiers of the databases in this cluster that the user may access. Pass an empty array to grant access to none. */
+      databases: string[]
+    }
     /** StoreEnvironmentSecretsRequest */
     StoreEnvironmentSecretsRequest: {
       secrets: string[]
@@ -3745,6 +3966,23 @@ export interface components {
       type: components['schemas']['WebsocketServerType']
       region: components['schemas']['CloudRegion']
       max_connections: number
+    }
+    /** SubmitAgentFeedbackRequest */
+    SubmitAgentFeedbackRequest: {
+      /** @description `feedback` reports a problem, such as a wrong result, a confusing error, a documentation gap or a missing tool. `question` records a question the documentation and tools could not answer. */
+      type: components['schemas']['AgentFeedbackType']
+      /**
+       * @description A short note on what got in the way, or the question.
+       * @example The deployment logs endpoint returned an empty list while the deployment was still building.
+       */
+      message: string
+      /**
+       * @description The MCP tool, API endpoint or CLI command the feedback is about.
+       * @example get-deployment-logs
+       */
+      tool?: string | null
+      /** @description The ID of the environment the feedback is about. */
+      environment_id?: string | null
     }
     /**
      * TenancyType
@@ -3929,6 +4167,16 @@ export interface components {
             read_replicas?: number | null
           }
     }
+    /** UpdateDatabaseUserRequest */
+    UpdateDatabaseUserRequest: {
+      /**
+       * @description Whether the user may read and write data, or only read it.
+       * @enum {string}
+       */
+      type: 'read_write' | 'read_only'
+      /** @description The identifiers of the databases in this cluster that the user may access. Replaces the user's current access. Pass an empty array to grant access to none. */
+      databases: string[]
+    }
     /** UpdateDomainRequest */
     UpdateDomainRequest: {
       /**
@@ -3959,6 +4207,8 @@ export interface components {
       build_command?: string | null
       node_version?: components['schemas']['NodeVersion']
       deploy_command?: string | null
+      /** @description The commands that run after the deployment goes live, one per line, such as `php artisan queue:restart`. A failure does not roll back the deployment. Not available for preview environments. */
+      post_deploy_command?: string | null
       /** @description The command that starts a dynamic application, e.g. `gunicorn myproject.wsgi`. Required for dynamic JavaScript, Python, Ruby, Go, Rust and Java apps; prohibited for PHP apps and static websites. */
       start_command?: string | null
       uses_vanity_domain?: boolean
@@ -4019,6 +4269,7 @@ export interface components {
     UpdateInstanceRequest: {
       name?: string
       size?: components['schemas']['InstanceSize']
+      /** @description The autoscaling strategy. The `dedicated.c-0.25vcpu-512mb` and `dedicated.c-0.5vcpu-1gb` sizes only support `none`. */
       scaling_type?: components['schemas']['InstanceScalingType']
       /**
        * @description The maximum number of replicas the instance can scale to. Only applicable to the `custom` scaling type, and rejected when used with `auto`.
@@ -4268,6 +4519,11 @@ export interface components {
      * @enum {string}
      */
     ZoneStatus: 'requesting' | 'creating' | 'available' | 'deleting' | 'deleted' | 'unknown'
+    /**
+     * MetricPeriod
+     * @enum {string}
+     */
+    MetricPeriod: '1h' | '6h' | '24h' | '3d' | '7d' | '30d'
   }
   responses: {
     /** @description Authorization error */
@@ -5957,6 +6213,201 @@ export interface operations {
       422: components['responses']['ValidationException']
     }
   }
+  'public.databases.clusters.users.index': {
+    parameters: {
+      query?: {
+        include?: ('database' | 'databases')[]
+        page?: number
+        per_page?: number
+      }
+      header?: never
+      path: {
+        /** @description The database identifier */
+        database: string | null
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Paginated set of `DatabaseUserResource` */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/vnd.api+json': {
+            data: components['schemas']['DatabaseUserResource'][]
+            links: {
+              first?: string
+              last?: string
+              prev?: string
+              next?: string
+            }
+            meta: {
+              current_page: number
+              from: number | null
+              last_page: number
+              /** @description Generated paginator links. */
+              links: {
+                url: string | null
+                label: string
+                active: boolean
+              }[]
+              /** @description Base path for paginator generated URLs. */
+              path: string | null
+              /** @description Number of items shown per page. */
+              per_page: number
+              /** @description Number of the last item in the slice. */
+              to: number | null
+              /** @description Total number of items being paginated. */
+              total: number
+            }
+            included?: (
+              | components['schemas']['DatabaseResource']
+              | components['schemas']['DatabaseSchemaResource']
+            )[]
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+    }
+  }
+  'public.databases.clusters.users.store': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description The database identifier */
+        database: string | null
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['StoreDatabaseUserRequest']
+      }
+    }
+    responses: {
+      /** @description `DatabaseUserResource` */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/vnd.api+json': {
+            data: components['schemas']['DatabaseUserResource']
+            included?: (
+              | components['schemas']['DatabaseResource']
+              | components['schemas']['DatabaseSchemaResource']
+            )[]
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+      422: components['responses']['ValidationException']
+    }
+  }
+  'public.databases.clusters.users.show': {
+    parameters: {
+      query?: {
+        include?: ('database' | 'databases')[]
+      }
+      header?: never
+      path: {
+        /** @description The database identifier */
+        database: string | null
+        /** @description The database user identifier */
+        databaseUser: string | null
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description `DatabaseUserResource` */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/vnd.api+json': {
+            data: components['schemas']['DatabaseUserResource']
+            included?: (
+              | components['schemas']['DatabaseResource']
+              | components['schemas']['DatabaseSchemaResource']
+            )[]
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+    }
+  }
+  'public.databases.clusters.users.destroy': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description The database identifier */
+        database: string | null
+        /** @description The database user identifier */
+        databaseUser: string | null
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+      422: components['responses']['ValidationException']
+    }
+  }
+  'public.databases.clusters.users.update': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description The database identifier */
+        database: string | null
+        /** @description The database user identifier */
+        databaseUser: string | null
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateDatabaseUserRequest']
+      }
+    }
+    responses: {
+      /** @description `DatabaseUserResource` */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/vnd.api+json': {
+            data: components['schemas']['DatabaseUserResource']
+            included?: (
+              | components['schemas']['DatabaseResource']
+              | components['schemas']['DatabaseSchemaResource']
+            )[]
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+      422: components['responses']['ValidationException']
+    }
+  }
   'public.databases.clusters.databases.index': {
     parameters: {
       query?: {
@@ -6474,9 +6925,90 @@ export interface operations {
           }
         }
       }
+      /** @description The deployment was queued until the environment's resources are ready. */
+      202: {
+        headers: {
+          /** @description The URL of the queued deployment. */
+          'Content-Location'?: string
+          [name: string]: unknown
+        }
+        content: {
+          'application/vnd.api+json': {
+            data: components['schemas']['QueuedDeploymentResource']
+            included?: (
+              | components['schemas']['EnvironmentResource']
+              | components['schemas']['UserResource']
+              | components['schemas']['DeploymentResource']
+            )[]
+          }
+        }
+      }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
       422: components['responses']['ValidationException']
+    }
+  }
+  'public.environments.queued-deployments.index': {
+    parameters: {
+      query?: {
+        'filter[status]'?: string
+        'filter[commit_hash]'?: string
+        include?: ('environment' | 'initiator' | 'deployment')[]
+        page?: number
+        per_page?: number
+      }
+      header?: never
+      path: {
+        /** @description The environment identifier */
+        environment: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Paginated set of `QueuedDeploymentResource` */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/vnd.api+json': {
+            data: components['schemas']['QueuedDeploymentResource'][]
+            links: {
+              first?: string
+              last?: string
+              prev?: string
+              next?: string
+            }
+            meta: {
+              current_page: number
+              from: number | null
+              last_page: number
+              /** @description Generated paginator links. */
+              links: {
+                url: string | null
+                label: string
+                active: boolean
+              }[]
+              /** @description Base path for paginator generated URLs. */
+              path: string | null
+              /** @description Number of items shown per page. */
+              per_page: number
+              /** @description Number of the last item in the slice. */
+              to: number | null
+              /** @description Total number of items being paginated. */
+              total: number
+            }
+            included?: (
+              | components['schemas']['EnvironmentResource']
+              | components['schemas']['UserResource']
+              | components['schemas']['DeploymentResource']
+            )[]
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
     }
   }
   'public.deployments.show': {
@@ -6577,6 +7109,40 @@ export interface operations {
           }
         }
       }
+    }
+  }
+  'public.queued-deployments.show': {
+    parameters: {
+      query?: {
+        include?: ('environment' | 'initiator' | 'deployment')[]
+      }
+      header?: never
+      path: {
+        /** @description The queued deployment identifier */
+        queuedDeployment: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description `QueuedDeploymentResource` */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/vnd.api+json': {
+            data: components['schemas']['QueuedDeploymentResource']
+            included?: (
+              | components['schemas']['EnvironmentResource']
+              | components['schemas']['UserResource']
+              | components['schemas']['DeploymentResource']
+            )[]
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
     }
   }
   'public.environments.domains.index': {
@@ -8336,6 +8902,30 @@ export interface operations {
       404: components['responses']['ModelNotFoundException']
     }
   }
+  'public.feedback.store': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SubmitAgentFeedbackRequest']
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': Record<string, never>
+        }
+      }
+      422: components['responses']['ValidationException']
+    }
+  }
   'public.meta.organization': {
     parameters: {
       query?: never
@@ -9669,6 +10259,12 @@ export const pathsDatabasesClustersDatabaseSnapshotsGetParametersQueryIncludeVal
 export const pathsDatabaseSnapshotsDatabaseSnapshotGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/database-snapshots/{databaseSnapshot}']['get']['parameters']['query']['include']
 > = ['database']
+export const pathsDatabasesClustersDatabaseUsersGetParametersQueryIncludeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/databases/clusters/{database}/users']['get']['parameters']['query']['include']
+> = ['database', 'databases']
+export const pathsDatabasesClustersDatabaseUsersDatabaseUserGetParametersQueryIncludeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/databases/clusters/{database}/users/{databaseUser}']['get']['parameters']['query']['include']
+> = ['database', 'databases']
 export const pathsDatabasesClustersDatabaseDatabasesGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/databases/clusters/{database}/databases']['get']['parameters']['query']['include']
 > = ['database', 'environments']
@@ -9684,9 +10280,15 @@ export const pathsDatabasesDatabaseGetParametersQueryIncludeValues: ReadonlyArra
 export const pathsEnvironmentsEnvironmentDeploymentsGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/environments/{environment}/deployments']['get']['parameters']['query']['include']
 > = ['environment', 'initiator']
+export const pathsEnvironmentsEnvironmentQueuedDeploymentsGetParametersQueryIncludeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/queued-deployments']['get']['parameters']['query']['include']
+> = ['environment', 'initiator', 'deployment']
 export const pathsDeploymentsDeploymentGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/deployments/{deployment}']['get']['parameters']['query']['include']
 > = ['environment', 'initiator']
+export const pathsQueuedDeploymentsQueuedDeploymentGetParametersQueryIncludeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/queued-deployments/{queuedDeployment}']['get']['parameters']['query']['include']
+> = ['environment', 'initiator', 'deployment']
 export const pathsEnvironmentsEnvironmentDomainsGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/environments/{environment}/domains']['get']['parameters']['query']['include']
 > = ['environment']
@@ -9762,6 +10364,9 @@ export const pathsWebsocketServersGetParametersQueryIncludeValues: ReadonlyArray
 export const pathsWebsocketServersWebsocketServerGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/websocket-servers/{websocketServer}']['get']['parameters']['query']['include']
 > = ['applications']
+export const agentFeedbackTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['AgentFeedbackType']
+> = ['feedback', 'question']
 export const applicationResourceTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['ApplicationResource']['type']
 > = ['applications']
@@ -10078,6 +10683,15 @@ export const databaseStatusValues: ReadonlyArray<
 export const databaseTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['DatabaseType']
 > = ['laravel_mysql', 'aws_rds_mysql', 'aws_rds_postgres', 'neon_serverless_postgres']
+export const databaseUserResourceTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['DatabaseUserResource']['type']
+> = ['databaseUsers']
+export const databaseUserStatusValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['DatabaseUserStatus']
+> = ['creating', 'available', 'failed', 'deleted']
+export const databaseUserTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['DatabaseUserType']
+> = ['superuser', 'read_write', 'read_only']
 export const deploymentResourceTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['DeploymentResource']['type']
 > = ['deployments']
@@ -10230,6 +10844,7 @@ export const frameworkValues: ReadonlyArray<
   'rocket',
   'actix',
   'warp',
+  'laravel-rust',
 ]
 export const instanceResourceTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['InstanceResource']['type']
@@ -10325,9 +10940,6 @@ export const instanceTypeValues: ReadonlyArray<
 export const languageValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['Language']
 > = ['html', 'php', 'javascript', 'python', 'go', 'ruby', 'java', 'rust']
-export const metricPeriodValues: ReadonlyArray<
-  FlattenedDeepRequired<components>['schemas']['MetricPeriod']
-> = ['1h', '6h', '24h', '3d', '7d', '30d']
 export const nodeVersionValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['NodeVersion']
 > = ['20', '22', '24', '26']
@@ -10349,6 +10961,12 @@ export const organizationResourceIdentifierTypeValues: ReadonlyArray<
 export const phpVersionValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['PhpVersion']
 > = ['8.2:1', '8.3:1', '8.4:1', '8.5:1']
+export const queuedDeploymentResourceTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['QueuedDeploymentResource']['type']
+> = ['queuedDeployments']
+export const queuedDeploymentStatusValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['QueuedDeploymentStatus']
+> = ['pending', 'promoted', 'failed', 'expired', 'cancelled']
 export const rateLimitLevelValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['RateLimitLevel']
 > = ['challenge', 'throttle', 'ban']
@@ -10405,6 +11023,9 @@ export const sourceControlProviderTypeValues: ReadonlyArray<
 export const sqsQueueStatusValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['SqsQueueStatus']
 > = ['creating', 'updating', 'available', 'deleting', 'deleted', 'unknown']
+export const sqsQueueTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['SqsQueueType']
+> = ['standard', 'fifo']
 export const starterKitValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['StarterKit']
 > = [
@@ -10498,6 +11119,9 @@ export const storeDatabaseRequestConfigOneOf2Deployment_optionValues: ReadonlyAr
     }
   >['deployment_option']
 > = ['single-az', 'single-az-with-read-replicas', 'multi-az']
+export const storeDatabaseUserRequestTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['StoreDatabaseUserRequest']['type']
+> = ['read_write', 'read_only']
 export const tenancyTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['TenancyType']
 > = ['shared', 'dedicated']
@@ -10577,6 +11201,9 @@ export const updateDatabaseRequestConfigOneOf2Deployment_optionValues: ReadonlyA
     }
   >['deployment_option']
 > = ['single-az', 'single-az-with-read-replicas', 'multi-az']
+export const updateDatabaseUserRequestTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['UpdateDatabaseUserRequest']['type']
+> = ['read_write', 'read_only']
 export const updateEnvironmentRequestServingModeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['UpdateEnvironmentRequest']['serving']['mode']
 > = ['process']
@@ -10613,3 +11240,6 @@ export const websocketServerTypeValues: ReadonlyArray<
 export const zoneStatusValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['ZoneStatus']
 > = ['requesting', 'creating', 'available', 'deleting', 'deleted', 'unknown']
+export const metricPeriodValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['MetricPeriod']
+> = ['1h', '6h', '24h', '3d', '7d', '30d']

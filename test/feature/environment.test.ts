@@ -784,6 +784,46 @@ describe('environment:vanity-domain', () => {
     })
   })
 
+  it('waits out a queued deployment before watching the one Cloud starts', async () => {
+    const run = await runCloud(
+      ['environment:vanity-domain', 'env-1', '--name=my-store', '--deploy', '--force'],
+      {
+        ...routes,
+        'POST /environments/{environment}/deployments': {
+          status: 202,
+          body: one(
+            res(
+              'queuedDeployments',
+              'qdepl-1',
+              { status: 'pending', commit_hash: 'abc123', commit_message: 'Ship it' },
+              { deployment: { data: null } },
+            ),
+          ),
+        },
+        'GET /queued-deployments/{queuedDeployment}': one(
+          res(
+            'queuedDeployments',
+            'qdepl-1',
+            { status: 'promoted', commit_hash: 'abc123', commit_message: 'Ship it' },
+            { deployment: rel('deployments', 'depl-1') },
+          ),
+        ),
+        'GET /deployments/{deployment}': one(
+          res(
+            'deployments',
+            'depl-1',
+            { status: 'deployment.succeeded', finished_at: '2026-01-02T03:06:12.000000Z' },
+            { environment: rel('environments', 'env-1') },
+          ),
+        ),
+      },
+    )
+
+    succeeded(run)
+    expect(run.to('GET /queued-deployments/{queuedDeployment}')).toHaveLength(1)
+    expect(run.to('GET /deployments/{deployment}')[0]?.path).toBe('/deployments/depl-1')
+  })
+
   it('needs --name when nobody can be asked', async () => {
     const run = await runCloud(['environment:vanity-domain', 'env-1', '--force'], routes)
 

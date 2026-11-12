@@ -44,6 +44,9 @@
       "name": "Databases"
     },
     {
+      "name": "Database Users"
+    },
+    {
       "name": "Database Snapshots"
     },
     {
@@ -272,6 +275,9 @@
           "403": {
             "$ref": "#\/components\/responses\/AuthorizationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `application.view`\n<\/Callout>"
         }
       },
       "post": {
@@ -349,6 +355,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `application.create`\n<\/Callout>"
         }
       }
     },
@@ -423,6 +432,9 @@
           "403": {
             "$ref": "#\/components\/responses\/AuthorizationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `application.view`\n<\/Callout>"
         }
       },
       "patch": {
@@ -513,6 +525,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `application.edit`\n<\/Callout>"
         }
       },
       "delete": {
@@ -541,6 +556,9 @@
           "403": {
             "$ref": "#\/components\/responses\/AuthorizationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `application.delete`\n<\/Callout>"
         }
       }
     },
@@ -625,6 +643,9 @@
           "403": {
             "$ref": "#\/components\/responses\/AuthorizationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `application.edit`\n<\/Callout>"
         }
       },
       "delete": {
@@ -653,6 +674,9 @@
           "403": {
             "$ref": "#\/components\/responses\/AuthorizationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `application.edit`\n<\/Callout>"
         }
       }
     },
@@ -799,6 +823,9 @@
           "403": {
             "$ref": "#\/components\/responses\/AuthorizationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment_instance.view`\n<\/Callout>"
         }
       },
       "post": {
@@ -859,6 +886,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment_instance.edit`\n<\/Callout>"
         }
       }
     },
@@ -920,6 +950,9 @@
           "403": {
             "$ref": "#\/components\/responses\/AuthorizationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment_instance.view`\n<\/Callout>"
         }
       },
       "patch": {
@@ -979,6 +1012,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment_instance.edit`\n<\/Callout>"
         }
       },
       "delete": {
@@ -1010,6 +1046,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment_instance.edit`\n<\/Callout>"
         }
       }
     },
@@ -1156,6 +1195,9 @@
           "403": {
             "$ref": "#\/components\/responses\/AuthorizationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `filesystem.view`\n<\/Callout>"
         }
       },
       "post": {
@@ -1204,6 +1246,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `filesystem_keys.create`\n<\/Callout>"
         }
       }
     },
@@ -1265,6 +1310,9 @@
           "403": {
             "$ref": "#\/components\/responses\/AuthorizationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `filesystem.view`\n<\/Callout>"
         }
       },
       "patch": {
@@ -1325,6 +1373,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `filesystem_keys.edit`\n<\/Callout>"
         }
       },
       "delete": {
@@ -1356,6 +1407,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `filesystem_keys.delete`\n<\/Callout>"
         }
       }
     },
@@ -1608,6 +1662,9 @@
           "403": {
             "$ref": "#\/components\/responses\/AuthorizationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `cache.view`\n<\/Callout>"
         }
       },
       "post": {
@@ -1672,6 +1729,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `cache.create`\n<\/Callout>"
         }
       }
     },
@@ -1721,6 +1781,9 @@
           "403": {
             "$ref": "#\/components\/responses\/AuthorizationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `cache.view`\n<\/Callout>"
         }
       },
       "patch": {
@@ -1780,6 +1843,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `cache.edit`\n<\/Callout>"
         }
       },
       "delete": {
@@ -1811,6 +1877,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `cache.delete`\n<\/Callout>"
         }
       }
     },
@@ -1834,14 +1903,8 @@
             "name": "period",
             "in": "query",
             "schema": {
-              "anyOf": [
-                {
-                  "$ref": "#\/components\/schemas\/MetricPeriod"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"],
+              "enum": ["1h", "6h", "24h", "3d", "7d", "30d", null]
             }
           }
         ],
@@ -2009,6 +2072,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `cache.view`\n<\/Callout>"
         }
       }
     },
@@ -2179,6 +2245,9 @@
           "403": {
             "$ref": "#\/components\/responses\/AuthorizationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment.view`\n<\/Callout>"
         }
       },
       "post": {
@@ -2249,6 +2318,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment_command.create`\n<\/Callout>"
         }
       }
     },
@@ -2320,6 +2392,9 @@
           "403": {
             "$ref": "#\/components\/responses\/AuthorizationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment.view`\n<\/Callout>"
         }
       }
     },
@@ -2674,6 +2749,9 @@
           "403": {
             "$ref": "#\/components\/responses\/AuthorizationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `database_cluster.view`\n<\/Callout>"
         }
       },
       "post": {
@@ -2738,6 +2816,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `database_cluster.create`\n<\/Callout>"
         }
       }
     },
@@ -2799,6 +2880,9 @@
           "403": {
             "$ref": "#\/components\/responses\/AuthorizationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `database_cluster.view`\n<\/Callout>"
         }
       },
       "patch": {
@@ -2859,6 +2943,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `database_cluster.edit`\n<\/Callout>"
         }
       },
       "delete": {
@@ -2890,6 +2977,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `database_cluster.delete`\n<\/Callout>"
         }
       }
     },
@@ -2913,14 +3003,8 @@
             "name": "period",
             "in": "query",
             "schema": {
-              "anyOf": [
-                {
-                  "$ref": "#\/components\/schemas\/MetricPeriod"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"],
+              "enum": ["1h", "6h", "24h", "3d", "7d", "30d", null]
             }
           }
         ],
@@ -3154,6 +3238,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `database_cluster.view`\n<\/Callout>"
         }
       }
     },
@@ -3204,6 +3291,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `database_cluster.create`\n<\/Callout>"
         }
       }
     },
@@ -3350,6 +3440,9 @@
           "403": {
             "$ref": "#\/components\/responses\/AuthorizationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `database_cluster.view`\n<\/Callout>"
         }
       },
       "post": {
@@ -3410,6 +3503,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `database_cluster_snapshot.create`\n<\/Callout>"
         }
       }
     },
@@ -3471,6 +3567,9 @@
           "403": {
             "$ref": "#\/components\/responses\/AuthorizationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `database_cluster.view`\n<\/Callout>"
         }
       },
       "delete": {
@@ -3502,6 +3601,437 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `database_cluster_snapshot.delete`\n<\/Callout>"
+        }
+      }
+    },
+    "\/databases\/clusters\/{database}\/users": {
+      "get": {
+        "operationId": "public.databases.clusters.users.index",
+        "description": "Get a list of all users for a specific database cluster. Passwords are not included.",
+        "summary": "List database users",
+        "tags": ["Database Users"],
+        "parameters": [
+          {
+            "name": "database",
+            "in": "path",
+            "required": true,
+            "description": "The database identifier",
+            "schema": {
+              "type": ["string", "null"]
+            }
+          },
+          {
+            "name": "include",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": ["database", "databases"]
+              }
+            },
+            "explode": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated set of `DatabaseUserResource`",
+            "content": {
+              "application\/vnd.api+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#\/components\/schemas\/DatabaseUserResource"
+                      }
+                    },
+                    "links": {
+                      "type": "object",
+                      "properties": {
+                        "first": {
+                          "type": "string"
+                        },
+                        "last": {
+                          "type": "string"
+                        },
+                        "prev": {
+                          "type": "string"
+                        },
+                        "next": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "current_page": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "from": {
+                          "type": ["integer", "null"],
+                          "minimum": 1
+                        },
+                        "last_page": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "links": {
+                          "type": "array",
+                          "description": "Generated paginator links.",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "url": {
+                                "type": ["string", "null"]
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "active": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": ["url", "label", "active"]
+                          }
+                        },
+                        "path": {
+                          "type": ["string", "null"],
+                          "description": "Base path for paginator generated URLs."
+                        },
+                        "per_page": {
+                          "type": "integer",
+                          "description": "Number of items shown per page.",
+                          "minimum": 0
+                        },
+                        "to": {
+                          "type": ["integer", "null"],
+                          "description": "Number of the last item in the slice.",
+                          "minimum": 1
+                        },
+                        "total": {
+                          "type": "integer",
+                          "description": "Total number of items being paginated.",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "current_page",
+                        "from",
+                        "last_page",
+                        "links",
+                        "path",
+                        "per_page",
+                        "to",
+                        "total"
+                      ]
+                    },
+                    "included": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "$ref": "#\/components\/schemas\/DatabaseResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/DatabaseSchemaResource"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "required": ["data", "links", "meta"]
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#\/components\/responses\/ModelNotFoundException"
+          },
+          "403": {
+            "$ref": "#\/components\/responses\/AuthorizationException"
+          }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `database_cluster.view`\n<\/Callout>"
+        }
+      },
+      "post": {
+        "operationId": "public.databases.clusters.users.store",
+        "description": "Create a new user in a MySQL or AWS RDS database cluster, with access to the given databases. The response includes the generated password, which cannot be retrieved again.",
+        "summary": "Create a database user",
+        "tags": ["Database Users"],
+        "parameters": [
+          {
+            "name": "database",
+            "in": "path",
+            "required": true,
+            "description": "The database identifier",
+            "schema": {
+              "type": ["string", "null"]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application\/json": {
+              "schema": {
+                "$ref": "#\/components\/schemas\/StoreDatabaseUserRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "`DatabaseUserResource`",
+            "content": {
+              "application\/vnd.api+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#\/components\/schemas\/DatabaseUserResource"
+                    },
+                    "included": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "$ref": "#\/components\/schemas\/DatabaseResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/DatabaseSchemaResource"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "required": ["data"]
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#\/components\/responses\/ModelNotFoundException"
+          },
+          "403": {
+            "$ref": "#\/components\/responses\/AuthorizationException"
+          },
+          "422": {
+            "$ref": "#\/components\/responses\/ValidationException"
+          }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `database_user.create`\n<\/Callout>"
+        }
+      }
+    },
+    "\/databases\/clusters\/{database}\/users\/{databaseUser}": {
+      "get": {
+        "operationId": "public.databases.clusters.users.show",
+        "description": "Get a specific database user. The password is not included.",
+        "summary": "Get a database user",
+        "tags": ["Database Users"],
+        "parameters": [
+          {
+            "name": "database",
+            "in": "path",
+            "required": true,
+            "description": "The database identifier",
+            "schema": {
+              "type": ["string", "null"]
+            }
+          },
+          {
+            "name": "databaseUser",
+            "in": "path",
+            "required": true,
+            "description": "The database user identifier",
+            "schema": {
+              "type": ["string", "null"]
+            }
+          },
+          {
+            "name": "include",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": ["database", "databases"]
+              }
+            },
+            "explode": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`DatabaseUserResource`",
+            "content": {
+              "application\/vnd.api+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#\/components\/schemas\/DatabaseUserResource"
+                    },
+                    "included": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "$ref": "#\/components\/schemas\/DatabaseResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/DatabaseSchemaResource"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "required": ["data"]
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#\/components\/responses\/ModelNotFoundException"
+          },
+          "403": {
+            "$ref": "#\/components\/responses\/AuthorizationException"
+          }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `database_cluster.view`\n<\/Callout>"
+        }
+      },
+      "patch": {
+        "operationId": "public.databases.clusters.users.update",
+        "description": "Update a database user's permission and the databases it may access. The password is not included.",
+        "summary": "Update a database user",
+        "tags": ["Database Users"],
+        "parameters": [
+          {
+            "name": "database",
+            "in": "path",
+            "required": true,
+            "description": "The database identifier",
+            "schema": {
+              "type": ["string", "null"]
+            }
+          },
+          {
+            "name": "databaseUser",
+            "in": "path",
+            "required": true,
+            "description": "The database user identifier",
+            "schema": {
+              "type": ["string", "null"]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application\/json": {
+              "schema": {
+                "$ref": "#\/components\/schemas\/UpdateDatabaseUserRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "`DatabaseUserResource`",
+            "content": {
+              "application\/vnd.api+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#\/components\/schemas\/DatabaseUserResource"
+                    },
+                    "included": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "$ref": "#\/components\/schemas\/DatabaseResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/DatabaseSchemaResource"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "required": ["data"]
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#\/components\/responses\/ModelNotFoundException"
+          },
+          "403": {
+            "$ref": "#\/components\/responses\/AuthorizationException"
+          },
+          "422": {
+            "$ref": "#\/components\/responses\/ValidationException"
+          }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `database_user.edit`\n<\/Callout>"
+        }
+      },
+      "delete": {
+        "operationId": "public.databases.clusters.users.destroy",
+        "description": "Delete a database user. The cluster's superuser cannot be deleted.",
+        "summary": "Delete a database user",
+        "tags": ["Database Users"],
+        "parameters": [
+          {
+            "name": "database",
+            "in": "path",
+            "required": true,
+            "description": "The database identifier",
+            "schema": {
+              "type": ["string", "null"]
+            }
+          },
+          {
+            "name": "databaseUser",
+            "in": "path",
+            "required": true,
+            "description": "The database user identifier",
+            "schema": {
+              "type": ["string", "null"]
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No content"
+          },
+          "404": {
+            "$ref": "#\/components\/responses\/ModelNotFoundException"
+          },
+          "403": {
+            "$ref": "#\/components\/responses\/AuthorizationException"
+          },
+          "422": {
+            "$ref": "#\/components\/responses\/ValidationException"
+          }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `database_user.delete`\n<\/Callout>"
         }
       }
     },
@@ -3655,6 +4185,9 @@
           "403": {
             "$ref": "#\/components\/responses\/AuthorizationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `database_cluster.view`\n<\/Callout>"
         }
       },
       "post": {
@@ -3722,6 +4255,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `database.create`\n<\/Callout>"
         }
       }
     },
@@ -3799,6 +4335,9 @@
           "403": {
             "$ref": "#\/components\/responses\/AuthorizationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `database_cluster.view`\n<\/Callout>"
         }
       },
       "delete": {
@@ -3839,6 +4378,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `database.delete`\n<\/Callout>"
         }
       }
     },
@@ -4013,6 +4555,9 @@
           "403": {
             "$ref": "#\/components\/responses\/AuthorizationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `database_cluster.view`\n<\/Callout>"
         }
       },
       "post": {
@@ -4078,6 +4623,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `database_cluster.create`\n<\/Callout>"
         }
       }
     },
@@ -4140,6 +4688,9 @@
           "403": {
             "$ref": "#\/components\/responses\/AuthorizationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `database_cluster.view`\n<\/Callout>"
         }
       },
       "patch": {
@@ -4201,6 +4752,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `database_cluster.edit`\n<\/Callout>"
         }
       },
       "delete": {
@@ -4233,6 +4787,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `database_cluster.delete`\n<\/Callout>"
         }
       }
     },
@@ -4559,11 +5116,14 @@
           "403": {
             "$ref": "#\/components\/responses\/AuthorizationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment.view`\n<\/Callout>"
         }
       },
       "post": {
         "operationId": "public.environments.deployments.store",
-        "description": "Initiate a deployment for the given environment.",
+        "description": "Initiate a deployment for the given environment. While the environment's resources are still\nprovisioning, the deployment is queued instead and a queued deployment is returned with a 202\nstatus and a `Content-Location` header pointing to it.",
         "summary": "Initiate deployment",
         "tags": ["Deployments"],
         "parameters": [
@@ -4620,7 +5180,223 @@
           },
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
+          },
+          "202": {
+            "description": "The deployment was queued until the environment's resources are ready.",
+            "content": {
+              "application\/vnd.api+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#\/components\/schemas\/QueuedDeploymentResource"
+                    },
+                    "included": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "$ref": "#\/components\/schemas\/EnvironmentResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/UserResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/DeploymentResource"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "required": ["data"]
+                }
+              }
+            },
+            "headers": {
+              "Content-Location": {
+                "description": "The URL of the queued deployment.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `deployment.create`\n<\/Callout>"
+        }
+      }
+    },
+    "\/environments\/{environment}\/queued-deployments": {
+      "get": {
+        "operationId": "public.environments.queued-deployments.index",
+        "description": "Get a list of the deployments requested for the given environment while its resources were\nstill provisioning. Once a queued deployment is `promoted`, its `deployment` relationship is\nthe deployment it started.",
+        "summary": "List queued deployments",
+        "tags": ["Deployments"],
+        "parameters": [
+          {
+            "name": "environment",
+            "in": "path",
+            "required": true,
+            "description": "The environment identifier",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "filter[status]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "filter[commit_hash]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "include",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": ["environment", "initiator", "deployment"]
+              }
+            },
+            "explode": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated set of `QueuedDeploymentResource`",
+            "content": {
+              "application\/vnd.api+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#\/components\/schemas\/QueuedDeploymentResource"
+                      }
+                    },
+                    "links": {
+                      "type": "object",
+                      "properties": {
+                        "first": {
+                          "type": "string"
+                        },
+                        "last": {
+                          "type": "string"
+                        },
+                        "prev": {
+                          "type": "string"
+                        },
+                        "next": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "current_page": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "from": {
+                          "type": ["integer", "null"],
+                          "minimum": 1
+                        },
+                        "last_page": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "links": {
+                          "type": "array",
+                          "description": "Generated paginator links.",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "url": {
+                                "type": ["string", "null"]
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "active": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": ["url", "label", "active"]
+                          }
+                        },
+                        "path": {
+                          "type": ["string", "null"],
+                          "description": "Base path for paginator generated URLs."
+                        },
+                        "per_page": {
+                          "type": "integer",
+                          "description": "Number of items shown per page.",
+                          "minimum": 0
+                        },
+                        "to": {
+                          "type": ["integer", "null"],
+                          "description": "Number of the last item in the slice.",
+                          "minimum": 1
+                        },
+                        "total": {
+                          "type": "integer",
+                          "description": "Total number of items being paginated.",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "current_page",
+                        "from",
+                        "last_page",
+                        "links",
+                        "path",
+                        "per_page",
+                        "to",
+                        "total"
+                      ]
+                    },
+                    "included": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "$ref": "#\/components\/schemas\/EnvironmentResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/UserResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/DeploymentResource"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "required": ["data", "links", "meta"]
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#\/components\/responses\/ModelNotFoundException"
+          },
+          "403": {
+            "$ref": "#\/components\/responses\/AuthorizationException"
+          }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment.view`\n<\/Callout>"
         }
       }
     },
@@ -4689,6 +5465,9 @@
           "403": {
             "$ref": "#\/components\/responses\/AuthorizationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment.view`\n<\/Callout>"
         }
       }
     },
@@ -4836,6 +5615,83 @@
           "403": {
             "$ref": "#\/components\/responses\/AuthorizationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment.view`\n<\/Callout>"
+        }
+      }
+    },
+    "\/queued-deployments\/{queuedDeployment}": {
+      "get": {
+        "operationId": "public.queued-deployments.show",
+        "description": "Get a deployment requested while the environment's resources were still provisioning. A\n`pending` queued deployment is still waiting and a `cancelled` one was replaced by a newer\nrequest. For a `promoted` one, the `deployment` relationship is the deployment it started;\nfor a `failed` or `expired` one, it is the failed deployment recorded in its place.",
+        "summary": "Get queued deployment",
+        "tags": ["Deployments"],
+        "parameters": [
+          {
+            "name": "queuedDeployment",
+            "in": "path",
+            "required": true,
+            "description": "The queued deployment identifier",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "include",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": ["environment", "initiator", "deployment"]
+              }
+            },
+            "explode": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`QueuedDeploymentResource`",
+            "content": {
+              "application\/vnd.api+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#\/components\/schemas\/QueuedDeploymentResource"
+                    },
+                    "included": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "$ref": "#\/components\/schemas\/EnvironmentResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/UserResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/DeploymentResource"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "required": ["data"]
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#\/components\/responses\/ModelNotFoundException"
+          },
+          "403": {
+            "$ref": "#\/components\/responses\/AuthorizationException"
+          }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment.view`\n<\/Callout>"
         }
       }
     },
@@ -5010,6 +5866,9 @@
           "403": {
             "$ref": "#\/components\/responses\/AuthorizationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment.view`\n<\/Callout>"
         }
       },
       "post": {
@@ -5070,6 +5929,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment_domain.create`\n<\/Callout>"
         }
       }
     },
@@ -5139,6 +6001,9 @@
           "403": {
             "$ref": "#\/components\/responses\/AuthorizationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment.view`\n<\/Callout>"
         }
       },
       "patch": {
@@ -5199,6 +6064,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment_domain.edit`\n<\/Callout>"
         }
       },
       "delete": {
@@ -5234,6 +6102,9 @@
           "403": {
             "$ref": "#\/components\/responses\/AuthorizationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment_domain.delete`\n<\/Callout>"
         }
       }
     },
@@ -5283,6 +6154,9 @@
           "403": {
             "$ref": "#\/components\/responses\/AuthorizationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment_domain.edit`\n<\/Callout>"
         }
       }
     },
@@ -5531,6 +6405,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment.edit`\n<\/Callout>"
         }
       },
       "patch": {
@@ -5622,6 +6499,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment.edit`\n<\/Callout>"
         }
       },
       "delete": {
@@ -5650,6 +6530,9 @@
           "403": {
             "$ref": "#\/components\/responses\/AuthorizationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment.edit`\n<\/Callout>"
         }
       }
     },
@@ -5708,6 +6591,9 @@
           "403": {
             "$ref": "#\/components\/responses\/AuthorizationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment.edit`\n<\/Callout>"
         }
       }
     },
@@ -5856,6 +6742,9 @@
           "403": {
             "$ref": "#\/components\/responses\/AuthorizationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `resend_domain.view`\n<\/Callout>"
         }
       }
     },
@@ -6066,6 +6955,9 @@
           "403": {
             "$ref": "#\/components\/responses\/AuthorizationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `application.view`\n<\/Callout>"
         }
       },
       "post": {
@@ -6114,6 +7006,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment.create`\n<\/Callout>"
         }
       }
     },
@@ -6254,6 +7149,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment_log.view`\n<\/Callout>"
         }
       }
     },
@@ -6358,6 +7256,9 @@
           "403": {
             "$ref": "#\/components\/responses\/AuthorizationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment.view`\n<\/Callout>"
         }
       },
       "patch": {
@@ -6448,6 +7349,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment.edit`\n<\/Callout>"
         }
       },
       "delete": {
@@ -6486,6 +7390,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment.delete`\n<\/Callout>"
         }
       }
     },
@@ -6554,6 +7461,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment.edit`\n<\/Callout>"
         }
       }
     },
@@ -6637,13 +7547,16 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment.edit`\n<\/Callout>"
         }
       }
     },
     "\/environments\/{environment}\/purge-edge-cache": {
       "post": {
         "operationId": "public.environments.purge-edge-cache",
-        "description": "Purge the edge cache for all domains associated with the environment.\n\nBy default everything cached for the environment is purged. Optionally provide\na `path`, `prefix`, or `tag` to purge a subset of the cache. Only one of\nthese may be provided per request.",
+        "description": "Purge the edge cache for all domains associated with the environment.\n\nBy default everything cached for the environment is purged. Optionally provide\na `path`, `prefix`, or `tag` to purge a subset of the cache. Only one of\nthese may be provided per request. `tag` accepts a single value or a list\nof up to 100 values.",
         "summary": "Purge edge cache",
         "tags": ["Environments"],
         "parameters": [
@@ -6729,6 +7642,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment.edit`\n<\/Callout>"
         }
       }
     },
@@ -6840,6 +7756,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment_vanity_domain.edit`\n<\/Callout>"
         }
       }
     },
@@ -6933,6 +7852,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment_variable.edit`\n<\/Callout>"
         }
       }
     },
@@ -7026,6 +7948,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment_variable.edit`\n<\/Callout>"
         }
       }
     },
@@ -7049,14 +7974,8 @@
             "name": "period",
             "in": "query",
             "schema": {
-              "anyOf": [
-                {
-                  "$ref": "#\/components\/schemas\/MetricPeriod"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"],
+              "enum": ["1h", "6h", "24h", "3d", "7d", "30d", null]
             }
           }
         ],
@@ -7388,6 +8307,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment_metric.view`\n<\/Callout>"
         }
       }
     },
@@ -7481,6 +8403,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment_secret.link`\n<\/Callout>"
         }
       }
     },
@@ -7570,6 +8495,9 @@
           "403": {
             "$ref": "#\/components\/responses\/AuthorizationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment_secret.link`\n<\/Callout>"
         }
       }
     },
@@ -7754,6 +8682,9 @@
           "403": {
             "$ref": "#\/components\/responses\/AuthorizationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment.view`\n<\/Callout>"
         }
       },
       "post": {
@@ -7824,6 +8755,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment_instance.create`\n<\/Callout>"
         }
       }
     },
@@ -8000,6 +8934,9 @@
           "403": {
             "$ref": "#\/components\/responses\/AuthorizationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment_instance.view`\n<\/Callout>"
         }
       },
       "patch": {
@@ -8069,6 +9006,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment_instance.edit`\n<\/Callout>"
         }
       },
       "delete": {
@@ -8100,6 +9040,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment_instance.delete`\n<\/Callout>"
         }
       }
     },
@@ -8184,6 +9127,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment_instance.edit`\n<\/Callout>"
         }
       }
     },
@@ -8268,6 +9214,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment_instance.edit`\n<\/Callout>"
         }
       }
     },
@@ -8352,6 +9301,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment_instance.edit`\n<\/Callout>"
         }
       }
     },
@@ -8436,6 +9388,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment_instance.edit`\n<\/Callout>"
         }
       }
     },
@@ -8564,6 +9519,9 @@
           "403": {
             "$ref": "#\/components\/responses\/AuthorizationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment_instance.view`\n<\/Callout>"
         }
       },
       "delete": {
@@ -8615,6 +9573,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment_instance.edit`\n<\/Callout>"
         }
       }
     },
@@ -8671,6 +9632,9 @@
               }
             }
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment_instance.edit`\n<\/Callout>"
         }
       }
     },
@@ -8716,6 +9680,42 @@
           },
           "403": {
             "$ref": "#\/components\/responses\/AuthorizationException"
+          }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment_instance.edit`\n<\/Callout>"
+        }
+      }
+    },
+    "\/feedback": {
+      "post": {
+        "operationId": "public.feedback.store",
+        "description": "Tell the Laravel Cloud team what got in an agent's way: a wrong result, a confusing error, a documentation gap or a missing endpoint, or a question the documentation could not answer. The feedback is sent with the organization and the user who created the API token, so the team can follow up.\n\nAn organization and a user may each submit 20 per day.",
+        "summary": "Submit agent feedback",
+        "tags": ["Meta"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application\/json": {
+              "schema": {
+                "$ref": "#\/components\/schemas\/SubmitAgentFeedbackRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application\/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#\/components\/responses\/ValidationException"
           }
         }
       }
@@ -8975,6 +9975,9 @@
           "403": {
             "$ref": "#\/components\/responses\/AuthorizationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `filesystem.view`\n<\/Callout>"
         }
       },
       "post": {
@@ -9039,6 +10042,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `filesystem.create`\n<\/Callout>"
         }
       }
     },
@@ -9100,6 +10106,9 @@
           "403": {
             "$ref": "#\/components\/responses\/AuthorizationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `filesystem.view`\n<\/Callout>"
         }
       },
       "patch": {
@@ -9159,6 +10168,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `filesystem.edit`\n<\/Callout>"
         }
       },
       "delete": {
@@ -9190,6 +10202,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `filesystem.delete`\n<\/Callout>"
         }
       }
     },
@@ -9336,6 +10351,9 @@
           "403": {
             "$ref": "#\/components\/responses\/AuthorizationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment_instance.view`\n<\/Callout>"
         }
       },
       "post": {
@@ -9396,6 +10414,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment_instance.edit`\n<\/Callout>"
         }
       }
     },
@@ -9457,6 +10478,9 @@
           "403": {
             "$ref": "#\/components\/responses\/AuthorizationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment_instance.view`\n<\/Callout>"
         }
       },
       "patch": {
@@ -9516,6 +10540,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment_instance.edit`\n<\/Callout>"
         }
       },
       "delete": {
@@ -9544,6 +10571,9 @@
           "403": {
             "$ref": "#\/components\/responses\/AuthorizationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment_instance.edit`\n<\/Callout>"
         }
       }
     },
@@ -9591,6 +10621,9 @@
           "403": {
             "$ref": "#\/components\/responses\/AuthorizationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `secret.create`\n<\/Callout>"
         }
       }
     },
@@ -9763,6 +10796,9 @@
           "403": {
             "$ref": "#\/components\/responses\/AuthorizationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `secret.create`\n<\/Callout>"
         }
       },
       "post": {
@@ -9827,6 +10863,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `secret.create`\n<\/Callout>"
         }
       }
     },
@@ -9889,6 +10928,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `secret.edit`\n<\/Callout>"
         }
       },
       "delete": {
@@ -9917,6 +10959,9 @@
           "403": {
             "$ref": "#\/components\/responses\/AuthorizationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `secret.delete`\n<\/Callout>"
         }
       }
     },
@@ -10206,6 +11251,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `organization_usage.view`\n<\/Callout>"
         }
       }
     },
@@ -10352,6 +11400,9 @@
           "403": {
             "$ref": "#\/components\/responses\/AuthorizationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `websocket_cluster.view`\n<\/Callout>"
         }
       },
       "post": {
@@ -10412,6 +11463,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `websocket_cluster_application.create`\n<\/Callout>"
         }
       }
     },
@@ -10473,6 +11527,9 @@
           "403": {
             "$ref": "#\/components\/responses\/AuthorizationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `websocket_cluster.view`\n<\/Callout>"
         }
       },
       "patch": {
@@ -10532,6 +11589,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `websocket_cluster_application.edit`\n<\/Callout>"
         }
       },
       "delete": {
@@ -10563,6 +11623,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `websocket_cluster_application.delete`\n<\/Callout>"
         }
       }
     },
@@ -10586,14 +11649,8 @@
             "name": "period",
             "in": "query",
             "schema": {
-              "anyOf": [
-                {
-                  "$ref": "#\/components\/schemas\/MetricPeriod"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"],
+              "enum": ["1h", "6h", "24h", "3d", "7d", "30d", null]
             }
           }
         ],
@@ -10698,6 +11755,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `websocket_cluster.view`\n<\/Callout>"
         }
       }
     },
@@ -10936,6 +11996,9 @@
           "403": {
             "$ref": "#\/components\/responses\/AuthorizationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `websocket_cluster.view`\n<\/Callout>"
         }
       },
       "post": {
@@ -11000,6 +12063,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `websocket_cluster.create`\n<\/Callout>"
         }
       }
     },
@@ -11061,6 +12127,9 @@
           "403": {
             "$ref": "#\/components\/responses\/AuthorizationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `websocket_cluster.view`\n<\/Callout>"
         }
       },
       "patch": {
@@ -11120,6 +12189,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `websocket_cluster.edit`\n<\/Callout>"
         }
       },
       "delete": {
@@ -11151,6 +12223,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `websocket_cluster.delete`\n<\/Callout>"
         }
       }
     },
@@ -11174,14 +12249,8 @@
             "name": "period",
             "in": "query",
             "schema": {
-              "anyOf": [
-                {
-                  "$ref": "#\/components\/schemas\/MetricPeriod"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"],
+              "enum": ["1h", "6h", "24h", "3d", "7d", "30d", null]
             }
           }
         ],
@@ -11286,6 +12355,9 @@
           "422": {
             "$ref": "#\/components\/responses\/ValidationException"
           }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `websocket_cluster.view`\n<\/Callout>"
         }
       }
     }
@@ -11300,6 +12372,11 @@
       }
     },
     "schemas": {
+      "AgentFeedbackType": {
+        "type": "string",
+        "enum": ["feedback", "question"],
+        "title": "AgentFeedbackType"
+      },
       "ApplicationResource": {
         "type": "object",
         "properties": {
@@ -12385,10 +13462,17 @@
             "type": "string",
             "enum": ["service", "managed_queue"]
           },
+          "fifo": {
+            "type": "boolean",
+            "description": "Whether to create a FIFO managed queue, which delivers jobs exactly once and in order. Only applicable to\nmanaged queues. The `.fifo` suffix is appended to the name, which can then have at most 34 characters.",
+            "default": false,
+            "examples": [true]
+          },
           "size": {
             "$ref": "#\/components\/schemas\/InstanceSize"
           },
           "scaling_type": {
+            "description": "The autoscaling strategy. The `dedicated.c-0.25vcpu-512mb` and `dedicated.c-0.5vcpu-1gb` sizes only support `none`.",
             "$ref": "#\/components\/schemas\/InstanceScalingType"
           },
           "max_replicas": {
@@ -13073,6 +14157,86 @@
         "enum": ["laravel_mysql", "aws_rds_mysql", "aws_rds_postgres", "neon_serverless_postgres"],
         "title": "DatabaseType"
       },
+      "DatabaseUserResource": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": ["databaseUsers"]
+          },
+          "attributes": {
+            "type": "object",
+            "properties": {
+              "username": {
+                "type": "string"
+              },
+              "type": {
+                "$ref": "#\/components\/schemas\/DatabaseUserType"
+              },
+              "status": {
+                "$ref": "#\/components\/schemas\/DatabaseUserStatus"
+              },
+              "created_at": {
+                "type": ["string", "null"],
+                "format": "date-time"
+              },
+              "password": {
+                "type": "string",
+                "description": "The user's password. Only returned when the user is created; it cannot be retrieved again."
+              }
+            },
+            "required": ["username", "type", "status", "created_at"]
+          },
+          "relationships": {
+            "type": "object",
+            "properties": {
+              "database": {
+                "type": "object",
+                "properties": {
+                  "data": {
+                    "anyOf": [
+                      {
+                        "$ref": "#\/components\/schemas\/DatabaseResourceIdentifier"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": ["data"]
+              },
+              "databases": {
+                "type": "object",
+                "properties": {
+                  "data": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#\/components\/schemas\/DatabaseSchemaResourceIdentifier"
+                    }
+                  }
+                },
+                "required": ["data"]
+              }
+            }
+          }
+        },
+        "required": ["id", "type"],
+        "title": "DatabaseUserResource"
+      },
+      "DatabaseUserStatus": {
+        "type": "string",
+        "enum": ["creating", "available", "failed", "deleted"],
+        "title": "DatabaseUserStatus"
+      },
+      "DatabaseUserType": {
+        "type": "string",
+        "enum": ["superuser", "read_write", "read_only"],
+        "title": "DatabaseUserType"
+      },
       "DeleteEnvironmentVariablesRequest": {
         "type": "object",
         "properties": {
@@ -13665,6 +14829,10 @@
               },
               "deploy_command": {
                 "type": ["string", "null"]
+              },
+              "post_deploy_command": {
+                "type": ["string", "null"],
+                "description": "The commands that run after the deployment goes live. Not returned for preview environments."
               },
               "start_command": {
                 "type": ["string", "null"]
@@ -14323,7 +15491,8 @@
           "axum",
           "rocket",
           "actix",
-          "warp"
+          "warp",
+          "laravel-rust"
         ],
         "title": "Framework"
       },
@@ -14363,6 +15532,17 @@
                   {
                     "description": "Current lifecycle status of the managed queue. Null for non-queue instances.",
                     "$ref": "#\/components\/schemas\/SqsQueueStatus"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "queue_type": {
+                "anyOf": [
+                  {
+                    "description": "Whether the managed queue is a standard or FIFO queue. Null for non-queue instances.",
+                    "$ref": "#\/components\/schemas\/SqsQueueType"
                   },
                   {
                     "type": "null"
@@ -14508,6 +15688,7 @@
               "min_replicas",
               "max_replicas",
               "queue_status",
+              "queue_type",
               "paused",
               "retire_at",
               "retired_at",
@@ -14780,11 +15961,6 @@
         "required": ["id", "type"],
         "title": "ManagedQueueFailedJobResource"
       },
-      "MetricPeriod": {
-        "type": "string",
-        "enum": ["1h", "6h", "24h", "3d", "7d", "30d"],
-        "title": "MetricPeriod"
-      },
       "NodeVersion": {
         "type": "string",
         "enum": ["20", "22", "24", "26"],
@@ -14984,13 +16160,132 @@
             "maxLength": 2048
           },
           "tag": {
-            "type": ["string", "null"],
-            "description": "A `Cache-Tag` value to purge. Requires the environment to use a dedicated edge network.",
+            "description": "A `Cache-Tag` value, or a list of up to 100 values, to purge. Requires the environment to use a dedicated edge network.",
             "examples": ["blog-posts"],
-            "maxLength": 1024
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
           }
         },
         "title": "PurgeEnvironmentEdgeCacheRequest"
+      },
+      "QueuedDeploymentResource": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": ["queuedDeployments"]
+          },
+          "attributes": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "description": "The queued deployment's status. A `pending` deployment is waiting on the environment's resources to finish provisioning.",
+                "$ref": "#\/components\/schemas\/QueuedDeploymentStatus"
+              },
+              "branch_name": {
+                "type": ["string", "null"]
+              },
+              "commit_hash": {
+                "type": "string"
+              },
+              "commit_message": {
+                "type": "string"
+              },
+              "commit_author": {
+                "type": ["string", "null"]
+              },
+              "failure_reason": {
+                "type": ["string", "null"],
+                "description": "Why the queued deployment did not start."
+              },
+              "created_at": {
+                "type": ["string", "null"],
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "status",
+              "branch_name",
+              "commit_hash",
+              "commit_message",
+              "commit_author",
+              "failure_reason",
+              "created_at"
+            ]
+          },
+          "relationships": {
+            "type": "object",
+            "properties": {
+              "environment": {
+                "type": "object",
+                "properties": {
+                  "data": {
+                    "anyOf": [
+                      {
+                        "$ref": "#\/components\/schemas\/EnvironmentResourceIdentifier"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": ["data"]
+              },
+              "initiator": {
+                "type": "object",
+                "properties": {
+                  "data": {
+                    "anyOf": [
+                      {
+                        "$ref": "#\/components\/schemas\/UserResourceIdentifier"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": ["data"]
+              },
+              "deployment": {
+                "type": "object",
+                "properties": {
+                  "data": {
+                    "anyOf": [
+                      {
+                        "$ref": "#\/components\/schemas\/DeploymentResourceIdentifier"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": ["data"]
+              }
+            }
+          }
+        },
+        "required": ["id", "type"],
+        "title": "QueuedDeploymentResource"
+      },
+      "QueuedDeploymentStatus": {
+        "type": "string",
+        "enum": ["pending", "promoted", "failed", "expired", "cancelled"],
+        "title": "QueuedDeploymentStatus"
       },
       "RateLimitLevel": {
         "type": "string",
@@ -15344,6 +16639,11 @@
         "enum": ["creating", "updating", "available", "deleting", "deleted", "unknown"],
         "title": "SqsQueueStatus"
       },
+      "SqsQueueType": {
+        "type": "string",
+        "enum": ["standard", "fifo"],
+        "title": "SqsQueueType"
+      },
       "StartEnvironmentRequest": {
         "type": "object",
         "properties": {
@@ -15695,6 +16995,30 @@
         "required": ["name"],
         "title": "StoreDatabaseSnapshotRequest"
       },
+      "StoreDatabaseUserRequest": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string",
+            "description": "The username. It must start with a lowercase letter or underscore, and may only contain lowercase letters, numbers, and underscores. It must have at least 3 characters, and at most 32 on MySQL clusters or 63 on Postgres clusters. It must be unique across the cluster.",
+            "examples": ["app_tenant_1"]
+          },
+          "type": {
+            "type": "string",
+            "description": "Whether the user may read and write data, or only read it.",
+            "enum": ["read_write", "read_only"]
+          },
+          "databases": {
+            "type": "array",
+            "description": "The identifiers of the databases in this cluster that the user may access. Pass an empty array to grant access to none.",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": ["username", "type", "databases"],
+        "title": "StoreDatabaseUserRequest"
+      },
       "StoreEnvironmentSecretsRequest": {
         "type": "object",
         "properties": {
@@ -15908,6 +17232,35 @@
         },
         "required": ["name", "type", "region", "max_connections"],
         "title": "StoreWebsocketServerRequest"
+      },
+      "SubmitAgentFeedbackRequest": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "description": "`feedback` reports a problem, such as a wrong result, a confusing error, a documentation gap or a missing tool. `question` records a question the documentation and tools could not answer.",
+            "$ref": "#\/components\/schemas\/AgentFeedbackType"
+          },
+          "message": {
+            "type": "string",
+            "description": "A short note on what got in the way, or the question.",
+            "examples": [
+              "The deployment logs endpoint returned an empty list while the deployment was still building."
+            ],
+            "maxLength": 4000
+          },
+          "tool": {
+            "type": ["string", "null"],
+            "description": "The MCP tool, API endpoint or CLI command the feedback is about.",
+            "examples": ["get-deployment-logs"],
+            "maxLength": 255
+          },
+          "environment_id": {
+            "type": ["string", "null"],
+            "description": "The ID of the environment the feedback is about."
+          }
+        },
+        "required": ["type", "message"],
+        "title": "SubmitAgentFeedbackRequest"
       },
       "TenancyType": {
         "type": "string",
@@ -16242,6 +17595,25 @@
         "required": ["config"],
         "title": "UpdateDatabaseRequest"
       },
+      "UpdateDatabaseUserRequest": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "Whether the user may read and write data, or only read it.",
+            "enum": ["read_write", "read_only"]
+          },
+          "databases": {
+            "type": "array",
+            "description": "The identifiers of the databases in this cluster that the user may access. Replaces the user's current access. Pass an empty array to grant access to none.",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": ["type", "databases"],
+        "title": "UpdateDatabaseUserRequest"
+      },
       "UpdateDomainRequest": {
         "type": "object",
         "properties": {
@@ -16312,6 +17684,11 @@
           },
           "deploy_command": {
             "type": ["string", "null"],
+            "maxLength": 2000
+          },
+          "post_deploy_command": {
+            "type": ["string", "null"],
+            "description": "The commands that run after the deployment goes live, one per line, such as `php artisan queue:restart`. A failure does not roll back the deployment. Not available for preview environments.",
             "maxLength": 2000
           },
           "start_command": {
@@ -16502,6 +17879,7 @@
             "$ref": "#\/components\/schemas\/InstanceSize"
           },
           "scaling_type": {
+            "description": "The autoscaling strategy. The `dedicated.c-0.25vcpu-512mb` and `dedicated.c-0.5vcpu-1gb` sizes only support `none`.",
             "$ref": "#\/components\/schemas\/InstanceScalingType"
           },
           "max_replicas": {

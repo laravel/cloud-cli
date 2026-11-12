@@ -5,3 +5,6 @@
  */
 export const TICK_MS = 1000
 export const STATUS_POLL_MS = 3000
+
+/** A queued deployment waits on provisioning, which takes minutes, not seconds. */
+export const QUEUED_POLL_MS = 5000

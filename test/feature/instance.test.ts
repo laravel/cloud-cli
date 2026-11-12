@@ -112,6 +112,41 @@ describe('instance:get and :list', () => {
     })
   })
 
+  it('publishes Octane and Inertia SSR from the instance, and a queue’s type', async () => {
+    const octane = res(
+      'instances',
+      'inst-1',
+      { ...INSTANCE.attributes, uses_octane: true, uses_inertia_ssr: false, queue_type: null },
+      { environment: rel('environments', 'env-1') },
+    )
+    const fifo = res(
+      'instances',
+      'inst-3',
+      { ...QUEUE.attributes, uses_octane: null, uses_inertia_ssr: null, queue_type: 'fifo' },
+      { environment: rel('environments', 'env-1') },
+    )
+
+    const app = await runCloud(['instance:get', 'inst-1'], {
+      ...ORGANIZATION,
+      ...READ,
+      'GET /instances/{instance}': one(octane, [environment()]),
+    })
+    const queue = await runCloud(['instance:get', 'inst-3'], {
+      ...ORGANIZATION,
+      ...READ,
+      'GET /instances/{instance}': one(fifo, [environment()]),
+    })
+
+    succeeded(app)
+    succeeded(queue)
+    expect(app.payload).toMatchObject({ usesOctane: true, usesInertiaSsr: false, queueType: null })
+    expect(queue.payload).toMatchObject({
+      usesOctane: null,
+      usesInertiaSsr: null,
+      queueType: 'fifo',
+    })
+  })
+
   it('publishes scale to zero, the health checks and retirement', async () => {
     const retiring = res(
       'instances',

@@ -6,7 +6,12 @@ import { EnvironmentModel } from '../../models/environment.js'
 import type { Environment } from '../../models/types.js'
 import { writeWarningJson } from '@laravel/baton/core'
 import { CloudApiError } from '../../api/errors.js'
-import { startDeployment, watchDeployment } from '../../core/deployments.js'
+import {
+  awaitQueuedDeployment,
+  QUEUED_MESSAGE,
+  startDeployment,
+  watchDeployment,
+} from '../../core/deployments.js'
 import { CloudError } from '../../core/errors.js'
 import { deploymentHasFailed } from '../../models/deployment.js'
 
@@ -128,9 +133,15 @@ export default class EnvironmentVanityDomain extends CloudCommand {
     // Out before the deployment, so a script still learns the domain changed if the deploy fails.
     this.emitJson(updated)
 
-    const started = await ui.spin('Starting deployment...', () =>
-      startDeployment(client, updated.id),
-    )
+    const start = await ui.spin('Starting deployment...', () => startDeployment(client, updated.id))
+
+    if (start.queued) {
+      ui.info(`${QUEUED_MESSAGE}.`)
+    }
+
+    const started = start.queued
+      ? await awaitQueuedDeployment(ui, client, start.id)
+      : start.deployment
     const finished = await watchDeployment(ui, client, started)
 
     if (deploymentHasFailed(finished)) {

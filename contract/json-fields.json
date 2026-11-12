@@ -96,7 +96,9 @@
       "updatedAt",
       "environment",
       "instance",
-      "initiator"
+      "initiator",
+      "outputTruncated",
+      "outputUrl"
     ],
     "database": ["id", "name", "status", "createdAt"],
     "database-cluster": [
@@ -279,7 +281,10 @@
       "retiredAt",
       "createdAt",
       "environment",
-      "backgroundProcessIds"
+      "backgroundProcessIds",
+      "queueType",
+      "usesOctane",
+      "usesInertiaSsr"
     ],
     "managed-queue-failed-job": [
       "id",
@@ -323,6 +328,7 @@
       "applicationIds"
     ],
     "resend-domain": ["id", "name", "region", "status", "records", "lastVerifiedAt", "createdAt"],
-    "resend-sending-key": ["id", "name", "environmentCount"]
+    "resend-sending-key": ["id", "name", "environmentCount"],
+    "database-user": ["id", "username", "type", "status", "createdAt", "password", "databases"]
   }
 }

@@ -3,7 +3,7 @@ import type { CloudClient } from '../../api/client.js'
 import type { RequestBody } from '../../api/requests.js'
 import { asInstanceSize } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { cli } from '@laravel/baton/oclif'
+import { cli, isTrue } from '@laravel/baton/oclif'
 import { neededPackage, requirePackage } from '../../core/composer.js'
 import { CloudError } from '../../core/errors.js'
 import type { Form } from '@laravel/baton/core'
@@ -41,6 +41,7 @@ export default class ManagedQueueCreate extends CloudCommand {
   static override examples = cli(
     'managed-queue:create',
     'managed-queue:create --name=emails --max-workers=5',
+    'managed-queue:create --name=orders --fifo',
   )
 
   static override flags = {
@@ -60,6 +61,9 @@ export default class ManagedQueueCreate extends CloudCommand {
     'shutdown-timeout': Flags.string({
       description: 'Seconds a worker has to finish its job before it is stopped',
     }),
+    fifo: Flags.boolean({
+      description: 'Create a FIFO queue, which runs jobs in order and exactly once',
+    }),
   }
 
   static override jsonModel = InstanceModel
@@ -75,11 +79,25 @@ export default class ManagedQueueCreate extends CloudCommand {
     const environment = await resolveEnvironment(context, args.environment)
 
     const queue = await form.submit(async () => {
+      const fifo = await form.field<boolean>('fifo', {
+        prompt: (current) =>
+          ui.confirm({
+            label: 'Create a FIFO queue?',
+            hint: 'Runs jobs in order, exactly once',
+            defaultValue: current ?? false,
+          }),
+        fallback: () => false,
+        // The form reads a flag as text, so `--fifo` arrives as "true", not `true`.
+        parse: isTrue,
+      })
+
       const name = await form.field<string>('name', {
         prompt: (current) =>
           ui.text({
             label: 'Queue name',
-            hint: 'Must match the queue name your application dispatches to',
+            hint: fifo
+              ? 'Without the .fifo suffix, which Laravel Cloud adds'
+              : 'Must match the queue name your application dispatches to',
             defaultValue: current ?? 'default',
             required: true,
           }),
@@ -178,6 +196,8 @@ export default class ManagedQueueCreate extends CloudCommand {
         createQueue(client, environment.id, {
           name,
           type: 'managed_queue',
+          // Left out rather than false, so a standard queue sends what it always has.
+          ...(fifo ? { fifo: true } : {}),
           size: asInstanceSize(size),
           scaling_type: 'custom',
           // The previous generation always scales to zero and rejects a minimum outright.

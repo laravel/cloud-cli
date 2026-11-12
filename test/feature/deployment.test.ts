@@ -172,6 +172,42 @@ describe('command:get', () => {
   })
 })
 
+describe('command:get with output too long to send', () => {
+  it('says the output is cut and where the whole of it is', async () => {
+    const truncated = res(
+      'commands',
+      'comm-1',
+      {
+        ...COMMAND.attributes,
+        output: '…the last lines',
+        output_truncated: true,
+        output_url: 'https://storage.example.com/comm-1.json?signature=abc',
+      },
+      { environment: rel('environments', 'env-1') },
+    )
+
+    const run = await runCloud(['command:get', 'comm-1'], {
+      ...ORGANIZATION,
+      ...READ,
+      'GET /commands/{command}': one(truncated, [environment()]),
+    })
+
+    succeeded(run)
+    expect(run.payload).toMatchObject({
+      output: '…the last lines',
+      outputTruncated: true,
+      outputUrl: 'https://storage.example.com/comm-1.json?signature=abc',
+    })
+  })
+
+  it('says the output is whole when it is', async () => {
+    const run = await runCloud(['command:get', 'comm-1'], { ...ORGANIZATION, ...READ })
+
+    succeeded(run)
+    expect(run.payload).toMatchObject({ outputTruncated: false, outputUrl: null })
+  })
+})
+
 describe('command:list', () => {
   it('lists an environment’s commands', async () => {
     const run = await runCloud(['command:list', 'env-1'], { ...ORGANIZATION, ...READ })

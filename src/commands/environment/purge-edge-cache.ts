@@ -87,10 +87,11 @@ export default class EnvironmentPurgeEdgeCache extends CloudCommand {
         : 'everything')
 
     const body: Body = {}
+    let purged = ''
 
     const updated = await form.submit(async () => {
       if (scope !== 'everything') {
-        body[scope] = await form.field<string>(scope, {
+        purged = await form.field<string>(scope, {
           prompt: (current) =>
             ui.text({
               label: ASK[scope].label,
@@ -102,6 +103,7 @@ export default class EnvironmentPurgeEdgeCache extends CloudCommand {
                 scope !== 'tag' && !value.startsWith('/') ? 'Start the path with a /.' : undefined,
             }),
         })
+        body[scope] = purged
       }
 
       return ui.spin('Purging edge cache...', async () => {
@@ -120,7 +122,7 @@ export default class EnvironmentPurgeEdgeCache extends CloudCommand {
 
     // Queued, not done: the purge runs as a job, and Cloud drops a repeat of the same purge within
     // a minute while still answering 200. "Purged" would claim more than is known.
-    const target = scope === 'everything' ? 'everything' : `${ASK[scope].done}\`${body[scope]}\``
+    const target = scope === 'everything' ? 'everything' : `${ASK[scope].done}\`${purged}\``
 
     ui.success(`Edge cache purge of ${target} for \`${environment.name}\` queued.`)
   }

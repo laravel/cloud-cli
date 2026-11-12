@@ -183,6 +183,19 @@ export type Database = {
   createdAt: string | null
 }
 
+export type DatabaseUser = {
+  id: string
+  username: string
+  /** `superuser`, `read_write` or `read_only`. Cloud creates the superuser with the cluster. */
+  type: string
+  status: string
+  createdAt: string | null
+  /** Sent only by the create; masked on output unless `--show-sensitive`. */
+  password: string | null
+  /** The databases in the cluster this user may reach. */
+  databases: Database[]
+}
+
 export type DatabaseCluster = {
   id: string
   name: string
@@ -256,6 +269,8 @@ export type Instance = {
   scalingCpuThresholdPercentage: number | null
   scalingMemoryThresholdPercentage: number | null
   queueStatus: string | null
+  /** `standard` or `fifo` on a managed queue; null on anything else. */
+  queueType: string | null
   paused: boolean | null
   isDefault: boolean | null
   visibilityTimeout: number | null
@@ -263,6 +278,10 @@ export type Instance = {
   pollingInterval: number | null
   /** Minutes of quiet before an app cluster scales to zero; null when it doesn't, and off app clusters. */
   hibernationTimeout: number | null
+  /** Null off app clusters. */
+  usesOctane: boolean | null
+  /** Null off app clusters. */
+  usesInertiaSsr: boolean | null
   /** An app cluster's custom health checks, keyed by check; null when none are set. */
   probes: InstanceProbes | null
   /** When a discontinued size is due to retire the instance. */
@@ -340,7 +359,11 @@ export type Command = {
    */
   code: string
   status: string
+  /** Only the tail, or null, when `outputTruncated`. */
   output: string | null
+  outputTruncated: boolean
+  /** Where the whole output is, as a JSON file with an `output` key. The link expires in minutes. */
+  outputUrl: string | null
   exitCode: number | null
   failureReason: string | null
   startedAt: string | null

@@ -286,3 +286,105 @@ describe('deploy --push-env-keys', () => {
     expect(run.to('POST /environments/{environment}/variables')).toHaveLength(0)
   })
 })
+
+const queued = (status: string, extra: Record<string, unknown> = {}, deploymentId?: string) =>
+  res(
+    'queuedDeployments',
+    'qdepl-1',
+    {
+      status,
+      branch_name: 'main',
+      commit_hash: 'abc123',
+      commit_message: 'Ship it',
+      commit_author: null,
+      failure_reason: null,
+      created_at: '2026-01-02T03:04:00.000000Z',
+      ...extra,
+    },
+    {
+      environment: rel('environments', 'env-1'),
+      deployment: deploymentId === undefined ? { data: null } : rel('deployments', deploymentId),
+    },
+  )
+
+describe('deploy while resources are still provisioning', () => {
+  const QUEUED = {
+    'POST /environments/{environment}/deployments': {
+      status: 202,
+      body: one(queued('pending')),
+    },
+  }
+
+  it('reports the queued deployment and stops under --no-wait', async () => {
+    const run = await runCloud(
+      ['deploy', 'app-1', 'production', '--no-wait'],
+      { ...ORGANIZATION, ...READ, ...QUEUED },
+      { repo: 'laravel/store' },
+    )
+
+    succeeded(run)
+    expect(run.to('GET /queued-deployments/{queuedDeployment}')).toHaveLength(0)
+    expect(run.to('GET /deployments/{deployment}')).toHaveLength(0)
+    expect(run.json).toEqual([
+      {
+        queued_deployment_id: 'qdepl-1',
+        status: 'queued',
+        message: "Deployment queued until the environment's resources finish provisioning",
+        timestamp: expect.any(Number),
+      },
+      {
+        queued_deployment_id: 'qdepl-1',
+        status: 'queued',
+        message: "Deployment queued until the environment's resources finish provisioning",
+      },
+    ])
+  })
+
+  it('watches the deployment Cloud starts once the queue lets it go', async () => {
+    const run = await runCloud(
+      ['deploy', 'app-1', 'production'],
+      {
+        ...ORGANIZATION,
+        ...READ,
+        ...QUEUED,
+        'GET /queued-deployments/{queuedDeployment}': one(queued('promoted', {}, 'depl-1')),
+        'GET /deployments/{deployment}': one(deployment('deployment.succeeded')),
+      },
+      { repo: 'laravel/store' },
+    )
+
+    succeeded(run)
+    expect(run.to('GET /queued-deployments/{queuedDeployment}')[0]?.query.get('include')).toBe(
+      'deployment',
+    )
+    expect(run.to('GET /deployments/{deployment}')[0]?.path).toBe('/deployments/depl-1')
+    expect(run.json.map((line) => (line as { status: string }).status)).toEqual([
+      'queued',
+      'initiated',
+      'deployment.succeeded',
+      'deployment.succeeded',
+    ])
+    expect(run.json[1]).toMatchObject({ deployment_id: 'depl-1' })
+  }, 20_000)
+
+  it('fails with the reason when the queued deployment never starts', async () => {
+    const run = await runCloud(
+      ['deploy', 'app-1', 'production'],
+      {
+        ...ORGANIZATION,
+        ...READ,
+        ...QUEUED,
+        'GET /queued-deployments/{queuedDeployment}': one(
+          queued('failed', { failure_reason: 'The database cluster failed to provision' }),
+        ),
+      },
+      { repo: 'laravel/store' },
+    )
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.to('GET /deployments/{deployment}')).toHaveLength(0)
+    expect(run.error).toMatchObject({
+      message: 'Could not start the deployment: The database cluster failed to provision.',
+    })
+  })
+})

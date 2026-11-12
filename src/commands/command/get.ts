@@ -2,7 +2,7 @@ import { Args, Flags } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '@laravel/baton/oclif'
 import { resolveCommand } from '../../core/resolve-command.js'
-import { CommandModel, commandStatusLabel } from '../../models/command.js'
+import { CommandModel, commandStatusLabel, truncatedOutputWarning } from '../../models/command.js'
 import { timestamp } from '../../core/format.js'
 
 export default class CommandGet extends CloudCommand {
@@ -41,6 +41,12 @@ export default class CommandGet extends CloudCommand {
       { label: 'Finished At', value: timestamp(command.finishedAt) },
       { label: 'Created At', value: timestamp(command.createdAt) },
     ])
+
+    const truncated = truncatedOutputWarning(command)
+
+    if (truncated !== null) {
+      ui.warning(truncated)
+    }
 
     if (flags['copy-output'] === true) {
       // Lazily imported: it shells out through execa, which a JSON run should not pay to load.

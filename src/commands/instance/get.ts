@@ -4,6 +4,7 @@ import { cli } from '@laravel/baton/oclif'
 import { timestamp } from '../../core/format.js'
 import { CHECKS, checkName, formatProbe } from '../../core/instance-probes.js'
 import { resolveInstance } from '../../core/resolve-instance.js'
+import { runsLaravel } from '../../models/environment.js'
 import { InstanceModel, replicaRange } from '../../models/instance.js'
 import type { Instance } from '../../models/types.js'
 import type { DetailEntry } from '@laravel/baton/components'
@@ -48,13 +49,19 @@ export default class InstanceGet extends CloudCommand {
   }
 }
 
-/** Scale to zero and the health checks, which only an app cluster has. */
+/** Scale to zero, Octane, Inertia SSR and the health checks, which only an app cluster has. */
 function appRows(instance: Instance): DetailEntry[] {
   if (instance.type !== 'app') {
     return []
   }
 
   return [
+    ...(runsLaravel(instance.environment)
+      ? [
+          { label: 'Octane', value: yesNo(instance.usesOctane) },
+          { label: 'Inertia SSR', value: yesNo(instance.usesInertiaSsr) },
+        ]
+      : []),
     {
       label: 'Scale to Zero',
       value:
@@ -94,12 +101,10 @@ function queueRows(instance: Instance): DetailEntry[] {
   }
 
   return [
+    { label: 'Queue Type', value: queueTypeLabel(instance.queueType) },
     { label: 'Queue Status', value: instance.queueStatus },
-    { label: 'Paused', value: instance.paused === null ? null : instance.paused ? 'Yes' : 'No' },
-    {
-      label: 'Default Queue',
-      value: instance.isDefault === null ? null : instance.isDefault ? 'Yes' : 'No',
-    },
+    { label: 'Paused', value: yesNo(instance.paused) },
+    { label: 'Default Queue', value: yesNo(instance.isDefault) },
     { label: 'Visibility Timeout', value: seconds(instance.visibilityTimeout) },
     { label: 'Shutdown Timeout', value: seconds(instance.shutdownTimeout) },
     // Previous-generation queues only — the current generation scales on queue pressure and
@@ -113,3 +118,9 @@ function queueRows(instance: Instance): DetailEntry[] {
 }
 
 const seconds = (value: number | null): string | null => (value === null ? null : `${value}s`)
+
+const yesNo = (value: boolean | null): string | null =>
+  value === null ? null : value ? 'Yes' : 'No'
+
+const queueTypeLabel = (type: string | null): string | null =>
+  type === null ? null : type === 'fifo' ? 'FIFO' : 'Standard'

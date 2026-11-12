@@ -628,6 +628,7 @@ Masked, and lifted by `--show-sensitive`:
 
 - `ApiToken.token`, with a four-character suffix so tokens stay tellable apart
 - `BucketKey.secretAccessKey`
+- `DatabaseUser.password`, which only the create sends
 - `Cache.connection` and `DatabaseCluster.connection`, by key, recursively, through
   `maskConnection` (`src/core/sensitive.ts`), which adds `url` and `uri` to Baton's secret names
 - `Environment.environmentVariables`
@@ -706,6 +707,8 @@ so it goes quiet when upstream fixes them:
 3. `null` entries in `required`.
 4. Request schemas that disagree with the API: `StoreDatabaseRequest.version` keeps `required` and
    loses its impossible `[""]` enum; `polling_interval` is added to create and update.
+5. Enums copied inline into each parameter lose their name, and only a named schema gets a
+   `*Values` array. The metrics `period` is lifted back into `MetricPeriod`.
 
 **Correct a schema; don't relax it.** Making `version` optional once hid a bug where every
 `database-cluster:create` failed.
@@ -747,6 +750,11 @@ handing off to `deploy`.
 - **`deploy -n` never hands off to `ship`**, so a CI job against an unknown checkout can't quietly
   create a database cluster. It emits the redirect payload and exits non-zero. Interactively it
   asks.
+- **A deployment can come back queued.** While an environment's resources are still provisioning
+  (a deploy straight after `ship`), the API answers 202 with a queued deployment: its own id, not
+  a deployment. `startDeployment` says which it got; `awaitQueuedDeployment` polls every 5s until
+  Cloud starts the real one or gives up, which ends the command. `--no-wait` stops at the queued
+  id. `environment:vanity-domain --deploy` waits the same way.
 - Interactive `ship` offers Octane and Inertia SSR only when `composer.json` has the package, and
   WebSockets when the project has Reverb or a Pusher server SDK in any runtime (`speaksPusher`).
   Headless `ship` decides: scheduler on, Octane if present, a Dev-preset database cluster,
@@ -781,6 +789,9 @@ in 04:32` shows only when idle.
 - **`commandStatusLabel` takes the last dotted segment** (`command.success` → `Success`). Never
   apply that to deployment statuses, where `deployment.succeeded` and `build.succeeded` differ.
 - **`--copy-output` copies before JSON is emitted**, and says so after the callout.
+- **Long output arrives cut.** With `outputTruncated`, `output` is only the tail (or null) and
+  `outputUrl` is a short-lived link to the whole of it. `command:get` and `command:run` warn with
+  the link; `--copy-output` still copies only what was sent.
 - **`src/core/local-commands.ts` completes local commands only when the checkout is the
   application's** — by `.cloud/config.json`, then by the git remote matching `repositoryFullName`.
   It reads Artisan / Symfony console, `package.json` scripts, `deno.json` tasks, Django's
@@ -923,6 +934,12 @@ in 04:32` shows only when idle.
 - **Headless `managed-queue:create` doesn't install the AWS SDK**; a confirm defaulting with nobody
   there would run `composer require` on silence.
 - **`bucket-key:create` prints the secret access key** — the only time it is ever shown.
+- **`database-user:create` prints the password to a person whatever `--show-sensitive` says**:
+  the API sends it once, and a masked one is lost. A JSON run masks it unless asked, and warns.
+- **A cluster's superuser is Cloud's.** `database-user:update` and `:delete` leave it out of the
+  picker and refuse it by name. The API replaces both `type` and `databases` on every update, so
+  the field not being changed is sent as it is now. `--no-databases` is how an empty list is said;
+  an omitted `--database` is no answer.
 - **Secrets are sealed boxes.** `src/core/sealed-box.ts` builds libsodium's
   `sodium_crypto_box_seal` on `@noble/*`, imported dynamically from `secret-key.ts`.
 

@@ -151,6 +151,9 @@
       "database-snapshot": {
         "description": "Manage database snapshots"
       },
+      "database-user": {
+        "description": "Manage database users"
+      },
       "dedicated-cluster": {
         "description": "View dedicated clusters"
       },

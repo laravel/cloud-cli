@@ -93,6 +93,8 @@ describe('managed-queue:create', () => {
       max_replicas: 3,
     })
     expect(body).not.toHaveProperty('polling_interval')
+    // Left out, not false, so a standard queue sends what it always has.
+    expect(body).not.toHaveProperty('fifo')
 
     // The worker's own settings have no flags — `count()` names `--tries`, `--backoff` and
     // `--timeout` and none is registered, in either CLI — so headless they can only be the
@@ -135,6 +137,35 @@ describe('managed-queue:create', () => {
 
     expect(body).not.toHaveProperty('min_replicas')
     expect(body).toMatchObject({ polling_interval: 5 })
+  })
+})
+
+describe('managed-queue:create --fifo', () => {
+  it('asks for a FIFO queue by name alone, leaving Cloud to add the suffix', async () => {
+    const fifo = res(
+      'instances',
+      'inst-mq1',
+      { ...QUEUE.attributes, name: 'orders.fifo', queue_type: 'fifo' },
+      { environment: rel('environments', 'env-1') },
+    )
+
+    const run = await runCloud(
+      ['managed-queue:create', 'env-1', '--name=orders', '--size=mq.flex.256mb', '--fifo'],
+      {
+        ...ORGANIZATION,
+        ...MANAGED_QUEUE_SIZES,
+        ...READ,
+        'POST /environments/{environment}/instances': one(fifo, [environment()]),
+      },
+    )
+
+    succeeded(run)
+    expect(run.to('POST /environments/{environment}/instances')[0]?.body).toMatchObject({
+      name: 'orders',
+      type: 'managed_queue',
+      fifo: true,
+    })
+    expect(run.payload).toMatchObject({ name: 'orders.fifo', queueType: 'fifo' })
   })
 })
 

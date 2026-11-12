@@ -477,16 +477,16 @@ function fieldsFor(instance: Instance): Field[] {
     ),
     {
       ...toggle('uses_octane', 'uses-octane', 'Octane', 'Use Octane?', {
-        was: environment?.usesOctane ?? null,
-        defaultValue: false,
+        was: instance.usesOctane,
+        defaultValue: instance.usesOctane ?? false,
       }),
       types: ['app'],
       offered: runsLaravel(environment),
     },
     {
       ...toggle('uses_inertia_ssr', 'uses-inertia-ssr', 'Inertia SSR', 'Use Inertia SSR?', {
-        was: null,
-        defaultValue: false,
+        was: instance.usesInertiaSsr,
+        defaultValue: instance.usesInertiaSsr ?? false,
       }),
       types: ['app'],
       offered: runsLaravel(environment),

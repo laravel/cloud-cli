@@ -57,6 +57,11 @@ import DatabaseSnapshotCreate from './commands/database-snapshot/create.js'
 import DatabaseSnapshotDelete from './commands/database-snapshot/delete.js'
 import DatabaseSnapshotGet from './commands/database-snapshot/get.js'
 import DatabaseSnapshotList from './commands/database-snapshot/list.js'
+import DatabaseUserCreate from './commands/database-user/create.js'
+import DatabaseUserDelete from './commands/database-user/delete.js'
+import DatabaseUserGet from './commands/database-user/get.js'
+import DatabaseUserList from './commands/database-user/list.js'
+import DatabaseUserUpdate from './commands/database-user/update.js'
 import DedicatedClusterList from './commands/dedicated-cluster/list.js'
 import Deploy from './commands/deploy.js'
 import DeployMonitor from './commands/deploy/monitor.js'
@@ -184,6 +189,11 @@ export const COMMANDS = {
   'database-snapshot:delete': DatabaseSnapshotDelete,
   'database-snapshot:get': DatabaseSnapshotGet,
   'database-snapshot:list': DatabaseSnapshotList,
+  'database-user:create': DatabaseUserCreate,
+  'database-user:delete': DatabaseUserDelete,
+  'database-user:get': DatabaseUserGet,
+  'database-user:list': DatabaseUserList,
+  'database-user:update': DatabaseUserUpdate,
   'database:create': DatabaseCreate,
   'database:delete': DatabaseDelete,
   'database:get': DatabaseGet,

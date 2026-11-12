@@ -114,9 +114,11 @@ With Homebrew, `brew install laravel/tap/cloud` installs it along with Node. Whe
 
 Commands follow a CRUD pattern: `resource:list`, `resource:get`, `resource:create`, `resource:update`, `resource:delete`.
 
-Available resources: `application`, `environment`, `instance`, `database-cluster`, `database`, `database-snapshot`, `database-restore`, `cache`, `bucket`, `bucket-key`, `domain`, `edge-network`, `websocket-cluster`, `websocket-application`, `managed-queue`, `background-process`, `scheduled-command`, `secret`, `environment-secret`, `command`, `deployment`, `dedicated-cluster`.
+Available resources: `application`, `environment`, `instance`, `database-cluster`, `database`, `database-user`, `database-snapshot`, `database-restore`, `cache`, `bucket`, `bucket-key`, `domain`, `edge-network`, `websocket-cluster`, `websocket-application`, `managed-queue`, `background-process`, `scheduled-command`, `secret`, `environment-secret`, `command`, `deployment`, `dedicated-cluster`.
 
 Some resources have additional commands (e.g., `domain:verify`, `database:open`, `instance:sizes`, `cache:types`, `database-cluster:types`, `<resource>:metrics`). Discover these via `cloud -h`.
+
+`database-user:create` returns the new user's password once and never again. `--json` masks it unless you pass `--show-sensitive`, so pass that when the password is needed.
 
 Never hardcode command signatures. Always run `cloud <command> -h` to discover options at runtime.
 
@@ -159,7 +161,11 @@ Provision infrastructure? → `cloud <resource>:create --json -n`
 
 Monorepo (app in a subdirectory)? → add `--root-directory=<subdir>` to `cloud ship` or `cloud application:create`
 
-Custom domain? → `cloud domain:create --json -n` then `cloud domain:verify -n`
+Custom domain? → `cloud domain:create --name=<domain> --www-redirect=<strategy> --json -n` then `cloud domain:verify -n`. Always pass `--www-redirect`: under `-n` it defaults to `www_to_root`, which adds a www variant that needs DNS records of its own.
+
+- Subdomain (`app.example.com`): pass `--www-redirect=none`. Nobody serves `www.app.example.com`, so a www variant never verifies.
+- Apex (`example.com`): ask the user whether www redirects to the root (`www_to_root`) or the root to www (`root_to_www`).
+- Leave `--wildcard-enabled` off unless the user asks for wildcard subdomains.
 
 Stale edge cache? → `cloud environment:purge-edge-cache {environment} -n` purges everything; pass one of `--path=/blog/post`, `--prefix=/blog/` or `--tag=<cache-tag>` to purge less. Tags need a dedicated edge network.
 
@@ -296,6 +302,7 @@ Review past commands:
 
 - `cloud command:list {environment} --json -n` — list command history
 - `cloud command:get {commandId} --json -n` — get details and output of a specific command
+- When `outputTruncated` is true, `output` holds only the tail, or is null. Download the whole output from `outputUrl`, a JSON file with an `output` key. The link expires within minutes, so fetch it right away.
 
 ### Billing & Usage
 

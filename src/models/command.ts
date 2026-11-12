@@ -10,6 +10,8 @@ export const CommandModel = defineModel<Command>()({
     'code',
     'status',
     'output',
+    'outputTruncated',
+    'outputUrl',
     'exitCode',
     'failureReason',
     'startedAt',
@@ -23,6 +25,8 @@ export const CommandModel = defineModel<Command>()({
     code: resource.attributes?.command ?? '',
     status: resource.attributes?.status ?? '',
     output: resource.attributes?.output ?? null,
+    outputTruncated: resource.attributes?.output_truncated ?? false,
+    outputUrl: resource.attributes?.output_url ?? null,
     exitCode: resource.attributes?.exit_code ?? null,
     failureReason: resource.attributes?.failure_reason ?? null,
     startedAt: resource.attributes?.started_at ?? null,
@@ -65,3 +69,14 @@ export const commandSucceeded = (command: Command): boolean => command.status ==
 /** Seconds from `startedAt` to `finishedAt`, or to now while it is still running. */
 export const commandSeconds = (command: Command, now: Date = new Date()): number =>
   elapsedSeconds(command.startedAt, command.finishedAt, now)
+
+/** What a person is told when the output shown is not all of it, or null when it is. */
+export const truncatedOutputWarning = (command: Command): string | null => {
+  if (!command.outputTruncated) {
+    return null
+  }
+
+  return command.outputUrl === null
+    ? 'Output is truncated.'
+    : `Output is truncated. Download the full output before the link expires in a few minutes: ${command.outputUrl}`
+}

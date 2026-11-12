@@ -17,6 +17,7 @@ export const ID_PREFIX = {
   command: 'comm-',
   databaseCluster: 'db-',
   databaseSnapshot: 'snap-',
+  databaseUser: 'dbu-',
   deployment: 'depl-',
   domain: 'domain-',
   environment: 'env-',

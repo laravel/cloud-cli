@@ -1,5 +1,6 @@
 import { setTimeout as sleep } from 'node:timers/promises'
 import type { CloudClient } from '../api/client.js'
+import { relationshipId } from '../api/jsonapi.js'
 import {
   deploymentIsFinished,
   DeploymentModel,
@@ -10,14 +11,27 @@ import type { Deployment } from '../models/types.js'
 import type { Ui } from '../ui/headless.js'
 import { CloudError } from './errors.js'
 import { duration } from './format.js'
-import { STATUS_POLL_MS, TICK_MS } from './polling.js'
+import { QUEUED_POLL_MS, STATUS_POLL_MS, TICK_MS } from './polling.js'
 
 /** Starting and watching a deployment, for `deploy` and anything else that has to redeploy. */
+
+/**
+ * Cloud holds a deployment back while the environment's resources are still provisioning, which is
+ * what a deploy straight after `ship` meets. It answers 202 with a queued deployment, which is not
+ * a deployment and has its own id.
+ */
+export type StartedDeployment =
+  | { queued: false; deployment: Deployment }
+  | { queued: true; id: string }
+
+/** Without a full stop, because it is also a `--json` message. */
+export const QUEUED_MESSAGE =
+  "Deployment queued until the environment's resources finish provisioning"
 
 export async function startDeployment(
   client: CloudClient,
   environmentId: string,
-): Promise<Deployment> {
+): Promise<StartedDeployment> {
   const { data } = await client.POST('/environments/{environment}/deployments', {
     params: { path: { environment: environmentId } },
   })
@@ -26,7 +40,60 @@ export async function startDeployment(
     throw new CloudError('Laravel Cloud did not return the deployment it started.')
   }
 
-  return DeploymentModel.fromResource(data.data, data.included)
+  if (data.data.type === 'queuedDeployments') {
+    return { queued: true, id: data.data.id }
+  }
+
+  return { queued: false, deployment: DeploymentModel.fromResource(data.data, data.included) }
+}
+
+/**
+ * Waits for Cloud to start a queued deployment, and returns the deployment it started. Anything
+ * else — failed, expired, canceled — ends the command, since there is nothing to watch.
+ */
+export async function awaitQueuedDeployment(
+  ui: Ui,
+  client: CloudClient,
+  id: string,
+): Promise<Deployment> {
+  const outcome = await ui.spin('Waiting for resources to finish provisioning...', async () => {
+    let latest = await fetchQueued(client, id)
+
+    while (latest.attributes?.status === 'pending') {
+      await sleep(QUEUED_POLL_MS)
+      latest = await fetchQueued(client, id)
+    }
+
+    const deploymentId = relationshipId(latest.relationships?.deployment)
+
+    return latest.attributes?.status === 'promoted' && deploymentId !== null
+      ? poll(client, deploymentId)
+      : notStartedReason(latest.attributes?.status, latest.attributes?.failure_reason)
+  })
+
+  if (typeof outcome === 'string') {
+    throw new CloudError(`Could not start the deployment: ${outcome}.`, { code: 'command_failed' })
+  }
+
+  return outcome
+}
+
+const notStartedReason = (status: string | undefined, failure: string | null | undefined) =>
+  failure ??
+  (status === 'promoted'
+    ? 'Laravel Cloud started it but did not say which deployment it became'
+    : `the queued deployment ${status === 'cancelled' ? 'was canceled' : (status ?? 'stopped')}`)
+
+async function fetchQueued(client: CloudClient, id: string) {
+  const { data } = await client.GET('/queued-deployments/{queuedDeployment}', {
+    params: { path: { queuedDeployment: id }, query: { include: ['deployment'] } },
+  })
+
+  if (data === undefined) {
+    throw new CloudError('Laravel Cloud did not return the queued deployment.')
+  }
+
+  return data.data
 }
 
 /**

@@ -7,7 +7,12 @@ import { cli } from '@laravel/baton/oclif'
 import { customVariables, localVariables, notOnCloud } from '../core/env-file.js'
 import { duration } from '../core/format.js'
 import { detectProject, projectRoot } from '../core/project.js'
-import { startDeployment, watchDeployment } from '../core/deployments.js'
+import {
+  awaitQueuedDeployment,
+  QUEUED_MESSAGE,
+  startDeployment,
+  watchDeployment,
+} from '../core/deployments.js'
 import { ensureRemoteGitRepo } from '../core/remote-repo.js'
 import { fetchFailedStep, outputTail, TAIL_LINES } from '../core/resolve-deployment.js'
 import { resolveEnvironment } from '../core/resolve-environment.js'
@@ -86,9 +91,29 @@ export default class Deploy extends CloudCommand {
       await this.pushVariables(ui, client, application, environment, pushKeys)
     }
 
-    const started = await ui.spin('Starting deployment...', () =>
+    const start = await ui.spin('Starting deployment...', () =>
       startDeployment(client, environment.id),
     )
+
+    if (start.queued) {
+      const queued = { queued_deployment_id: start.id, status: 'queued', message: QUEUED_MESSAGE }
+
+      this.emitJson({ ...queued, timestamp: Math.floor(Date.now() / 1000) })
+
+      if (flags['no-wait'] === true) {
+        this.respond(queued)
+
+        ui.success(`Deployment \`${start.id}\` queued.`)
+
+        return
+      }
+
+      ui.info(`${QUEUED_MESSAGE}.`)
+    }
+
+    const started = start.queued
+      ? await awaitQueuedDeployment(ui, client, start.id)
+      : start.deployment
 
     // A status line as it happens, not only at the end: a deployment is the one command long
     // enough that a script wants to know where it is.

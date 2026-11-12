@@ -18,6 +18,7 @@ import {
   commandSeconds,
   commandStatusLabel,
   commandSucceeded,
+  truncatedOutputWarning,
 } from '../../models/command.js'
 import type { Command, Environment } from '../../models/types.js'
 
@@ -87,6 +88,12 @@ export default class CommandRun extends CloudCommand {
       ],
       { type: succeeded ? 'success' : 'error', info: command.id },
     )
+
+    const truncated = truncatedOutputWarning(command)
+
+    if (truncated !== null) {
+      ui.warning(truncated)
+    }
 
     if (copied) {
       ui.success('Output copied to clipboard.')

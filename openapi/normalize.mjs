@@ -19,6 +19,7 @@ const fixes = {
   requests: [],
   pagination: [],
   responses: [],
+  namedEnums: [],
 }
 
 const resolveRef = (ref) => {
@@ -260,6 +261,39 @@ const addPageParameters = () => {
   }
 }
 
+/**
+ * Enums that lost their name and were copied inline into each parameter. Only a named schema gets
+ * a generated `*Values` array, which is what the CLI offers and checks against, so lift each one
+ * back into a component and point the parameters at it.
+ */
+const NAMED_PARAMETER_ENUMS = { period: 'MetricPeriod' }
+
+const nameParameterEnums = () => {
+  const schemas = (spec.components ??= {}).schemas ?? {}
+
+  for (const [path, item] of Object.entries(spec.paths ?? {})) {
+    for (const [method, operation] of Object.entries(item)) {
+      for (const parameter of operation?.parameters ?? []) {
+        const name = NAMED_PARAMETER_ENUMS[parameter.name]
+        const values = parameter.schema?.enum
+
+        if (name === undefined || !Array.isArray(values)) {
+          continue
+        }
+
+        const nonNull = values.filter((value) => value !== null)
+
+        schemas[name] ??= { type: 'string', enum: nonNull, title: name }
+        parameter.schema =
+          nonNull.length === values.length
+            ? { $ref: `#/components/schemas/${name}` }
+            : { anyOf: [{ $ref: `#/components/schemas/${name}` }, { type: 'null' }] }
+        fixes.namedEnums.push(`${method.toUpperCase()} ${path}: ${parameter.name} → ${name}`)
+      }
+    }
+  }
+}
+
 const walk = (node, path) => {
   if (node === null || typeof node !== 'object') {
     return
@@ -280,6 +314,7 @@ walk(spec, '')
 fixRequestSchemas()
 addPageParameters()
 restoreResourceResponses()
+nameParameterEnums()
 
 writeFileSync(OUT, `${JSON.stringify(spec, null, 2)}\n`)
 
