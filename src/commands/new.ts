@@ -184,6 +184,8 @@ export default class New extends CloudCommand {
         pairs({
           URL: link(environment.url),
           Dashboard: link(dashboard),
+          // `new` only creates repositories on GitHub, and the API sends just `owner/name`.
+          Repository: link(`https://github.com/${repository}`),
           ...(cloned ? { Local: tildePath(path) } : {}),
         }),
       ],
