@@ -59,7 +59,7 @@ describe('resolveApiToken', () => {
     const token = await resolveApiToken({ config, ui, interactive: true, organization: 'token-b' })
 
     expect(token).toBe('token-b')
-    expect(select).toHaveBeenCalledTimes(1)
+    expect(select).not.toHaveBeenCalled()
 
     // Named is a different question, so the remembered answer is not reused.
     expect(fetched).toEqual(TOKENS)

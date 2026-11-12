@@ -798,7 +798,7 @@ handing off to `deploy`.
 - **It reports only what it watched.** A deployment already finished at start counts as nothing;
   only one seen running is followed by id.
 - **The give-up clock is an idle timer**, reset whenever something is happening. `Stops watching
-in 04:32` shows only when idle.
+  in 04:32` shows only when idle.
 - No `ensureRemoteGitRepo` and no hand-off to `ship`: watching is passive.
 - `--timeout` is in seconds, default 300. Zero means "don't wait", not "don't look".
 

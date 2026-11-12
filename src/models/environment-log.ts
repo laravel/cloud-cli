@@ -48,10 +48,10 @@ export function fromEntry(entry: {
 
 /** Level is severity, so it takes the colors severity already carries everywhere else here. */
 export const levelColor = (level: LogLevel): Color =>
-  (({ info: 'green', warning: 'yellow', error: 'red', debug: 'blue' }) as const)[level]
+  ({ info: 'green', warning: 'yellow', error: 'red', debug: 'blue' } as const)[level]
 
 export const typeColor = (type: LogType): Color =>
-  (({ access: 'cyan', application: 'green', exception: 'red', system: 'blue' }) as const)[type]
+  ({ access: 'cyan', application: 'green', exception: 'red', system: 'blue' } as const)[type]
 
 /** Both enums label by upper-casing the value. */
 export const logLabel = (value: LogLevel | LogType): string => value.toUpperCase()
