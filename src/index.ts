@@ -121,6 +121,7 @@ import SecretCreate from './commands/secret/create.js'
 import SecretDelete from './commands/secret/delete.js'
 import SecretList from './commands/secret/list.js'
 import SecretUpdate from './commands/secret/update.js'
+import New from './commands/new.js'
 import Ship from './commands/ship.js'
 import Tinker from './commands/tinker.js'
 import SkillsInstall from './commands/skills/install.js'
@@ -258,6 +259,7 @@ export const COMMANDS = {
   'secret:delete': SecretDelete,
   'secret:list': SecretList,
   'secret:update': SecretUpdate,
+  new: New,
   ship: Ship,
   tinker: Tinker,
   'skills:install': SkillsInstall,

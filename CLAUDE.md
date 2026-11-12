@@ -770,6 +770,26 @@ handing off to `deploy`.
 - `src/core/env-file.ts` subtracts Laravel's stock `.env` keys, so the multiselect offers only what
   someone added.
 
+### `new`
+
+- **Cloud creates the repository and starts the first deployment**; `starter_kit` on
+  `POST /applications` is what asks for both. The kits come from the spec's `StarterKit` enum, and
+  `src/core/starter-kits.ts` gives each a label.
+- **Everything that can be refused is refused before anything is created**: the clone path, the
+  `--database` word, the type against `/databases/types`, and `--database-preset`. Once the
+  application exists so does its repository, and a second run can't reuse the name.
+- **A database means a second deployment.** The first one starts before the database exists, so
+  `new` attaches it once that deployment ends and deploys again. Laravel kits get Postgres unless
+  `--database=none`; other kits get one only when `--database` names it.
+- **It finishes the clone whatever happened to the deployment**, then exits 1 if either failed. The
+  payload says which: `path` is null when the clone failed, and `failure_reason` carries the
+  deployment's reason, the clone's, or both.
+- **The site-readiness wait is only for a person.** Nothing in the payload reports it, so a JSON run
+  doesn't sit through it.
+- **The clone prefers `gh repo clone`** when the GitHub CLI is signed in, since the repository is
+  private; otherwise plain `git clone` over HTTPS. The feature test points git at a local bare
+  repository with `url.insteadOf` and keeps `gh` signed out.
+
 ### `deploy:monitor`
 
 - **The view owns the clock and keys; the caller owns fetching.** `deployMonitor` takes a

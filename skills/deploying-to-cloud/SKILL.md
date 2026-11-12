@@ -141,6 +141,8 @@ Determine the task and follow the matching path:
 
 First deploy? → inspect `cloud ship -h`, confirm with the user (it creates billable infrastructure), then run `cloud ship -n` with all required values
 
+Brand new project, no code yet? → confirm with the user (it creates a GitHub repository and billable infrastructure), then run `cloud new --starter-kit=<kit> --repository=<owner>/<new-repo> --path=<dir> -n`. It creates a private repository from the starter kit, deploys it with a Postgres database for Laravel kits (`--database=none` skips it), and clones it to `<dir>`. The repository must not exist yet. `cloud new -h` lists the kits. It exits non-zero if the deployment or the clone failed; the JSON names which in `failure_reason` and `path`.
+
 Existing app? →
 
 ```shell
@@ -215,7 +217,7 @@ Follow exact steps:
 
 - Flag selection — always use the documented combos above
 - Deploy sequence — let `deploy -n` run to completion and read how it ended; never assume a deployment succeeded
-- Billable provisioning — `ship -n` creates an application, a database cluster, and a WebSocket cluster when Laravel Reverb is installed. Confirm with the user first. For a Laravel app that queues jobs, add `--queue=worker`, `--queue=managed` or `--queue=horizon` to create a queue too; without it, `ship` creates none and its summary's `suggestions` says how to add one. To give another stack WebSockets, create them with `websocket-cluster:create` and `websocket-application:create` and attach with `environment:update --websocket-application-id`. Cloud injects `PUSHER_*` variables for the Pusher SDKs.
+- Billable provisioning — `ship -n` creates an application, a database cluster, and a WebSocket cluster when Laravel Reverb is installed; `new -n` creates an application and, for Laravel kits, a database cluster. Confirm with the user first. For a Laravel app that queues jobs, add `--queue=worker`, `--queue=managed` or `--queue=horizon` to create a queue too; without it, `ship` creates none and its summary's `suggestions` says how to add one. To give another stack WebSockets, create them with `websocket-cluster:create` and `websocket-application:create` and attach with `environment:update --websocket-application-id`. Cloud injects `PUSHER_*` variables for the Pusher SDKs.
 - Destructive commands — always confirm with the user first, show the command and wait for approval. This includes deleting applications, environments, databases, caches, buckets, domains, or secrets, and detaching Resend.
 - Error loop — diagnose, fix once, ask user if it fails again
 

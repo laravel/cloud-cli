@@ -61,10 +61,23 @@ export async function setLocalConfig(values: Record<string, unknown>): Promise<s
   const path = await localConfigPath()
   const merged = { ...(await localConfig()), ...values }
 
-  mkdirSync(dirname(path), { recursive: true })
-  writeFileSync(path, `${JSON.stringify(merged, null, 4)}\n`)
+  write(path, merged)
 
   cached = { cwd: process.cwd(), config: merged }
 
   return path
+}
+
+/** As `setLocalConfig`, for a checkout other than the one the command runs in. */
+export function setLocalConfigIn(directory: string, values: Record<string, unknown>): string {
+  const path = join(directory, '.cloud', 'config.json')
+
+  write(path, { ...readConfig(path), ...values })
+
+  return path
+}
+
+function write(path: string, config: Record<string, unknown>): void {
+  mkdirSync(dirname(path), { recursive: true })
+  writeFileSync(path, `${JSON.stringify(config, null, 4)}\n`)
 }

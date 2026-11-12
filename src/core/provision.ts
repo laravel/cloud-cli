@@ -1,7 +1,8 @@
+import { setTimeout as sleep } from 'node:timers/promises'
 import type { CloudClient } from '../api/client.js'
 import type { RequestBody } from '../api/requests.js'
 import { asClusterConfig } from '../api/requests.js'
-import { byVersion, fetchDatabaseTypes } from './database-types.js'
+import { byVersion, fetchDatabaseTypes, type DatabaseType } from './database-types.js'
 import { fetchPresets, pickPreset } from './database-presets.js'
 import { CloudError } from './errors.js'
 import { creatableType, fetchWebsocketClusterTypes, smallestTier } from './websocket.js'
@@ -16,6 +17,7 @@ import type {
   WebsocketCluster,
 } from '../models/types.js'
 import type { ResolverContext } from './resolvers.js'
+import type { Ui } from '../ui/headless.js'
 
 /**
  * Creating the things `ship` creates, without asking about them.
@@ -88,7 +90,32 @@ export async function createDatabaseCluster(
     region: string
   },
 ): Promise<DatabaseCluster> {
-  const types = await fetchDatabaseTypes(context)
+  const { type, version } = offeredVersion(await fetchDatabaseTypes(context), input)
+
+  const clusterType = type.type as ClusterBody['type']
+  const region = input.region as ClusterBody['region']
+  const preset = pickPreset(await fetchPresets(context, clusterType, region), input.preset, {
+    type: type.type,
+    region,
+  })
+
+  return createCluster(context.client, {
+    name: input.name,
+    type: clusterType,
+    version,
+    region,
+    config: asClusterConfig(preset.config),
+  })
+}
+
+/**
+ * The type `/databases/types` offers by that name and the version to create, or a refusal by name.
+ * Apart from `createDatabaseCluster` so a command can refuse before creating anything else.
+ */
+export function offeredVersion(
+  types: readonly DatabaseType[],
+  input: { type: string; major?: string | undefined },
+): { type: DatabaseType; version: string } {
   const type = types.find((candidate) => candidate.type === input.type)
 
   if (type === undefined) {
@@ -114,20 +141,7 @@ export async function createDatabaseCluster(
     })
   }
 
-  const clusterType = type.type as ClusterBody['type']
-  const region = input.region as ClusterBody['region']
-  const preset = pickPreset(await fetchPresets(context, clusterType, region), input.preset, {
-    type: type.type,
-    region,
-  })
-
-  return createCluster(context.client, {
-    name: input.name,
-    type: clusterType,
-    version,
-    region,
-    config: asClusterConfig(preset.config),
-  })
+  return { type, version }
 }
 
 async function createCluster(client: CloudClient, body: ClusterBody): Promise<DatabaseCluster> {
@@ -214,3 +228,49 @@ export const derivedName = (from: string | null, fallback: string): string => {
 
   return snake === '' ? fallback : snake
 }
+
+type UpdateEnvironment = RequestBody<'/environments/{environment}', 'patch'>
+
+/** Cloud settles the attachment asynchronously and says so; this is how long to wait it out. */
+const SETTLE_MS = 5000
+const SETTLE_TRIES = 6
+
+/**
+ * Attaching a database that was created moments ago can come back with "please wait a few
+ * seconds", which is a real answer rather than a rejection — the cluster is still settling. It
+ * is retried rather than reported, because there is nothing for anyone to do about it.
+ */
+export async function attachToEnvironment(
+  ui: Ui,
+  client: CloudClient,
+  environmentId: string,
+  body: UpdateEnvironment,
+): Promise<void> {
+  if (Object.keys(body).length === 0) {
+    return
+  }
+
+  for (let attempt = 1; attempt <= SETTLE_TRIES; attempt += 1) {
+    try {
+      await ui.spin('Updating environment...', async () => {
+        await client.PATCH('/environments/{environment}', {
+          params: { path: { environment: environmentId } },
+          body,
+        })
+      })
+
+      return
+    } catch (error) {
+      if (attempt === SETTLE_TRIES || !isStillSettling(error)) {
+        throw error
+      }
+
+      ui.info('The database is still settling. Waiting a few seconds...')
+
+      await sleep(SETTLE_MS)
+    }
+  }
+}
+
+const isStillSettling = (error: unknown): boolean =>
+  error instanceof Error && /wait a few seconds|please wait/i.test(error.message)

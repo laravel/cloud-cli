@@ -1,5 +1,4 @@
 import { Flags } from '@oclif/core'
-import { setTimeout as sleep } from 'node:timers/promises'
 import type { CloudClient } from '../api/client.js'
 import { oneOf, type RequestBody } from '../api/requests.js'
 import type { components } from '../api/schema.js'
@@ -9,6 +8,7 @@ import { cli } from '@laravel/baton/oclif'
 import { customVariables } from '../core/env-file.js'
 import { CloudError } from '../core/errors.js'
 import {
+  attachToEnvironment,
   createDatabaseCluster,
   createSchema,
   createWebsocketApplication,
@@ -60,10 +60,6 @@ import { fetchApplications } from '../core/resolvers.js'
 
 type UpdateInstance = RequestBody<'/instances/{instance}', 'patch'>
 type UpdateEnvironment = RequestBody<'/environments/{environment}', 'patch'>
-
-/** Cloud settles the attachment asynchronously and says so; this is how long to wait it out. */
-const SETTLE_MS = 5000
-const SETTLE_TRIES = 6
 
 export default class Ship extends CloudCommand {
   static override description = 'Ship a new application to Laravel Cloud'
@@ -642,11 +638,6 @@ export default class Ship extends CloudCommand {
     return created.id
   }
 
-  /**
-   * Attaching a database that was created moments ago can come back with "please wait a few
-   * seconds", which is a real answer rather than a rejection — the cluster is still settling. It
-   * is retried rather than reported, because there is nothing for anyone to do about it.
-   */
   protected async applySettings(
     ui: Ui,
     client: CloudClient,
@@ -665,30 +656,7 @@ export default class Ship extends CloudCommand {
       })
     }
 
-    if (Object.keys(body).length === 0) {
-      return
-    }
-
-    for (let attempt = 1; attempt <= SETTLE_TRIES; attempt += 1) {
-      try {
-        await ui.spin('Updating environment...', async () => {
-          await client.PATCH('/environments/{environment}', {
-            params: { path: { environment: environment.id } },
-            body,
-          })
-        })
-
-        return
-      } catch (error) {
-        if (attempt === SETTLE_TRIES || !isStillSettling(error)) {
-          throw error
-        }
-
-        ui.info('The database is still settling. Waiting a few seconds...')
-
-        await sleep(SETTLE_MS)
-      }
-    }
+    await attachToEnvironment(ui, client, environment.id, body)
   }
 }
 
@@ -733,9 +701,6 @@ function offered(project: Project | null): {
     queue: laravel,
   }
 }
-
-const isStillSettling = (error: unknown): boolean =>
-  error instanceof Error && /wait a few seconds|please wait/i.test(error.message)
 
 type CreateBody = RequestBody<'/applications', 'post'>
 

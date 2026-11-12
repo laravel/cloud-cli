@@ -84,3 +84,27 @@ export const addAll = async (): Promise<boolean> => (await run(['add', '-A'])).o
 export const commit = (message: string): Promise<RunResult> => run(['commit', '-m', message])
 
 export const push = (): Promise<RunResult> => run(['push', '-u', 'origin', 'HEAD'])
+
+/**
+ * A fresh repository on GitHub, cloned to `path`. Cloud creates starter kit repositories private,
+ * so the GitHub CLI's credentials go first when it is signed in; plain `git` falls back on whatever
+ * credential helper is set up.
+ */
+export async function cloneGitHubRepository(repository: string, path: string): Promise<RunResult> {
+  const { execa } = await import('execa')
+  const signedIn = (await execa('gh', ['auth', 'status'], { reject: false })).exitCode === 0
+
+  const [command, args] = signedIn
+    ? ['gh', ['repo', 'clone', repository, path]]
+    : ['git', ['clone', `https://github.com/${repository}.git`, path]]
+
+  // Minutes, not git's usual ten seconds: a starter kit is a whole application.
+  const result = await execa(command, args, { reject: false, timeout: 300_000 })
+
+  return {
+    ok: result.exitCode === 0,
+    stdout: (result.stdout ?? '').trim(),
+    stderr: (result.stderr ?? '').trim(),
+    exitCode: result.exitCode ?? 1,
+  }
+}

@@ -56,7 +56,25 @@ export async function awaitQueuedDeployment(
   client: CloudClient,
   id: string,
 ): Promise<Deployment> {
-  const outcome = await ui.spin('Waiting for resources to finish provisioning...', async () => {
+  const outcome = await waitForQueuedDeployment(ui, client, id)
+
+  if (typeof outcome === 'string') {
+    throw new CloudError(`Could not start the deployment: ${outcome}.`, { code: 'command_failed' })
+  }
+
+  return outcome
+}
+
+/**
+ * As `awaitQueuedDeployment`, but hands back why the deployment never started instead of ending
+ * the command, for a caller with more to do either way.
+ */
+export function waitForQueuedDeployment(
+  ui: Ui,
+  client: CloudClient,
+  id: string,
+): Promise<Deployment | string> {
+  return ui.spin('Waiting for resources to finish provisioning...', async () => {
     let latest = await fetchQueued(client, id)
 
     while (latest.attributes?.status === 'pending') {
@@ -70,12 +88,6 @@ export async function awaitQueuedDeployment(
       ? poll(client, deploymentId)
       : notStartedReason(latest.attributes?.status, latest.attributes?.failure_reason)
   })
-
-  if (typeof outcome === 'string') {
-    throw new CloudError(`Could not start the deployment: ${outcome}.`, { code: 'command_failed' })
-  }
-
-  return outcome
 }
 
 const notStartedReason = (status: string | undefined, failure: string | null | undefined) =>
