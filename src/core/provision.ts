@@ -47,10 +47,28 @@ const TYPES = ['neon_serverless_postgres', 'laravel_mysql']
 
 export const DATABASE_WORDS = ['postgres', 'postgres<version>', 'mysql', ...TYPES]
 
-export function databaseWordFrom(
-  value: string | undefined,
-): { type: string; major?: string } | null {
-  const word = (value ?? 'postgres').toLowerCase()
+/**
+ * A type and optional major. `fallback` is the type to use where `type` isn't offered in the
+ * region; only the default carries one, since a type someone named is never swapped for another.
+ */
+export type DatabaseWord = {
+  type: string
+  major?: string | undefined
+  fallback?: string | undefined
+}
+
+/** MySQL, or Postgres where MySQL isn't offered, which is what the dashboard defaults to. */
+export const DEFAULT_WORD: DatabaseWord = {
+  type: 'laravel_mysql',
+  fallback: 'neon_serverless_postgres',
+}
+
+export function databaseWordFrom(value: string | undefined): DatabaseWord | null {
+  if (value === undefined) {
+    return { ...DEFAULT_WORD }
+  }
+
+  const word = value.toLowerCase()
   const versioned = /^(?<base>[a-z_]+?)_?(?<major>\d+)$/.exec(word)?.groups
   const base = versioned?.base ?? word
   const type = ALIASES[base] ?? (TYPES.includes(base) ? base : undefined)
@@ -71,6 +89,21 @@ export function databaseWordFrom(
 
 type ClusterBody = RequestBody<'/databases/clusters', 'post'>
 
+/** The word with its fallback applied, by what `/databases/types` lists for the region. */
+export function inRegion(
+  types: readonly DatabaseType[],
+  word: DatabaseWord,
+  region: string,
+): DatabaseWord {
+  if (word.fallback === undefined) {
+    return word
+  }
+
+  const offered = types.find((type) => type.type === word.type)?.regions.includes(region) ?? false
+
+  return offered ? word : { type: word.fallback }
+}
+
 /**
  * A cluster of the named type at the named preset.
  *
@@ -84,13 +117,15 @@ export async function createDatabaseCluster(
   input: {
     type: string
     major?: string | undefined
+    fallback?: string | undefined
     /** A key from `/databases/presets`, any case. Left out, it is `dev` or the first offered. */
     preset?: string | undefined
     name: string
     region: string
   },
 ): Promise<DatabaseCluster> {
-  const { type, version } = offeredVersion(await fetchDatabaseTypes(context), input)
+  const types = await fetchDatabaseTypes(context)
+  const { type, version } = offeredVersion(types, inRegion(types, input, input.region))
 
   const clusterType = type.type as ClusterBody['type']
   const region = input.region as ClusterBody['region']

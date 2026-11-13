@@ -14,6 +14,7 @@ import {
   createWebsocketApplication,
   createWebsocketCluster,
   DATABASE_WORDS,
+  DEFAULT_WORD,
   databaseWordFrom,
   derivedName,
 } from '../core/provision.js'
@@ -49,7 +50,8 @@ import { fetchApplications } from '../core/resolvers.js'
  * Two quite different runs live in here. **Interactively** it creates the application and then
  * asks what to switch on, offering a database and a WebSocket cluster only when the project looks
  * like it wants them. **Headlessly** it decides for you — scheduler on for PHP, Octane if the project has
- * it, a database cluster at the Dev preset, a WebSocket cluster if Reverb is installed — because
+ * it, a MySQL cluster at the Dev preset (Postgres where MySQL isn't offered), Cloud's scale to zero
+ * kept unless a worker queue would sleep with it, a WebSocket cluster if Reverb is installed — because
  * a script has nobody to ask and an application with no database is not shipped. A queue is the
  * exception: headless runs create one only when `--queue` names it, since nothing in a checkout
  * says which of three it should be.
@@ -72,7 +74,7 @@ export default class Ship extends CloudCommand {
   static override flags = {
     database: Flags.string({
       description:
-        'Database type or alias (postgres, postgres<version>, mysql, or a type from `cloud database-cluster:types`). Unversioned aliases use the newest available version. Default: postgres',
+        'Database type or alias (postgres, postgres<version>, mysql, or a type from `cloud database-cluster:types`). Unversioned aliases use the newest available version. Default: mysql, or postgres where MySQL is not offered',
     }),
     'database-preset': Flags.string({
       description:
@@ -170,9 +172,17 @@ export default class Ship extends CloudCommand {
         await updateCommands(client, ui, environment)
       }
     } else {
-      await this.applyOpinionatedOptions(ui, context, whole, environment, rootDirectory, flags)
-
       queue = requestedQueue ?? null
+
+      await this.applyOpinionatedOptions(
+        ui,
+        context,
+        whole,
+        environment,
+        rootDirectory,
+        flags,
+        queue,
+      )
 
       if (queue !== null) {
         await provisionQueue(context, queue, environment, await detect(rootDirectory))
@@ -438,15 +448,13 @@ export default class Ship extends CloudCommand {
     const picked = await ui.multiselect({
       label: 'Enable any of these?',
       options,
-      defaultValues:
-        offer.queue && (requestedQueue !== undefined || (await this.queuesJobs(rootDirectory)))
+      defaultValues: [
+        'scale_to_zero',
+        ...(offer.queue && (requestedQueue !== undefined || (await this.queuesJobs(rootDirectory)))
           ? ['queue']
-          : [],
+          : []),
+      ],
     })
-
-    if (picked.length === 0) {
-      return null
-    }
 
     const queue =
       picked.includes('queue') && project !== null
@@ -475,6 +483,9 @@ export default class Ship extends CloudCommand {
           max: 60,
           required: true,
         })) ?? 5
+    } else {
+      // Cloud turns scale to zero on for a new environment, so leaving it unticked has to say so.
+      instance.hibernation_timeout = null
     }
 
     const environmentBody: UpdateEnvironment = {}
@@ -512,12 +523,19 @@ export default class Ship extends CloudCommand {
     environment: Environment,
     rootDirectory: string | null,
     flags: Record<string, unknown>,
+    queue: QueueKind | null,
   ): Promise<void> {
     const offer = offered(await detect(rootDirectory))
 
     const instance: UpdateInstance = offer.scheduler
       ? { uses_scheduler: true, uses_octane: offer.octane }
       : {}
+
+    // Cloud leaves a new environment's scale to zero on, but a worker on the app cluster stops
+    // while it sleeps, so its jobs would wait for the next web request.
+    if (queue === 'worker' || queue === 'horizon') {
+      instance.hibernation_timeout = null
+    }
 
     const environmentBody: UpdateEnvironment = {}
     const word = databaseWordFrom(asString(flags.database))
@@ -530,8 +548,7 @@ export default class Ship extends CloudCommand {
 
     const cluster = await ui.spin('Creating database cluster...', () =>
       createDatabaseCluster(context, {
-        type: word.type,
-        major: word.major,
+        ...word,
         preset: asString(flags['database-preset']),
         name: derivedName(application.name, 'database'),
         region: application.region,
@@ -584,8 +601,7 @@ export default class Ship extends CloudCommand {
 
       const cluster = await ui.spin('Creating database cluster...', () =>
         createDatabaseCluster(context, {
-          type: 'neon_serverless_postgres',
-          major: '18',
+          ...DEFAULT_WORD,
           name: derivedName(application.name, 'database'),
           region: application.region,
         }),

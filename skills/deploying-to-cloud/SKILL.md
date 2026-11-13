@@ -90,7 +90,7 @@ Other stacks:
 - Every other stack runs its job workers as background processes (`background-process:create`), such as Sidekiq or Solid Queue for Rails, or a worker binary for Go or Rust.
 - The scheduler toggle works for Laravel and Symfony only. It runs `php artisan schedule:run` every minute on Laravel. When an environment has multiple replicas, use Laravel's `onOneServer` for tasks that must run once.
 - Every other stack, and any single command on a cron schedule, uses `scheduled-command` on the instance. For example, Rails runs `bundle exec bin/rails runner 'CleanupJob.perform_now'`. Schedules are evaluated in UTC, and each command can be scheduled once per instance.
-- Only Flex compute sizes can scale to zero. Scale-to-zero environments wake for scheduled tasks and queued jobs, but long-running jobs may be interrupted when the sleep timeout is reached. Use managed queues or a worker cluster that stays awake for workloads that must not be interrupted.
+- Only Flex compute sizes can scale to zero. Scheduled tasks keep running while an environment sleeps, but queued jobs don't wake it, and a job still running when the sleep timeout is reached may be interrupted. Use managed queues or a worker cluster that stays awake for workloads that must not be interrupted.
 
 ## Domains And Storage
 
@@ -141,7 +141,7 @@ Determine the task and follow the matching path:
 
 First deploy? → inspect `cloud ship -h`, confirm with the user (it creates billable infrastructure), then run `cloud ship -n` with all required values
 
-Brand new project, no code yet? → confirm with the user (it creates a GitHub repository and billable infrastructure), then run `cloud new --starter-kit=<kit> --repository=<owner>/<new-repo> --path=<dir> -n`. It creates a private repository from the starter kit, deploys it with a Postgres database for Laravel kits (`--database=none` skips it), and clones it to `<dir>`. The repository must not exist yet. `cloud new -h` lists the kits. It exits non-zero if the deployment or the clone failed; the JSON names which in `failure_reason` and `path`.
+Brand new project, no code yet? → confirm with the user (it creates a GitHub repository and billable infrastructure), then run `cloud new --starter-kit=<kit> --repository=<owner>/<new-repo> --path=<dir> -n`. It creates a private repository from the starter kit, deploys it with a database for Laravel kits (MySQL, or Postgres where MySQL isn't offered; `--database=none` skips it), and clones it to `<dir>`. The repository must not exist yet. `cloud new -h` lists the kits. It exits non-zero if the deployment or the clone failed; the JSON names which in `failure_reason` and `path`.
 
 Existing app? →
 

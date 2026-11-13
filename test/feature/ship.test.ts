@@ -95,6 +95,15 @@ const ROUTES = {
   'GET /deployments/{deployment}': one(DEPLOYMENT),
 }
 
+/** `/databases/types` with MySQL listed only for the given region. */
+const mysqlOnlyIn = (region: string) => ({
+  'GET /databases/types': {
+    data: TYPES['GET /databases/types'].data.map((type) =>
+      type.type === 'laravel_mysql' ? { ...type, regions: [region] } : type,
+    ),
+  },
+})
+
 const SHIP = ['ship', '--name=My Store', '--region=us-east-2', '--source-provider=github']
 
 const composer = (require: Record<string, string>): string => JSON.stringify({ require })
@@ -131,12 +140,14 @@ describe('ship --no-interaction', () => {
 
     succeeded(run)
 
-    // Newest version of the type, sorted rather than taken on trust from the API's order.
+    // MySQL at the Dev preset, which scales to zero, and the newest version, sorted rather than
+    // taken on trust from the API's order.
     expect(run.to('POST /databases/clusters')[0]?.body).toMatchObject({
       name: 'my_store',
-      type: 'neon_serverless_postgres',
-      version: '18',
+      type: 'laravel_mysql',
+      version: '8.4',
       region: 'us-east-2',
+      config: { size: 'mysql-flex-512mb', suspend_seconds: 300 },
     })
 
     expect(run.to('POST /databases/clusters/{database}/databases')[0]?.body).toEqual({
@@ -312,6 +323,34 @@ describe('ship --no-interaction', () => {
     expect(run.to('POST /databases/clusters')).toHaveLength(0)
   })
 
+  it('defaults to Postgres where MySQL is not offered in the region', async () => {
+    const run = await runCloud(
+      SHIP,
+      { ...ROUTES, ...mysqlOnlyIn('eu-central-1') },
+      {
+        repo: 'laravel/store',
+      },
+    )
+
+    succeeded(run)
+    expect(run.to('POST /databases/clusters')[0]?.body).toMatchObject({
+      type: 'neon_serverless_postgres',
+      version: '18',
+    })
+    expect(run.to('GET /databases/presets')[0]?.query.get('type')).toBe('neon_serverless_postgres')
+  })
+
+  it('keeps a named MySQL even where the region is not listed for it', async () => {
+    const run = await runCloud(
+      [...SHIP, '--database=mysql'],
+      { ...ROUTES, ...mysqlOnlyIn('eu-central-1') },
+      { repo: 'laravel/store' },
+    )
+
+    succeeded(run)
+    expect(run.to('POST /databases/clusters')[0]?.body).toMatchObject({ type: 'laravel_mysql' })
+  })
+
   it('follows postgres to the newest version offered, rather than pinning a major', async () => {
     const newer = {
       'GET /databases/types': {
@@ -321,7 +360,13 @@ describe('ship --no-interaction', () => {
       },
     }
 
-    const run = await runCloud(SHIP, { ...ROUTES, ...newer }, { repo: 'laravel/store' })
+    const run = await runCloud(
+      [...SHIP, '--database=postgres'],
+      { ...ROUTES, ...newer },
+      {
+        repo: 'laravel/store',
+      },
+    )
 
     succeeded(run)
     expect(run.to('POST /databases/clusters')[0]?.body).toMatchObject({
@@ -416,6 +461,32 @@ describe('ship --queue', () => {
       },
     })
     expect(run.json).toContainEqual(expect.objectContaining({ queue: 'worker' }))
+  })
+
+  it('switches scale to zero off for a worker or Horizon, which would stop while the app sleeps', async () => {
+    for (const queue of ['worker', 'horizon']) {
+      const run = await runCloud([...SHIP, `--queue=${queue}`], QUEUE_ROUTES, {
+        repo: 'laravel/store',
+        files: LARAVEL,
+      })
+
+      succeeded(run)
+      expect(run.to('PATCH /instances/{instance}')[0]?.body).toEqual({
+        uses_scheduler: true,
+        uses_octane: false,
+        hibernation_timeout: null,
+      })
+    }
+  })
+
+  it('leaves scale to zero on for a managed queue, which runs on its own cluster', async () => {
+    const run = await runCloud([...SHIP, '--queue=managed'], QUEUE_ROUTES, {
+      repo: 'laravel/store',
+      files: LARAVEL,
+    })
+
+    succeeded(run)
+    expect(run.to('PATCH /instances/{instance}')[0]?.body).not.toHaveProperty('hibernation_timeout')
   })
 
   it('runs Horizon as a custom process', async () => {

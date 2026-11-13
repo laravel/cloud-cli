@@ -17,7 +17,9 @@ import {
   createSchema,
   DATABASE_WORDS,
   databaseWordFrom,
+  type DatabaseWord,
   derivedName,
+  inRegion,
   offeredVersion,
 } from '../core/provision.js'
 import { fetchPresets, pickPreset } from '../core/database-presets.js'
@@ -83,7 +85,7 @@ export default class New extends CloudCommand {
     }),
     database: Flags.string({
       description:
-        'Database type or alias (postgres, postgres<version>, mysql, none, or a type from `cloud database-cluster:types`). Default: postgres for Laravel kits, none otherwise',
+        'Database type or alias (postgres, postgres<version>, mysql, none, or a type from `cloud database-cluster:types`). Default: mysql (postgres where MySQL is not offered) for Laravel kits, none otherwise',
     }),
     'database-preset': Flags.string({
       description:
@@ -301,15 +303,16 @@ export default class New extends CloudCommand {
         )
       }
 
-      // Postgres for the kits that expect a database, unless one was named or refused.
-      const word =
+      // The default database for the kits that expect one, unless one was named or refused.
+      const wanted =
         database === 'none'
           ? null
           : (database ?? (isLaravelKit(kit) ? databaseWordFrom(undefined) : null))
 
-      if (word !== null) {
-        await this.checkDatabase(ui, context, word, region, flags['database-preset'])
-      }
+      const word =
+        wanted === null
+          ? null
+          : await this.checkDatabase(ui, context, wanted, region, flags['database-preset'])
 
       const clusterId = form.declare('cluster_id', { flag: 'cluster' })
 
@@ -330,21 +333,23 @@ export default class New extends CloudCommand {
 
   /**
    * Refuses a database Cloud would turn down, while that still costs nothing: once the application
-   * exists so does its repository, and a second run can't reuse the name.
+   * exists so does its repository, and a second run can't reuse the name. Returns the word settled
+   * for the region.
    */
   protected async checkDatabase(
     ui: Ui,
     context: ResolverContext,
-    word: DatabaseWord,
+    wanted: DatabaseWord,
     region: string,
     preset: unknown,
-  ): Promise<void> {
+  ): Promise<DatabaseWord> {
     const types = await ui.spin('Fetching database types...', () => fetchDatabaseTypes(context))
+    const word = inRegion(types, wanted, region)
 
     offeredVersion(types, word)
 
     if (typeof preset !== 'string') {
-      return
+      return word
     }
 
     const offered = await ui.spin('Fetching database presets...', () =>
@@ -352,6 +357,8 @@ export default class New extends CloudCommand {
     )
 
     pickPreset(offered, preset, { type: word.type, region })
+
+    return word
   }
 
   /** Whichever region the organization already uses most, since a new application belongs beside the others. */
@@ -499,8 +506,6 @@ type Outcome = { deployment: Deployment | null; reason: string | null }
 /** Both, when both went wrong: either alone would hide the other from a JSON run. */
 const failureReason = (deployment: string | null, clone: string | null): string | null =>
   [deployment, clone].filter((reason) => reason !== null).join(' ') || null
-
-type DatabaseWord = { type: string; major?: string }
 
 type DatabaseChoice = 'none' | DatabaseWord | undefined
 

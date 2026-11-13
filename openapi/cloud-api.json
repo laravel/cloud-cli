@@ -6315,6 +6315,467 @@
         }
       }
     },
+    "\/edge-networks\/{edgeNetwork}\/rulesets": {
+      "get": {
+        "operationId": "public.edge-networks.rulesets.index",
+        "description": "Get the rulesets of a dedicated edge network. Each edge network has one ruleset per type,\nand rules within a ruleset are evaluated in order.",
+        "summary": "List rulesets",
+        "tags": ["Edge Networks"],
+        "parameters": [
+          {
+            "name": "edgeNetwork",
+            "in": "path",
+            "required": true,
+            "description": "The edge network identifier",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Array of `EdgeNetworkRulesetResource`",
+            "content": {
+              "application\/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#\/components\/schemas\/EdgeNetworkRulesetResource"
+                      }
+                    }
+                  },
+                  "required": ["data"]
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#\/components\/responses\/ModelNotFoundException"
+          },
+          "403": {
+            "$ref": "#\/components\/responses\/AuthorizationException"
+          }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `edge_network.view`\n<\/Callout>"
+        }
+      }
+    },
+    "\/edge-networks\/{edgeNetwork}\/rulesets\/{ruleset}": {
+      "get": {
+        "operationId": "public.edge-networks.rulesets.show",
+        "description": "Get a ruleset of a dedicated edge network. The response includes the actions its rules\naccept, the fields, operators and values their conditions can use, and a schema of their settings.",
+        "summary": "Get a ruleset",
+        "tags": ["Edge Networks"],
+        "parameters": [
+          {
+            "name": "edgeNetwork",
+            "in": "path",
+            "required": true,
+            "description": "The edge network identifier",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ruleset",
+            "in": "path",
+            "required": true,
+            "description": "The ruleset, one per type on each dedicated edge network.",
+            "schema": {
+              "type": "string",
+              "description": "The ruleset.\n\n- `rate-limit`: Rules that limit how many matching requests each visitor can make.\n- `cache`: Rules that control how matching responses are cached at the edge and in browsers.\n- `firewall`: Custom WAF rules that block, challenge, log or skip matching requests.",
+              "enum": ["rate-limit", "cache", "firewall"]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`EdgeNetworkRulesetResource`",
+            "content": {
+              "application\/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#\/components\/schemas\/EdgeNetworkRulesetResource"
+                    }
+                  },
+                  "required": ["data"]
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#\/components\/responses\/ModelNotFoundException"
+          },
+          "403": {
+            "$ref": "#\/components\/responses\/AuthorizationException"
+          }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `edge_network.view`\n<\/Callout>"
+        }
+      }
+    },
+    "\/edge-networks\/{edgeNetwork}\/rulesets\/{ruleset}\/rules": {
+      "get": {
+        "operationId": "public.edge-networks.rulesets.rules.index",
+        "description": "Get the rules of a ruleset, in the order they are evaluated. To move a rule, update it with a `position`.",
+        "summary": "List rules",
+        "tags": ["Edge Networks"],
+        "parameters": [
+          {
+            "name": "edgeNetwork",
+            "in": "path",
+            "required": true,
+            "description": "The edge network identifier",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ruleset",
+            "in": "path",
+            "required": true,
+            "description": "The ruleset, one per type on each dedicated edge network.",
+            "schema": {
+              "type": "string",
+              "description": "The ruleset.\n\n- `rate-limit`: Rules that limit how many matching requests each visitor can make.\n- `cache`: Rules that control how matching responses are cached at the edge and in browsers.\n- `firewall`: Custom WAF rules that block, challenge, log or skip matching requests.",
+              "enum": ["rate-limit", "cache", "firewall"]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Array of `EdgeNetworkRuleResource`",
+            "content": {
+              "application\/vnd.api+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#\/components\/schemas\/EdgeNetworkRuleResource"
+                      }
+                    }
+                  },
+                  "required": ["data"]
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#\/components\/responses\/ModelNotFoundException"
+          },
+          "403": {
+            "$ref": "#\/components\/responses\/AuthorizationException"
+          }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `edge_network.view`\n<\/Callout>"
+        }
+      },
+      "post": {
+        "operationId": "public.edge-networks.rulesets.rules.store",
+        "description": "Add a rule to a ruleset. The rule is added last unless a `position` is given.",
+        "summary": "Create a rule",
+        "tags": ["Edge Networks"],
+        "parameters": [
+          {
+            "name": "edgeNetwork",
+            "in": "path",
+            "required": true,
+            "description": "The edge network identifier",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ruleset",
+            "in": "path",
+            "required": true,
+            "description": "The ruleset, one per type on each dedicated edge network.",
+            "schema": {
+              "type": "string",
+              "description": "The ruleset.\n\n- `rate-limit`: Rules that limit how many matching requests each visitor can make.\n- `cache`: Rules that control how matching responses are cached at the edge and in browsers.\n- `firewall`: Custom WAF rules that block, challenge, log or skip matching requests.",
+              "enum": ["rate-limit", "cache", "firewall"]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application\/json": {
+              "schema": {
+                "$ref": "#\/components\/schemas\/StoreEdgeNetworkRuleRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "`EdgeNetworkRuleResource`",
+            "content": {
+              "application\/vnd.api+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#\/components\/schemas\/EdgeNetworkRuleResource"
+                    }
+                  },
+                  "required": ["data"]
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#\/components\/responses\/ModelNotFoundException"
+          },
+          "403": {
+            "$ref": "#\/components\/responses\/AuthorizationException"
+          },
+          "422": {
+            "$ref": "#\/components\/responses\/ValidationException"
+          },
+          "409": {
+            "description": "Another change to the ruleset is in progress. Try again once it finishes.",
+            "content": {
+              "application\/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `network_rule.create`\n<\/Callout>"
+        }
+      }
+    },
+    "\/edge-networks\/{edgeNetwork}\/rulesets\/{ruleset}\/rules\/{rule}": {
+      "get": {
+        "operationId": "public.edge-networks.rulesets.rules.show",
+        "summary": "Get a rule",
+        "tags": ["Edge Networks"],
+        "parameters": [
+          {
+            "name": "edgeNetwork",
+            "in": "path",
+            "required": true,
+            "description": "The edge network identifier",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ruleset",
+            "in": "path",
+            "required": true,
+            "description": "The ruleset, one per type on each dedicated edge network.",
+            "schema": {
+              "type": "string",
+              "description": "The ruleset.\n\n- `rate-limit`: Rules that limit how many matching requests each visitor can make.\n- `cache`: Rules that control how matching responses are cached at the edge and in browsers.\n- `firewall`: Custom WAF rules that block, challenge, log or skip matching requests.",
+              "enum": ["rate-limit", "cache", "firewall"]
+            }
+          },
+          {
+            "name": "rule",
+            "in": "path",
+            "required": true,
+            "description": "The rule identifier",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`EdgeNetworkRuleResource`",
+            "content": {
+              "application\/vnd.api+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#\/components\/schemas\/EdgeNetworkRuleResource"
+                    }
+                  },
+                  "required": ["data"]
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#\/components\/responses\/ModelNotFoundException"
+          },
+          "403": {
+            "$ref": "#\/components\/responses\/AuthorizationException"
+          },
+          "422": {
+            "$ref": "#\/components\/responses\/ValidationException"
+          }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `edge_network.view`\n<\/Callout>"
+        }
+      },
+      "patch": {
+        "operationId": "public.edge-networks.rulesets.rules.update",
+        "description": "Only the given attributes change.",
+        "summary": "Update a rule",
+        "tags": ["Edge Networks"],
+        "parameters": [
+          {
+            "name": "edgeNetwork",
+            "in": "path",
+            "required": true,
+            "description": "The edge network identifier",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ruleset",
+            "in": "path",
+            "required": true,
+            "description": "The ruleset, one per type on each dedicated edge network.",
+            "schema": {
+              "type": "string",
+              "description": "The ruleset.\n\n- `rate-limit`: Rules that limit how many matching requests each visitor can make.\n- `cache`: Rules that control how matching responses are cached at the edge and in browsers.\n- `firewall`: Custom WAF rules that block, challenge, log or skip matching requests.",
+              "enum": ["rate-limit", "cache", "firewall"]
+            }
+          },
+          {
+            "name": "rule",
+            "in": "path",
+            "required": true,
+            "description": "The rule identifier",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application\/json": {
+              "schema": {
+                "$ref": "#\/components\/schemas\/UpdateEdgeNetworkRuleRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "`EdgeNetworkRuleResource`",
+            "content": {
+              "application\/vnd.api+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#\/components\/schemas\/EdgeNetworkRuleResource"
+                    }
+                  },
+                  "required": ["data"]
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#\/components\/responses\/ModelNotFoundException"
+          },
+          "403": {
+            "$ref": "#\/components\/responses\/AuthorizationException"
+          },
+          "422": {
+            "$ref": "#\/components\/responses\/ValidationException"
+          },
+          "409": {
+            "description": "Another change to the ruleset is in progress. Try again once it finishes.",
+            "content": {
+              "application\/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `network_rule.edit`\n<\/Callout>"
+        }
+      },
+      "delete": {
+        "operationId": "public.edge-networks.rulesets.rules.destroy",
+        "summary": "Delete a rule",
+        "tags": ["Edge Networks"],
+        "parameters": [
+          {
+            "name": "edgeNetwork",
+            "in": "path",
+            "required": true,
+            "description": "The edge network identifier",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ruleset",
+            "in": "path",
+            "required": true,
+            "description": "The ruleset, one per type on each dedicated edge network.",
+            "schema": {
+              "type": "string",
+              "description": "The ruleset.\n\n- `rate-limit`: Rules that limit how many matching requests each visitor can make.\n- `cache`: Rules that control how matching responses are cached at the edge and in browsers.\n- `firewall`: Custom WAF rules that block, challenge, log or skip matching requests.",
+              "enum": ["rate-limit", "cache", "firewall"]
+            }
+          },
+          {
+            "name": "rule",
+            "in": "path",
+            "required": true,
+            "description": "The rule identifier",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No content"
+          },
+          "404": {
+            "$ref": "#\/components\/responses\/ModelNotFoundException"
+          },
+          "403": {
+            "$ref": "#\/components\/responses\/AuthorizationException"
+          },
+          "422": {
+            "$ref": "#\/components\/responses\/ValidationException"
+          },
+          "409": {
+            "description": "Another change to the ruleset is in progress. Try again once it finishes.",
+            "content": {
+              "application\/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `network_rule.delete`\n<\/Callout>"
+        }
+      }
+    },
     "\/environments\/{environment}\/resend": {
       "post": {
         "operationId": "public.environments.resend.store",
@@ -14773,6 +15234,658 @@
         "required": ["id", "type"],
         "title": "EdgeNetworkResource"
       },
+      "EdgeNetworkRuleResource": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": ["edge_network_rules"]
+          },
+          "attributes": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "description": "The type of the ruleset the rule belongs to.",
+                "enum": ["firewall", "rate_limit", "cache"]
+              },
+              "name": {
+                "type": "string"
+              },
+              "description": {
+                "type": ["string", "null"]
+              },
+              "is_active": {
+                "type": "boolean",
+                "description": "Whether the rule applies. An inactive rule keeps its position but matches no requests."
+              },
+              "settings": {
+                "description": "The rule's action and conditions. The keys depend on the ruleset type and match the `settings` accepted when creating or updating a rule.",
+                "oneOf": [
+                  {
+                    "title": "Rate limit",
+                    "type": "object",
+                    "description": "Settings for rules in the `rate-limit` ruleset. Rules that limit how many matching requests each visitor can make.",
+                    "examples": [
+                      {
+                        "requests_per_period": 10,
+                        "period": 60,
+                        "action": "managed_challenge",
+                        "throttles": false,
+                        "action_duration": 600,
+                        "criteria_groups": [
+                          {
+                            "criterias": [
+                              {
+                                "criteria": "value",
+                                "field": "uri_path",
+                                "operator": "equals",
+                                "value": "\/login"
+                              },
+                              {
+                                "criteria": "value",
+                                "field": "request_method",
+                                "operator": "equals",
+                                "value": "POST"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ],
+                    "properties": {
+                      "requests_per_period": {
+                        "type": "integer",
+                        "description": "How many matching requests a visitor can make in each `period`. Requests are counted per visitor and per Cloudflare data center.",
+                        "minimum": 1
+                      },
+                      "period": {
+                        "type": "integer",
+                        "description": "The window, in seconds, in which requests are counted.\n\n- `10`: 10 seconds\n- `15`: 15 seconds\n- `20`: 20 seconds\n- `30`: 30 seconds\n- `40`: 40 seconds\n- `45`: 45 seconds\n- `60`: 1 minute\n- `90`: 90 seconds\n- `120`: 2 minutes\n- `180`: 3 minutes\n- `300`: 5 minutes\n- `480`: 8 minutes\n- `600`: 10 minutes\n- `900`: 15 minutes\n- `1200`: 20 minutes\n- `1800`: 30 minutes\n- `2400`: 40 minutes\n- `3600`: 1 hour",
+                        "enum": [
+                          10, 15, 20, 30, 40, 45, 60, 90, 120, 180, 300, 480, 600, 900, 1200, 1800,
+                          2400, 3600
+                        ]
+                      },
+                      "action": {
+                        "type": "string",
+                        "description": "What to do once a visitor exceeds the limit.\n\n- `block`: Block\n- `managed_challenge`: Managed challenge\n- `js_challenge`: JS challenge",
+                        "enum": ["block", "managed_challenge", "js_challenge"]
+                      },
+                      "throttles": {
+                        "type": "boolean",
+                        "description": "When true, the action only applies to requests above the limit. When false, it applies to every matching request from the visitor for `action_duration`."
+                      },
+                      "action_duration": {
+                        "type": "integer",
+                        "description": "How long, in seconds, the action applies once a visitor exceeds the limit. Required when `throttles` is false, and must be at least `period`.\n\n- `10`: 10 seconds\n- `15`: 15 seconds\n- `20`: 20 seconds\n- `30`: 30 seconds\n- `40`: 40 seconds\n- `45`: 45 seconds\n- `60`: 1 minute\n- `90`: 90 seconds\n- `120`: 2 minutes\n- `180`: 3 minutes\n- `300`: 5 minutes\n- `480`: 8 minutes\n- `600`: 10 minutes\n- `900`: 15 minutes\n- `1200`: 20 minutes\n- `1800`: 30 minutes\n- `2400`: 40 minutes\n- `3600`: 1 hour\n- `86400`: 1 day",
+                        "enum": [
+                          10, 15, 20, 30, 40, 45, 60, 90, 120, 180, 300, 480, 600, 900, 1200, 1800,
+                          2400, 3600, 86400
+                        ]
+                      },
+                      "criteria_groups": {
+                        "type": "array",
+                        "description": "The conditions a request must match. A request matches when every condition in at least one group matches, so groups `[A, B]` and `[C]` match when A and B match, or when C matches. A rule takes up to 20 conditions, and each group after the first counts as one more.",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "criterias": {
+                              "type": "array",
+                              "description": "The conditions of the group, which must all match.",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "criteria": {
+                                    "type": "string",
+                                    "description": "The kind of condition. Each field and operator pair accepts one kind, listed as `criteria_identifier` by the Get a ruleset endpoint.\n\n- `value`: Compares the field with one value.\n- `array`: Compares the field with a list of values.\n- `boolean`: Checks a field that is true or false.\n- `key_value`: Compares one entry of a field that takes a `key`, such as a header, with one value.\n- `key_array`: Compares one entry of a field that takes a `key`, such as a header, with a list of values.",
+                                    "enum": ["value", "array", "boolean", "key_value", "key_array"]
+                                  },
+                                  "field": {
+                                    "type": "string",
+                                    "description": "The request field to match.\n\n| Field | Matches | Operators |\n|---|---|---|\n| `as_num` | AS num | `equals`, `not_equals`, `greater_than`, `less_than`, `greater_than_or_equal`, `less_than_or_equal`, `in`, `not_in` |\n| `authentication_detected` | Authentication | `none` |\n| `body` | Body | `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `body_size` | Body size | `equals`, `not_equals`, `greater_than`, `less_than`, `greater_than_or_equal`, `less_than_or_equal`, `in`, `not_in` |\n| `bot_detection_ids` | Bot detection IDs | `equals`, `not_equals`, `in`, `not_in`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `bot_score` | Bot score | `equals`, `not_equals`, `greater_than`, `less_than`, `greater_than_or_equal`, `less_than_or_equal`, `in`, `not_in` |\n| `client_certificate_verified` | Client certificate | `none` |\n| `continent` | Continent | `equals`, `not_equals`, `in`, `not_in` |\n| `cookie` | Cookie | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `cookie_value` | Cookie value of | `exists`, `not_exists`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `country` | Country | `equals`, `not_equals`, `in`, `not_in` |\n| `environment` | Cloud environment | `equals`, `not_equals`, `in`, `not_in` |\n| `header` | Header | `exists`, `not_exists`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `hostname` | Hostname | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `http_version` | HTTP version | `equals`, `not_equals`, `in`, `not_in`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `ip_source_address` | IP source address | `equals`, `not_equals`, `in`, `not_in` |\n| `ja4_fingerprint` | JA4 fingerprint | `equals`, `not_equals`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `json_string` | JSON string | `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `known_bots` | Bots | `none` |\n| `mime_type` | MIME type | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `password_leaked` | Password leak | `none` |\n| `referer` | Referer | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `request_method` | Request method | `equals`, `not_equals`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `serves_static_resource` | Static resource | `none` |\n| `similar_password_leaked` | Similar password leak | `none` |\n| `ssl_https` | SSL\/HTTPS | `none` |\n| `uri` | URI | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `uri_full` | URI full | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `uri_path` | URI path | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `uri_query_string` | URI query string | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `user_agent` | User agent | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `username_and_password_leaked` | Username and password leak | `none` |\n| `username_leaked` | Username | `none` |\n| `verified_bot` | Bot verification | `none` |\n| `verified_bot_category` | Verified bot category | `in`, `not_in`, `equals`, `not_equals` |\n| `waf_attack_score` | WAF attack score | `equals`, `not_equals`, `greater_than`, `less_than`, `greater_than_or_equal`, `less_than_or_equal`, `in`, `not_in` |\n| `waf_rce_attack_score` | WAF RCE attack score | `equals`, `not_equals`, `greater_than`, `less_than`, `greater_than_or_equal`, `less_than_or_equal`, `in`, `not_in` |\n| `waf_sqli_attack_score` | WAF SQLi attack score | `equals`, `not_equals`, `greater_than`, `less_than`, `greater_than_or_equal`, `less_than_or_equal`, `in`, `not_in` |\n| `waf_xss_attack_score` | WAF XSS attack score | `equals`, `not_equals`, `greater_than`, `less_than`, `greater_than_or_equal`, `less_than_or_equal`, `in`, `not_in` |\n| `x_forwarded_for` | X-Forwarded-For | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |",
+                                    "enum": [
+                                      "as_num",
+                                      "authentication_detected",
+                                      "body",
+                                      "body_size",
+                                      "bot_detection_ids",
+                                      "bot_score",
+                                      "client_certificate_verified",
+                                      "continent",
+                                      "cookie",
+                                      "cookie_value",
+                                      "country",
+                                      "environment",
+                                      "header",
+                                      "hostname",
+                                      "http_version",
+                                      "ip_source_address",
+                                      "ja4_fingerprint",
+                                      "json_string",
+                                      "known_bots",
+                                      "mime_type",
+                                      "password_leaked",
+                                      "referer",
+                                      "request_method",
+                                      "serves_static_resource",
+                                      "similar_password_leaked",
+                                      "ssl_https",
+                                      "uri",
+                                      "uri_full",
+                                      "uri_path",
+                                      "uri_query_string",
+                                      "user_agent",
+                                      "username_and_password_leaked",
+                                      "username_leaked",
+                                      "verified_bot",
+                                      "verified_bot_category",
+                                      "waf_attack_score",
+                                      "waf_rce_attack_score",
+                                      "waf_sqli_attack_score",
+                                      "waf_xss_attack_score",
+                                      "x_forwarded_for"
+                                    ]
+                                  },
+                                  "operator": {
+                                    "type": "string",
+                                    "description": "How to compare the field.\n\n- `equals`: equals\n- `not_equals`: not equals\n- `greater_than`: greater than\n- `less_than`: less than\n- `greater_than_or_equal`: greater than or equal\n- `less_than_or_equal`: less than or equal\n- `in`: in\n- `not_in`: not in\n- `none`: none\n- `contains`: contains\n- `not_contains`: not contains\n- `matches`: matches\n- `not_matches`: not matches\n- `start_with`: start with\n- `not_start_with`: not start with\n- `end_with`: end with\n- `not_end_with`: not end with\n- `wildcard`: wildcard\n- `strict_wildcard`: strict wildcard\n- `exists`: exists\n- `not_exists`: not exists",
+                                    "enum": [
+                                      "equals",
+                                      "not_equals",
+                                      "greater_than",
+                                      "less_than",
+                                      "greater_than_or_equal",
+                                      "less_than_or_equal",
+                                      "in",
+                                      "not_in",
+                                      "none",
+                                      "contains",
+                                      "not_contains",
+                                      "matches",
+                                      "not_matches",
+                                      "start_with",
+                                      "not_start_with",
+                                      "end_with",
+                                      "not_end_with",
+                                      "wildcard",
+                                      "strict_wildcard",
+                                      "exists",
+                                      "not_exists"
+                                    ]
+                                  },
+                                  "key": {
+                                    "type": "string",
+                                    "description": "The entry to match for `key_value` and `key_array` conditions, such as a header name. Header names must be lowercase."
+                                  },
+                                  "value": {
+                                    "description": "The value to compare with: a string, number or boolean, or a list for `array` and `key_array` conditions. Fields with options, such as `environment`, only accept the values listed by the Get a ruleset endpoint."
+                                  }
+                                },
+                                "required": ["criteria", "field", "operator"]
+                              },
+                              "minItems": 1
+                            }
+                          },
+                          "required": ["criterias"]
+                        },
+                        "minItems": 1
+                      }
+                    },
+                    "required": [
+                      "requests_per_period",
+                      "period",
+                      "throttles",
+                      "action",
+                      "criteria_groups"
+                    ]
+                  },
+                  {
+                    "title": "Cache",
+                    "type": "object",
+                    "description": "Settings for rules in the `cache` ruleset. Rules that control how matching responses are cached at the edge and in browsers.",
+                    "examples": [
+                      {
+                        "action": "set_cache_settings",
+                        "cache": true,
+                        "edge_ttl_mode": "override_origin",
+                        "edge_ttl": 3600,
+                        "browser_ttl_mode": "respect_origin",
+                        "respect_strong_etags": false,
+                        "serve_stale": true,
+                        "origin_error_page_passthru": false,
+                        "criteria_groups": [
+                          {
+                            "criterias": [
+                              {
+                                "criteria": "value",
+                                "field": "uri_path",
+                                "operator": "equals",
+                                "value": "\/pricing"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "description": "Cache rules always set cache settings.\n\n- `set_cache_settings`: Set cache settings",
+                        "enum": ["set_cache_settings"]
+                      },
+                      "cache": {
+                        "type": "boolean",
+                        "description": "Whether matching responses are eligible for caching. False bypasses the cache."
+                      },
+                      "edge_ttl_mode": {
+                        "type": "string",
+                        "description": "How long responses stay cached at the edge.\n\n- `respect_origin`: Use cache-control header or respect origin TTL\n- `bypass_by_default`: Use cache-control header or bypass\n- `override_origin`: Ignore cache-control header and use custom TTL",
+                        "enum": ["respect_origin", "bypass_by_default", "override_origin"]
+                      },
+                      "edge_ttl": {
+                        "type": ["integer", "null"],
+                        "description": "Seconds to cache responses at the edge. Required when `edge_ttl_mode` is `override_origin`.",
+                        "minimum": 1
+                      },
+                      "browser_ttl_mode": {
+                        "type": "string",
+                        "description": "How long browsers cache responses.\n\n- `respect_origin`: Respect origin TTL\n- `bypass`: Bypass cache\n- `override_origin`: Override origin and use custom TTL",
+                        "enum": ["respect_origin", "bypass", "override_origin"]
+                      },
+                      "browser_ttl": {
+                        "type": ["integer", "null"],
+                        "description": "Seconds browsers cache responses. Required when `browser_ttl_mode` is `override_origin`.",
+                        "minimum": 1
+                      },
+                      "respect_strong_etags": {
+                        "type": "boolean",
+                        "description": "Keep strong ETags from the origin instead of converting them to weak ones."
+                      },
+                      "serve_stale": {
+                        "type": "boolean",
+                        "description": "Serve stale content while a cached response is being revalidated."
+                      },
+                      "origin_error_page_passthru": {
+                        "type": "boolean",
+                        "description": "Pass 5xx error pages from the origin through instead of serving the edge error page."
+                      },
+                      "criteria_groups": {
+                        "type": "array",
+                        "description": "The conditions a request must match. A request matches when every condition in at least one group matches, so groups `[A, B]` and `[C]` match when A and B match, or when C matches. A rule takes up to 20 conditions, and each group after the first counts as one more.",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "criterias": {
+                              "type": "array",
+                              "description": "The conditions of the group, which must all match.",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "criteria": {
+                                    "type": "string",
+                                    "description": "The kind of condition. Each field and operator pair accepts one kind, listed as `criteria_identifier` by the Get a ruleset endpoint.\n\n- `value`: Compares the field with one value.\n- `array`: Compares the field with a list of values.\n- `boolean`: Checks a field that is true or false.\n- `key_value`: Compares one entry of a field that takes a `key`, such as a header, with one value.\n- `key_array`: Compares one entry of a field that takes a `key`, such as a header, with a list of values.",
+                                    "enum": ["value", "array", "boolean", "key_value", "key_array"]
+                                  },
+                                  "field": {
+                                    "type": "string",
+                                    "description": "The request field to match.\n\n| Field | Matches | Operators |\n|---|---|---|\n| `cookie` | Cookie | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `cookie_value` | Cookie value of | `exists`, `not_exists`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `file_extension` | File extension | `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `header` | Header | `exists`, `not_exists`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `hostname` | Hostname | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `referer` | Referer | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `ssl_https` | SSL\/HTTPS | `none` |\n| `uri` | URI | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `uri_full` | URI full | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `uri_path` | URI path | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `uri_query_string` | URI query string | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `user_agent` | User agent | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `x_forwarded_for` | X-Forwarded-For | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |",
+                                    "enum": [
+                                      "cookie",
+                                      "cookie_value",
+                                      "file_extension",
+                                      "header",
+                                      "hostname",
+                                      "referer",
+                                      "ssl_https",
+                                      "uri",
+                                      "uri_full",
+                                      "uri_path",
+                                      "uri_query_string",
+                                      "user_agent",
+                                      "x_forwarded_for"
+                                    ]
+                                  },
+                                  "operator": {
+                                    "type": "string",
+                                    "description": "How to compare the field.\n\n- `wildcard`: wildcard\n- `strict_wildcard`: strict wildcard\n- `equals`: equals\n- `not_equals`: not equals\n- `contains`: contains\n- `not_contains`: not contains\n- `matches`: matches\n- `not_matches`: not matches\n- `start_with`: start with\n- `not_start_with`: not start with\n- `end_with`: end with\n- `not_end_with`: not end with\n- `exists`: exists\n- `not_exists`: not exists\n- `in`: in\n- `not_in`: not in\n- `none`: none",
+                                    "enum": [
+                                      "wildcard",
+                                      "strict_wildcard",
+                                      "equals",
+                                      "not_equals",
+                                      "contains",
+                                      "not_contains",
+                                      "matches",
+                                      "not_matches",
+                                      "start_with",
+                                      "not_start_with",
+                                      "end_with",
+                                      "not_end_with",
+                                      "exists",
+                                      "not_exists",
+                                      "in",
+                                      "not_in",
+                                      "none"
+                                    ]
+                                  },
+                                  "key": {
+                                    "type": "string",
+                                    "description": "The entry to match for `key_value` and `key_array` conditions, such as a header name. Header names must be lowercase."
+                                  },
+                                  "value": {
+                                    "description": "The value to compare with: a string, number or boolean, or a list for `array` and `key_array` conditions. Fields with options, such as `environment`, only accept the values listed by the Get a ruleset endpoint."
+                                  }
+                                },
+                                "required": ["criteria", "field", "operator"]
+                              },
+                              "minItems": 1
+                            }
+                          },
+                          "required": ["criterias"]
+                        },
+                        "minItems": 1
+                      }
+                    },
+                    "required": [
+                      "cache",
+                      "edge_ttl_mode",
+                      "browser_ttl_mode",
+                      "respect_strong_etags",
+                      "serve_stale",
+                      "origin_error_page_passthru",
+                      "action",
+                      "criteria_groups"
+                    ]
+                  },
+                  {
+                    "title": "Firewall",
+                    "type": "object",
+                    "description": "Settings for rules in the `firewall` ruleset. Custom WAF rules that block, challenge, log or skip matching requests.",
+                    "examples": [
+                      {
+                        "action": "block",
+                        "criteria_groups": [
+                          {
+                            "criterias": [
+                              {
+                                "criteria": "value",
+                                "field": "uri_path",
+                                "operator": "equals",
+                                "value": "\/wp-login.php"
+                              }
+                            ]
+                          },
+                          {
+                            "criterias": [
+                              {
+                                "criteria": "value",
+                                "field": "uri_path",
+                                "operator": "equals",
+                                "value": "\/xmlrpc.php"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "description": "What to do with matching requests.\n\n- `block`: Block\n- `managed_challenge`: Managed challenge\n- `challenge`: Challenge\n- `js_challenge`: JS challenge\n- `log`: Log\n- `skip`: Skip",
+                        "enum": [
+                          "block",
+                          "managed_challenge",
+                          "challenge",
+                          "js_challenge",
+                          "log",
+                          "skip"
+                        ]
+                      },
+                      "skip_parameters": {
+                        "type": "object",
+                        "description": "What a `skip` rule skips. Required when `action` is `skip`.",
+                        "properties": {
+                          "skip_current_ruleset": {
+                            "type": "boolean",
+                            "description": "Skip the remaining rules in this ruleset."
+                          },
+                          "phases": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "description": "Rules to skip.\n\n- `http_ratelimit`: All rate limiting rules\n- `http_request_firewall_managed`: All managed rules\n- `http_request_sbfm`: All Super Bot Fight Mode rules",
+                              "enum": [
+                                "http_ratelimit",
+                                "http_request_firewall_managed",
+                                "http_request_sbfm"
+                              ]
+                            }
+                          },
+                          "products": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "description": "Security features to skip.\n\n- `zoneLockdown`: Zone Lockdown\n- `uaBlock`: User Agent Blocking\n- `bic`: Browser Integrity Check\n- `hot`: Hotlink Protection\n- `securityLevel`: Security Level\n- `rateLimit`: Rate limiting rules (previous version)\n- `waf`: Managed rules (previous version)",
+                              "enum": [
+                                "zoneLockdown",
+                                "uaBlock",
+                                "bic",
+                                "hot",
+                                "securityLevel",
+                                "rateLimit",
+                                "waf"
+                              ]
+                            }
+                          }
+                        }
+                      },
+                      "block_parameters": {
+                        "type": "object",
+                        "description": "The response sent to blocked requests. Only used when `action` is `block`. Without it, the default block page is sent.",
+                        "properties": {
+                          "response_type": {
+                            "type": "string",
+                            "description": "The response to send.\n\n- `default`: Default block page\n- `html`: Custom HTML\n- `text`: Custom text\n- `json`: Custom JSON\n- `xml`: Custom XML",
+                            "enum": ["default", "html", "text", "json", "xml"],
+                            "default": "default"
+                          },
+                          "status_code": {
+                            "type": "integer",
+                            "description": "The status code of a custom response.",
+                            "default": 403,
+                            "minimum": 400,
+                            "maximum": 499
+                          },
+                          "content": {
+                            "type": "string",
+                            "description": "The body of a custom response. Required when `response_type` is not `default`.",
+                            "maxLength": 10240
+                          }
+                        }
+                      },
+                      "criteria_groups": {
+                        "type": "array",
+                        "description": "The conditions a request must match. A request matches when every condition in at least one group matches, so groups `[A, B]` and `[C]` match when A and B match, or when C matches. A rule takes up to 20 conditions, and each group after the first counts as one more.",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "criterias": {
+                              "type": "array",
+                              "description": "The conditions of the group, which must all match.",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "criteria": {
+                                    "type": "string",
+                                    "description": "The kind of condition. Each field and operator pair accepts one kind, listed as `criteria_identifier` by the Get a ruleset endpoint.\n\n- `value`: Compares the field with one value.\n- `array`: Compares the field with a list of values.\n- `boolean`: Checks a field that is true or false.\n- `key_value`: Compares one entry of a field that takes a `key`, such as a header, with one value.\n- `key_array`: Compares one entry of a field that takes a `key`, such as a header, with a list of values.",
+                                    "enum": ["value", "array", "boolean", "key_value", "key_array"]
+                                  },
+                                  "field": {
+                                    "type": "string",
+                                    "description": "The request field to match.\n\n| Field | Matches | Operators |\n|---|---|---|\n| `as_num` | AS num | `equals`, `not_equals`, `greater_than`, `less_than`, `greater_than_or_equal`, `less_than_or_equal`, `in`, `not_in` |\n| `authentication_detected` | Authentication | `none` |\n| `body` | Body | `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `body_size` | Body size | `equals`, `not_equals`, `greater_than`, `less_than`, `greater_than_or_equal`, `less_than_or_equal`, `in`, `not_in` |\n| `bot_detection_ids` | Bot detection IDs | `equals`, `not_equals`, `in`, `not_in`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `bot_score` | Bot score | `equals`, `not_equals`, `greater_than`, `less_than`, `greater_than_or_equal`, `less_than_or_equal`, `in`, `not_in` |\n| `client_certificate_verified` | Client certificate | `none` |\n| `continent` | Continent | `equals`, `not_equals`, `in`, `not_in` |\n| `cookie` | Cookie | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `cookie_value` | Cookie value of | `exists`, `not_exists`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `country` | Country | `equals`, `not_equals`, `in`, `not_in` |\n| `environment` | Cloud environment | `equals`, `not_equals`, `in`, `not_in` |\n| `header` | Header | `exists`, `not_exists`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `hostname` | Hostname | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `http_version` | HTTP version | `equals`, `not_equals`, `in`, `not_in`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `ip_source_address` | IP source address | `equals`, `not_equals`, `in`, `not_in` |\n| `ja4_fingerprint` | JA4 fingerprint | `equals`, `not_equals`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `json_string` | JSON string | `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `known_bots` | Bots | `none` |\n| `mime_type` | MIME type | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `password_leaked` | Password leak | `none` |\n| `referer` | Referer | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `request_method` | Request method | `equals`, `not_equals`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `serves_static_resource` | Static resource | `none` |\n| `similar_password_leaked` | Similar password leak | `none` |\n| `ssl_https` | SSL\/HTTPS | `none` |\n| `uri` | URI | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `uri_full` | URI full | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `uri_path` | URI path | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `uri_query_string` | URI query string | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `user_agent` | User agent | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `username_and_password_leaked` | Username and password leak | `none` |\n| `username_leaked` | Username | `none` |\n| `verified_bot` | Bot verification | `none` |\n| `verified_bot_category` | Verified bot category | `in`, `not_in`, `equals`, `not_equals` |\n| `waf_attack_score` | WAF attack score | `equals`, `not_equals`, `greater_than`, `less_than`, `greater_than_or_equal`, `less_than_or_equal`, `in`, `not_in` |\n| `waf_rce_attack_score` | WAF RCE attack score | `equals`, `not_equals`, `greater_than`, `less_than`, `greater_than_or_equal`, `less_than_or_equal`, `in`, `not_in` |\n| `waf_sqli_attack_score` | WAF SQLi attack score | `equals`, `not_equals`, `greater_than`, `less_than`, `greater_than_or_equal`, `less_than_or_equal`, `in`, `not_in` |\n| `waf_xss_attack_score` | WAF XSS attack score | `equals`, `not_equals`, `greater_than`, `less_than`, `greater_than_or_equal`, `less_than_or_equal`, `in`, `not_in` |\n| `x_forwarded_for` | X-Forwarded-For | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |",
+                                    "enum": [
+                                      "as_num",
+                                      "authentication_detected",
+                                      "body",
+                                      "body_size",
+                                      "bot_detection_ids",
+                                      "bot_score",
+                                      "client_certificate_verified",
+                                      "continent",
+                                      "cookie",
+                                      "cookie_value",
+                                      "country",
+                                      "environment",
+                                      "header",
+                                      "hostname",
+                                      "http_version",
+                                      "ip_source_address",
+                                      "ja4_fingerprint",
+                                      "json_string",
+                                      "known_bots",
+                                      "mime_type",
+                                      "password_leaked",
+                                      "referer",
+                                      "request_method",
+                                      "serves_static_resource",
+                                      "similar_password_leaked",
+                                      "ssl_https",
+                                      "uri",
+                                      "uri_full",
+                                      "uri_path",
+                                      "uri_query_string",
+                                      "user_agent",
+                                      "username_and_password_leaked",
+                                      "username_leaked",
+                                      "verified_bot",
+                                      "verified_bot_category",
+                                      "waf_attack_score",
+                                      "waf_rce_attack_score",
+                                      "waf_sqli_attack_score",
+                                      "waf_xss_attack_score",
+                                      "x_forwarded_for"
+                                    ]
+                                  },
+                                  "operator": {
+                                    "type": "string",
+                                    "description": "How to compare the field.\n\n- `equals`: equals\n- `not_equals`: not equals\n- `greater_than`: greater than\n- `less_than`: less than\n- `greater_than_or_equal`: greater than or equal\n- `less_than_or_equal`: less than or equal\n- `in`: in\n- `not_in`: not in\n- `none`: none\n- `contains`: contains\n- `not_contains`: not contains\n- `matches`: matches\n- `not_matches`: not matches\n- `start_with`: start with\n- `not_start_with`: not start with\n- `end_with`: end with\n- `not_end_with`: not end with\n- `wildcard`: wildcard\n- `strict_wildcard`: strict wildcard\n- `exists`: exists\n- `not_exists`: not exists",
+                                    "enum": [
+                                      "equals",
+                                      "not_equals",
+                                      "greater_than",
+                                      "less_than",
+                                      "greater_than_or_equal",
+                                      "less_than_or_equal",
+                                      "in",
+                                      "not_in",
+                                      "none",
+                                      "contains",
+                                      "not_contains",
+                                      "matches",
+                                      "not_matches",
+                                      "start_with",
+                                      "not_start_with",
+                                      "end_with",
+                                      "not_end_with",
+                                      "wildcard",
+                                      "strict_wildcard",
+                                      "exists",
+                                      "not_exists"
+                                    ]
+                                  },
+                                  "key": {
+                                    "type": "string",
+                                    "description": "The entry to match for `key_value` and `key_array` conditions, such as a header name. Header names must be lowercase."
+                                  },
+                                  "value": {
+                                    "description": "The value to compare with: a string, number or boolean, or a list for `array` and `key_array` conditions. Fields with options, such as `environment`, only accept the values listed by the Get a ruleset endpoint."
+                                  }
+                                },
+                                "required": ["criteria", "field", "operator"]
+                              },
+                              "minItems": 1
+                            }
+                          },
+                          "required": ["criterias"]
+                        },
+                        "minItems": 1
+                      }
+                    },
+                    "required": ["action", "criteria_groups"]
+                  }
+                ]
+              },
+              "created_at": {
+                "type": ["string", "null"],
+                "format": "date-time"
+              },
+              "updated_at": {
+                "type": ["string", "null"],
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "type",
+              "name",
+              "description",
+              "is_active",
+              "settings",
+              "created_at",
+              "updated_at"
+            ]
+          }
+        },
+        "required": ["id", "type"],
+        "title": "EdgeNetworkRuleResource"
+      },
+      "EdgeNetworkRulesetResource": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "The ruleset type, which matches the `type` of its rules. URLs use it with hyphens, such as `rate-limit`.",
+            "enum": ["firewall", "rate_limit", "cache"]
+          },
+          "label": {
+            "type": "string"
+          },
+          "actions": {
+            "type": "array",
+            "description": "The values accepted for `settings.action` in this ruleset. Only returned when getting a single ruleset.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": ["value", "label"]
+            }
+          },
+          "fields": {
+            "type": "array",
+            "description": "The fields a condition in `settings.criteria_groups` can match on. Each operator gives the `criteria` value to send with it, and fields with `options` only accept those values. Only returned when getting a single ruleset.",
+            "items": {
+              "type": "object",
+              "additionalProperties": {}
+            }
+          },
+          "settings_schema": {
+            "type": "object",
+            "description": "A JSON Schema of the `settings` a rule in this ruleset accepts, with the allowed values and an example. Only returned when getting a single ruleset.",
+            "additionalProperties": {}
+          }
+        },
+        "required": ["type", "label"],
+        "title": "EdgeNetworkRulesetResource"
+      },
       "EnvironmentColor": {
         "type": "string",
         "enum": ["blue", "green", "orange", "purple", "red", "yellow", "cyan", "gray"],
@@ -17019,6 +18132,601 @@
         "required": ["username", "type", "databases"],
         "title": "StoreDatabaseUserRequest"
       },
+      "StoreEdgeNetworkRuleRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "A name for the rule, unique within the ruleset.",
+            "examples": ["Block admin outside the office"],
+            "maxLength": 100
+          },
+          "description": {
+            "type": ["string", "null"],
+            "maxLength": 255
+          },
+          "settings": {
+            "description": "The rule's action and conditions. Get the ruleset to list the accepted actions and the fields, operators and values each condition can use.",
+            "oneOf": [
+              {
+                "title": "Rate limit",
+                "type": "object",
+                "description": "Settings for rules in the `rate-limit` ruleset. Rules that limit how many matching requests each visitor can make.",
+                "examples": [
+                  {
+                    "requests_per_period": 10,
+                    "period": 60,
+                    "action": "managed_challenge",
+                    "throttles": false,
+                    "action_duration": 600,
+                    "criteria_groups": [
+                      {
+                        "criterias": [
+                          {
+                            "criteria": "value",
+                            "field": "uri_path",
+                            "operator": "equals",
+                            "value": "\/login"
+                          },
+                          {
+                            "criteria": "value",
+                            "field": "request_method",
+                            "operator": "equals",
+                            "value": "POST"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "properties": {
+                  "requests_per_period": {
+                    "type": "integer",
+                    "description": "How many matching requests a visitor can make in each `period`. Requests are counted per visitor and per Cloudflare data center.",
+                    "minimum": 1
+                  },
+                  "period": {
+                    "type": "integer",
+                    "description": "The window, in seconds, in which requests are counted.\n\n- `10`: 10 seconds\n- `15`: 15 seconds\n- `20`: 20 seconds\n- `30`: 30 seconds\n- `40`: 40 seconds\n- `45`: 45 seconds\n- `60`: 1 minute\n- `90`: 90 seconds\n- `120`: 2 minutes\n- `180`: 3 minutes\n- `300`: 5 minutes\n- `480`: 8 minutes\n- `600`: 10 minutes\n- `900`: 15 minutes\n- `1200`: 20 minutes\n- `1800`: 30 minutes\n- `2400`: 40 minutes\n- `3600`: 1 hour",
+                    "enum": [
+                      10, 15, 20, 30, 40, 45, 60, 90, 120, 180, 300, 480, 600, 900, 1200, 1800,
+                      2400, 3600
+                    ]
+                  },
+                  "action": {
+                    "type": "string",
+                    "description": "What to do once a visitor exceeds the limit.\n\n- `block`: Block\n- `managed_challenge`: Managed challenge\n- `js_challenge`: JS challenge",
+                    "enum": ["block", "managed_challenge", "js_challenge"]
+                  },
+                  "throttles": {
+                    "type": "boolean",
+                    "description": "When true, the action only applies to requests above the limit. When false, it applies to every matching request from the visitor for `action_duration`."
+                  },
+                  "action_duration": {
+                    "type": "integer",
+                    "description": "How long, in seconds, the action applies once a visitor exceeds the limit. Required when `throttles` is false, and must be at least `period`.\n\n- `10`: 10 seconds\n- `15`: 15 seconds\n- `20`: 20 seconds\n- `30`: 30 seconds\n- `40`: 40 seconds\n- `45`: 45 seconds\n- `60`: 1 minute\n- `90`: 90 seconds\n- `120`: 2 minutes\n- `180`: 3 minutes\n- `300`: 5 minutes\n- `480`: 8 minutes\n- `600`: 10 minutes\n- `900`: 15 minutes\n- `1200`: 20 minutes\n- `1800`: 30 minutes\n- `2400`: 40 minutes\n- `3600`: 1 hour\n- `86400`: 1 day",
+                    "enum": [
+                      10, 15, 20, 30, 40, 45, 60, 90, 120, 180, 300, 480, 600, 900, 1200, 1800,
+                      2400, 3600, 86400
+                    ]
+                  },
+                  "criteria_groups": {
+                    "type": "array",
+                    "description": "The conditions a request must match. A request matches when every condition in at least one group matches, so groups `[A, B]` and `[C]` match when A and B match, or when C matches. A rule takes up to 20 conditions, and each group after the first counts as one more.",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "criterias": {
+                          "type": "array",
+                          "description": "The conditions of the group, which must all match.",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "criteria": {
+                                "type": "string",
+                                "description": "The kind of condition. Each field and operator pair accepts one kind, listed as `criteria_identifier` by the Get a ruleset endpoint.\n\n- `value`: Compares the field with one value.\n- `array`: Compares the field with a list of values.\n- `boolean`: Checks a field that is true or false.\n- `key_value`: Compares one entry of a field that takes a `key`, such as a header, with one value.\n- `key_array`: Compares one entry of a field that takes a `key`, such as a header, with a list of values.",
+                                "enum": ["value", "array", "boolean", "key_value", "key_array"]
+                              },
+                              "field": {
+                                "type": "string",
+                                "description": "The request field to match.\n\n| Field | Matches | Operators |\n|---|---|---|\n| `as_num` | AS num | `equals`, `not_equals`, `greater_than`, `less_than`, `greater_than_or_equal`, `less_than_or_equal`, `in`, `not_in` |\n| `authentication_detected` | Authentication | `none` |\n| `body` | Body | `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `body_size` | Body size | `equals`, `not_equals`, `greater_than`, `less_than`, `greater_than_or_equal`, `less_than_or_equal`, `in`, `not_in` |\n| `bot_detection_ids` | Bot detection IDs | `equals`, `not_equals`, `in`, `not_in`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `bot_score` | Bot score | `equals`, `not_equals`, `greater_than`, `less_than`, `greater_than_or_equal`, `less_than_or_equal`, `in`, `not_in` |\n| `client_certificate_verified` | Client certificate | `none` |\n| `continent` | Continent | `equals`, `not_equals`, `in`, `not_in` |\n| `cookie` | Cookie | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `cookie_value` | Cookie value of | `exists`, `not_exists`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `country` | Country | `equals`, `not_equals`, `in`, `not_in` |\n| `environment` | Cloud environment | `equals`, `not_equals`, `in`, `not_in` |\n| `header` | Header | `exists`, `not_exists`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `hostname` | Hostname | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `http_version` | HTTP version | `equals`, `not_equals`, `in`, `not_in`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `ip_source_address` | IP source address | `equals`, `not_equals`, `in`, `not_in` |\n| `ja4_fingerprint` | JA4 fingerprint | `equals`, `not_equals`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `json_string` | JSON string | `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `known_bots` | Bots | `none` |\n| `mime_type` | MIME type | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `password_leaked` | Password leak | `none` |\n| `referer` | Referer | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `request_method` | Request method | `equals`, `not_equals`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `serves_static_resource` | Static resource | `none` |\n| `similar_password_leaked` | Similar password leak | `none` |\n| `ssl_https` | SSL\/HTTPS | `none` |\n| `uri` | URI | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `uri_full` | URI full | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `uri_path` | URI path | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `uri_query_string` | URI query string | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `user_agent` | User agent | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `username_and_password_leaked` | Username and password leak | `none` |\n| `username_leaked` | Username | `none` |\n| `verified_bot` | Bot verification | `none` |\n| `verified_bot_category` | Verified bot category | `in`, `not_in`, `equals`, `not_equals` |\n| `waf_attack_score` | WAF attack score | `equals`, `not_equals`, `greater_than`, `less_than`, `greater_than_or_equal`, `less_than_or_equal`, `in`, `not_in` |\n| `waf_rce_attack_score` | WAF RCE attack score | `equals`, `not_equals`, `greater_than`, `less_than`, `greater_than_or_equal`, `less_than_or_equal`, `in`, `not_in` |\n| `waf_sqli_attack_score` | WAF SQLi attack score | `equals`, `not_equals`, `greater_than`, `less_than`, `greater_than_or_equal`, `less_than_or_equal`, `in`, `not_in` |\n| `waf_xss_attack_score` | WAF XSS attack score | `equals`, `not_equals`, `greater_than`, `less_than`, `greater_than_or_equal`, `less_than_or_equal`, `in`, `not_in` |\n| `x_forwarded_for` | X-Forwarded-For | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |",
+                                "enum": [
+                                  "as_num",
+                                  "authentication_detected",
+                                  "body",
+                                  "body_size",
+                                  "bot_detection_ids",
+                                  "bot_score",
+                                  "client_certificate_verified",
+                                  "continent",
+                                  "cookie",
+                                  "cookie_value",
+                                  "country",
+                                  "environment",
+                                  "header",
+                                  "hostname",
+                                  "http_version",
+                                  "ip_source_address",
+                                  "ja4_fingerprint",
+                                  "json_string",
+                                  "known_bots",
+                                  "mime_type",
+                                  "password_leaked",
+                                  "referer",
+                                  "request_method",
+                                  "serves_static_resource",
+                                  "similar_password_leaked",
+                                  "ssl_https",
+                                  "uri",
+                                  "uri_full",
+                                  "uri_path",
+                                  "uri_query_string",
+                                  "user_agent",
+                                  "username_and_password_leaked",
+                                  "username_leaked",
+                                  "verified_bot",
+                                  "verified_bot_category",
+                                  "waf_attack_score",
+                                  "waf_rce_attack_score",
+                                  "waf_sqli_attack_score",
+                                  "waf_xss_attack_score",
+                                  "x_forwarded_for"
+                                ]
+                              },
+                              "operator": {
+                                "type": "string",
+                                "description": "How to compare the field.\n\n- `equals`: equals\n- `not_equals`: not equals\n- `greater_than`: greater than\n- `less_than`: less than\n- `greater_than_or_equal`: greater than or equal\n- `less_than_or_equal`: less than or equal\n- `in`: in\n- `not_in`: not in\n- `none`: none\n- `contains`: contains\n- `not_contains`: not contains\n- `matches`: matches\n- `not_matches`: not matches\n- `start_with`: start with\n- `not_start_with`: not start with\n- `end_with`: end with\n- `not_end_with`: not end with\n- `wildcard`: wildcard\n- `strict_wildcard`: strict wildcard\n- `exists`: exists\n- `not_exists`: not exists",
+                                "enum": [
+                                  "equals",
+                                  "not_equals",
+                                  "greater_than",
+                                  "less_than",
+                                  "greater_than_or_equal",
+                                  "less_than_or_equal",
+                                  "in",
+                                  "not_in",
+                                  "none",
+                                  "contains",
+                                  "not_contains",
+                                  "matches",
+                                  "not_matches",
+                                  "start_with",
+                                  "not_start_with",
+                                  "end_with",
+                                  "not_end_with",
+                                  "wildcard",
+                                  "strict_wildcard",
+                                  "exists",
+                                  "not_exists"
+                                ]
+                              },
+                              "key": {
+                                "type": "string",
+                                "description": "The entry to match for `key_value` and `key_array` conditions, such as a header name. Header names must be lowercase."
+                              },
+                              "value": {
+                                "description": "The value to compare with: a string, number or boolean, or a list for `array` and `key_array` conditions. Fields with options, such as `environment`, only accept the values listed by the Get a ruleset endpoint."
+                              }
+                            },
+                            "required": ["criteria", "field", "operator"]
+                          },
+                          "minItems": 1
+                        }
+                      },
+                      "required": ["criterias"]
+                    },
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "requests_per_period",
+                  "period",
+                  "throttles",
+                  "action",
+                  "criteria_groups"
+                ]
+              },
+              {
+                "title": "Cache",
+                "type": "object",
+                "description": "Settings for rules in the `cache` ruleset. Rules that control how matching responses are cached at the edge and in browsers.",
+                "examples": [
+                  {
+                    "action": "set_cache_settings",
+                    "cache": true,
+                    "edge_ttl_mode": "override_origin",
+                    "edge_ttl": 3600,
+                    "browser_ttl_mode": "respect_origin",
+                    "respect_strong_etags": false,
+                    "serve_stale": true,
+                    "origin_error_page_passthru": false,
+                    "criteria_groups": [
+                      {
+                        "criterias": [
+                          {
+                            "criteria": "value",
+                            "field": "uri_path",
+                            "operator": "equals",
+                            "value": "\/pricing"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "description": "Cache rules always set cache settings.\n\n- `set_cache_settings`: Set cache settings",
+                    "enum": ["set_cache_settings"]
+                  },
+                  "cache": {
+                    "type": "boolean",
+                    "description": "Whether matching responses are eligible for caching. False bypasses the cache."
+                  },
+                  "edge_ttl_mode": {
+                    "type": "string",
+                    "description": "How long responses stay cached at the edge.\n\n- `respect_origin`: Use cache-control header or respect origin TTL\n- `bypass_by_default`: Use cache-control header or bypass\n- `override_origin`: Ignore cache-control header and use custom TTL",
+                    "enum": ["respect_origin", "bypass_by_default", "override_origin"]
+                  },
+                  "edge_ttl": {
+                    "type": ["integer", "null"],
+                    "description": "Seconds to cache responses at the edge. Required when `edge_ttl_mode` is `override_origin`.",
+                    "minimum": 1
+                  },
+                  "browser_ttl_mode": {
+                    "type": "string",
+                    "description": "How long browsers cache responses.\n\n- `respect_origin`: Respect origin TTL\n- `bypass`: Bypass cache\n- `override_origin`: Override origin and use custom TTL",
+                    "enum": ["respect_origin", "bypass", "override_origin"]
+                  },
+                  "browser_ttl": {
+                    "type": ["integer", "null"],
+                    "description": "Seconds browsers cache responses. Required when `browser_ttl_mode` is `override_origin`.",
+                    "minimum": 1
+                  },
+                  "respect_strong_etags": {
+                    "type": "boolean",
+                    "description": "Keep strong ETags from the origin instead of converting them to weak ones."
+                  },
+                  "serve_stale": {
+                    "type": "boolean",
+                    "description": "Serve stale content while a cached response is being revalidated."
+                  },
+                  "origin_error_page_passthru": {
+                    "type": "boolean",
+                    "description": "Pass 5xx error pages from the origin through instead of serving the edge error page."
+                  },
+                  "criteria_groups": {
+                    "type": "array",
+                    "description": "The conditions a request must match. A request matches when every condition in at least one group matches, so groups `[A, B]` and `[C]` match when A and B match, or when C matches. A rule takes up to 20 conditions, and each group after the first counts as one more.",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "criterias": {
+                          "type": "array",
+                          "description": "The conditions of the group, which must all match.",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "criteria": {
+                                "type": "string",
+                                "description": "The kind of condition. Each field and operator pair accepts one kind, listed as `criteria_identifier` by the Get a ruleset endpoint.\n\n- `value`: Compares the field with one value.\n- `array`: Compares the field with a list of values.\n- `boolean`: Checks a field that is true or false.\n- `key_value`: Compares one entry of a field that takes a `key`, such as a header, with one value.\n- `key_array`: Compares one entry of a field that takes a `key`, such as a header, with a list of values.",
+                                "enum": ["value", "array", "boolean", "key_value", "key_array"]
+                              },
+                              "field": {
+                                "type": "string",
+                                "description": "The request field to match.\n\n| Field | Matches | Operators |\n|---|---|---|\n| `cookie` | Cookie | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `cookie_value` | Cookie value of | `exists`, `not_exists`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `file_extension` | File extension | `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `header` | Header | `exists`, `not_exists`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `hostname` | Hostname | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `referer` | Referer | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `ssl_https` | SSL\/HTTPS | `none` |\n| `uri` | URI | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `uri_full` | URI full | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `uri_path` | URI path | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `uri_query_string` | URI query string | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `user_agent` | User agent | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `x_forwarded_for` | X-Forwarded-For | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |",
+                                "enum": [
+                                  "cookie",
+                                  "cookie_value",
+                                  "file_extension",
+                                  "header",
+                                  "hostname",
+                                  "referer",
+                                  "ssl_https",
+                                  "uri",
+                                  "uri_full",
+                                  "uri_path",
+                                  "uri_query_string",
+                                  "user_agent",
+                                  "x_forwarded_for"
+                                ]
+                              },
+                              "operator": {
+                                "type": "string",
+                                "description": "How to compare the field.\n\n- `wildcard`: wildcard\n- `strict_wildcard`: strict wildcard\n- `equals`: equals\n- `not_equals`: not equals\n- `contains`: contains\n- `not_contains`: not contains\n- `matches`: matches\n- `not_matches`: not matches\n- `start_with`: start with\n- `not_start_with`: not start with\n- `end_with`: end with\n- `not_end_with`: not end with\n- `exists`: exists\n- `not_exists`: not exists\n- `in`: in\n- `not_in`: not in\n- `none`: none",
+                                "enum": [
+                                  "wildcard",
+                                  "strict_wildcard",
+                                  "equals",
+                                  "not_equals",
+                                  "contains",
+                                  "not_contains",
+                                  "matches",
+                                  "not_matches",
+                                  "start_with",
+                                  "not_start_with",
+                                  "end_with",
+                                  "not_end_with",
+                                  "exists",
+                                  "not_exists",
+                                  "in",
+                                  "not_in",
+                                  "none"
+                                ]
+                              },
+                              "key": {
+                                "type": "string",
+                                "description": "The entry to match for `key_value` and `key_array` conditions, such as a header name. Header names must be lowercase."
+                              },
+                              "value": {
+                                "description": "The value to compare with: a string, number or boolean, or a list for `array` and `key_array` conditions. Fields with options, such as `environment`, only accept the values listed by the Get a ruleset endpoint."
+                              }
+                            },
+                            "required": ["criteria", "field", "operator"]
+                          },
+                          "minItems": 1
+                        }
+                      },
+                      "required": ["criterias"]
+                    },
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "cache",
+                  "edge_ttl_mode",
+                  "browser_ttl_mode",
+                  "respect_strong_etags",
+                  "serve_stale",
+                  "origin_error_page_passthru",
+                  "action",
+                  "criteria_groups"
+                ]
+              },
+              {
+                "title": "Firewall",
+                "type": "object",
+                "description": "Settings for rules in the `firewall` ruleset. Custom WAF rules that block, challenge, log or skip matching requests.",
+                "examples": [
+                  {
+                    "action": "block",
+                    "criteria_groups": [
+                      {
+                        "criterias": [
+                          {
+                            "criteria": "value",
+                            "field": "uri_path",
+                            "operator": "equals",
+                            "value": "\/wp-login.php"
+                          }
+                        ]
+                      },
+                      {
+                        "criterias": [
+                          {
+                            "criteria": "value",
+                            "field": "uri_path",
+                            "operator": "equals",
+                            "value": "\/xmlrpc.php"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "description": "What to do with matching requests.\n\n- `block`: Block\n- `managed_challenge`: Managed challenge\n- `challenge`: Challenge\n- `js_challenge`: JS challenge\n- `log`: Log\n- `skip`: Skip",
+                    "enum": [
+                      "block",
+                      "managed_challenge",
+                      "challenge",
+                      "js_challenge",
+                      "log",
+                      "skip"
+                    ]
+                  },
+                  "skip_parameters": {
+                    "type": "object",
+                    "description": "What a `skip` rule skips. Required when `action` is `skip`.",
+                    "properties": {
+                      "skip_current_ruleset": {
+                        "type": "boolean",
+                        "description": "Skip the remaining rules in this ruleset."
+                      },
+                      "phases": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "description": "Rules to skip.\n\n- `http_ratelimit`: All rate limiting rules\n- `http_request_firewall_managed`: All managed rules\n- `http_request_sbfm`: All Super Bot Fight Mode rules",
+                          "enum": [
+                            "http_ratelimit",
+                            "http_request_firewall_managed",
+                            "http_request_sbfm"
+                          ]
+                        }
+                      },
+                      "products": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "description": "Security features to skip.\n\n- `zoneLockdown`: Zone Lockdown\n- `uaBlock`: User Agent Blocking\n- `bic`: Browser Integrity Check\n- `hot`: Hotlink Protection\n- `securityLevel`: Security Level\n- `rateLimit`: Rate limiting rules (previous version)\n- `waf`: Managed rules (previous version)",
+                          "enum": [
+                            "zoneLockdown",
+                            "uaBlock",
+                            "bic",
+                            "hot",
+                            "securityLevel",
+                            "rateLimit",
+                            "waf"
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  "block_parameters": {
+                    "type": "object",
+                    "description": "The response sent to blocked requests. Only used when `action` is `block`. Without it, the default block page is sent.",
+                    "properties": {
+                      "response_type": {
+                        "type": "string",
+                        "description": "The response to send.\n\n- `default`: Default block page\n- `html`: Custom HTML\n- `text`: Custom text\n- `json`: Custom JSON\n- `xml`: Custom XML",
+                        "enum": ["default", "html", "text", "json", "xml"],
+                        "default": "default"
+                      },
+                      "status_code": {
+                        "type": "integer",
+                        "description": "The status code of a custom response.",
+                        "default": 403,
+                        "minimum": 400,
+                        "maximum": 499
+                      },
+                      "content": {
+                        "type": "string",
+                        "description": "The body of a custom response. Required when `response_type` is not `default`.",
+                        "maxLength": 10240
+                      }
+                    }
+                  },
+                  "criteria_groups": {
+                    "type": "array",
+                    "description": "The conditions a request must match. A request matches when every condition in at least one group matches, so groups `[A, B]` and `[C]` match when A and B match, or when C matches. A rule takes up to 20 conditions, and each group after the first counts as one more.",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "criterias": {
+                          "type": "array",
+                          "description": "The conditions of the group, which must all match.",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "criteria": {
+                                "type": "string",
+                                "description": "The kind of condition. Each field and operator pair accepts one kind, listed as `criteria_identifier` by the Get a ruleset endpoint.\n\n- `value`: Compares the field with one value.\n- `array`: Compares the field with a list of values.\n- `boolean`: Checks a field that is true or false.\n- `key_value`: Compares one entry of a field that takes a `key`, such as a header, with one value.\n- `key_array`: Compares one entry of a field that takes a `key`, such as a header, with a list of values.",
+                                "enum": ["value", "array", "boolean", "key_value", "key_array"]
+                              },
+                              "field": {
+                                "type": "string",
+                                "description": "The request field to match.\n\n| Field | Matches | Operators |\n|---|---|---|\n| `as_num` | AS num | `equals`, `not_equals`, `greater_than`, `less_than`, `greater_than_or_equal`, `less_than_or_equal`, `in`, `not_in` |\n| `authentication_detected` | Authentication | `none` |\n| `body` | Body | `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `body_size` | Body size | `equals`, `not_equals`, `greater_than`, `less_than`, `greater_than_or_equal`, `less_than_or_equal`, `in`, `not_in` |\n| `bot_detection_ids` | Bot detection IDs | `equals`, `not_equals`, `in`, `not_in`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `bot_score` | Bot score | `equals`, `not_equals`, `greater_than`, `less_than`, `greater_than_or_equal`, `less_than_or_equal`, `in`, `not_in` |\n| `client_certificate_verified` | Client certificate | `none` |\n| `continent` | Continent | `equals`, `not_equals`, `in`, `not_in` |\n| `cookie` | Cookie | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `cookie_value` | Cookie value of | `exists`, `not_exists`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `country` | Country | `equals`, `not_equals`, `in`, `not_in` |\n| `environment` | Cloud environment | `equals`, `not_equals`, `in`, `not_in` |\n| `header` | Header | `exists`, `not_exists`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `hostname` | Hostname | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `http_version` | HTTP version | `equals`, `not_equals`, `in`, `not_in`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `ip_source_address` | IP source address | `equals`, `not_equals`, `in`, `not_in` |\n| `ja4_fingerprint` | JA4 fingerprint | `equals`, `not_equals`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `json_string` | JSON string | `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `known_bots` | Bots | `none` |\n| `mime_type` | MIME type | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `password_leaked` | Password leak | `none` |\n| `referer` | Referer | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `request_method` | Request method | `equals`, `not_equals`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `serves_static_resource` | Static resource | `none` |\n| `similar_password_leaked` | Similar password leak | `none` |\n| `ssl_https` | SSL\/HTTPS | `none` |\n| `uri` | URI | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `uri_full` | URI full | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `uri_path` | URI path | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `uri_query_string` | URI query string | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `user_agent` | User agent | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `username_and_password_leaked` | Username and password leak | `none` |\n| `username_leaked` | Username | `none` |\n| `verified_bot` | Bot verification | `none` |\n| `verified_bot_category` | Verified bot category | `in`, `not_in`, `equals`, `not_equals` |\n| `waf_attack_score` | WAF attack score | `equals`, `not_equals`, `greater_than`, `less_than`, `greater_than_or_equal`, `less_than_or_equal`, `in`, `not_in` |\n| `waf_rce_attack_score` | WAF RCE attack score | `equals`, `not_equals`, `greater_than`, `less_than`, `greater_than_or_equal`, `less_than_or_equal`, `in`, `not_in` |\n| `waf_sqli_attack_score` | WAF SQLi attack score | `equals`, `not_equals`, `greater_than`, `less_than`, `greater_than_or_equal`, `less_than_or_equal`, `in`, `not_in` |\n| `waf_xss_attack_score` | WAF XSS attack score | `equals`, `not_equals`, `greater_than`, `less_than`, `greater_than_or_equal`, `less_than_or_equal`, `in`, `not_in` |\n| `x_forwarded_for` | X-Forwarded-For | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |",
+                                "enum": [
+                                  "as_num",
+                                  "authentication_detected",
+                                  "body",
+                                  "body_size",
+                                  "bot_detection_ids",
+                                  "bot_score",
+                                  "client_certificate_verified",
+                                  "continent",
+                                  "cookie",
+                                  "cookie_value",
+                                  "country",
+                                  "environment",
+                                  "header",
+                                  "hostname",
+                                  "http_version",
+                                  "ip_source_address",
+                                  "ja4_fingerprint",
+                                  "json_string",
+                                  "known_bots",
+                                  "mime_type",
+                                  "password_leaked",
+                                  "referer",
+                                  "request_method",
+                                  "serves_static_resource",
+                                  "similar_password_leaked",
+                                  "ssl_https",
+                                  "uri",
+                                  "uri_full",
+                                  "uri_path",
+                                  "uri_query_string",
+                                  "user_agent",
+                                  "username_and_password_leaked",
+                                  "username_leaked",
+                                  "verified_bot",
+                                  "verified_bot_category",
+                                  "waf_attack_score",
+                                  "waf_rce_attack_score",
+                                  "waf_sqli_attack_score",
+                                  "waf_xss_attack_score",
+                                  "x_forwarded_for"
+                                ]
+                              },
+                              "operator": {
+                                "type": "string",
+                                "description": "How to compare the field.\n\n- `equals`: equals\n- `not_equals`: not equals\n- `greater_than`: greater than\n- `less_than`: less than\n- `greater_than_or_equal`: greater than or equal\n- `less_than_or_equal`: less than or equal\n- `in`: in\n- `not_in`: not in\n- `none`: none\n- `contains`: contains\n- `not_contains`: not contains\n- `matches`: matches\n- `not_matches`: not matches\n- `start_with`: start with\n- `not_start_with`: not start with\n- `end_with`: end with\n- `not_end_with`: not end with\n- `wildcard`: wildcard\n- `strict_wildcard`: strict wildcard\n- `exists`: exists\n- `not_exists`: not exists",
+                                "enum": [
+                                  "equals",
+                                  "not_equals",
+                                  "greater_than",
+                                  "less_than",
+                                  "greater_than_or_equal",
+                                  "less_than_or_equal",
+                                  "in",
+                                  "not_in",
+                                  "none",
+                                  "contains",
+                                  "not_contains",
+                                  "matches",
+                                  "not_matches",
+                                  "start_with",
+                                  "not_start_with",
+                                  "end_with",
+                                  "not_end_with",
+                                  "wildcard",
+                                  "strict_wildcard",
+                                  "exists",
+                                  "not_exists"
+                                ]
+                              },
+                              "key": {
+                                "type": "string",
+                                "description": "The entry to match for `key_value` and `key_array` conditions, such as a header name. Header names must be lowercase."
+                              },
+                              "value": {
+                                "description": "The value to compare with: a string, number or boolean, or a list for `array` and `key_array` conditions. Fields with options, such as `environment`, only accept the values listed by the Get a ruleset endpoint."
+                              }
+                            },
+                            "required": ["criteria", "field", "operator"]
+                          },
+                          "minItems": 1
+                        }
+                      },
+                      "required": ["criterias"]
+                    },
+                    "minItems": 1
+                  }
+                },
+                "required": ["action", "criteria_groups"]
+              }
+            ]
+          },
+          "position": {
+            "type": "object",
+            "description": "Where to place the rule among your rules in the ruleset, given as exactly one of `before` or `after` (the ID of another rule in the ruleset) or `index` (1 is first). Rules are evaluated in order. Without a position, a new rule is added last and an existing rule keeps its place.",
+            "examples": [
+              {
+                "before": "nru-9f3c1a2b-0c4d-4e5f-8a6b-7c8d9e0f1a2b"
+              }
+            ],
+            "properties": {
+              "before": {
+                "type": "string"
+              },
+              "after": {
+                "type": "string"
+              },
+              "index": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          }
+        },
+        "required": ["name", "settings"],
+        "title": "StoreEdgeNetworkRuleRequest"
+      },
       "StoreEnvironmentSecretsRequest": {
         "type": "object",
         "properties": {
@@ -17625,6 +19333,603 @@
         },
         "required": ["verification_method"],
         "title": "UpdateDomainRequest"
+      },
+      "UpdateEdgeNetworkRuleRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "A name for the rule, unique within the ruleset.",
+            "maxLength": 100
+          },
+          "description": {
+            "type": ["string", "null"],
+            "maxLength": 255
+          },
+          "is_active": {
+            "type": "boolean",
+            "description": "Whether the rule applies. An inactive rule keeps its position but matches no requests."
+          },
+          "settings": {
+            "description": "The rule's action and conditions. When provided, it replaces the current settings entirely.",
+            "oneOf": [
+              {
+                "title": "Rate limit",
+                "type": "object",
+                "description": "Settings for rules in the `rate-limit` ruleset. Rules that limit how many matching requests each visitor can make.",
+                "examples": [
+                  {
+                    "requests_per_period": 10,
+                    "period": 60,
+                    "action": "managed_challenge",
+                    "throttles": false,
+                    "action_duration": 600,
+                    "criteria_groups": [
+                      {
+                        "criterias": [
+                          {
+                            "criteria": "value",
+                            "field": "uri_path",
+                            "operator": "equals",
+                            "value": "\/login"
+                          },
+                          {
+                            "criteria": "value",
+                            "field": "request_method",
+                            "operator": "equals",
+                            "value": "POST"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "properties": {
+                  "requests_per_period": {
+                    "type": "integer",
+                    "description": "How many matching requests a visitor can make in each `period`. Requests are counted per visitor and per Cloudflare data center.",
+                    "minimum": 1
+                  },
+                  "period": {
+                    "type": "integer",
+                    "description": "The window, in seconds, in which requests are counted.\n\n- `10`: 10 seconds\n- `15`: 15 seconds\n- `20`: 20 seconds\n- `30`: 30 seconds\n- `40`: 40 seconds\n- `45`: 45 seconds\n- `60`: 1 minute\n- `90`: 90 seconds\n- `120`: 2 minutes\n- `180`: 3 minutes\n- `300`: 5 minutes\n- `480`: 8 minutes\n- `600`: 10 minutes\n- `900`: 15 minutes\n- `1200`: 20 minutes\n- `1800`: 30 minutes\n- `2400`: 40 minutes\n- `3600`: 1 hour",
+                    "enum": [
+                      10, 15, 20, 30, 40, 45, 60, 90, 120, 180, 300, 480, 600, 900, 1200, 1800,
+                      2400, 3600
+                    ]
+                  },
+                  "action": {
+                    "type": "string",
+                    "description": "What to do once a visitor exceeds the limit.\n\n- `block`: Block\n- `managed_challenge`: Managed challenge\n- `js_challenge`: JS challenge",
+                    "enum": ["block", "managed_challenge", "js_challenge"]
+                  },
+                  "throttles": {
+                    "type": "boolean",
+                    "description": "When true, the action only applies to requests above the limit. When false, it applies to every matching request from the visitor for `action_duration`."
+                  },
+                  "action_duration": {
+                    "type": "integer",
+                    "description": "How long, in seconds, the action applies once a visitor exceeds the limit. Required when `throttles` is false, and must be at least `period`.\n\n- `10`: 10 seconds\n- `15`: 15 seconds\n- `20`: 20 seconds\n- `30`: 30 seconds\n- `40`: 40 seconds\n- `45`: 45 seconds\n- `60`: 1 minute\n- `90`: 90 seconds\n- `120`: 2 minutes\n- `180`: 3 minutes\n- `300`: 5 minutes\n- `480`: 8 minutes\n- `600`: 10 minutes\n- `900`: 15 minutes\n- `1200`: 20 minutes\n- `1800`: 30 minutes\n- `2400`: 40 minutes\n- `3600`: 1 hour\n- `86400`: 1 day",
+                    "enum": [
+                      10, 15, 20, 30, 40, 45, 60, 90, 120, 180, 300, 480, 600, 900, 1200, 1800,
+                      2400, 3600, 86400
+                    ]
+                  },
+                  "criteria_groups": {
+                    "type": "array",
+                    "description": "The conditions a request must match. A request matches when every condition in at least one group matches, so groups `[A, B]` and `[C]` match when A and B match, or when C matches. A rule takes up to 20 conditions, and each group after the first counts as one more.",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "criterias": {
+                          "type": "array",
+                          "description": "The conditions of the group, which must all match.",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "criteria": {
+                                "type": "string",
+                                "description": "The kind of condition. Each field and operator pair accepts one kind, listed as `criteria_identifier` by the Get a ruleset endpoint.\n\n- `value`: Compares the field with one value.\n- `array`: Compares the field with a list of values.\n- `boolean`: Checks a field that is true or false.\n- `key_value`: Compares one entry of a field that takes a `key`, such as a header, with one value.\n- `key_array`: Compares one entry of a field that takes a `key`, such as a header, with a list of values.",
+                                "enum": ["value", "array", "boolean", "key_value", "key_array"]
+                              },
+                              "field": {
+                                "type": "string",
+                                "description": "The request field to match.\n\n| Field | Matches | Operators |\n|---|---|---|\n| `as_num` | AS num | `equals`, `not_equals`, `greater_than`, `less_than`, `greater_than_or_equal`, `less_than_or_equal`, `in`, `not_in` |\n| `authentication_detected` | Authentication | `none` |\n| `body` | Body | `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `body_size` | Body size | `equals`, `not_equals`, `greater_than`, `less_than`, `greater_than_or_equal`, `less_than_or_equal`, `in`, `not_in` |\n| `bot_detection_ids` | Bot detection IDs | `equals`, `not_equals`, `in`, `not_in`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `bot_score` | Bot score | `equals`, `not_equals`, `greater_than`, `less_than`, `greater_than_or_equal`, `less_than_or_equal`, `in`, `not_in` |\n| `client_certificate_verified` | Client certificate | `none` |\n| `continent` | Continent | `equals`, `not_equals`, `in`, `not_in` |\n| `cookie` | Cookie | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `cookie_value` | Cookie value of | `exists`, `not_exists`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `country` | Country | `equals`, `not_equals`, `in`, `not_in` |\n| `environment` | Cloud environment | `equals`, `not_equals`, `in`, `not_in` |\n| `header` | Header | `exists`, `not_exists`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `hostname` | Hostname | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `http_version` | HTTP version | `equals`, `not_equals`, `in`, `not_in`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `ip_source_address` | IP source address | `equals`, `not_equals`, `in`, `not_in` |\n| `ja4_fingerprint` | JA4 fingerprint | `equals`, `not_equals`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `json_string` | JSON string | `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `known_bots` | Bots | `none` |\n| `mime_type` | MIME type | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `password_leaked` | Password leak | `none` |\n| `referer` | Referer | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `request_method` | Request method | `equals`, `not_equals`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `serves_static_resource` | Static resource | `none` |\n| `similar_password_leaked` | Similar password leak | `none` |\n| `ssl_https` | SSL\/HTTPS | `none` |\n| `uri` | URI | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `uri_full` | URI full | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `uri_path` | URI path | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `uri_query_string` | URI query string | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `user_agent` | User agent | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `username_and_password_leaked` | Username and password leak | `none` |\n| `username_leaked` | Username | `none` |\n| `verified_bot` | Bot verification | `none` |\n| `verified_bot_category` | Verified bot category | `in`, `not_in`, `equals`, `not_equals` |\n| `waf_attack_score` | WAF attack score | `equals`, `not_equals`, `greater_than`, `less_than`, `greater_than_or_equal`, `less_than_or_equal`, `in`, `not_in` |\n| `waf_rce_attack_score` | WAF RCE attack score | `equals`, `not_equals`, `greater_than`, `less_than`, `greater_than_or_equal`, `less_than_or_equal`, `in`, `not_in` |\n| `waf_sqli_attack_score` | WAF SQLi attack score | `equals`, `not_equals`, `greater_than`, `less_than`, `greater_than_or_equal`, `less_than_or_equal`, `in`, `not_in` |\n| `waf_xss_attack_score` | WAF XSS attack score | `equals`, `not_equals`, `greater_than`, `less_than`, `greater_than_or_equal`, `less_than_or_equal`, `in`, `not_in` |\n| `x_forwarded_for` | X-Forwarded-For | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |",
+                                "enum": [
+                                  "as_num",
+                                  "authentication_detected",
+                                  "body",
+                                  "body_size",
+                                  "bot_detection_ids",
+                                  "bot_score",
+                                  "client_certificate_verified",
+                                  "continent",
+                                  "cookie",
+                                  "cookie_value",
+                                  "country",
+                                  "environment",
+                                  "header",
+                                  "hostname",
+                                  "http_version",
+                                  "ip_source_address",
+                                  "ja4_fingerprint",
+                                  "json_string",
+                                  "known_bots",
+                                  "mime_type",
+                                  "password_leaked",
+                                  "referer",
+                                  "request_method",
+                                  "serves_static_resource",
+                                  "similar_password_leaked",
+                                  "ssl_https",
+                                  "uri",
+                                  "uri_full",
+                                  "uri_path",
+                                  "uri_query_string",
+                                  "user_agent",
+                                  "username_and_password_leaked",
+                                  "username_leaked",
+                                  "verified_bot",
+                                  "verified_bot_category",
+                                  "waf_attack_score",
+                                  "waf_rce_attack_score",
+                                  "waf_sqli_attack_score",
+                                  "waf_xss_attack_score",
+                                  "x_forwarded_for"
+                                ]
+                              },
+                              "operator": {
+                                "type": "string",
+                                "description": "How to compare the field.\n\n- `equals`: equals\n- `not_equals`: not equals\n- `greater_than`: greater than\n- `less_than`: less than\n- `greater_than_or_equal`: greater than or equal\n- `less_than_or_equal`: less than or equal\n- `in`: in\n- `not_in`: not in\n- `none`: none\n- `contains`: contains\n- `not_contains`: not contains\n- `matches`: matches\n- `not_matches`: not matches\n- `start_with`: start with\n- `not_start_with`: not start with\n- `end_with`: end with\n- `not_end_with`: not end with\n- `wildcard`: wildcard\n- `strict_wildcard`: strict wildcard\n- `exists`: exists\n- `not_exists`: not exists",
+                                "enum": [
+                                  "equals",
+                                  "not_equals",
+                                  "greater_than",
+                                  "less_than",
+                                  "greater_than_or_equal",
+                                  "less_than_or_equal",
+                                  "in",
+                                  "not_in",
+                                  "none",
+                                  "contains",
+                                  "not_contains",
+                                  "matches",
+                                  "not_matches",
+                                  "start_with",
+                                  "not_start_with",
+                                  "end_with",
+                                  "not_end_with",
+                                  "wildcard",
+                                  "strict_wildcard",
+                                  "exists",
+                                  "not_exists"
+                                ]
+                              },
+                              "key": {
+                                "type": "string",
+                                "description": "The entry to match for `key_value` and `key_array` conditions, such as a header name. Header names must be lowercase."
+                              },
+                              "value": {
+                                "description": "The value to compare with: a string, number or boolean, or a list for `array` and `key_array` conditions. Fields with options, such as `environment`, only accept the values listed by the Get a ruleset endpoint."
+                              }
+                            },
+                            "required": ["criteria", "field", "operator"]
+                          },
+                          "minItems": 1
+                        }
+                      },
+                      "required": ["criterias"]
+                    },
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "requests_per_period",
+                  "period",
+                  "throttles",
+                  "action",
+                  "criteria_groups"
+                ]
+              },
+              {
+                "title": "Cache",
+                "type": "object",
+                "description": "Settings for rules in the `cache` ruleset. Rules that control how matching responses are cached at the edge and in browsers.",
+                "examples": [
+                  {
+                    "action": "set_cache_settings",
+                    "cache": true,
+                    "edge_ttl_mode": "override_origin",
+                    "edge_ttl": 3600,
+                    "browser_ttl_mode": "respect_origin",
+                    "respect_strong_etags": false,
+                    "serve_stale": true,
+                    "origin_error_page_passthru": false,
+                    "criteria_groups": [
+                      {
+                        "criterias": [
+                          {
+                            "criteria": "value",
+                            "field": "uri_path",
+                            "operator": "equals",
+                            "value": "\/pricing"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "description": "Cache rules always set cache settings.\n\n- `set_cache_settings`: Set cache settings",
+                    "enum": ["set_cache_settings"]
+                  },
+                  "cache": {
+                    "type": "boolean",
+                    "description": "Whether matching responses are eligible for caching. False bypasses the cache."
+                  },
+                  "edge_ttl_mode": {
+                    "type": "string",
+                    "description": "How long responses stay cached at the edge.\n\n- `respect_origin`: Use cache-control header or respect origin TTL\n- `bypass_by_default`: Use cache-control header or bypass\n- `override_origin`: Ignore cache-control header and use custom TTL",
+                    "enum": ["respect_origin", "bypass_by_default", "override_origin"]
+                  },
+                  "edge_ttl": {
+                    "type": ["integer", "null"],
+                    "description": "Seconds to cache responses at the edge. Required when `edge_ttl_mode` is `override_origin`.",
+                    "minimum": 1
+                  },
+                  "browser_ttl_mode": {
+                    "type": "string",
+                    "description": "How long browsers cache responses.\n\n- `respect_origin`: Respect origin TTL\n- `bypass`: Bypass cache\n- `override_origin`: Override origin and use custom TTL",
+                    "enum": ["respect_origin", "bypass", "override_origin"]
+                  },
+                  "browser_ttl": {
+                    "type": ["integer", "null"],
+                    "description": "Seconds browsers cache responses. Required when `browser_ttl_mode` is `override_origin`.",
+                    "minimum": 1
+                  },
+                  "respect_strong_etags": {
+                    "type": "boolean",
+                    "description": "Keep strong ETags from the origin instead of converting them to weak ones."
+                  },
+                  "serve_stale": {
+                    "type": "boolean",
+                    "description": "Serve stale content while a cached response is being revalidated."
+                  },
+                  "origin_error_page_passthru": {
+                    "type": "boolean",
+                    "description": "Pass 5xx error pages from the origin through instead of serving the edge error page."
+                  },
+                  "criteria_groups": {
+                    "type": "array",
+                    "description": "The conditions a request must match. A request matches when every condition in at least one group matches, so groups `[A, B]` and `[C]` match when A and B match, or when C matches. A rule takes up to 20 conditions, and each group after the first counts as one more.",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "criterias": {
+                          "type": "array",
+                          "description": "The conditions of the group, which must all match.",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "criteria": {
+                                "type": "string",
+                                "description": "The kind of condition. Each field and operator pair accepts one kind, listed as `criteria_identifier` by the Get a ruleset endpoint.\n\n- `value`: Compares the field with one value.\n- `array`: Compares the field with a list of values.\n- `boolean`: Checks a field that is true or false.\n- `key_value`: Compares one entry of a field that takes a `key`, such as a header, with one value.\n- `key_array`: Compares one entry of a field that takes a `key`, such as a header, with a list of values.",
+                                "enum": ["value", "array", "boolean", "key_value", "key_array"]
+                              },
+                              "field": {
+                                "type": "string",
+                                "description": "The request field to match.\n\n| Field | Matches | Operators |\n|---|---|---|\n| `cookie` | Cookie | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `cookie_value` | Cookie value of | `exists`, `not_exists`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `file_extension` | File extension | `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `header` | Header | `exists`, `not_exists`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `hostname` | Hostname | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `referer` | Referer | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `ssl_https` | SSL\/HTTPS | `none` |\n| `uri` | URI | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `uri_full` | URI full | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `uri_path` | URI path | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `uri_query_string` | URI query string | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `user_agent` | User agent | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `x_forwarded_for` | X-Forwarded-For | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |",
+                                "enum": [
+                                  "cookie",
+                                  "cookie_value",
+                                  "file_extension",
+                                  "header",
+                                  "hostname",
+                                  "referer",
+                                  "ssl_https",
+                                  "uri",
+                                  "uri_full",
+                                  "uri_path",
+                                  "uri_query_string",
+                                  "user_agent",
+                                  "x_forwarded_for"
+                                ]
+                              },
+                              "operator": {
+                                "type": "string",
+                                "description": "How to compare the field.\n\n- `wildcard`: wildcard\n- `strict_wildcard`: strict wildcard\n- `equals`: equals\n- `not_equals`: not equals\n- `contains`: contains\n- `not_contains`: not contains\n- `matches`: matches\n- `not_matches`: not matches\n- `start_with`: start with\n- `not_start_with`: not start with\n- `end_with`: end with\n- `not_end_with`: not end with\n- `exists`: exists\n- `not_exists`: not exists\n- `in`: in\n- `not_in`: not in\n- `none`: none",
+                                "enum": [
+                                  "wildcard",
+                                  "strict_wildcard",
+                                  "equals",
+                                  "not_equals",
+                                  "contains",
+                                  "not_contains",
+                                  "matches",
+                                  "not_matches",
+                                  "start_with",
+                                  "not_start_with",
+                                  "end_with",
+                                  "not_end_with",
+                                  "exists",
+                                  "not_exists",
+                                  "in",
+                                  "not_in",
+                                  "none"
+                                ]
+                              },
+                              "key": {
+                                "type": "string",
+                                "description": "The entry to match for `key_value` and `key_array` conditions, such as a header name. Header names must be lowercase."
+                              },
+                              "value": {
+                                "description": "The value to compare with: a string, number or boolean, or a list for `array` and `key_array` conditions. Fields with options, such as `environment`, only accept the values listed by the Get a ruleset endpoint."
+                              }
+                            },
+                            "required": ["criteria", "field", "operator"]
+                          },
+                          "minItems": 1
+                        }
+                      },
+                      "required": ["criterias"]
+                    },
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "cache",
+                  "edge_ttl_mode",
+                  "browser_ttl_mode",
+                  "respect_strong_etags",
+                  "serve_stale",
+                  "origin_error_page_passthru",
+                  "action",
+                  "criteria_groups"
+                ]
+              },
+              {
+                "title": "Firewall",
+                "type": "object",
+                "description": "Settings for rules in the `firewall` ruleset. Custom WAF rules that block, challenge, log or skip matching requests.",
+                "examples": [
+                  {
+                    "action": "block",
+                    "criteria_groups": [
+                      {
+                        "criterias": [
+                          {
+                            "criteria": "value",
+                            "field": "uri_path",
+                            "operator": "equals",
+                            "value": "\/wp-login.php"
+                          }
+                        ]
+                      },
+                      {
+                        "criterias": [
+                          {
+                            "criteria": "value",
+                            "field": "uri_path",
+                            "operator": "equals",
+                            "value": "\/xmlrpc.php"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "description": "What to do with matching requests.\n\n- `block`: Block\n- `managed_challenge`: Managed challenge\n- `challenge`: Challenge\n- `js_challenge`: JS challenge\n- `log`: Log\n- `skip`: Skip",
+                    "enum": [
+                      "block",
+                      "managed_challenge",
+                      "challenge",
+                      "js_challenge",
+                      "log",
+                      "skip"
+                    ]
+                  },
+                  "skip_parameters": {
+                    "type": "object",
+                    "description": "What a `skip` rule skips. Required when `action` is `skip`.",
+                    "properties": {
+                      "skip_current_ruleset": {
+                        "type": "boolean",
+                        "description": "Skip the remaining rules in this ruleset."
+                      },
+                      "phases": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "description": "Rules to skip.\n\n- `http_ratelimit`: All rate limiting rules\n- `http_request_firewall_managed`: All managed rules\n- `http_request_sbfm`: All Super Bot Fight Mode rules",
+                          "enum": [
+                            "http_ratelimit",
+                            "http_request_firewall_managed",
+                            "http_request_sbfm"
+                          ]
+                        }
+                      },
+                      "products": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "description": "Security features to skip.\n\n- `zoneLockdown`: Zone Lockdown\n- `uaBlock`: User Agent Blocking\n- `bic`: Browser Integrity Check\n- `hot`: Hotlink Protection\n- `securityLevel`: Security Level\n- `rateLimit`: Rate limiting rules (previous version)\n- `waf`: Managed rules (previous version)",
+                          "enum": [
+                            "zoneLockdown",
+                            "uaBlock",
+                            "bic",
+                            "hot",
+                            "securityLevel",
+                            "rateLimit",
+                            "waf"
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  "block_parameters": {
+                    "type": "object",
+                    "description": "The response sent to blocked requests. Only used when `action` is `block`. Without it, the default block page is sent.",
+                    "properties": {
+                      "response_type": {
+                        "type": "string",
+                        "description": "The response to send.\n\n- `default`: Default block page\n- `html`: Custom HTML\n- `text`: Custom text\n- `json`: Custom JSON\n- `xml`: Custom XML",
+                        "enum": ["default", "html", "text", "json", "xml"],
+                        "default": "default"
+                      },
+                      "status_code": {
+                        "type": "integer",
+                        "description": "The status code of a custom response.",
+                        "default": 403,
+                        "minimum": 400,
+                        "maximum": 499
+                      },
+                      "content": {
+                        "type": "string",
+                        "description": "The body of a custom response. Required when `response_type` is not `default`.",
+                        "maxLength": 10240
+                      }
+                    }
+                  },
+                  "criteria_groups": {
+                    "type": "array",
+                    "description": "The conditions a request must match. A request matches when every condition in at least one group matches, so groups `[A, B]` and `[C]` match when A and B match, or when C matches. A rule takes up to 20 conditions, and each group after the first counts as one more.",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "criterias": {
+                          "type": "array",
+                          "description": "The conditions of the group, which must all match.",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "criteria": {
+                                "type": "string",
+                                "description": "The kind of condition. Each field and operator pair accepts one kind, listed as `criteria_identifier` by the Get a ruleset endpoint.\n\n- `value`: Compares the field with one value.\n- `array`: Compares the field with a list of values.\n- `boolean`: Checks a field that is true or false.\n- `key_value`: Compares one entry of a field that takes a `key`, such as a header, with one value.\n- `key_array`: Compares one entry of a field that takes a `key`, such as a header, with a list of values.",
+                                "enum": ["value", "array", "boolean", "key_value", "key_array"]
+                              },
+                              "field": {
+                                "type": "string",
+                                "description": "The request field to match.\n\n| Field | Matches | Operators |\n|---|---|---|\n| `as_num` | AS num | `equals`, `not_equals`, `greater_than`, `less_than`, `greater_than_or_equal`, `less_than_or_equal`, `in`, `not_in` |\n| `authentication_detected` | Authentication | `none` |\n| `body` | Body | `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `body_size` | Body size | `equals`, `not_equals`, `greater_than`, `less_than`, `greater_than_or_equal`, `less_than_or_equal`, `in`, `not_in` |\n| `bot_detection_ids` | Bot detection IDs | `equals`, `not_equals`, `in`, `not_in`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `bot_score` | Bot score | `equals`, `not_equals`, `greater_than`, `less_than`, `greater_than_or_equal`, `less_than_or_equal`, `in`, `not_in` |\n| `client_certificate_verified` | Client certificate | `none` |\n| `continent` | Continent | `equals`, `not_equals`, `in`, `not_in` |\n| `cookie` | Cookie | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `cookie_value` | Cookie value of | `exists`, `not_exists`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `country` | Country | `equals`, `not_equals`, `in`, `not_in` |\n| `environment` | Cloud environment | `equals`, `not_equals`, `in`, `not_in` |\n| `header` | Header | `exists`, `not_exists`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `hostname` | Hostname | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `http_version` | HTTP version | `equals`, `not_equals`, `in`, `not_in`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `ip_source_address` | IP source address | `equals`, `not_equals`, `in`, `not_in` |\n| `ja4_fingerprint` | JA4 fingerprint | `equals`, `not_equals`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `json_string` | JSON string | `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `known_bots` | Bots | `none` |\n| `mime_type` | MIME type | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `password_leaked` | Password leak | `none` |\n| `referer` | Referer | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `request_method` | Request method | `equals`, `not_equals`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `serves_static_resource` | Static resource | `none` |\n| `similar_password_leaked` | Similar password leak | `none` |\n| `ssl_https` | SSL\/HTTPS | `none` |\n| `uri` | URI | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `uri_full` | URI full | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `uri_path` | URI path | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |\n| `uri_query_string` | URI query string | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `user_agent` | User agent | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |\n| `username_and_password_leaked` | Username and password leak | `none` |\n| `username_leaked` | Username | `none` |\n| `verified_bot` | Bot verification | `none` |\n| `verified_bot_category` | Verified bot category | `in`, `not_in`, `equals`, `not_equals` |\n| `waf_attack_score` | WAF attack score | `equals`, `not_equals`, `greater_than`, `less_than`, `greater_than_or_equal`, `less_than_or_equal`, `in`, `not_in` |\n| `waf_rce_attack_score` | WAF RCE attack score | `equals`, `not_equals`, `greater_than`, `less_than`, `greater_than_or_equal`, `less_than_or_equal`, `in`, `not_in` |\n| `waf_sqli_attack_score` | WAF SQLi attack score | `equals`, `not_equals`, `greater_than`, `less_than`, `greater_than_or_equal`, `less_than_or_equal`, `in`, `not_in` |\n| `waf_xss_attack_score` | WAF XSS attack score | `equals`, `not_equals`, `greater_than`, `less_than`, `greater_than_or_equal`, `less_than_or_equal`, `in`, `not_in` |\n| `x_forwarded_for` | X-Forwarded-For | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |",
+                                "enum": [
+                                  "as_num",
+                                  "authentication_detected",
+                                  "body",
+                                  "body_size",
+                                  "bot_detection_ids",
+                                  "bot_score",
+                                  "client_certificate_verified",
+                                  "continent",
+                                  "cookie",
+                                  "cookie_value",
+                                  "country",
+                                  "environment",
+                                  "header",
+                                  "hostname",
+                                  "http_version",
+                                  "ip_source_address",
+                                  "ja4_fingerprint",
+                                  "json_string",
+                                  "known_bots",
+                                  "mime_type",
+                                  "password_leaked",
+                                  "referer",
+                                  "request_method",
+                                  "serves_static_resource",
+                                  "similar_password_leaked",
+                                  "ssl_https",
+                                  "uri",
+                                  "uri_full",
+                                  "uri_path",
+                                  "uri_query_string",
+                                  "user_agent",
+                                  "username_and_password_leaked",
+                                  "username_leaked",
+                                  "verified_bot",
+                                  "verified_bot_category",
+                                  "waf_attack_score",
+                                  "waf_rce_attack_score",
+                                  "waf_sqli_attack_score",
+                                  "waf_xss_attack_score",
+                                  "x_forwarded_for"
+                                ]
+                              },
+                              "operator": {
+                                "type": "string",
+                                "description": "How to compare the field.\n\n- `equals`: equals\n- `not_equals`: not equals\n- `greater_than`: greater than\n- `less_than`: less than\n- `greater_than_or_equal`: greater than or equal\n- `less_than_or_equal`: less than or equal\n- `in`: in\n- `not_in`: not in\n- `none`: none\n- `contains`: contains\n- `not_contains`: not contains\n- `matches`: matches\n- `not_matches`: not matches\n- `start_with`: start with\n- `not_start_with`: not start with\n- `end_with`: end with\n- `not_end_with`: not end with\n- `wildcard`: wildcard\n- `strict_wildcard`: strict wildcard\n- `exists`: exists\n- `not_exists`: not exists",
+                                "enum": [
+                                  "equals",
+                                  "not_equals",
+                                  "greater_than",
+                                  "less_than",
+                                  "greater_than_or_equal",
+                                  "less_than_or_equal",
+                                  "in",
+                                  "not_in",
+                                  "none",
+                                  "contains",
+                                  "not_contains",
+                                  "matches",
+                                  "not_matches",
+                                  "start_with",
+                                  "not_start_with",
+                                  "end_with",
+                                  "not_end_with",
+                                  "wildcard",
+                                  "strict_wildcard",
+                                  "exists",
+                                  "not_exists"
+                                ]
+                              },
+                              "key": {
+                                "type": "string",
+                                "description": "The entry to match for `key_value` and `key_array` conditions, such as a header name. Header names must be lowercase."
+                              },
+                              "value": {
+                                "description": "The value to compare with: a string, number or boolean, or a list for `array` and `key_array` conditions. Fields with options, such as `environment`, only accept the values listed by the Get a ruleset endpoint."
+                              }
+                            },
+                            "required": ["criteria", "field", "operator"]
+                          },
+                          "minItems": 1
+                        }
+                      },
+                      "required": ["criterias"]
+                    },
+                    "minItems": 1
+                  }
+                },
+                "required": ["action", "criteria_groups"]
+              }
+            ]
+          },
+          "position": {
+            "type": "object",
+            "description": "Where to place the rule among your rules in the ruleset, given as exactly one of `before` or `after` (the ID of another rule in the ruleset) or `index` (1 is first). Rules are evaluated in order. Without a position, a new rule is added last and an existing rule keeps its place.",
+            "examples": [
+              {
+                "before": "nru-9f3c1a2b-0c4d-4e5f-8a6b-7c8d9e0f1a2b"
+              }
+            ],
+            "properties": {
+              "before": {
+                "type": "string"
+              },
+              "after": {
+                "type": "string"
+              },
+              "index": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          }
+        },
+        "title": "UpdateEdgeNetworkRuleRequest"
       },
       "UpdateEnvironmentRequest": {
         "type": "object",

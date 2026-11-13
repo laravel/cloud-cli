@@ -759,6 +759,12 @@ handing off to `deploy`.
   WebSockets when the project has Reverb or a Pusher server SDK in any runtime (`speaksPusher`).
   Headless `ship` decides: scheduler on, Octane if present, a Dev-preset database cluster,
   WebSockets only if Reverb is installed, since a Pusher SDK may be talking to Pusher itself.
+- **The default database is MySQL, or Postgres where `/databases/types` doesn't list MySQL for the
+  region** (`DEFAULT_WORD` and `inRegion` in `src/core/provision.ts`), for `ship` and `new` alike.
+  A type someone named is never swapped.
+- **Cloud turns scale to zero on for a new environment.** Interactive `ship` ticks it, and leaving
+  it unticked sends `hibernation_timeout: null`. Headless `ship` leaves it on unless `--queue` puts a
+  worker or Horizon on the app cluster, which would stop while it sleeps.
 - **A queue is Laravel-only and never assumed.** Interactive `ship` offers one to a Laravel app,
   ticked when its `app/` holds a `ShouldQueue` class, then asks which (`src/core/queue-worker.ts`
   recommends one from Horizon, the AWS SDK or `QUEUE_CONNECTION`). Headless `ship` creates one only
@@ -779,8 +785,8 @@ handing off to `deploy`.
   `--database` word, the type against `/databases/types`, and `--database-preset`. Once the
   application exists so does its repository, and a second run can't reuse the name.
 - **A database means a second deployment.** The first one starts before the database exists, so
-  `new` attaches it once that deployment ends and deploys again. Laravel kits get Postgres unless
-  `--database=none`; other kits get one only when `--database` names it.
+  `new` attaches it once that deployment ends and deploys again. Laravel kits get the default database
+  unless `--database=none`; other kits get one only when `--database` names it.
 - **It finishes the clone whatever happened to the deployment**, then exits 1 if either failed. The
   payload says which: `path` is null when the clone failed, and `failure_reason` carries the
   deployment's reason, the clone's, or both.

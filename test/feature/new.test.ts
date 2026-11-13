@@ -90,6 +90,13 @@ const ROUTES = {
         regions: ['us-east-2'],
         config_schema: [],
       },
+      {
+        type: 'laravel_mysql',
+        label: 'MySQL',
+        versions: ['8.0', '8.4'],
+        regions: ['us-east-2'],
+        config_schema: [],
+      },
     ],
   },
   'GET /applications': many([], [organization()]),
@@ -202,12 +209,35 @@ describe('new --no-interaction', () => {
     ])
     expect(run.to('POST /databases/clusters')[0]?.body).toMatchObject({
       name: 'new_app',
-      type: 'neon_serverless_postgres',
-      version: '18',
+      type: 'laravel_mysql',
+      version: '8.4',
       region: 'us-east-2',
+      config: { size: 'mysql-flex-512mb', suspend_seconds: 300 },
     })
     expect(run.to('PATCH /environments/{environment}')[0]?.body).toEqual({
       database_schema_id: 'dbs-1',
+    })
+  })
+
+  it('falls back to Postgres where MySQL is not offered, and checks its presets instead', async () => {
+    const run = await runCloud(newWith({ 'database-preset': 'prod' }), {
+      ...ROUTES,
+      'GET /databases/types': {
+        data: ROUTES['GET /databases/types'].data.map((type) =>
+          type.type === 'laravel_mysql' ? { ...type, regions: ['eu-central-1'] } : type,
+        ),
+      },
+    })
+
+    succeeded(run)
+    expect(
+      run
+        .to('GET /databases/presets')
+        .every((request) => request.query.get('type') === 'neon_serverless_postgres'),
+    ).toBe(true)
+    expect(run.to('POST /databases/clusters')[0]?.body).toMatchObject({
+      type: 'neon_serverless_postgres',
+      version: '18',
     })
   })
 
@@ -352,7 +382,12 @@ describe('new --no-interaction', () => {
   })
 
   it('refuses a database type Cloud does not offer before creating anything', async () => {
-    const run = await runCloud(newWith({ database: 'mysql' }), ROUTES)
+    const run = await runCloud(newWith({ database: 'mysql' }), {
+      ...ROUTES,
+      'GET /databases/types': {
+        data: ROUTES['GET /databases/types'].data.filter((type) => type.type !== 'laravel_mysql'),
+      },
+    })
 
     expect(run.exitCode).not.toBe(0)
     expect(run.error?.message).toContain('laravel_mysql')
