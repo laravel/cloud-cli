@@ -8105,7 +8105,7 @@
           }
         },
         "x-mint": {
-          "content": "<Callout>\n**Required permission:** `environment.edit`\n<\/Callout>"
+          "content": "<Callout>\n**Required permissions:** `environment_edge_cache.purge`, `environment.edit`\n<\/Callout>"
         }
       }
     },
@@ -8418,7 +8418,7 @@
     "\/environments\/{environment}\/metrics": {
       "get": {
         "operationId": "public.environments.metrics",
-        "description": "Get metrics for a specific environment.\n\nEach metric is read separately; one that could not be read is `{\"error\": true}` while the rest are\nreturned. For `http_response_count`, `average` holds each series' sum over the period and `total` the\nsum of all of them. `min` and `max` are bounds for charting the series.",
+        "description": "Get metrics for a specific environment.\n\nEach metric is read separately; one that could not be read is `{\"error\": true}` while the rest are\nreturned. For `http_response_count`, `average` holds each series' sum over the period and `total` the\nsum of all of them. `min` and `max` are bounds for charting the series.\n\nIn `cpu_usage` and `memory_usage`, a `y` value is `null` when the instance reported no sample for that\ninterval, for example while it restarts or sleeps. It is not zero usage. `average` ignores these intervals,\nand is `null` for an instance with no sample in the period.",
         "summary": "Get environment metrics",
         "tags": ["Environments"],
         "parameters": [
@@ -8473,7 +8473,7 @@
                                       "y": {
                                         "type": "array",
                                         "items": {
-                                          "type": "number"
+                                          "type": ["number", "null"]
                                         }
                                       }
                                     },
@@ -8483,7 +8483,7 @@
                                 "average": {
                                   "type": "array",
                                   "items": {
-                                    "type": "number"
+                                    "type": ["number", "null"]
                                   }
                                 },
                                 "min": {
@@ -8528,7 +8528,7 @@
                                       "y": {
                                         "type": "array",
                                         "items": {
-                                          "type": "number"
+                                          "type": ["number", "null"]
                                         }
                                       }
                                     },
@@ -8538,7 +8538,7 @@
                                 "average": {
                                   "type": "array",
                                   "items": {
-                                    "type": "number"
+                                    "type": ["number", "null"]
                                   }
                                 },
                                 "min": {
@@ -8959,6 +8959,239 @@
         },
         "x-mint": {
           "content": "<Callout>\n**Required permission:** `environment_secret.link`\n<\/Callout>"
+        }
+      }
+    },
+    "\/environments\/{environment}\/internal-networking": {
+      "post": {
+        "operationId": "public.environments.internal-networking.store",
+        "description": "Enable internal networking for an environment so other environments on the same dedicated cluster can reach it\nover the private network at its internal hostname.",
+        "summary": "Enable environment internal networking",
+        "tags": ["Environments"],
+        "parameters": [
+          {
+            "name": "environment",
+            "in": "path",
+            "required": true,
+            "description": "The environment identifier",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application\/json": {
+              "schema": {
+                "$ref": "#\/components\/schemas\/EnableEnvironmentInternalNetworkingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "`EnvironmentResource`",
+            "content": {
+              "application\/vnd.api+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#\/components\/schemas\/EnvironmentResource"
+                    },
+                    "included": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "$ref": "#\/components\/schemas\/ApplicationResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/BranchResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/DeploymentResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/DomainResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/InstanceResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/DatabaseSchemaResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/CacheResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/FilesystemResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/WebsocketApplicationResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/SecretResource"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "required": ["data"]
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#\/components\/responses\/ModelNotFoundException"
+          },
+          "403": {
+            "$ref": "#\/components\/responses\/AuthorizationException"
+          },
+          "422": {
+            "$ref": "#\/components\/responses\/ValidationException"
+          }
+        },
+        "x-mint": {
+          "metadata": {
+            "tag": "Private Cloud"
+          },
+          "content": "<Info>\nThis endpoint is only available for environments on a [Private Cloud](https:\/\/laravel.com\/cloud\/docs\/private-cloud) cluster.\n<\/Info>\n\n<Callout>\n**Required permission:** `environment.edit`\n<\/Callout>"
+        }
+      },
+      "patch": {
+        "operationId": "public.environments.internal-networking.update",
+        "description": "Change which environments can send internal traffic to an environment.",
+        "summary": "Update environment internal networking",
+        "tags": ["Environments"],
+        "parameters": [
+          {
+            "name": "environment",
+            "in": "path",
+            "required": true,
+            "description": "The environment identifier",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application\/json": {
+              "schema": {
+                "$ref": "#\/components\/schemas\/UpdateEnvironmentInternalNetworkingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "`EnvironmentResource`",
+            "content": {
+              "application\/vnd.api+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#\/components\/schemas\/EnvironmentResource"
+                    },
+                    "included": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "$ref": "#\/components\/schemas\/ApplicationResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/BranchResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/DeploymentResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/DomainResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/InstanceResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/DatabaseSchemaResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/CacheResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/FilesystemResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/WebsocketApplicationResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/SecretResource"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "required": ["data"]
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#\/components\/responses\/ModelNotFoundException"
+          },
+          "403": {
+            "$ref": "#\/components\/responses\/AuthorizationException"
+          },
+          "422": {
+            "$ref": "#\/components\/responses\/ValidationException"
+          }
+        },
+        "x-mint": {
+          "metadata": {
+            "tag": "Private Cloud"
+          },
+          "content": "<Info>\nThis endpoint is only available for environments on a [Private Cloud](https:\/\/laravel.com\/cloud\/docs\/private-cloud) cluster.\n<\/Info>\n\n<Callout>\n**Required permission:** `environment.edit`\n<\/Callout>"
+        }
+      },
+      "delete": {
+        "operationId": "public.environments.internal-networking.destroy",
+        "description": "Disable internal networking for an environment. Other environments can no longer reach it over the private network.",
+        "summary": "Disable environment internal networking",
+        "tags": ["Environments"],
+        "parameters": [
+          {
+            "name": "environment",
+            "in": "path",
+            "required": true,
+            "description": "The environment identifier",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No content"
+          },
+          "404": {
+            "$ref": "#\/components\/responses\/ModelNotFoundException"
+          },
+          "403": {
+            "$ref": "#\/components\/responses\/AuthorizationException"
+          },
+          "422": {
+            "$ref": "#\/components\/responses\/ValidationException"
+          }
+        },
+        "x-mint": {
+          "metadata": {
+            "tag": "Private Cloud"
+          },
+          "content": "<Info>\nThis endpoint is only available for environments on a [Private Cloud](https:\/\/laravel.com\/cloud\/docs\/private-cloud) cluster.\n<\/Info>\n\n<Callout>\n**Required permission:** `environment.edit`\n<\/Callout>"
         }
       }
     },
@@ -11429,7 +11662,7 @@
     "\/usage": {
       "get": {
         "operationId": "public.usage",
-        "description": "Get billing and usage data for the authenticated organization.",
+        "description": "Get billing and usage data for the authenticated organization.\n\nMoney is in US cents (`*_cents`).\n\nTime is exact. Each `*_hours` field is decimal hours, and the matching `*_seconds` field is the same time in whole seconds: `compute_hours` and `compute_seconds`, `usage_time_hours` and `usage_time_seconds`, and `hours` and `seconds` on managed queue `compute_sizes`. Compute hours are the wall-clock hours of all replicas or workers added together, not vCPU-hours. On environment usage items, `active_replicas` counts the replicas that ran as long as the busiest one, comparing their hours rounded to one decimal. On private cloud items, the primary and standby always count, and read replicas count when their usage, rounded to one decimal, matches the primary's.\n\nStored data (database storage and backups, bucket `storage_gb`) is in GB-months: storage averaged over the whole billing period. During the current period, Laravel MySQL storage and backups and AWS RDS storage assume the amount stored now stays until the period ends, so they are a projection for the full period. Laravel Serverless Postgres storage and bucket `storage_gb` count only the period so far, so they grow until the period ends. Transferred data (log drain `volume_gb`, data transfer) is the total for the period so far. For databases, buckets, log drains and bandwidth, GB is 10^9 bytes.\n\nDatabase metrics name their unit in `unit_label`: `hours` for Laravel MySQL compute, `CU-hours` for Laravel Serverless Postgres compute, and `GB` for storage, backups and data transfer. `seconds` is set when the unit is `hours`, and is `null` otherwise.\n\nPrivate cloud items and their replicas give their exact quantity in `usage_amount`, in the unit named by the item's `usage_unit`: `GB`, `hours`, `NLCU-hours`, `M` (millions of requests), or `connection`\/`connections`. When the unit is `hours`, `usage_seconds` is the same time in whole seconds.\n\nThese fields are rounded: `operations_millions` to 2 decimals (use `operations_count`), `usage_value` for display (use `usage_amount`), and `summary.bandwidth.usage_percentage` and `summary.alert.remaining_percentage` to whole percentages. `usage_percentage` is capped at 100 and `remaining_percentage` at 0.\n\nDeprecated: `cpu_hours`. Use `compute_hours` on environment usage items, and `usage_amount` on private cloud replicas.",
         "summary": "Get usage",
         "tags": ["Usage"],
         "parameters": [
@@ -11521,28 +11754,468 @@
                               "type": "array",
                               "items": {
                                 "type": "object",
-                                "additionalProperties": {}
+                                "properties": {
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "identifier": {
+                                    "type": "string"
+                                  },
+                                  "type": {
+                                    "type": "string"
+                                  },
+                                  "storage": {
+                                    "type": "object",
+                                    "properties": {
+                                      "cents": {
+                                        "type": "integer"
+                                      },
+                                      "units": {
+                                        "type": "number"
+                                      },
+                                      "unit_label": {
+                                        "type": "string"
+                                      },
+                                      "seconds": {
+                                        "type": ["integer", "null"]
+                                      },
+                                      "info": {
+                                        "type": ["string", "null"]
+                                      },
+                                      "label": {
+                                        "type": ["string", "null"]
+                                      },
+                                      "breakdown": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "cents": {
+                                              "type": "integer"
+                                            },
+                                            "units": {
+                                              "type": "number"
+                                            },
+                                            "unit_label": {
+                                              "type": "string"
+                                            },
+                                            "seconds": {
+                                              "type": ["integer", "null"]
+                                            },
+                                            "info": {
+                                              "type": ["string", "null"]
+                                            },
+                                            "label": {
+                                              "type": ["string", "null"]
+                                            },
+                                            "breakdown": {
+                                              "type": "array",
+                                              "items": {
+                                                "type": "object",
+                                                "additionalProperties": {}
+                                              }
+                                            }
+                                          },
+                                          "required": [
+                                            "cents",
+                                            "units",
+                                            "unit_label",
+                                            "seconds",
+                                            "info",
+                                            "label",
+                                            "breakdown"
+                                          ]
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "cents",
+                                      "units",
+                                      "unit_label",
+                                      "seconds",
+                                      "info",
+                                      "label",
+                                      "breakdown"
+                                    ]
+                                  },
+                                  "compute": {
+                                    "type": "object",
+                                    "properties": {
+                                      "cents": {
+                                        "type": "integer"
+                                      },
+                                      "units": {
+                                        "type": "number"
+                                      },
+                                      "unit_label": {
+                                        "type": "string"
+                                      },
+                                      "seconds": {
+                                        "type": ["integer", "null"]
+                                      },
+                                      "info": {
+                                        "type": ["string", "null"]
+                                      },
+                                      "label": {
+                                        "type": ["string", "null"]
+                                      },
+                                      "breakdown": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "cents": {
+                                              "type": "integer"
+                                            },
+                                            "units": {
+                                              "type": "number"
+                                            },
+                                            "unit_label": {
+                                              "type": "string"
+                                            },
+                                            "seconds": {
+                                              "type": ["integer", "null"]
+                                            },
+                                            "info": {
+                                              "type": ["string", "null"]
+                                            },
+                                            "label": {
+                                              "type": ["string", "null"]
+                                            },
+                                            "breakdown": {
+                                              "type": "array",
+                                              "items": {
+                                                "type": "object",
+                                                "additionalProperties": {}
+                                              }
+                                            }
+                                          },
+                                          "required": [
+                                            "cents",
+                                            "units",
+                                            "unit_label",
+                                            "seconds",
+                                            "info",
+                                            "label",
+                                            "breakdown"
+                                          ]
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "cents",
+                                      "units",
+                                      "unit_label",
+                                      "seconds",
+                                      "info",
+                                      "label",
+                                      "breakdown"
+                                    ]
+                                  },
+                                  "data_transfer": {
+                                    "type": ["object", "null"],
+                                    "properties": {
+                                      "cents": {
+                                        "type": "integer"
+                                      },
+                                      "units": {
+                                        "type": "number"
+                                      },
+                                      "unit_label": {
+                                        "type": "string"
+                                      },
+                                      "seconds": {
+                                        "type": ["integer", "null"]
+                                      },
+                                      "info": {
+                                        "type": ["string", "null"]
+                                      },
+                                      "label": {
+                                        "type": ["string", "null"]
+                                      },
+                                      "breakdown": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "cents": {
+                                              "type": "integer"
+                                            },
+                                            "units": {
+                                              "type": "number"
+                                            },
+                                            "unit_label": {
+                                              "type": "string"
+                                            },
+                                            "seconds": {
+                                              "type": ["integer", "null"]
+                                            },
+                                            "info": {
+                                              "type": ["string", "null"]
+                                            },
+                                            "label": {
+                                              "type": ["string", "null"]
+                                            },
+                                            "breakdown": {
+                                              "type": "array",
+                                              "items": {
+                                                "type": "object",
+                                                "additionalProperties": {}
+                                              }
+                                            }
+                                          },
+                                          "required": [
+                                            "cents",
+                                            "units",
+                                            "unit_label",
+                                            "seconds",
+                                            "info",
+                                            "label",
+                                            "breakdown"
+                                          ]
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "cents",
+                                      "units",
+                                      "unit_label",
+                                      "seconds",
+                                      "info",
+                                      "label",
+                                      "breakdown"
+                                    ]
+                                  },
+                                  "backup": {
+                                    "type": ["object", "null"],
+                                    "properties": {
+                                      "cents": {
+                                        "type": "integer"
+                                      },
+                                      "units": {
+                                        "type": "number"
+                                      },
+                                      "unit_label": {
+                                        "type": "string"
+                                      },
+                                      "seconds": {
+                                        "type": ["integer", "null"]
+                                      },
+                                      "info": {
+                                        "type": ["string", "null"]
+                                      },
+                                      "label": {
+                                        "type": ["string", "null"]
+                                      },
+                                      "breakdown": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "cents": {
+                                              "type": "integer"
+                                            },
+                                            "units": {
+                                              "type": "number"
+                                            },
+                                            "unit_label": {
+                                              "type": "string"
+                                            },
+                                            "seconds": {
+                                              "type": ["integer", "null"]
+                                            },
+                                            "info": {
+                                              "type": ["string", "null"]
+                                            },
+                                            "label": {
+                                              "type": ["string", "null"]
+                                            },
+                                            "breakdown": {
+                                              "type": "array",
+                                              "items": {
+                                                "type": "object",
+                                                "additionalProperties": {}
+                                              }
+                                            }
+                                          },
+                                          "required": [
+                                            "cents",
+                                            "units",
+                                            "unit_label",
+                                            "seconds",
+                                            "info",
+                                            "label",
+                                            "breakdown"
+                                          ]
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "cents",
+                                      "units",
+                                      "unit_label",
+                                      "seconds",
+                                      "info",
+                                      "label",
+                                      "breakdown"
+                                    ]
+                                  },
+                                  "total_cents": {
+                                    "type": "integer"
+                                  },
+                                  "deleted": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "name",
+                                  "identifier",
+                                  "type",
+                                  "storage",
+                                  "compute",
+                                  "data_transfer",
+                                  "backup",
+                                  "total_cents",
+                                  "deleted"
+                                ]
                               }
                             },
                             "caches": {
                               "type": "array",
                               "items": {
                                 "type": "object",
-                                "additionalProperties": {}
+                                "properties": {
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "identifier": {
+                                    "type": "string"
+                                  },
+                                  "type": {
+                                    "type": "string"
+                                  },
+                                  "storage": {
+                                    "type": "string"
+                                  },
+                                  "compute_cents": {
+                                    "type": "integer"
+                                  },
+                                  "compute_hours": {
+                                    "type": "number"
+                                  },
+                                  "compute_seconds": {
+                                    "type": "integer"
+                                  },
+                                  "total_cents": {
+                                    "type": "integer"
+                                  },
+                                  "deleted": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "name",
+                                  "identifier",
+                                  "type",
+                                  "storage",
+                                  "compute_cents",
+                                  "compute_hours",
+                                  "compute_seconds",
+                                  "total_cents",
+                                  "deleted"
+                                ]
                               }
                             },
                             "buckets": {
                               "type": "array",
                               "items": {
                                 "type": "object",
-                                "additionalProperties": {}
+                                "properties": {
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "identifier": {
+                                    "type": "string"
+                                  },
+                                  "class_a_requests_cents": {
+                                    "type": "integer"
+                                  },
+                                  "class_a_requests_count": {
+                                    "type": "integer"
+                                  },
+                                  "class_b_requests_cents": {
+                                    "type": "integer"
+                                  },
+                                  "class_b_requests_count": {
+                                    "type": "integer"
+                                  },
+                                  "storage_cents": {
+                                    "type": "integer"
+                                  },
+                                  "storage_gb": {
+                                    "type": "number"
+                                  },
+                                  "total_cents": {
+                                    "type": "integer"
+                                  },
+                                  "deleted": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "name",
+                                  "identifier",
+                                  "class_a_requests_cents",
+                                  "class_a_requests_count",
+                                  "class_b_requests_cents",
+                                  "class_b_requests_count",
+                                  "storage_cents",
+                                  "storage_gb",
+                                  "total_cents",
+                                  "deleted"
+                                ]
                               }
                             },
                             "websockets": {
                               "type": "array",
                               "items": {
                                 "type": "object",
-                                "additionalProperties": {}
+                                "properties": {
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "identifier": {
+                                    "type": "string"
+                                  },
+                                  "max_connections": {
+                                    "type": "integer"
+                                  },
+                                  "usage_time_cents": {
+                                    "type": "integer"
+                                  },
+                                  "usage_time_hours": {
+                                    "type": "number"
+                                  },
+                                  "usage_time_seconds": {
+                                    "type": "integer"
+                                  },
+                                  "total_cents": {
+                                    "type": "integer"
+                                  },
+                                  "deleted": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "name",
+                                  "identifier",
+                                  "max_connections",
+                                  "usage_time_cents",
+                                  "usage_time_hours",
+                                  "usage_time_seconds",
+                                  "total_cents",
+                                  "deleted"
+                                ]
                               }
                             }
                           },
@@ -11591,7 +12264,26 @@
                               "type": "array",
                               "items": {
                                 "type": "object",
-                                "additionalProperties": {}
+                                "properties": {
+                                  "identifier": {
+                                    "type": "string"
+                                  },
+                                  "total_cost_cents": {
+                                    "type": "integer"
+                                  },
+                                  "environment_count": {
+                                    "type": "integer"
+                                  },
+                                  "deleted": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "identifier",
+                                  "total_cost_cents",
+                                  "environment_count",
+                                  "deleted"
+                                ]
                               }
                             }
                           },
@@ -11607,11 +12299,202 @@
                               "type": "array",
                               "items": {
                                 "type": "object",
-                                "additionalProperties": {}
+                                "properties": {
+                                  "identifier": {
+                                    "type": "string"
+                                  },
+                                  "type": {
+                                    "type": "string"
+                                  },
+                                  "compute_profile": {
+                                    "type": "string"
+                                  },
+                                  "compute_description": {
+                                    "type": "string"
+                                  },
+                                  "active_replicas": {
+                                    "type": "integer"
+                                  },
+                                  "total_replicas": {
+                                    "type": "integer"
+                                  },
+                                  "compute_hours": {
+                                    "type": "number"
+                                  },
+                                  "cpu_hours": {
+                                    "type": "number"
+                                  },
+                                  "compute_seconds": {
+                                    "type": "integer"
+                                  },
+                                  "total_cents": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "identifier",
+                                  "type",
+                                  "compute_profile",
+                                  "compute_description",
+                                  "active_replicas",
+                                  "total_replicas",
+                                  "compute_hours",
+                                  "cpu_hours",
+                                  "compute_seconds",
+                                  "total_cents"
+                                ]
                               }
+                            },
+                            "managed_queues": {
+                              "type": "object",
+                              "properties": {
+                                "total_cost_cents": {
+                                  "type": "integer"
+                                },
+                                "has_compute": {
+                                  "type": "boolean"
+                                },
+                                "has_operations": {
+                                  "type": "boolean"
+                                },
+                                "queues": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "name": {
+                                        "type": "string"
+                                      },
+                                      "compute_hours": {
+                                        "type": "number"
+                                      },
+                                      "compute_seconds": {
+                                        "type": "integer"
+                                      },
+                                      "compute_cost_cents": {
+                                        "type": "integer"
+                                      },
+                                      "compute_sizes": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "profile": {
+                                              "type": "string"
+                                            },
+                                            "description": {
+                                              "type": "string"
+                                            },
+                                            "hours": {
+                                              "type": "number"
+                                            },
+                                            "seconds": {
+                                              "type": "integer"
+                                            },
+                                            "cost_cents": {
+                                              "type": "integer"
+                                            }
+                                          },
+                                          "required": [
+                                            "profile",
+                                            "description",
+                                            "hours",
+                                            "seconds",
+                                            "cost_cents"
+                                          ]
+                                        }
+                                      },
+                                      "operations_count": {
+                                        "type": "integer"
+                                      },
+                                      "operations_millions": {
+                                        "type": "number"
+                                      },
+                                      "operations_cost_cents": {
+                                        "type": "integer"
+                                      },
+                                      "total_cost_cents": {
+                                        "type": "integer"
+                                      }
+                                    },
+                                    "required": [
+                                      "name",
+                                      "compute_hours",
+                                      "compute_seconds",
+                                      "compute_cost_cents",
+                                      "compute_sizes",
+                                      "operations_count",
+                                      "operations_millions",
+                                      "operations_cost_cents",
+                                      "total_cost_cents"
+                                    ]
+                                  }
+                                }
+                              },
+                              "required": [
+                                "total_cost_cents",
+                                "has_compute",
+                                "has_operations",
+                                "queues"
+                              ]
+                            },
+                            "log_drains": {
+                              "type": "object",
+                              "properties": {
+                                "total_cost_cents": {
+                                  "type": "integer"
+                                },
+                                "drains": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "name": {
+                                        "type": "string"
+                                      },
+                                      "type": {
+                                        "type": "string"
+                                      },
+                                      "type_label": {
+                                        "type": "string"
+                                      },
+                                      "compute_hours": {
+                                        "type": "number"
+                                      },
+                                      "compute_seconds": {
+                                        "type": "integer"
+                                      },
+                                      "compute_cost_cents": {
+                                        "type": "integer"
+                                      },
+                                      "volume_gb": {
+                                        "type": "number"
+                                      },
+                                      "volume_cost_cents": {
+                                        "type": "integer"
+                                      },
+                                      "total_cost_cents": {
+                                        "type": "integer"
+                                      }
+                                    },
+                                    "required": [
+                                      "name",
+                                      "type",
+                                      "type_label",
+                                      "compute_hours",
+                                      "compute_seconds",
+                                      "compute_cost_cents",
+                                      "volume_gb",
+                                      "volume_cost_cents",
+                                      "total_cost_cents"
+                                    ]
+                                  }
+                                }
+                              },
+                              "required": ["total_cost_cents", "drains"]
                             }
                           },
-                          "required": ["total_cost_cents", "items"]
+                          "required": ["total_cost_cents", "items", "managed_queues", "log_drains"]
                         },
                         "private_cloud": {
                           "type": ["object", "null"],
@@ -11625,7 +12508,81 @@
                                 "type": "array",
                                 "items": {
                                   "type": "object",
-                                  "additionalProperties": {}
+                                  "properties": {
+                                    "name": {
+                                      "type": "string"
+                                    },
+                                    "key": {
+                                      "type": "string"
+                                    },
+                                    "prefix": {
+                                      "type": "string"
+                                    },
+                                    "description": {
+                                      "type": "string"
+                                    },
+                                    "usage_value": {
+                                      "type": "string"
+                                    },
+                                    "usage_amount": {
+                                      "type": "number"
+                                    },
+                                    "usage_unit": {
+                                      "type": "string"
+                                    },
+                                    "usage_seconds": {
+                                      "type": "integer"
+                                    },
+                                    "total_cents": {
+                                      "type": "integer"
+                                    },
+                                    "children": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "additionalProperties": {}
+                                      }
+                                    },
+                                    "active_replicas": {
+                                      "type": "integer"
+                                    },
+                                    "total_replicas": {
+                                      "type": "integer"
+                                    },
+                                    "replicas": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "id": {
+                                            "type": "integer"
+                                          },
+                                          "label": {
+                                            "type": "string"
+                                          },
+                                          "usage_amount": {
+                                            "type": "number"
+                                          },
+                                          "cpu_hours": {
+                                            "type": "number"
+                                          },
+                                          "usage_seconds": {
+                                            "type": "integer"
+                                          },
+                                          "total_cents": {
+                                            "type": "integer"
+                                          }
+                                        },
+                                        "required": [
+                                          "id",
+                                          "usage_amount",
+                                          "cpu_hours",
+                                          "total_cents"
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "required": ["name"]
                                 }
                               }
                             },
@@ -11635,7 +12592,89 @@
                                 "type": "array",
                                 "items": {
                                   "type": "object",
-                                  "additionalProperties": {}
+                                  "properties": {
+                                    "name": {
+                                      "type": "string"
+                                    },
+                                    "type_label": {
+                                      "type": "string"
+                                    },
+                                    "items": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "name": {
+                                            "type": "string"
+                                          },
+                                          "prefix": {
+                                            "type": "string"
+                                          },
+                                          "usage_value": {
+                                            "type": "string"
+                                          },
+                                          "usage_amount": {
+                                            "type": "number"
+                                          },
+                                          "usage_unit": {
+                                            "type": "string"
+                                          },
+                                          "usage_seconds": {
+                                            "type": "integer"
+                                          },
+                                          "total_cents": {
+                                            "type": "integer"
+                                          },
+                                          "active_replicas": {
+                                            "type": "integer"
+                                          },
+                                          "total_replicas": {
+                                            "type": "integer"
+                                          },
+                                          "replicas": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "id": {
+                                                  "type": "integer"
+                                                },
+                                                "label": {
+                                                  "type": "string"
+                                                },
+                                                "usage_amount": {
+                                                  "type": "number"
+                                                },
+                                                "cpu_hours": {
+                                                  "type": "number"
+                                                },
+                                                "usage_seconds": {
+                                                  "type": "integer"
+                                                },
+                                                "total_cents": {
+                                                  "type": "integer"
+                                                }
+                                              },
+                                              "required": [
+                                                "id",
+                                                "usage_amount",
+                                                "cpu_hours",
+                                                "total_cents"
+                                              ]
+                                            }
+                                          },
+                                          "compute_vcpu_label": {
+                                            "type": "string"
+                                          },
+                                          "compute_ram_label": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": ["name"]
+                                      }
+                                    }
+                                  },
+                                  "required": ["name", "type_label", "items"]
                                 }
                               }
                             }
@@ -13906,6 +14945,14 @@
           "edge_network_id": {
             "type": ["string", "null"],
             "description": "The identifier of the edge network the environment should be created in. Only fill it if your organization has a dedicated edge network and you want to use it for this environment. Defaults to the edge network preferred by your organization."
+          },
+          "uses_http_basic_auth": {
+            "type": "boolean",
+            "description": "Whether visitors must sign in with HTTP basic authentication, using the username `admin` and `http_basic_auth_password`. Defaults to `false`."
+          },
+          "http_basic_auth_password": {
+            "type": ["string", "null"],
+            "description": "The HTTP basic authentication password. Required when `uses_http_basic_auth` is `true`, and prohibited otherwise."
           }
         },
         "required": ["branch", "name"],
@@ -15299,7 +16346,7 @@
                     "properties": {
                       "requests_per_period": {
                         "type": "integer",
-                        "description": "How many matching requests a visitor can make in each `period`. Requests are counted per visitor and per Cloudflare data center.",
+                        "description": "How many matching requests can be made in each `period`. Requests are counted per `counting_key` value and per Cloudflare data center.",
                         "minimum": 1
                       },
                       "period": {
@@ -15326,6 +16373,17 @@
                           10, 15, 20, 30, 40, 45, 60, 90, 120, 180, 300, 480, 600, 900, 1200, 1800,
                           2400, 3600, 86400
                         ]
+                      },
+                      "counting_key": {
+                        "type": "string",
+                        "description": "What requests are grouped by when counting them against the limit.\n\n- `visitor`: Each visitor gets their own limit.\n- `asn`: Every address in the same network shares one limit.\n- `user_agent`: Every request with the same user agent shares one limit.\n- `header`: Every request with the same header value shares one limit.",
+                        "enum": ["visitor", "asn", "user_agent", "header"],
+                        "default": "visitor"
+                      },
+                      "counting_header": {
+                        "type": ["string", "null"],
+                        "description": "The lowercase name of the header whose value requests are grouped by. Required when `counting_key` is `header`. Requests without the header share one count.",
+                        "maxLength": 100
                       },
                       "criteria_groups": {
                         "type": "array",
@@ -15886,10 +16944,33 @@
         "required": ["type", "label"],
         "title": "EdgeNetworkRulesetResource"
       },
+      "EnableEnvironmentInternalNetworkingRequest": {
+        "type": "object",
+        "properties": {
+          "access_level": {
+            "description": "Which environments can send internal traffic to this environment: `all` environments on the same cluster, or only the `specific` environments in `environment_ids`.",
+            "$ref": "#\/components\/schemas\/EnvironmentInternalNetworkingAccessLevel"
+          },
+          "environment_ids": {
+            "type": "array",
+            "description": "The IDs of the environments that can send internal traffic to this environment. Required when `access_level` is `specific`. Each environment must belong to your organization and run on the same cluster.",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": ["access_level"],
+        "title": "EnableEnvironmentInternalNetworkingRequest"
+      },
       "EnvironmentColor": {
         "type": "string",
         "enum": ["blue", "green", "orange", "purple", "red", "yellow", "cyan", "gray"],
         "title": "EnvironmentColor"
+      },
+      "EnvironmentInternalNetworkingAccessLevel": {
+        "type": "string",
+        "enum": ["all", "specific"],
+        "title": "EnvironmentInternalNetworkingAccessLevel"
       },
       "EnvironmentResource": {
         "type": "object",
@@ -15907,6 +16988,9 @@
               "name": {
                 "type": "string"
               },
+              "display_name": {
+                "type": "string"
+              },
               "slug": {
                 "type": "string"
               },
@@ -15918,6 +17002,9 @@
               },
               "created_from_automation": {
                 "type": "boolean"
+              },
+              "pull_request": {
+                "type": "null"
               },
               "vanity_domain": {
                 "type": "string"
@@ -15973,6 +17060,14 @@
               "uses_deploy_hook": {
                 "type": "boolean"
               },
+              "deploy_hook_url": {
+                "type": ["string", "null"],
+                "description": "The URL to send a `POST` request to in order to deploy the environment. `null` when the deploy hook is disabled or the token lacks the `environment_deploy_hook.edit` permission."
+              },
+              "uses_http_basic_auth": {
+                "type": "boolean",
+                "description": "Whether visitors must sign in with HTTP basic authentication, using the username `admin`. The password is never returned."
+              },
               "resend": {
                 "type": ["object", "null"],
                 "properties": {
@@ -15987,6 +17082,39 @@
                   }
                 },
                 "required": ["from_address", "from_name", "key_name"]
+              },
+              "internal_networking": {
+                "type": "object",
+                "description": "The environment's internal networking settings.",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean",
+                    "description": "Whether other environments on the same cluster can reach this environment over the private network."
+                  },
+                  "hostname": {
+                    "type": ["string", "null"],
+                    "description": "The private hostname other environments use to reach this environment. `null` when internal networking is disabled."
+                  },
+                  "access_level": {
+                    "anyOf": [
+                      {
+                        "description": "Which environments can send internal traffic to this environment. `null` when internal networking is disabled.",
+                        "$ref": "#\/components\/schemas\/EnvironmentInternalNetworkingAccessLevel"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "environment_ids": {
+                    "type": "array",
+                    "description": "The IDs of the environments that can send internal traffic to this environment. Empty unless `access_level` is `specific`.",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": ["enabled", "hostname", "access_level", "environment_ids"]
               },
               "": {
                 "anyOf": [
@@ -16115,10 +17243,12 @@
             },
             "required": [
               "name",
+              "display_name",
               "slug",
               "status",
               "color",
               "created_from_automation",
+              "pull_request",
               "vanity_domain",
               "framework",
               "language",
@@ -16134,7 +17264,10 @@
               "shutdown_timeout",
               "uses_push_to_deploy",
               "uses_deploy_hook",
+              "deploy_hook_url",
+              "uses_http_basic_auth",
               "resend",
+              "internal_networking",
               null,
               "network_settings",
               "created_at"
@@ -16589,6 +17722,7 @@
           "javascript",
           "go",
           "hugo",
+          "laravel-go",
           "ruby",
           "rails",
           "jekyll",
@@ -18182,7 +19316,7 @@
                 "properties": {
                   "requests_per_period": {
                     "type": "integer",
-                    "description": "How many matching requests a visitor can make in each `period`. Requests are counted per visitor and per Cloudflare data center.",
+                    "description": "How many matching requests can be made in each `period`. Requests are counted per `counting_key` value and per Cloudflare data center.",
                     "minimum": 1
                   },
                   "period": {
@@ -18209,6 +19343,17 @@
                       10, 15, 20, 30, 40, 45, 60, 90, 120, 180, 300, 480, 600, 900, 1200, 1800,
                       2400, 3600, 86400
                     ]
+                  },
+                  "counting_key": {
+                    "type": "string",
+                    "description": "What requests are grouped by when counting them against the limit.\n\n- `visitor`: Each visitor gets their own limit.\n- `asn`: Every address in the same network shares one limit.\n- `user_agent`: Every request with the same user agent shares one limit.\n- `header`: Every request with the same header value shares one limit.",
+                    "enum": ["visitor", "asn", "user_agent", "header"],
+                    "default": "visitor"
+                  },
+                  "counting_header": {
+                    "type": ["string", "null"],
+                    "description": "The lowercase name of the header whose value requests are grouped by. Required when `counting_key` is `header`. Requests without the header share one count.",
+                    "maxLength": 100
                   },
                   "criteria_groups": {
                     "type": "array",
@@ -19387,7 +20532,7 @@
                 "properties": {
                   "requests_per_period": {
                     "type": "integer",
-                    "description": "How many matching requests a visitor can make in each `period`. Requests are counted per visitor and per Cloudflare data center.",
+                    "description": "How many matching requests can be made in each `period`. Requests are counted per `counting_key` value and per Cloudflare data center.",
                     "minimum": 1
                   },
                   "period": {
@@ -19414,6 +20559,17 @@
                       10, 15, 20, 30, 40, 45, 60, 90, 120, 180, 300, 480, 600, 900, 1200, 1800,
                       2400, 3600, 86400
                     ]
+                  },
+                  "counting_key": {
+                    "type": "string",
+                    "description": "What requests are grouped by when counting them against the limit.\n\n- `visitor`: Each visitor gets their own limit.\n- `asn`: Every address in the same network shares one limit.\n- `user_agent`: Every request with the same user agent shares one limit.\n- `header`: Every request with the same header value shares one limit.",
+                    "enum": ["visitor", "asn", "user_agent", "header"],
+                    "default": "visitor"
+                  },
+                  "counting_header": {
+                    "type": ["string", "null"],
+                    "description": "The lowercase name of the header whose value requests are grouped by. Required when `counting_key` is `header`. Requests without the header share one count.",
+                    "maxLength": 100
                   },
                   "criteria_groups": {
                     "type": "array",
@@ -19931,6 +21087,24 @@
         },
         "title": "UpdateEdgeNetworkRuleRequest"
       },
+      "UpdateEnvironmentInternalNetworkingRequest": {
+        "type": "object",
+        "properties": {
+          "access_level": {
+            "description": "Which environments can send internal traffic to this environment: `all` environments on the same cluster, or only the `specific` environments in `environment_ids`.",
+            "$ref": "#\/components\/schemas\/EnvironmentInternalNetworkingAccessLevel"
+          },
+          "environment_ids": {
+            "type": "array",
+            "description": "The IDs of the environments that can send internal traffic to this environment. Required when `access_level` is `specific`. Each environment must belong to your organization and run on the same cluster.",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": ["access_level"],
+        "title": "UpdateEnvironmentInternalNetworkingRequest"
+      },
       "UpdateEnvironmentRequest": {
         "type": "object",
         "properties": {
@@ -20018,7 +21192,7 @@
           },
           "filesystem_keys": {
             "type": "array",
-            "description": "An array of the object storage buckets that should be attached to the environment. Send an emtpy array ([]) to detach all buckets.",
+            "description": "An array of the object storage buckets that should be attached to the environment. Send an empty array ([]) to detach all buckets.",
             "items": {
               "type": "object",
               "properties": {
@@ -20100,6 +21274,14 @@
           },
           "firewall_browser_integrity_check": {
             "type": "boolean"
+          },
+          "uses_http_basic_auth": {
+            "type": "boolean",
+            "description": "Whether visitors must sign in with HTTP basic authentication, using the username `admin` and `http_basic_auth_password`. Applies on the next deployment."
+          },
+          "http_basic_auth_password": {
+            "type": ["string", "null"],
+            "description": "The HTTP basic authentication password. Required when `uses_http_basic_auth` is `true`, and prohibited otherwise."
           }
         },
         "title": "UpdateEnvironmentRequest"

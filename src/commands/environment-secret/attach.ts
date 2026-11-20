@@ -1,4 +1,5 @@
 import { Args } from '@oclif/core'
+import { sameResource } from '../../api/jsonapi.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '@laravel/baton/oclif'
 import { CloudError } from '../../core/errors.js'
@@ -124,5 +125,5 @@ async function attach(
     throw new CloudError('Laravel Cloud did not return the environment.')
   }
 
-  return EnvironmentModel.fromResource(data.data, data.included)
+  return EnvironmentModel.fromResource(sameResource(data.data), data.included)
 }

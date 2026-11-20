@@ -1,4 +1,5 @@
 import { type Page, allOf } from '@laravel/baton/core'
+import { sameResource } from '../api/jsonapi.js'
 import { nullIfNotFound } from '../api/errors.js'
 import { pageQuery, toPage } from '../api/pages.js'
 import { displayName, EnvironmentModel } from '../models/environment.js'
@@ -205,7 +206,9 @@ async function fetchWithBranches(
     params: { path: { application }, query: { include: ['branch'], ...pageQuery(page) } },
   })
 
-  return toPage(data, (resource) => EnvironmentModel.fromResource(resource, data?.included))
+  return toPage(data, (resource) =>
+    EnvironmentModel.fromResource(sameResource(resource), data?.included),
+  )
 }
 
 async function fromList(context: ResolverContext, lazy: Lazy<Application>): Promise<Found | null> {
@@ -258,6 +261,8 @@ export async function fetchEnvironment(
       params: { path: { environment: id }, query: { include: [...INCLUDES] } },
     })
 
-    return data === undefined ? null : EnvironmentModel.fromResource(data.data, data.included)
+    return data === undefined
+      ? null
+      : EnvironmentModel.fromResource(sameResource(data.data), data.included)
   })
 }

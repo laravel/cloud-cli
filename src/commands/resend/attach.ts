@@ -1,4 +1,5 @@
 import { Args, Flags } from '@oclif/core'
+import { sameResource } from '../../api/jsonapi.js'
 import { writeWarningJson } from '@laravel/baton/core'
 import type { RequestBody } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
@@ -104,7 +105,7 @@ export default class ResendAttach extends CloudCommand {
             throw new CloudError('Laravel Cloud did not return the updated environment.')
           }
 
-          return EnvironmentModel.fromResource(data.data, data.included)
+          return EnvironmentModel.fromResource(sameResource(data.data), data.included)
         }),
       )
     })

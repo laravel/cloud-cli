@@ -554,7 +554,7 @@ function responsesSummary(watch: Watch): string | undefined {
 
   // A count's `average` carries its sum over the period.
   const count = (label: string): number => series.average[series.labels.indexOf(label)] ?? 0
-  const total = series.average.reduce((sum, value) => sum + value, 0)
+  const total = series.average.reduce<number>((sum, value) => sum + (value ?? 0), 0)
 
   return [
     metrics.period,

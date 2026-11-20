@@ -73,6 +73,16 @@ export type Application = {
   deployments: Deployment[]
 }
 
+export type EnvironmentInternalNetworking = {
+  enabled: boolean
+  /** The private hostname other environments reach this one at; null while disabled. */
+  hostname: string | null
+  /** `all` or `specific`, as Cloud names it; null while disabled. */
+  accessLevel: string | null
+  /** Empty unless `accessLevel` is `specific`. */
+  environmentIds: string[]
+}
+
 export type Environment = {
   id: string
   url: string
@@ -104,6 +114,12 @@ export type Environment = {
   hibernationWakeUpInterval: number | null
   usesPushToDeploy: boolean
   usesDeployHook: boolean
+  /** Runs after the deployment goes live. The API leaves it out for preview environments. */
+  postDeployCommand: string | null
+  /** The username is always `admin`; the password is never returned. */
+  usesHttpBasicAuth: boolean
+  /** Null when the API sent none. */
+  internalNetworking: EnvironmentInternalNetworking | null
   environmentVariables: EnvironmentVariable[]
   /** Passed through from the API untouched; `[]` when the API omits it. */
   networkSettings: Record<string, unknown> | unknown[]
@@ -499,7 +515,7 @@ export type LogType = 'access' | 'application' | 'exception' | 'system'
  */
 export type MetricSeries = {
   labels: string[]
-  average: number[]
+  average: (number | null)[]
   data: { x: string; y: (number | null)[] }[]
 }
 

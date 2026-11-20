@@ -107,6 +107,9 @@ export const EnvironmentModel: Model<Environment, 'environments'> = defineModel<
     'hibernationWakeUpInterval',
     'usesPushToDeploy',
     'usesDeployHook',
+    'postDeployCommand',
+    'usesHttpBasicAuth',
+    'internalNetworking',
     'environmentVariables',
     'networkSettings',
     'createdAt',
@@ -168,6 +171,16 @@ export const EnvironmentModel: Model<Environment, 'environments'> = defineModel<
       hibernationWakeUpInterval: attributes?.hibernation_wake_up_interval ?? null,
       usesPushToDeploy: attributes?.uses_push_to_deploy ?? false,
       usesDeployHook: attributes?.uses_deploy_hook ?? false,
+      postDeployCommand: attributes?.post_deploy_command ?? null,
+      usesHttpBasicAuth: attributes?.uses_http_basic_auth ?? false,
+      internalNetworking: attributes?.internal_networking
+        ? {
+            enabled: attributes.internal_networking.enabled,
+            hostname: attributes.internal_networking.hostname,
+            accessLevel: attributes.internal_networking.access_level,
+            environmentIds: attributes.internal_networking.environment_ids,
+          }
+        : null,
       environmentVariables: attributes?.environment_variables ?? [],
       networkSettings: attributes?.network_settings ?? [],
       createdAt: attributes?.created_at ?? null,

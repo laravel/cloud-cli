@@ -33,7 +33,9 @@ export type IncludedResource = { id: string; type: string }
 /**
  * Endpoints carry their own copy of a resource's shape, and under `exactOptionalPropertyTypes`
  * two copies are not assignable to one another even when both resolve from the same `$ref` —
- * `FilesystemResource` is one. A model reads `attributes` and `relationships` and nothing else,
+ * `FilesystemResource` is one. `EnvironmentResource` is another: the spec types `pull_request` as
+ * bare `null`, and openapi-fetch's `Readable` drops a key whose `NonNullable` is `never`, so the
+ * response copy loses it while the schema keeps it. A model reads `attributes` and `relationships` and nothing else,
  * so the difference is real to the compiler and to nobody else. Narrow on purpose: it keeps the
  * `type` literal, so passing a resource to the wrong model is still a build error.
  */

@@ -1,4 +1,5 @@
 import { Args, Flags } from '@oclif/core'
+import { sameResource } from '../../api/jsonapi.js'
 import type { CloudClient } from '../../api/client.js'
 import type { RequestBody } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
@@ -156,6 +157,6 @@ export default class EnvironmentCreate extends CloudCommand {
       throw new CloudError('Laravel Cloud did not return the created environment.')
     }
 
-    return EnvironmentModel.fromResource(data.data, data.included)
+    return EnvironmentModel.fromResource(sameResource(data.data), data.included)
   }
 }
