@@ -59,7 +59,10 @@ export function readSeries(wire: unknown): MetricSeries | null {
 
   return {
     labels: labels.map(String),
-    average: Array.isArray(average) ? average.map(Number) : [],
+    // Null for a line with no sample in the period, which is not the same as zero usage.
+    average: Array.isArray(average)
+      ? average.map((value: unknown) => (typeof value === 'number' ? value : null))
+      : [],
     data: data.map((point: unknown) => {
       const { x, y } = (point ?? {}) as { x?: unknown; y?: unknown }
 
@@ -234,7 +237,7 @@ export function chartOf(series: MetricSeries, view: MetricView): MetricRow[] {
       values,
       ceiling: view.unit === 'ratio' ? 1 : view.scale === 'shared' ? shared : highestOf(values),
       figures: [
-        ...(summary === undefined
+        ...(summary === undefined || summary === null
           ? []
           : [[SUMMARY_LABEL[view.summary], formatMetric(summary, view.unit)] as const]),
         ...(present.length === 0

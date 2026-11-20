@@ -25,6 +25,14 @@ const ENVIRONMENT = res(
     start_command: null,
     timeout: 30,
     shutdown_timeout: 45,
+    post_deploy_command: 'php artisan cache:clear',
+    uses_http_basic_auth: true,
+    internal_networking: {
+      enabled: true,
+      hostname: 'store-production.internal',
+      access_level: 'specific',
+      environment_ids: ['env-2'],
+    },
     environment_variables: [
       { key: 'APP_ENV', value: 'production' },
       { key: 'APP_KEY', value: 'base64:secret' },
@@ -68,6 +76,14 @@ describe('environment:get', () => {
       startCommand: null,
       timeout: 30,
       shutdownTimeout: 45,
+      postDeployCommand: 'php artisan cache:clear',
+      usesHttpBasicAuth: true,
+      internalNetworking: {
+        enabled: true,
+        hostname: 'store-production.internal',
+        accessLevel: 'specific',
+        environmentIds: ['env-2'],
+      },
       cacheId: 'cache-1',
       databaseSchemaId: 'dbs-1',
       environmentVariables: [
@@ -504,6 +520,90 @@ describe('environment:update', () => {
       message: expect.stringContaining('Unknown PHP version [7.4]'),
     })
     expect(run.to('PATCH /environments/{environment}')).toHaveLength(0)
+  })
+
+  it('sends the post-deploy command', async () => {
+    const run = await runCloud(
+      ['environment:update', 'env-1', '--post-deploy-command=php artisan queue:restart', '--force'],
+      { ...ORGANIZATION, ...READ, 'PATCH /environments/{environment}': one(ENVIRONMENT) },
+    )
+
+    succeeded(run)
+    expect(run.to('PATCH /environments/{environment}')[0]?.body).toEqual({
+      post_deploy_command: 'php artisan queue:restart',
+    })
+  })
+
+  it('sends HTTP basic auth with its password', async () => {
+    const run = await runCloud(
+      [
+        'environment:update',
+        'env-1',
+        '--http-basic-auth=true',
+        '--http-basic-auth-password=hunter2',
+        '--force',
+      ],
+      { ...ORGANIZATION, ...READ, 'PATCH /environments/{environment}': one(ENVIRONMENT) },
+    )
+
+    succeeded(run)
+    expect(run.to('PATCH /environments/{environment}')[0]?.body).toEqual({
+      uses_http_basic_auth: true,
+      http_basic_auth_password: 'hunter2',
+    })
+  })
+
+  it('turns HTTP basic auth off without a password', async () => {
+    const run = await runCloud(
+      ['environment:update', 'env-1', '--http-basic-auth=false', '--force'],
+      {
+        ...ORGANIZATION,
+        ...READ,
+        'PATCH /environments/{environment}': one(ENVIRONMENT),
+      },
+    )
+
+    succeeded(run)
+    expect(run.to('PATCH /environments/{environment}')[0]?.body).toEqual({
+      uses_http_basic_auth: false,
+    })
+  })
+
+  it('needs a password to turn HTTP basic auth on when nobody can be asked', async () => {
+    const run = await runCloud(
+      ['environment:update', 'env-1', '--http-basic-auth=true', '--force'],
+      {
+        ...ORGANIZATION,
+        ...READ,
+        'PATCH /environments/{environment}': one(ENVIRONMENT),
+      },
+    )
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.stderr).toContain('http-basic-auth-password')
+    expect(run.to('PATCH /environments/{environment}')).toHaveLength(0)
+  })
+
+  it('does not quote a rejected HTTP basic auth password', async () => {
+    const run = await runCloud(
+      ['environment:update', 'env-1', '--http-basic-auth-password=not-quoted-pa55', '--force'],
+      {
+        ...ORGANIZATION,
+        ...READ,
+        'PATCH /environments/{environment}': {
+          status: 422,
+          body: {
+            message: 'The http basic auth password field is prohibited.',
+            errors: {
+              http_basic_auth_password: ['The http basic auth password field is prohibited.'],
+            },
+          },
+        },
+      },
+    )
+
+    expect(run.exitCode).toBe(5)
+    expect(run.stderr).not.toContain('not-quoted-pa55')
   })
 
   it('does not quote a rejected Nightwatch token', async () => {

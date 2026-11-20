@@ -53,6 +53,12 @@ describe('readSeries', () => {
       readSeries({ labels: ['web'], average: [0.2], data: [{ x: 't1', y: [null] }] })?.data,
     ).toEqual([{ x: 't1', y: [null] }])
   })
+
+  it('keeps an average with no sample behind it as null, not zero', () => {
+    expect(
+      readSeries({ labels: ['web', 'worker'], average: [0.2, null], data: [] })?.average,
+    ).toEqual([0.2, null])
+  })
 })
 
 describe('chartOf', () => {
@@ -88,5 +94,14 @@ describe('chartOf', () => {
     )
 
     expect(rows[0]?.ceiling).toBe(1)
+  })
+
+  it('gives a line with no average no summary, rather than reading it as zero', () => {
+    const rows = chartOf(
+      { labels: ['web'], average: [null], data: [{ x: 't1', y: [null] }] },
+      { title: '', unit: 'ratio', summary: 'average', scale: 'row' },
+    )
+
+    expect(rows[0]?.figures).toEqual([])
   })
 })

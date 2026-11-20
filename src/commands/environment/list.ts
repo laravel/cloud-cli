@@ -1,4 +1,5 @@
 import { Args } from '@oclif/core'
+import { sameResource } from '../../api/jsonapi.js'
 import type { CloudClient } from '../../api/client.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import type { Page } from '@laravel/baton/core'
@@ -93,6 +94,8 @@ export default class EnvironmentList extends CloudCommand {
       },
     })
 
-    return toPage(data, (resource) => EnvironmentModel.fromResource(resource, data?.included))
+    return toPage(data, (resource) =>
+      EnvironmentModel.fromResource(sameResource(resource), data?.included),
+    )
   }
 }

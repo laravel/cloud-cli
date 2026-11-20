@@ -308,6 +308,24 @@ function seconds(
   }
 }
 
+/**
+ * Never listed on its own: the API wants it exactly when basic auth is on, so switching it on asks
+ * for it, and the flag changes it while it stays on.
+ */
+const HTTP_BASIC_AUTH_PASSWORD: Field = {
+  key: 'http_basic_auth_password',
+  flag: 'http-basic-auth-password',
+  label: 'HTTP basic auth password',
+  sensitive: true,
+  offered: () => false,
+  write: (body, value) => {
+    body.http_basic_auth_password = String(value)
+  },
+  was: () => null,
+  ask: ({ ui }) =>
+    ui.password({ label: 'HTTP basic auth password', hint: 'Visitors sign in as `admin`' }),
+}
+
 const FIELDS: readonly Field[] = [
   {
     key: 'name',
@@ -386,6 +404,20 @@ const FIELDS: readonly Field[] = [
       ui.textarea({
         label: 'Deploy command',
         defaultValue: typeof current === 'string' ? current : (environment.deployCommand ?? ''),
+      }),
+  },
+  {
+    key: 'post_deploy_command',
+    write: (body, value) => {
+      body.post_deploy_command = String(value)
+    },
+    label: 'Post-deploy command',
+    flag: 'post-deploy-command',
+    was: (environment) => environment.postDeployCommand,
+    ask: ({ ui }, environment, current) =>
+      ui.textarea({
+        label: 'Post-deploy command',
+        defaultValue: typeof current === 'string' ? current : (environment.postDeployCommand ?? ''),
       }),
   },
   {
@@ -527,6 +559,14 @@ const FIELDS: readonly Field[] = [
     'Enable the deploy hook?',
     (environment) => environment.usesDeployHook,
   ),
+  toggle(
+    'uses_http_basic_auth',
+    'http-basic-auth',
+    'HTTP basic auth',
+    'Require HTTP basic auth?',
+    (environment) => environment.usesHttpBasicAuth,
+  ),
+  HTTP_BASIC_AUTH_PASSWORD,
   // The resource carries the domain whether or not it is in use, so its presence says nothing.
   toggle(
     'uses_vanity_domain',
@@ -712,6 +752,9 @@ export default class EnvironmentUpdate extends CloudCommand {
     'deploy-command': Flags.string({
       description: 'Commands run after the build, while the environment is deployed',
     }),
+    'post-deploy-command': Flags.string({
+      description: 'Commands run after the deployment goes live',
+    }),
     'php-version': Flags.string({ description: 'PHP version, such as 8.4' }),
     'node-version': Flags.string({
       description: `Node version (${listed(NODE_VERSIONS.map((v) => v.value))})`,
@@ -734,6 +777,12 @@ export default class EnvironmentUpdate extends CloudCommand {
     'deploy-hook': trueOrFalse(
       'Enable a URL that starts a deployment when it receives a POST request',
     ),
+    'http-basic-auth': trueOrFalse(
+      'Require visitors to sign in as `admin` with --http-basic-auth-password',
+    ),
+    'http-basic-auth-password': Flags.string({
+      description: 'HTTP basic auth password; required when turning basic auth on',
+    }),
     'vanity-domain': trueOrFalse('Serve the environment on its free Laravel Cloud domain'),
     'nightwatch-token': Flags.string({ description: 'Nightwatch token (empty string to remove)' }),
     'cache-strategy': Flags.string({
@@ -801,7 +850,7 @@ export default class EnvironmentUpdate extends CloudCommand {
     const updated = await form.submit(async () => {
       const body: UpdateBody = {}
 
-      for (const field of changing) {
+      const answer = async (field: Field): Promise<void> => {
         const value = await form.field<Value>(field.key, {
           flag: flagFor(field),
           prompt: (current) =>
@@ -813,6 +862,14 @@ export default class EnvironmentUpdate extends CloudCommand {
         })
 
         field.write(body, value, environment)
+      }
+
+      for (const field of changing) {
+        await answer(field)
+      }
+
+      if (body.uses_http_basic_auth === true && body.http_basic_auth_password === undefined) {
+        await answer(HTTP_BASIC_AUTH_PASSWORD)
       }
 
       return ui.spin('Updating environment...', () => this.update(client, ui, environment.id, body))

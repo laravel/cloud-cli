@@ -1264,6 +1264,10 @@ export interface paths {
      *     Each metric is read separately; one that could not be read is `{"error": true}` while the rest are
      *     returned. For `http_response_count`, `average` holds each series' sum over the period and `total` the
      *     sum of all of them. `min` and `max` are bounds for charting the series.
+     *
+     *     In `cpu_usage` and `memory_usage`, a `y` value is `null` when the instance reported no sample for that
+     *     interval, for example while it restarts or sleeps. It is not zero usage. `average` ignores these intervals,
+     *     and is `null` for an instance with no sample in the period.
      */
     get: operations['public.environments.metrics']
     put?: never
@@ -1313,6 +1317,35 @@ export interface paths {
     options?: never
     head?: never
     patch?: never
+    trace?: never
+  }
+  '/environments/{environment}/internal-networking': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Enable environment internal networking
+     * @description Enable internal networking for an environment so other environments on the same dedicated cluster can reach it
+     *     over the private network at its internal hostname.
+     */
+    post: operations['public.environments.internal-networking.store']
+    /**
+     * Disable environment internal networking
+     * @description Disable internal networking for an environment. Other environments can no longer reach it over the private network.
+     */
+    delete: operations['public.environments.internal-networking.destroy']
+    options?: never
+    head?: never
+    /**
+     * Update environment internal networking
+     * @description Change which environments can send internal traffic to an environment.
+     */
+    patch: operations['public.environments.internal-networking.update']
     trace?: never
   }
   '/environments/{environment}/instances': {
@@ -1778,6 +1811,20 @@ export interface paths {
     /**
      * Get usage
      * @description Get billing and usage data for the authenticated organization.
+     *
+     *     Money is in US cents (`*_cents`).
+     *
+     *     Time is exact. Each `*_hours` field is decimal hours, and the matching `*_seconds` field is the same time in whole seconds: `compute_hours` and `compute_seconds`, `usage_time_hours` and `usage_time_seconds`, and `hours` and `seconds` on managed queue `compute_sizes`. Compute hours are the wall-clock hours of all replicas or workers added together, not vCPU-hours. On environment usage items, `active_replicas` counts the replicas that ran as long as the busiest one, comparing their hours rounded to one decimal. On private cloud items, the primary and standby always count, and read replicas count when their usage, rounded to one decimal, matches the primary's.
+     *
+     *     Stored data (database storage and backups, bucket `storage_gb`) is in GB-months: storage averaged over the whole billing period. During the current period, Laravel MySQL storage and backups and AWS RDS storage assume the amount stored now stays until the period ends, so they are a projection for the full period. Laravel Serverless Postgres storage and bucket `storage_gb` count only the period so far, so they grow until the period ends. Transferred data (log drain `volume_gb`, data transfer) is the total for the period so far. For databases, buckets, log drains and bandwidth, GB is 10^9 bytes.
+     *
+     *     Database metrics name their unit in `unit_label`: `hours` for Laravel MySQL compute, `CU-hours` for Laravel Serverless Postgres compute, and `GB` for storage, backups and data transfer. `seconds` is set when the unit is `hours`, and is `null` otherwise.
+     *
+     *     Private cloud items and their replicas give their exact quantity in `usage_amount`, in the unit named by the item's `usage_unit`: `GB`, `hours`, `NLCU-hours`, `M` (millions of requests), or `connection`/`connections`. When the unit is `hours`, `usage_seconds` is the same time in whole seconds.
+     *
+     *     These fields are rounded: `operations_millions` to 2 decimals (use `operations_count`), `usage_value` for display (use `usage_amount`), and `summary.bandwidth.usage_percentage` and `summary.alert.remaining_percentage` to whole percentages. `usage_percentage` is capped at 100 and `remaining_percentage` at 0.
+     *
+     *     Deprecated: `cpu_hours`. Use `compute_hours` on environment usage items, and `usage_amount` on private cloud replicas.
      */
     get: operations['public.usage']
     put?: never
@@ -2436,6 +2483,10 @@ export interface components {
       cluster_id?: string | null
       /** @description The identifier of the edge network the environment should be created in. Only fill it if your organization has a dedicated edge network and you want to use it for this environment. Defaults to the edge network preferred by your organization. */
       edge_network_id?: string | null
+      /** @description Whether visitors must sign in with HTTP basic authentication, using the username `admin` and `http_basic_auth_password`. Defaults to `false`. */
+      uses_http_basic_auth?: boolean
+      /** @description The HTTP basic authentication password. Required when `uses_http_basic_auth` is `true`, and prohibited otherwise. */
+      http_basic_auth_password?: string | null
     }
     /** CreateInstanceRequest */
     CreateInstanceRequest: {
@@ -3058,7 +3109,7 @@ export interface components {
         /** @description The rule's action and conditions. The keys depend on the ruleset type and match the `settings` accepted when creating or updating a rule. */
         settings:
           | {
-              /** @description How many matching requests a visitor can make in each `period`. Requests are counted per visitor and per Cloudflare data center. */
+              /** @description How many matching requests can be made in each `period`. Requests are counted per `counting_key` value and per Cloudflare data center. */
               requests_per_period: number
               /**
                * @description The window, in seconds, in which requests are counted.
@@ -3157,6 +3208,19 @@ export interface components {
                 | 2400
                 | 3600
                 | 86400
+              /**
+               * @description What requests are grouped by when counting them against the limit.
+               *
+               *     - `visitor`: Each visitor gets their own limit.
+               *     - `asn`: Every address in the same network shares one limit.
+               *     - `user_agent`: Every request with the same user agent shares one limit.
+               *     - `header`: Every request with the same header value shares one limit.
+               * @default visitor
+               * @enum {string}
+               */
+              counting_key?: 'visitor' | 'asn' | 'user_agent' | 'header'
+              /** @description The lowercase name of the header whose value requests are grouped by. Required when `counting_key` is `header`. Requests without the header share one count. */
+              counting_header?: string | null
               /** @description The conditions a request must match. A request matches when every condition in at least one group matches, so groups `[A, B]` and `[C]` match when A and B match, or when C matches. A rule takes up to 20 conditions, and each group after the first counts as one more. */
               criteria_groups: {
                 /** @description The conditions of the group, which must all match. */
@@ -3689,11 +3753,23 @@ export interface components {
         [key: string]: unknown
       }
     }
+    /** EnableEnvironmentInternalNetworkingRequest */
+    EnableEnvironmentInternalNetworkingRequest: {
+      /** @description Which environments can send internal traffic to this environment: `all` environments on the same cluster, or only the `specific` environments in `environment_ids`. */
+      access_level: components['schemas']['EnvironmentInternalNetworkingAccessLevel']
+      /** @description The IDs of the environments that can send internal traffic to this environment. Required when `access_level` is `specific`. Each environment must belong to your organization and run on the same cluster. */
+      environment_ids?: string[]
+    }
     /**
      * EnvironmentColor
      * @enum {string}
      */
     EnvironmentColor: 'blue' | 'green' | 'orange' | 'purple' | 'red' | 'yellow' | 'cyan' | 'gray'
+    /**
+     * EnvironmentInternalNetworkingAccessLevel
+     * @enum {string}
+     */
+    EnvironmentInternalNetworkingAccessLevel: 'all' | 'specific'
     /** EnvironmentResource */
     EnvironmentResource: {
       id: string
@@ -3701,10 +3777,12 @@ export interface components {
       type: 'environments'
       attributes?: {
         name: string
+        display_name: string
         slug: string
         status: components['schemas']['EnvironmentStatus']
         color: components['schemas']['EnvironmentColor']
         created_from_automation: boolean
+        pull_request: null
         vanity_domain: string
         framework: components['schemas']['Framework']
         language: components['schemas']['Language']
@@ -3725,11 +3803,25 @@ export interface components {
         shutdown_timeout: number
         uses_push_to_deploy: boolean
         uses_deploy_hook: boolean
+        /** @description The URL to send a `POST` request to in order to deploy the environment. `null` when the deploy hook is disabled or the token lacks the `environment_deploy_hook.edit` permission. */
+        deploy_hook_url: string | null
+        /** @description Whether visitors must sign in with HTTP basic authentication, using the username `admin`. The password is never returned. */
+        uses_http_basic_auth: boolean
         resend: {
           from_address: string
           from_name: string
           key_name: string
         } | null
+        /** @description The environment's internal networking settings. */
+        internal_networking: {
+          /** @description Whether other environments on the same cluster can reach this environment over the private network. */
+          enabled: boolean
+          /** @description The private hostname other environments use to reach this environment. `null` when internal networking is disabled. */
+          hostname: string | null
+          access_level: components['schemas']['EnvironmentInternalNetworkingAccessLevel'] | null
+          /** @description The IDs of the environments that can send internal traffic to this environment. Empty unless `access_level` is `specific`. */
+          environment_ids: string[]
+        }
         network_settings: {
           cache: {
             strategy: string
@@ -3939,6 +4031,7 @@ export interface components {
       | 'javascript'
       | 'go'
       | 'hugo'
+      | 'laravel-go'
       | 'ruby'
       | 'rails'
       | 'jekyll'
@@ -4655,7 +4748,7 @@ export interface components {
       /** @description The rule's action and conditions. Get the ruleset to list the accepted actions and the fields, operators and values each condition can use. */
       settings:
         | {
-            /** @description How many matching requests a visitor can make in each `period`. Requests are counted per visitor and per Cloudflare data center. */
+            /** @description How many matching requests can be made in each `period`. Requests are counted per `counting_key` value and per Cloudflare data center. */
             requests_per_period: number
             /**
              * @description The window, in seconds, in which requests are counted.
@@ -4754,6 +4847,19 @@ export interface components {
               | 2400
               | 3600
               | 86400
+            /**
+             * @description What requests are grouped by when counting them against the limit.
+             *
+             *     - `visitor`: Each visitor gets their own limit.
+             *     - `asn`: Every address in the same network shares one limit.
+             *     - `user_agent`: Every request with the same user agent shares one limit.
+             *     - `header`: Every request with the same header value shares one limit.
+             * @default visitor
+             * @enum {string}
+             */
+            counting_key?: 'visitor' | 'asn' | 'user_agent' | 'header'
+            /** @description The lowercase name of the header whose value requests are grouped by. Required when `counting_key` is `header`. Requests without the header share one count. */
+            counting_header?: string | null
             /** @description The conditions a request must match. A request matches when every condition in at least one group matches, so groups `[A, B]` and `[C]` match when A and B match, or when C matches. A rule takes up to 20 conditions, and each group after the first counts as one more. */
             criteria_groups: {
               /** @description The conditions of the group, which must all match. */
@@ -5554,7 +5660,7 @@ export interface components {
       /** @description The rule's action and conditions. When provided, it replaces the current settings entirely. */
       settings?:
         | {
-            /** @description How many matching requests a visitor can make in each `period`. Requests are counted per visitor and per Cloudflare data center. */
+            /** @description How many matching requests can be made in each `period`. Requests are counted per `counting_key` value and per Cloudflare data center. */
             requests_per_period: number
             /**
              * @description The window, in seconds, in which requests are counted.
@@ -5653,6 +5759,19 @@ export interface components {
               | 2400
               | 3600
               | 86400
+            /**
+             * @description What requests are grouped by when counting them against the limit.
+             *
+             *     - `visitor`: Each visitor gets their own limit.
+             *     - `asn`: Every address in the same network shares one limit.
+             *     - `user_agent`: Every request with the same user agent shares one limit.
+             *     - `header`: Every request with the same header value shares one limit.
+             * @default visitor
+             * @enum {string}
+             */
+            counting_key?: 'visitor' | 'asn' | 'user_agent' | 'header'
+            /** @description The lowercase name of the header whose value requests are grouped by. Required when `counting_key` is `header`. Requests without the header share one count. */
+            counting_header?: string | null
             /** @description The conditions a request must match. A request matches when every condition in at least one group matches, so groups `[A, B]` and `[C]` match when A and B match, or when C matches. A rule takes up to 20 conditions, and each group after the first counts as one more. */
             criteria_groups: {
               /** @description The conditions of the group, which must all match. */
@@ -6165,6 +6284,13 @@ export interface components {
         index?: number
       }
     }
+    /** UpdateEnvironmentInternalNetworkingRequest */
+    UpdateEnvironmentInternalNetworkingRequest: {
+      /** @description Which environments can send internal traffic to this environment: `all` environments on the same cluster, or only the `specific` environments in `environment_ids`. */
+      access_level: components['schemas']['EnvironmentInternalNetworkingAccessLevel']
+      /** @description The IDs of the environments that can send internal traffic to this environment. Required when `access_level` is `specific`. Each environment must belong to your organization and run on the same cluster. */
+      environment_ids?: string[]
+    }
     /** UpdateEnvironmentRequest */
     UpdateEnvironmentRequest: {
       serving?: {
@@ -6198,7 +6324,7 @@ export interface components {
       cache_id?: string | null
       /** @description The identifier of the WebSocket application to attach to the environment. Send null or an empty string to detach the WebSocket application, or skip it entirely to leave it unchanged. */
       websocket_application_id?: string | null
-      /** @description An array of the object storage buckets that should be attached to the environment. Send an emtpy array ([]) to detach all buckets. */
+      /** @description An array of the object storage buckets that should be attached to the environment. Send an empty array ([]) to detach all buckets. */
       filesystem_keys?: {
         id: string
         disk: string
@@ -6226,6 +6352,10 @@ export interface components {
       }
       firewall_block_path?: boolean
       firewall_browser_integrity_check?: boolean
+      /** @description Whether visitors must sign in with HTTP basic authentication, using the username `admin` and `http_basic_auth_password`. Applies on the next deployment. */
+      uses_http_basic_auth?: boolean
+      /** @description The HTTP basic authentication password. Required when `uses_http_basic_auth` is `true`, and prohibited otherwise. */
+      http_basic_auth_password?: string | null
     }
     /** UpdateFilesystemKeyRequest */
     UpdateFilesystemKeyRequest: {
@@ -10441,9 +10571,9 @@ export interface operations {
                     labels: string[]
                     data: {
                       x: string
-                      y: number[]
+                      y: (number | null)[]
                     }[]
-                    average: number[]
+                    average: (number | null)[]
                     min: number
                     max: number
                   }
@@ -10455,9 +10585,9 @@ export interface operations {
                     labels: string[]
                     data: {
                       x: string
-                      y: number[]
+                      y: (number | null)[]
                     }[]
-                    average: number[]
+                    average: (number | null)[]
                     min: number
                     max: number
                   }
@@ -10603,6 +10733,118 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
+    }
+  }
+  'public.environments.internal-networking.store': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description The environment identifier */
+        environment: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['EnableEnvironmentInternalNetworkingRequest']
+      }
+    }
+    responses: {
+      /** @description `EnvironmentResource` */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/vnd.api+json': {
+            data: components['schemas']['EnvironmentResource']
+            included?: (
+              | components['schemas']['ApplicationResource']
+              | components['schemas']['BranchResource']
+              | components['schemas']['DeploymentResource']
+              | components['schemas']['DomainResource']
+              | components['schemas']['InstanceResource']
+              | components['schemas']['DatabaseSchemaResource']
+              | components['schemas']['CacheResource']
+              | components['schemas']['FilesystemResource']
+              | components['schemas']['WebsocketApplicationResource']
+              | components['schemas']['SecretResource']
+            )[]
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+      422: components['responses']['ValidationException']
+    }
+  }
+  'public.environments.internal-networking.destroy': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description The environment identifier */
+        environment: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+      422: components['responses']['ValidationException']
+    }
+  }
+  'public.environments.internal-networking.update': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description The environment identifier */
+        environment: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateEnvironmentInternalNetworkingRequest']
+      }
+    }
+    responses: {
+      /** @description `EnvironmentResource` */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/vnd.api+json': {
+            data: components['schemas']['EnvironmentResource']
+            included?: (
+              | components['schemas']['ApplicationResource']
+              | components['schemas']['BranchResource']
+              | components['schemas']['DeploymentResource']
+              | components['schemas']['DomainResource']
+              | components['schemas']['InstanceResource']
+              | components['schemas']['DatabaseSchemaResource']
+              | components['schemas']['CacheResource']
+              | components['schemas']['FilesystemResource']
+              | components['schemas']['WebsocketApplicationResource']
+              | components['schemas']['SecretResource']
+            )[]
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+      422: components['responses']['ValidationException']
     }
   }
   'public.environments.instances.index': {
@@ -11844,16 +12086,120 @@ export interface operations {
               resources: {
                 total_cost_cents: number
                 databases: {
-                  [key: string]: unknown
+                  name: string
+                  identifier: string
+                  type: string
+                  storage: {
+                    cents: number
+                    units: number
+                    unit_label: string
+                    seconds: number | null
+                    info: string | null
+                    label: string | null
+                    breakdown: {
+                      cents: number
+                      units: number
+                      unit_label: string
+                      seconds: number | null
+                      info: string | null
+                      label: string | null
+                      breakdown: {
+                        [key: string]: unknown
+                      }[]
+                    }[]
+                  }
+                  compute: {
+                    cents: number
+                    units: number
+                    unit_label: string
+                    seconds: number | null
+                    info: string | null
+                    label: string | null
+                    breakdown: {
+                      cents: number
+                      units: number
+                      unit_label: string
+                      seconds: number | null
+                      info: string | null
+                      label: string | null
+                      breakdown: {
+                        [key: string]: unknown
+                      }[]
+                    }[]
+                  }
+                  data_transfer: {
+                    cents: number
+                    units: number
+                    unit_label: string
+                    seconds: number | null
+                    info: string | null
+                    label: string | null
+                    breakdown: {
+                      cents: number
+                      units: number
+                      unit_label: string
+                      seconds: number | null
+                      info: string | null
+                      label: string | null
+                      breakdown: {
+                        [key: string]: unknown
+                      }[]
+                    }[]
+                  } | null
+                  backup: {
+                    cents: number
+                    units: number
+                    unit_label: string
+                    seconds: number | null
+                    info: string | null
+                    label: string | null
+                    breakdown: {
+                      cents: number
+                      units: number
+                      unit_label: string
+                      seconds: number | null
+                      info: string | null
+                      label: string | null
+                      breakdown: {
+                        [key: string]: unknown
+                      }[]
+                    }[]
+                  } | null
+                  total_cents: number
+                  deleted: boolean
                 }[]
                 caches: {
-                  [key: string]: unknown
+                  name: string
+                  identifier: string
+                  type: string
+                  storage: string
+                  compute_cents: number
+                  compute_hours: number
+                  compute_seconds: number
+                  total_cents: number
+                  deleted: boolean
                 }[]
                 buckets: {
-                  [key: string]: unknown
+                  name: string
+                  identifier: string
+                  class_a_requests_cents: number
+                  class_a_requests_count: number
+                  class_b_requests_cents: number
+                  class_b_requests_count: number
+                  storage_cents: number
+                  storage_gb: number
+                  total_cents: number
+                  deleted: boolean
                 }[]
                 websockets: {
-                  [key: string]: unknown
+                  name: string
+                  identifier: string
+                  max_connections: number
+                  usage_time_cents: number
+                  usage_time_hours: number
+                  usage_time_seconds: number
+                  total_cents: number
+                  deleted: boolean
                 }[]
               }
               addons: {
@@ -11867,25 +12213,116 @@ export interface operations {
                 total_cost_cents: number
                 application_count: number
                 applications: {
-                  [key: string]: unknown
+                  identifier: string
+                  total_cost_cents: number
+                  environment_count: number
+                  deleted: boolean
                 }[]
               }
               environment_usage: {
                 total_cost_cents: number
                 items: {
-                  [key: string]: unknown
+                  identifier: string
+                  type: string
+                  compute_profile: string
+                  compute_description: string
+                  active_replicas: number
+                  total_replicas: number
+                  compute_hours: number
+                  cpu_hours: number
+                  compute_seconds: number
+                  total_cents: number
                 }[]
+                managed_queues: {
+                  total_cost_cents: number
+                  has_compute: boolean
+                  has_operations: boolean
+                  queues: {
+                    name: string
+                    compute_hours: number
+                    compute_seconds: number
+                    compute_cost_cents: number
+                    compute_sizes: {
+                      profile: string
+                      description: string
+                      hours: number
+                      seconds: number
+                      cost_cents: number
+                    }[]
+                    operations_count: number
+                    operations_millions: number
+                    operations_cost_cents: number
+                    total_cost_cents: number
+                  }[]
+                }
+                log_drains: {
+                  total_cost_cents: number
+                  drains: {
+                    name: string
+                    type: string
+                    type_label: string
+                    compute_hours: number
+                    compute_seconds: number
+                    compute_cost_cents: number
+                    volume_gb: number
+                    volume_cost_cents: number
+                    total_cost_cents: number
+                  }[]
+                }
               } | null
               private_cloud: {
                 total_cost_cents: number
                 sections: {
                   [key: string]: {
-                    [key: string]: unknown
+                    name: string
+                    key?: string
+                    prefix?: string
+                    description?: string
+                    usage_value?: string
+                    usage_amount?: number
+                    usage_unit?: string
+                    usage_seconds?: number
+                    total_cents?: number
+                    children?: {
+                      [key: string]: unknown
+                    }[]
+                    active_replicas?: number
+                    total_replicas?: number
+                    replicas?: {
+                      id: number
+                      label?: string
+                      usage_amount: number
+                      cpu_hours: number
+                      usage_seconds?: number
+                      total_cents: number
+                    }[]
                   }[]
                 }
                 instances: {
                   [key: string]: {
-                    [key: string]: unknown
+                    name: string
+                    type_label: string
+                    items: {
+                      name: string
+                      prefix?: string
+                      usage_value?: string
+                      usage_amount?: number
+                      usage_unit?: string
+                      usage_seconds?: number
+                      total_cents?: number
+                      active_replicas?: number
+                      total_replicas?: number
+                      replicas?: {
+                        id: number
+                        label?: string
+                        usage_amount: number
+                        cpu_hours: number
+                        usage_seconds?: number
+                        total_cents: number
+                      }[]
+                      compute_vcpu_label?: string
+                      compute_ram_label?: string
+                    }[]
                   }[]
                 }
               } | null
@@ -13026,6 +13463,14 @@ export const edgeNetworkRuleResourceAttributesSettingsOneOf0Action_durationValue
     }
   >['action_duration']
 > = [10, 15, 20, 30, 40, 45, 60, 90, 120, 180, 300, 480, 600, 900, 1200, 1800, 2400, 3600, 86400]
+export const edgeNetworkRuleResourceAttributesSettingsOneOf0Counting_keyValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<components>['schemas']['EdgeNetworkRuleResource']['attributes']['settings'],
+    {
+      counting_key: unknown
+    }
+  >['counting_key']
+> = ['visitor', 'asn', 'user_agent', 'header']
 export const edgeNetworkRuleResourceAttributesSettingsOneOf0Criteria_groupsCriteriasCriteriaValues: ReadonlyArray<
   Extract<
     Extract<
@@ -13423,6 +13868,9 @@ export const edgeNetworkRulesetResourceTypeValues: ReadonlyArray<
 export const environmentColorValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['EnvironmentColor']
 > = ['blue', 'green', 'orange', 'purple', 'red', 'yellow', 'cyan', 'gray']
+export const environmentInternalNetworkingAccessLevelValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['EnvironmentInternalNetworkingAccessLevel']
+> = ['all', 'specific']
 export const environmentResourceTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['EnvironmentResource']['type']
 > = ['environments']
@@ -13492,6 +13940,7 @@ export const frameworkValues: ReadonlyArray<
   'javascript',
   'go',
   'hugo',
+  'laravel-go',
   'ruby',
   'rails',
   'jekyll',
@@ -13810,6 +14259,14 @@ export const storeEdgeNetworkRuleRequestSettingsOneOf0Action_durationValues: Rea
     }
   >['action_duration']
 > = [10, 15, 20, 30, 40, 45, 60, 90, 120, 180, 300, 480, 600, 900, 1200, 1800, 2400, 3600, 86400]
+export const storeEdgeNetworkRuleRequestSettingsOneOf0Counting_keyValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<components>['schemas']['StoreEdgeNetworkRuleRequest']['settings'],
+    {
+      counting_key: unknown
+    }
+  >['counting_key']
+> = ['visitor', 'asn', 'user_agent', 'header']
 export const storeEdgeNetworkRuleRequestSettingsOneOf0Criteria_groupsCriteriasCriteriaValues: ReadonlyArray<
   Extract<
     Extract<
@@ -14307,6 +14764,14 @@ export const updateEdgeNetworkRuleRequestSettingsOneOf0Action_durationValues: Re
     }
   >['action_duration']
 > = [10, 15, 20, 30, 40, 45, 60, 90, 120, 180, 300, 480, 600, 900, 1200, 1800, 2400, 3600, 86400]
+export const updateEdgeNetworkRuleRequestSettingsOneOf0Counting_keyValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<components>['schemas']['UpdateEdgeNetworkRuleRequest']['settings'],
+    {
+      counting_key: unknown
+    }
+  >['counting_key']
+> = ['visitor', 'asn', 'user_agent', 'header']
 export const updateEdgeNetworkRuleRequestSettingsOneOf0Criteria_groupsCriteriasCriteriaValues: ReadonlyArray<
   Extract<
     Extract<
