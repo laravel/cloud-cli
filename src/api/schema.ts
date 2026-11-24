@@ -1623,6 +1623,30 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/meta/token': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Get current token
+     * @description Get details about the API token used to authenticate this request, including its permissions and expiry.
+     */
+    get: operations['public.meta.token.show']
+    put?: never
+    post?: never
+    /**
+     * Revoke current token
+     * @description Revoke the API token used to authenticate this request. The token stops working immediately, and later requests that use it return 401.
+     */
+    delete: operations['public.meta.token.destroy']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/buckets': {
     parameters: {
       query?: never
@@ -2012,6 +2036,19 @@ export interface components {
      * @enum {string}
      */
     AgentFeedbackType: 'feedback' | 'question'
+    /** ApiTokenResource */
+    ApiTokenResource: {
+      name: string
+      /** @description The permissions granted to the token. `*` means the token has every permission. */
+      abilities: string[]
+      /**
+       * Format: date-time
+       * @description When the token expires, or `null` if it never expires.
+       */
+      expires_at: string | null
+      /** Format: date-time */
+      created_at: string | null
+    }
     /** ApplicationResource */
     ApplicationResource: {
       id: string
@@ -3811,6 +3848,8 @@ export interface components {
         shutdown_timeout: number
         uses_push_to_deploy: boolean
         uses_deploy_hook: boolean
+        /** @description Whether builds clone the repository with a read-only token. Only GitHub repositories support it. */
+        uses_read_only_build_token: boolean
         /** @description The URL to send a `POST` request to in order to deploy the environment. `null` when the deploy hook is disabled or the token lacks the `environment_deploy_hook.edit` permission. */
         deploy_hook_url: string | null
         /** @description Whether visitors must sign in with HTTP basic authentication, using the username `admin`. The password is never returned. */
@@ -6403,6 +6442,8 @@ export interface components {
        */
       shutdown_timeout?: number
       uses_purge_edge_cache_on_deploy?: boolean
+      /** @description Whether builds clone the repository with a read-only token. Builds can still read other repositories in the same GitHub account or organization. Only available for GitHub repositories. Applies on the next deployment. */
+      uses_read_only_build_token?: boolean
       nightwatch_token?: string | null
       cache_strategy?: components['schemas']['CacheStrategy']
       response_headers_frame?: components['schemas']['Frame']
@@ -11527,6 +11568,76 @@ export interface operations {
               label: string
               flag: string
             }[]
+          }
+        }
+      }
+    }
+  }
+  'public.meta.token.show': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description `ApiTokenResource` */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            data: components['schemas']['ApiTokenResource']
+          }
+        }
+      }
+      /** @description An error */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /**
+             * @description Error overview.
+             * @example
+             */
+            message: string
+          }
+        }
+      }
+    }
+  }
+  'public.meta.token.destroy': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description An error */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /**
+             * @description Error overview.
+             * @example
+             */
+            message: string
           }
         }
       }

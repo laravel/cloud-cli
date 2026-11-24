@@ -114,6 +114,8 @@ export type Environment = {
   hibernationWakeUpInterval: number | null
   usesPushToDeploy: boolean
   usesDeployHook: boolean
+  /** Builds clone the repository with a read-only token. GitHub repositories only. */
+  usesReadOnlyBuildToken: boolean
   /** Runs after the deployment goes live. The API leaves it out for preview environments. */
   postDeployCommand: string | null
   /** The username is always `admin`; the password is never returned. */

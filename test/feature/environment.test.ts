@@ -27,6 +27,7 @@ const ENVIRONMENT = res(
     shutdown_timeout: 45,
     post_deploy_command: 'php artisan cache:clear',
     uses_http_basic_auth: true,
+    uses_read_only_build_token: true,
     internal_networking: {
       enabled: true,
       hostname: 'store-production.internal',
@@ -79,6 +80,7 @@ describe('environment:get', () => {
       shutdownTimeout: 45,
       postDeployCommand: 'php artisan cache:clear',
       usesHttpBasicAuth: true,
+      usesReadOnlyBuildToken: true,
       internalNetworking: {
         enabled: true,
         hostname: 'store-production.internal',
@@ -576,6 +578,18 @@ describe('environment:update', () => {
     expect(run.to('PATCH /environments/{environment}')[0]?.body).toEqual({
       uses_http_basic_auth: true,
       http_basic_auth_password: 'hunter2',
+    })
+  })
+
+  it('sends the read-only build token setting', async () => {
+    const run = await runCloud(
+      ['environment:update', 'env-1', '--read-only-build-token=false', '--force'],
+      { ...ORGANIZATION, ...READ, 'PATCH /environments/{environment}': one(ENVIRONMENT) },
+    )
+
+    succeeded(run)
+    expect(run.to('PATCH /environments/{environment}')[0]?.body).toEqual({
+      uses_read_only_build_token: false,
     })
   })
 
