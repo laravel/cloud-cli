@@ -10543,6 +10543,79 @@
         }
       }
     },
+    "\/meta\/token": {
+      "get": {
+        "operationId": "public.meta.token.show",
+        "description": "Get details about the API token used to authenticate this request, including its permissions and expiry.",
+        "summary": "Get current token",
+        "tags": ["Meta"],
+        "responses": {
+          "200": {
+            "description": "`ApiTokenResource`",
+            "content": {
+              "application\/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#\/components\/schemas\/ApiTokenResource"
+                    }
+                  },
+                  "required": ["data"]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "An error",
+            "content": {
+              "application\/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "Error overview.",
+                      "examples": [""]
+                    }
+                  },
+                  "required": ["message"]
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "public.meta.token.destroy",
+        "description": "Revoke the API token used to authenticate this request. The token stops working immediately, and later requests that use it return 401.",
+        "summary": "Revoke current token",
+        "tags": ["Meta"],
+        "responses": {
+          "204": {
+            "description": "No content"
+          },
+          "401": {
+            "description": "An error",
+            "content": {
+              "application\/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "Error overview.",
+                      "examples": [""]
+                    }
+                  },
+                  "required": ["message"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "\/buckets": {
       "get": {
         "operationId": "public.buckets.index",
@@ -13921,6 +13994,32 @@
         "enum": ["feedback", "question"],
         "title": "AgentFeedbackType"
       },
+      "ApiTokenResource": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "abilities": {
+            "type": "array",
+            "description": "The permissions granted to the token. `*` means the token has every permission.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "expires_at": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "When the token expires, or `null` if it never expires."
+          },
+          "created_at": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          }
+        },
+        "required": ["name", "abilities", "expires_at", "created_at"],
+        "title": "ApiTokenResource"
+      },
       "ApplicationResource": {
         "type": "object",
         "properties": {
@@ -17130,6 +17229,10 @@
               "uses_deploy_hook": {
                 "type": "boolean"
               },
+              "uses_read_only_build_token": {
+                "type": "boolean",
+                "description": "Whether builds clone the repository with a read-only token. Only GitHub repositories support it."
+              },
               "deploy_hook_url": {
                 "type": ["string", "null"],
                 "description": "The URL to send a `POST` request to in order to deploy the environment. `null` when the deploy hook is disabled or the token lacks the `environment_deploy_hook.edit` permission."
@@ -17335,6 +17438,7 @@
               "shutdown_timeout",
               "uses_push_to_deploy",
               "uses_deploy_hook",
+              "uses_read_only_build_token",
               "deploy_hook_url",
               "uses_http_basic_auth",
               "resend",
@@ -21428,6 +21532,10 @@
           },
           "uses_purge_edge_cache_on_deploy": {
             "type": "boolean"
+          },
+          "uses_read_only_build_token": {
+            "type": "boolean",
+            "description": "Whether builds clone the repository with a read-only token. Builds can still read other repositories in the same GitHub account or organization. Only available for GitHub repositories. Applies on the next deployment."
           },
           "nightwatch_token": {
             "type": ["string", "null"],

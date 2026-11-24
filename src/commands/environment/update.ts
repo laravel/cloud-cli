@@ -560,6 +560,13 @@ const FIELDS: readonly Field[] = [
     (environment) => environment.usesDeployHook,
   ),
   toggle(
+    'uses_read_only_build_token',
+    'read-only-build-token',
+    'Read-only build token',
+    'Clone the repository with a read-only token during builds?',
+    (environment) => environment.usesReadOnlyBuildToken,
+  ),
+  toggle(
     'uses_http_basic_auth',
     'http-basic-auth',
     'HTTP basic auth',
@@ -792,6 +799,9 @@ export default class EnvironmentUpdate extends CloudCommand {
     'push-to-deploy': trueOrFalse('Deploy automatically when the branch is pushed to'),
     'deploy-hook': trueOrFalse(
       'Enable a URL that starts a deployment when it receives a POST request',
+    ),
+    'read-only-build-token': trueOrFalse(
+      'Clone the repository with a read-only token during builds (GitHub repositories only)',
     ),
     'http-basic-auth': trueOrFalse(
       'Require visitors to sign in as `admin` with --http-basic-auth-password',

@@ -196,6 +196,7 @@
       "usesHibernation",
       "usesPushToDeploy",
       "usesDeployHook",
+      "usesReadOnlyBuildToken",
       "postDeployCommand",
       "usesHttpBasicAuth",
       "internalNetworking",
