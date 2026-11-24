@@ -211,6 +211,7 @@
       "databaseSchemaId",
       "cacheId",
       "websocketApplicationId",
+      "modelGatewayKeyId",
       "secrets",
       "resend"
     ],

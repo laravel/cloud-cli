@@ -724,6 +724,22 @@ const FIELDS: readonly Field[] = [
         fail,
       ),
   },
+  // No endpoint lists model gateway keys, so there is nothing to pick from: the id is typed.
+  {
+    key: 'model_gateway_key_id',
+    write: (body, value) => {
+      body.model_gateway_key_id = String(value)
+    },
+    label: 'Model gateway key',
+    flag: 'model-gateway-key-id',
+    was: (environment) => environment.modelGatewayKeyId,
+    ask: ({ ui }, environment, current) =>
+      ui.text({
+        label: 'Model gateway key ID',
+        defaultValue: typeof current === 'string' ? current : (environment.modelGatewayKeyId ?? ''),
+        hint: 'Leave empty to detach',
+      }),
+  },
 ]
 
 const trueOrFalse = (description: string) => booleanFlag({ description })
@@ -809,6 +825,10 @@ export default class EnvironmentUpdate extends CloudCommand {
     'cache-id': Flags.string({ description: 'Cache ID to attach (empty string to detach)' }),
     'websocket-application-id': Flags.string({
       description: 'WebSocket application ID to attach (empty string to detach)',
+    }),
+    'model-gateway-key-id': Flags.string({
+      description:
+        'Model gateway key ID to attach, exposed as LARAVEL_CLOUD_MODEL_GATEWAY_API_KEY from the next deployment (empty string to detach)',
     }),
     force: Flags.boolean({ description: 'Skip confirmation' }),
   }

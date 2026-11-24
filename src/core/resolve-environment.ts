@@ -27,6 +27,7 @@ type EnvironmentInclude =
   | 'currentDeployment'
   | 'database'
   | 'instances'
+  | 'modelGatewayKey'
   | 'primaryDomain'
   | 'websocketApplication'
 
@@ -51,6 +52,7 @@ const INCLUDES: readonly EnvironmentInclude[] = [
   'currentDeployment',
   'database',
   'instances',
+  'modelGatewayKey',
   'primaryDomain',
   'websocketApplication',
 ]

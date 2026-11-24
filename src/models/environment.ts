@@ -122,6 +122,7 @@ export const EnvironmentModel: Model<Environment, 'environments'> = defineModel<
     'databaseSchemaId',
     'cacheId',
     'websocketApplicationId',
+    'modelGatewayKeyId',
     'secrets',
     'resend',
   ],
@@ -194,6 +195,7 @@ export const EnvironmentModel: Model<Environment, 'environments'> = defineModel<
       databaseSchemaId: relationshipId(relationships?.database),
       cacheId: relationshipId(relationships?.cache),
       websocketApplicationId: relationshipId(relationships?.websocketApplication),
+      modelGatewayKeyId: relationshipId(relationships?.modelGatewayKey),
       secrets: resolveIncludedCollection(included, relationships?.secrets, 'secrets').map(
         (secret) => SecretModel.fromResource(secret, included),
       ),

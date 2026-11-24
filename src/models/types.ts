@@ -134,6 +134,7 @@ export type Environment = {
   databaseSchemaId: string | null
   cacheId: string | null
   websocketApplicationId: string | null
+  modelGatewayKeyId: string | null
   secrets: Secret[]
   /** Null when Resend is not attached. */
   resend: EnvironmentResend | null

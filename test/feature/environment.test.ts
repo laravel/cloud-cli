@@ -42,6 +42,7 @@ const ENVIRONMENT = res(
     application: rel('applications', 'app-1'),
     cache: rel('caches', 'cache-1'),
     database: rel('databaseSchemas', 'dbs-1'),
+    modelGatewayKey: rel('model_gateway_keys', 'mgk-1'),
   },
 )
 
@@ -86,6 +87,7 @@ describe('environment:get', () => {
       },
       cacheId: 'cache-1',
       databaseSchemaId: 'dbs-1',
+      modelGatewayKeyId: 'mgk-1',
       environmentVariables: [
         { key: 'APP_ENV', value: '*****' },
         { key: 'APP_KEY', value: '*****' },
@@ -100,7 +102,7 @@ describe('environment:get', () => {
     const run = await runCloud(['environment:get', 'env-1'], { ...ORGANIZATION, ...READ })
 
     expect(run.to('GET /environments/{environment}')[0]?.query.get('include')).toBe(
-      'application,branch,cache,currentDeployment,database,instances,primaryDomain,websocketApplication',
+      'application,branch,cache,currentDeployment,database,instances,modelGatewayKey,primaryDomain,websocketApplication',
     )
   })
 })
@@ -531,6 +533,30 @@ describe('environment:update', () => {
     succeeded(run)
     expect(run.to('PATCH /environments/{environment}')[0]?.body).toEqual({
       post_deploy_command: 'php artisan queue:restart',
+    })
+  })
+
+  it('attaches a model gateway key by id', async () => {
+    const run = await runCloud(
+      ['environment:update', 'env-1', '--model-gateway-key-id=mgk-2', '--force'],
+      { ...ORGANIZATION, ...READ, 'PATCH /environments/{environment}': one(ENVIRONMENT) },
+    )
+
+    succeeded(run)
+    expect(run.to('PATCH /environments/{environment}')[0]?.body).toEqual({
+      model_gateway_key_id: 'mgk-2',
+    })
+  })
+
+  it('detaches the model gateway key with an empty value', async () => {
+    const run = await runCloud(
+      ['environment:update', 'env-1', '--model-gateway-key-id=', '--force'],
+      { ...ORGANIZATION, ...READ, 'PATCH /environments/{environment}': one(ENVIRONMENT) },
+    )
+
+    succeeded(run)
+    expect(run.to('PATCH /environments/{environment}')[0]?.body).toEqual({
+      model_gateway_key_id: '',
     })
   })
 
