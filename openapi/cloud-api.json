@@ -6847,6 +6847,9 @@
                           },
                           {
                             "$ref": "#\/components\/schemas\/SecretResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/ModelGatewayKeyResource"
                           }
                         ]
                       }
@@ -6941,6 +6944,9 @@
                           },
                           {
                             "$ref": "#\/components\/schemas\/SecretResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/ModelGatewayKeyResource"
                           }
                         ]
                       }
@@ -7264,6 +7270,7 @@
                   "cache",
                   "buckets",
                   "websocketApplication",
+                  "modelGatewayKey",
                   "secrets"
                 ]
               }
@@ -7400,6 +7407,9 @@
                           },
                           {
                             "$ref": "#\/components\/schemas\/SecretResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/ModelGatewayKeyResource"
                           }
                         ]
                       }
@@ -7650,6 +7660,7 @@
                   "cache",
                   "buckets",
                   "websocketApplication",
+                  "modelGatewayKey",
                   "secrets"
                 ]
               }
@@ -7701,6 +7712,9 @@
                           },
                           {
                             "$ref": "#\/components\/schemas\/SecretResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/ModelGatewayKeyResource"
                           }
                         ]
                       }
@@ -7791,6 +7805,9 @@
                           },
                           {
                             "$ref": "#\/components\/schemas\/SecretResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/ModelGatewayKeyResource"
                           }
                         ]
                       }
@@ -7989,6 +8006,9 @@
                           },
                           {
                             "$ref": "#\/components\/schemas\/SecretResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/ModelGatewayKeyResource"
                           }
                         ]
                       }
@@ -8084,6 +8104,9 @@
                           },
                           {
                             "$ref": "#\/components\/schemas\/SecretResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/ModelGatewayKeyResource"
                           }
                         ]
                       }
@@ -8180,6 +8203,9 @@
                           },
                           {
                             "$ref": "#\/components\/schemas\/SecretResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/ModelGatewayKeyResource"
                           }
                         ]
                       }
@@ -8294,6 +8320,9 @@
                           },
                           {
                             "$ref": "#\/components\/schemas\/SecretResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/ModelGatewayKeyResource"
                           }
                         ]
                       }
@@ -8390,6 +8419,9 @@
                           },
                           {
                             "$ref": "#\/components\/schemas\/SecretResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/ModelGatewayKeyResource"
                           }
                         ]
                       }
@@ -8845,6 +8877,9 @@
                           },
                           {
                             "$ref": "#\/components\/schemas\/SecretResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/ModelGatewayKeyResource"
                           }
                         ]
                       }
@@ -8940,6 +8975,9 @@
                           },
                           {
                             "$ref": "#\/components\/schemas\/SecretResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/ModelGatewayKeyResource"
                           }
                         ]
                       }
@@ -9033,6 +9071,9 @@
                           },
                           {
                             "$ref": "#\/components\/schemas\/SecretResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/ModelGatewayKeyResource"
                           }
                         ]
                       }
@@ -9130,6 +9171,9 @@
                           },
                           {
                             "$ref": "#\/components\/schemas\/SecretResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/ModelGatewayKeyResource"
                           }
                         ]
                       }
@@ -14743,6 +14787,19 @@
       "CreateApplicationRequest": {
         "type": "object",
         "properties": {
+          "serving": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "$ref": "#\/components\/schemas\/ServingMode"
+              },
+              "root": {
+                "type": ["string", "null"],
+                "maxLength": 255
+              }
+            },
+            "required": ["mode", "root"]
+          },
           "starter_kit": {
             "anyOf": [
               {
@@ -14924,6 +14981,19 @@
       "CreateEnvironmentRequest": {
         "type": "object",
         "properties": {
+          "serving": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "$ref": "#\/components\/schemas\/ServingMode"
+              },
+              "root": {
+                "type": ["string", "null"],
+                "maxLength": 255
+              }
+            },
+            "required": ["mode", "root"]
+          },
           "build_command": {
             "type": ["string", "null"],
             "description": "Optional build command. Omit it or send null to skip the build command for a static website.",
@@ -17253,6 +17323,7 @@
               "framework",
               "language",
               "php_major_version",
+              "serving",
               "build_command",
               "node_version",
               "deploy_command",
@@ -17444,6 +17515,22 @@
                     "items": {
                       "$ref": "#\/components\/schemas\/SecretResourceIdentifier"
                     }
+                  }
+                },
+                "required": ["data"]
+              },
+              "modelGatewayKey": {
+                "type": "object",
+                "properties": {
+                  "data": {
+                    "anyOf": [
+                      {
+                        "$ref": "#\/components\/schemas\/ModelGatewayKeyResourceIdentifier"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": ["data"]
@@ -18208,6 +18295,103 @@
         "required": ["id", "type"],
         "title": "ManagedQueueFailedJobResource"
       },
+      "ModelGatewayKeyAccessLevel": {
+        "type": "string",
+        "enum": ["internal", "external"],
+        "title": "ModelGatewayKeyAccessLevel"
+      },
+      "ModelGatewayKeyResource": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": ["model_gateway_keys"]
+          },
+          "attributes": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "key": {
+                "type": "string",
+                "description": "The key to send as a bearer token to the Model gateway. Returned only when the key is created, and it cannot be retrieved again."
+              },
+              "prefix": {
+                "type": "string",
+                "description": "The prefix every key starts with."
+              },
+              "last_four": {
+                "type": "string",
+                "description": "The last four characters of the key, to tell keys apart."
+              },
+              "access_level": {
+                "description": "`internal` keys are accepted only from environments on Laravel Cloud. `external` keys are accepted from anywhere.",
+                "$ref": "#\/components\/schemas\/ModelGatewayKeyAccessLevel"
+              },
+              "last_accessed_at": {
+                "type": ["string", "null"],
+                "format": "date-time",
+                "description": "When the key was last used to call the gateway, or null when it has never been used."
+              },
+              "revoked_at": {
+                "type": ["string", "null"],
+                "format": "date-time",
+                "description": "When the key was revoked, or null when it is active. A revoked key is rejected by the gateway."
+              },
+              "created_at": {
+                "type": ["string", "null"],
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "name",
+              "prefix",
+              "last_four",
+              "access_level",
+              "last_accessed_at",
+              "revoked_at",
+              "created_at"
+            ]
+          },
+          "relationships": {
+            "type": "object",
+            "properties": {
+              "environments": {
+                "type": "object",
+                "properties": {
+                  "data": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#\/components\/schemas\/EnvironmentResourceIdentifier"
+                    }
+                  }
+                },
+                "required": ["data"]
+              }
+            }
+          }
+        },
+        "required": ["id", "type"],
+        "title": "ModelGatewayKeyResource"
+      },
+      "ModelGatewayKeyResourceIdentifier": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["model_gateway_keys"]
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": ["type", "id"],
+        "title": "ModelGatewayKeyResourceIdentifier"
+      },
       "NodeVersion": {
         "type": "string",
         "enum": ["20", "22", "24", "26"],
@@ -18783,6 +18967,11 @@
         },
         "required": ["type", "id"],
         "title": "SecretResourceIdentifier"
+      },
+      "ServingMode": {
+        "type": "string",
+        "enum": ["process", "static"],
+        "title": "ServingMode"
       },
       "SimplifiedDomainResource": {
         "type": "object",
@@ -21186,6 +21375,10 @@
             "type": ["string", "null"],
             "description": "The identifier of the cache to attach to the environment. Send null or an empty string to detach the cache, or skip it entirely to leave it unchanged."
           },
+          "model_gateway_key_id": {
+            "type": ["string", "null"],
+            "description": "The identifier of the Model gateway key to attach to the environment. From its next deployment, the environment receives the key as `LARAVEL_CLOUD_MODEL_GATEWAY_API_KEY`. An environment has one key at a time, so this replaces any attached key. Send null or an empty string to detach the key, or skip it entirely to leave it unchanged."
+          },
           "websocket_application_id": {
             "type": ["string", "null"],
             "description": "The identifier of the WebSocket application to attach to the environment. Send null or an empty string to detach the WebSocket application, or skip it entirely to leave it unchanged."
@@ -21359,6 +21552,7 @@
         "properties": {
           "name": {
             "type": "string",
+            "description": "Managed queues cannot be renamed; send their current name or omit it.",
             "minLength": 2,
             "maxLength": 40
           },

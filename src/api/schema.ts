@@ -2388,6 +2388,10 @@ export interface components {
     CorsHttpMethod: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'HEAD'
     /** CreateApplicationRequest */
     CreateApplicationRequest: {
+      serving?: {
+        mode: components['schemas']['ServingMode']
+        root: string | null
+      }
       starter_kit?: components['schemas']['StarterKit'] | null
       /** @description Optional build command. Omit it or send null to skip the build command for a static website. */
       build_command?: string | null
@@ -2475,6 +2479,10 @@ export interface components {
     }
     /** CreateEnvironmentRequest */
     CreateEnvironmentRequest: {
+      serving?: {
+        mode: components['schemas']['ServingMode']
+        root: string | null
+      }
       /** @description Optional build command. Omit it or send null to skip the build command for a static website. */
       build_command?: string | null
       branch: string
@@ -3787,7 +3795,7 @@ export interface components {
         framework: components['schemas']['Framework']
         language: components['schemas']['Language']
         php_major_version: string
-        serving?: string
+        serving: string
         build_command: string | null
         node_version: components['schemas']['NodeVersion']
         deploy_command: string | null
@@ -3891,6 +3899,9 @@ export interface components {
         }
         secrets?: {
           data: components['schemas']['SecretResourceIdentifier'][]
+        }
+        modelGatewayKey?: {
+          data: components['schemas']['ModelGatewayKeyResourceIdentifier'] | null
         }
       }
       links: {
@@ -4264,6 +4275,51 @@ export interface components {
       }
     }
     /**
+     * ModelGatewayKeyAccessLevel
+     * @enum {string}
+     */
+    ModelGatewayKeyAccessLevel: 'internal' | 'external'
+    /** ModelGatewayKeyResource */
+    ModelGatewayKeyResource: {
+      id: string
+      /** @enum {string} */
+      type: 'model_gateway_keys'
+      attributes?: {
+        name: string
+        /** @description The key to send as a bearer token to the Model gateway. Returned only when the key is created, and it cannot be retrieved again. */
+        key?: string
+        /** @description The prefix every key starts with. */
+        prefix: string
+        /** @description The last four characters of the key, to tell keys apart. */
+        last_four: string
+        /** @description `internal` keys are accepted only from environments on Laravel Cloud. `external` keys are accepted from anywhere. */
+        access_level: components['schemas']['ModelGatewayKeyAccessLevel']
+        /**
+         * Format: date-time
+         * @description When the key was last used to call the gateway, or null when it has never been used.
+         */
+        last_accessed_at: string | null
+        /**
+         * Format: date-time
+         * @description When the key was revoked, or null when it is active. A revoked key is rejected by the gateway.
+         */
+        revoked_at: string | null
+        /** Format: date-time */
+        created_at: string | null
+      }
+      relationships?: {
+        environments?: {
+          data: components['schemas']['EnvironmentResourceIdentifier'][]
+        }
+      }
+    }
+    /** ModelGatewayKeyResourceIdentifier */
+    ModelGatewayKeyResourceIdentifier: {
+      /** @enum {string} */
+      type: 'model_gateway_keys'
+      id: string
+    }
+    /**
      * NodeVersion
      * @enum {string}
      */
@@ -4508,6 +4564,11 @@ export interface components {
       type: 'secrets'
       id: string
     }
+    /**
+     * ServingMode
+     * @enum {string}
+     */
+    ServingMode: 'process' | 'static'
     /** SimplifiedDomainResource */
     SimplifiedDomainResource: {
       id: string
@@ -6322,6 +6383,8 @@ export interface components {
       database_schema_id?: string | null
       /** @description The identifier of the cache to attach to the environment. Send null or an empty string to detach the cache, or skip it entirely to leave it unchanged. */
       cache_id?: string | null
+      /** @description The identifier of the Model gateway key to attach to the environment. From its next deployment, the environment receives the key as `LARAVEL_CLOUD_MODEL_GATEWAY_API_KEY`. An environment has one key at a time, so this replaces any attached key. Send null or an empty string to detach the key, or skip it entirely to leave it unchanged. */
+      model_gateway_key_id?: string | null
       /** @description The identifier of the WebSocket application to attach to the environment. Send null or an empty string to detach the WebSocket application, or skip it entirely to leave it unchanged. */
       websocket_application_id?: string | null
       /** @description An array of the object storage buckets that should be attached to the environment. Send an empty array ([]) to detach all buckets. */
@@ -6377,6 +6440,7 @@ export interface components {
     }
     /** UpdateInstanceRequest */
     UpdateInstanceRequest: {
+      /** @description Managed queues cannot be renamed; send their current name or omit it. */
       name?: string
       size?: components['schemas']['InstanceSize']
       /** @description The autoscaling strategy. The `dedicated.c-0.25vcpu-512mb` and `dedicated.c-0.5vcpu-1gb` sizes only support `none`. */
@@ -9812,6 +9876,7 @@ export interface operations {
               | components['schemas']['FilesystemResource']
               | components['schemas']['WebsocketApplicationResource']
               | components['schemas']['SecretResource']
+              | components['schemas']['ModelGatewayKeyResource']
             )[]
           }
         }
@@ -9879,6 +9944,7 @@ export interface operations {
               | components['schemas']['FilesystemResource']
               | components['schemas']['WebsocketApplicationResource']
               | components['schemas']['SecretResource']
+              | components['schemas']['ModelGatewayKeyResource']
             )[]
           }
         }
@@ -10003,6 +10069,7 @@ export interface operations {
           | 'cache'
           | 'buckets'
           | 'websocketApplication'
+          | 'modelGatewayKey'
           | 'secrets'
         )[]
         page?: number
@@ -10061,6 +10128,7 @@ export interface operations {
               | components['schemas']['FilesystemResource']
               | components['schemas']['WebsocketApplicationResource']
               | components['schemas']['SecretResource']
+              | components['schemas']['ModelGatewayKeyResource']
             )[]
           }
         }
@@ -10170,6 +10238,7 @@ export interface operations {
           | 'cache'
           | 'buckets'
           | 'websocketApplication'
+          | 'modelGatewayKey'
           | 'secrets'
         )[]
       }
@@ -10201,6 +10270,7 @@ export interface operations {
               | components['schemas']['FilesystemResource']
               | components['schemas']['WebsocketApplicationResource']
               | components['schemas']['SecretResource']
+              | components['schemas']['ModelGatewayKeyResource']
             )[]
           }
         }
@@ -10269,6 +10339,7 @@ export interface operations {
               | components['schemas']['FilesystemResource']
               | components['schemas']['WebsocketApplicationResource']
               | components['schemas']['SecretResource']
+              | components['schemas']['ModelGatewayKeyResource']
             )[]
           }
         }
@@ -10345,6 +10416,7 @@ export interface operations {
               | components['schemas']['FilesystemResource']
               | components['schemas']['WebsocketApplicationResource']
               | components['schemas']['SecretResource']
+              | components['schemas']['ModelGatewayKeyResource']
             )[]
           }
         }
@@ -10389,6 +10461,7 @@ export interface operations {
               | components['schemas']['FilesystemResource']
               | components['schemas']['WebsocketApplicationResource']
               | components['schemas']['SecretResource']
+              | components['schemas']['ModelGatewayKeyResource']
             )[]
           }
         }
@@ -10433,6 +10506,7 @@ export interface operations {
               | components['schemas']['FilesystemResource']
               | components['schemas']['WebsocketApplicationResource']
               | components['schemas']['SecretResource']
+              | components['schemas']['ModelGatewayKeyResource']
             )[]
           }
         }
@@ -10492,6 +10566,7 @@ export interface operations {
               | components['schemas']['FilesystemResource']
               | components['schemas']['WebsocketApplicationResource']
               | components['schemas']['SecretResource']
+              | components['schemas']['ModelGatewayKeyResource']
             )[]
           }
         }
@@ -10536,6 +10611,7 @@ export interface operations {
               | components['schemas']['FilesystemResource']
               | components['schemas']['WebsocketApplicationResource']
               | components['schemas']['SecretResource']
+              | components['schemas']['ModelGatewayKeyResource']
             )[]
           }
         }
@@ -10685,6 +10761,7 @@ export interface operations {
               | components['schemas']['FilesystemResource']
               | components['schemas']['WebsocketApplicationResource']
               | components['schemas']['SecretResource']
+              | components['schemas']['ModelGatewayKeyResource']
             )[]
           }
         }
@@ -10727,6 +10804,7 @@ export interface operations {
               | components['schemas']['FilesystemResource']
               | components['schemas']['WebsocketApplicationResource']
               | components['schemas']['SecretResource']
+              | components['schemas']['ModelGatewayKeyResource']
             )[]
           }
         }
@@ -10770,6 +10848,7 @@ export interface operations {
               | components['schemas']['FilesystemResource']
               | components['schemas']['WebsocketApplicationResource']
               | components['schemas']['SecretResource']
+              | components['schemas']['ModelGatewayKeyResource']
             )[]
           }
         }
@@ -10838,6 +10917,7 @@ export interface operations {
               | components['schemas']['FilesystemResource']
               | components['schemas']['WebsocketApplicationResource']
               | components['schemas']['SecretResource']
+              | components['schemas']['ModelGatewayKeyResource']
             )[]
           }
         }
@@ -12985,6 +13065,7 @@ export const pathsApplicationsApplicationEnvironmentsGetParametersQueryIncludeVa
   'cache',
   'buckets',
   'websocketApplication',
+  'modelGatewayKey',
   'secrets',
 ]
 export const pathsEnvironmentsEnvironmentLogsGetResponses200ContentApplicationJsonMetaTypeAnyOf1Values: ReadonlyArray<
@@ -13003,6 +13084,7 @@ export const pathsEnvironmentsEnvironmentGetParametersQueryIncludeValues: Readon
   'cache',
   'buckets',
   'websocketApplication',
+  'modelGatewayKey',
   'secrets',
 ]
 export const pathsEnvironmentsEnvironmentInstancesGetParametersQueryIncludeValues: ReadonlyArray<
@@ -14053,6 +14135,15 @@ export const instanceTypeValues: ReadonlyArray<
 export const languageValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['Language']
 > = ['html', 'php', 'javascript', 'python', 'go', 'ruby', 'java', 'rust']
+export const modelGatewayKeyAccessLevelValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['ModelGatewayKeyAccessLevel']
+> = ['internal', 'external']
+export const modelGatewayKeyResourceTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['ModelGatewayKeyResource']['type']
+> = ['model_gateway_keys']
+export const modelGatewayKeyResourceIdentifierTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['ModelGatewayKeyResourceIdentifier']['type']
+> = ['model_gateway_keys']
 export const nodeVersionValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['NodeVersion']
 > = ['20', '22', '24', '26']
@@ -14127,6 +14218,9 @@ export const secretResourceTypeValues: ReadonlyArray<
 export const secretResourceIdentifierTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['SecretResourceIdentifier']['type']
 > = ['secrets']
+export const servingModeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['ServingMode']
+> = ['process', 'static']
 export const simplifiedDomainResourceTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['SimplifiedDomainResource']['type']
 > = ['domains']
