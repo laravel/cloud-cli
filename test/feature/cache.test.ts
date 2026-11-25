@@ -497,6 +497,73 @@ describe('cache:delete', () => {
   })
 })
 
+const withStatus = (status: string) =>
+  res('caches', 'cache-1', { ...CACHE.attributes, status }, CACHE.relationships)
+
+describe('cache:start', () => {
+  it('starts the cache and emits what the API answered', async () => {
+    const run = await runCloud(['cache:start', 'sessions'], {
+      ...ORGANIZATION,
+      ...READ,
+      'POST /caches/{cache}/start': one(withStatus('available')),
+    })
+
+    succeeded(run)
+    expect(run.to('POST /caches/{cache}/start')).toHaveLength(1)
+    expect(run.to('POST /caches/{cache}/start')[0]?.path).toContain('/caches/cache-1/start')
+    expect(run.payload).toMatchObject({
+      id: 'cache-1',
+      name: 'sessions',
+      status: 'available',
+      connection: { password: '*****' },
+      environmentIds: ['env-1'],
+    })
+  })
+
+  it('reports why the API refused', async () => {
+    const run = await runCloud(['cache:start', 'cache-1'], {
+      ...ORGANIZATION,
+      ...READ,
+      'POST /caches/{cache}/start': {
+        status: 422,
+        body: {
+          message: 'The cache is already running.',
+          errors: { global: ['The cache is already running.'] },
+        },
+      },
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.stderr).toContain('The cache is already running.')
+  })
+})
+
+describe('cache:stop', () => {
+  it('refuses without --force when nobody can confirm', async () => {
+    const run = await runCloud(['cache:stop', 'cache-1'], {
+      ...ORGANIZATION,
+      ...READ,
+      'POST /caches/{cache}/stop': one(withStatus('stopped')),
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error).toMatchObject({ code: 'force_required' })
+    expect(run.to('POST /caches/{cache}/stop')).toHaveLength(0)
+  })
+
+  it('stops the cache once --force is given and emits it', async () => {
+    const run = await runCloud(['cache:stop', 'cache-1', '--force'], {
+      ...ORGANIZATION,
+      ...READ,
+      'POST /caches/{cache}/stop': one(withStatus('stopped')),
+    })
+
+    succeeded(run)
+    expect(run.to('POST /caches/{cache}/stop')).toHaveLength(1)
+    expect(run.payload).toMatchObject({ id: 'cache-1', name: 'sessions', status: 'stopped' })
+  })
+})
+
 describe('cache:types', () => {
   it('emits what the API serves, capabilities included', async () => {
     const run = await runCloud(['cache:types'], { ...ORGANIZATION, ...TYPES })

@@ -1883,6 +1883,116 @@
         }
       }
     },
+    "\/caches\/{cache}\/start": {
+      "post": {
+        "operationId": "public.caches.start",
+        "description": "Start a stopped Laravel Valkey cache.",
+        "summary": "Start cache",
+        "tags": ["Caches"],
+        "parameters": [
+          {
+            "name": "cache",
+            "in": "path",
+            "required": true,
+            "description": "The cache identifier",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`CacheResource`",
+            "content": {
+              "application\/vnd.api+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#\/components\/schemas\/CacheResource"
+                    },
+                    "included": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#\/components\/schemas\/EnvironmentResource"
+                      }
+                    }
+                  },
+                  "required": ["data"]
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#\/components\/responses\/AuthorizationException"
+          },
+          "404": {
+            "$ref": "#\/components\/responses\/ModelNotFoundException"
+          },
+          "422": {
+            "$ref": "#\/components\/responses\/ValidationException"
+          }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `cache.edit`\n<\/Callout>"
+        }
+      }
+    },
+    "\/caches\/{cache}\/stop": {
+      "post": {
+        "operationId": "public.caches.stop",
+        "description": "Stop a Laravel Valkey cache. Environments cannot connect to it until it is started again.",
+        "summary": "Stop cache",
+        "tags": ["Caches"],
+        "parameters": [
+          {
+            "name": "cache",
+            "in": "path",
+            "required": true,
+            "description": "The cache identifier",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`CacheResource`",
+            "content": {
+              "application\/vnd.api+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#\/components\/schemas\/CacheResource"
+                    },
+                    "included": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#\/components\/schemas\/EnvironmentResource"
+                      }
+                    }
+                  },
+                  "required": ["data"]
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#\/components\/responses\/AuthorizationException"
+          },
+          "404": {
+            "$ref": "#\/components\/responses\/ModelNotFoundException"
+          },
+          "422": {
+            "$ref": "#\/components\/responses\/ValidationException"
+          }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `cache.edit`\n<\/Callout>"
+        }
+      }
+    },
     "\/caches\/{cache}\/metrics": {
       "get": {
         "operationId": "public.caches.metrics",

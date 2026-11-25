@@ -33,6 +33,8 @@ import CacheDelete from './commands/cache/delete.js'
 import CacheGet from './commands/cache/get.js'
 import CacheList from './commands/cache/list.js'
 import CacheMetrics from './commands/cache/metrics.js'
+import CacheStart from './commands/cache/start.js'
+import CacheStop from './commands/cache/stop.js'
 import CacheTypes from './commands/cache/types.js'
 import CacheUpdate from './commands/cache/update.js'
 import CommandGet from './commands/command/get.js'
@@ -171,6 +173,8 @@ export const COMMANDS = {
   'cache:get': CacheGet,
   'cache:list': CacheList,
   'cache:metrics': CacheMetrics,
+  'cache:start': CacheStart,
+  'cache:stop': CacheStop,
   'cache:types': CacheTypes,
   'cache:update': CacheUpdate,
   'command:get': CommandGet,
