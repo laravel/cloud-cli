@@ -2007,6 +2007,46 @@ export interface paths {
     patch: operations['public.websocket-servers.update']
     trace?: never
   }
+  '/websocket-servers/{websocketServer}/start': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Start WebSocket cluster
+     * @description Start a stopped Laravel Reverb WebSocket cluster.
+     */
+    post: operations['public.websocket-servers.start']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/websocket-servers/{websocketServer}/stop': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Stop WebSocket cluster
+     * @description Stop a Laravel Reverb WebSocket cluster. Its applications stop accepting connections until it is started again.
+     */
+    post: operations['public.websocket-servers.stop']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/websocket-servers/{websocketServer}/metrics': {
     parameters: {
       query?: never
@@ -12992,6 +13032,64 @@ export interface operations {
         'application/json': components['schemas']['UpdateWebsocketServerRequest']
       }
     }
+    responses: {
+      /** @description `WebsocketServerResource` */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/vnd.api+json': {
+            data: components['schemas']['WebsocketServerResource']
+            included?: components['schemas']['WebsocketApplicationResource'][]
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+      422: components['responses']['ValidationException']
+    }
+  }
+  'public.websocket-servers.start': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description The websocket server identifier */
+        websocketServer: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description `WebsocketServerResource` */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/vnd.api+json': {
+            data: components['schemas']['WebsocketServerResource']
+            included?: components['schemas']['WebsocketApplicationResource'][]
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+      422: components['responses']['ValidationException']
+    }
+  }
+  'public.websocket-servers.stop': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description The websocket server identifier */
+        websocketServer: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
     responses: {
       /** @description `WebsocketServerResource` */
       200: {
