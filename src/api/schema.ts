@@ -426,6 +426,46 @@ export interface paths {
     patch: operations['public.databases.clusters.update']
     trace?: never
   }
+  '/databases/clusters/{database}/start': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Start database cluster
+     * @description Start a stopped Laravel MySQL or Serverless Postgres database cluster. A Serverless Postgres cluster gets a new hostname when it starts, so redeploy connected environments once it is running; `data.meta.redeploy_required` is `true` in that case.
+     */
+    post: operations['public.databases.clusters.start']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/databases/clusters/{database}/stop': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Stop database cluster
+     * @description Stop a Laravel MySQL or Serverless Postgres database cluster. Its data is kept, but environments cannot connect to it until it is started again.
+     */
+    post: operations['public.databases.clusters.stop']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/databases/clusters/{database}/metrics': {
     parameters: {
       query?: never
@@ -8151,6 +8191,64 @@ export interface operations {
         'application/json': components['schemas']['UpdateDatabaseRequest']
       }
     }
+    responses: {
+      /** @description `DatabaseResource` */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/vnd.api+json': {
+            data: components['schemas']['DatabaseResource']
+            included?: components['schemas']['DatabaseSchemaResource'][]
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+      422: components['responses']['ValidationException']
+    }
+  }
+  'public.databases.clusters.start': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description The database identifier */
+        database: string | null
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description `DatabaseResource` */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/vnd.api+json': {
+            data: components['schemas']['DatabaseResource']
+            included?: components['schemas']['DatabaseSchemaResource'][]
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+      422: components['responses']['ValidationException']
+    }
+  }
+  'public.databases.clusters.stop': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description The database identifier */
+        database: string | null
+      }
+      cookie?: never
+    }
+    requestBody?: never
     responses: {
       /** @description `DatabaseResource` */
       200: {
