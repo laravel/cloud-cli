@@ -148,7 +148,9 @@
       "initiatorId",
       "initiator",
       "slug",
-      "hibernationWakeUpInterval"
+      "hibernationWakeUpInterval",
+      "trigger",
+      "triggerReference"
     ],
     "domain": [
       "id",

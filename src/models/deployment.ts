@@ -42,6 +42,8 @@ export const DeploymentModel: Model<Deployment, 'deployments'> = defineModel<Dep
     'initiator',
     'slug',
     'hibernationWakeUpInterval',
+    'trigger',
+    'triggerReference',
   ],
   defaultIncludes: [],
   mask: (deployment, reveal) => ({
@@ -96,6 +98,8 @@ export const DeploymentModel: Model<Deployment, 'deployments'> = defineModel<Dep
       })(),
       slug: attributes?.slug ?? null,
       hibernationWakeUpInterval: attributes?.hibernation_wake_up_interval ?? null,
+      trigger: attributes?.trigger ?? null,
+      triggerReference: attributes?.trigger_reference ?? null,
     }
   },
 })

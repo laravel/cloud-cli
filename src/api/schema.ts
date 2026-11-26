@@ -2960,6 +2960,9 @@ export interface components {
         started_at: string | null
         /** Format: date-time */
         finished_at: string | null
+        trigger: components['schemas']['DeploymentTrigger'] | null
+        /** @description What a deployment Laravel Cloud started addresses, such as the CVE a patch fixes. Null when `trigger` is null. */
+        trigger_reference: string | null
       }
       relationships?: {
         environment?: {
@@ -2999,6 +3002,15 @@ export interface components {
       | 'deployment.running'
       | 'deployment.succeeded'
       | 'deployment.failed'
+    /**
+     * DeploymentTrigger
+     * @description Why the platform, not the customer, started a deployment. Null on a deployment the customer or their automation started.
+     *     | |
+     *     |---|
+     *     | `patch` <br/> A patch campaign deployed the environment's current code onto a rebased image. |
+     * @enum {string}
+     */
+    DeploymentTrigger: 'patch'
     /**
      * DomainActionRequired
      * @enum {string}
@@ -13587,6 +13599,9 @@ export const deploymentStatusValues: ReadonlyArray<
   'deployment.succeeded',
   'deployment.failed',
 ]
+export const deploymentTriggerValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['DeploymentTrigger']
+> = ['patch']
 export const domainActionRequiredValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['DomainActionRequired']
 > = ['add_txt_records', 'add_dns_records', 'failed']

@@ -165,6 +165,10 @@ export type Deployment = {
   slug: string | null
   /** Minutes between the wake-ups that keep a hibernating deployment warm; null when off. */
   hibernationWakeUpInterval: number | null
+  /** Why Cloud started the deployment itself (`patch`); null when a person or automation did. */
+  trigger: string | null
+  /** What a deployment Cloud started addresses, such as the CVE a patch fixes. */
+  triggerReference: string | null
 }
 
 export type User = {
