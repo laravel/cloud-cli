@@ -122,6 +122,12 @@ export type Environment = {
   usesHttpBasicAuth: boolean
   /** Null when the API sent none. */
   internalNetworking: EnvironmentInternalNetworking | null
+  /** The dedicated cluster the environment runs on; null on shared compute. */
+  clusterId: string | null
+  /** The IAM role the application assumes. Sent only on a dedicated cluster with bring your own IAM role. */
+  awsRoleArn: string | null
+  /** The trust policy, as JSON, the role in `awsRoleArn` must have. Sent alongside it. */
+  awsTrustPolicy: string | null
   environmentVariables: EnvironmentVariable[]
   /** Passed through from the API untouched; `[]` when the API omits it. */
   networkSettings: Record<string, unknown> | unknown[]

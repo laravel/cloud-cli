@@ -3851,6 +3851,8 @@ export interface components {
         slug: string
         status: components['schemas']['EnvironmentStatus']
         color: components['schemas']['EnvironmentColor']
+        /** @description The identifier of the dedicated cluster the environment runs on. `null` on shared compute. */
+        cluster_id: string | null
         created_from_automation: boolean
         pull_request: null
         vanity_domain: string
@@ -3871,6 +3873,10 @@ export interface components {
         timeout: number
         /** @description The number of seconds to wait before stopping the previous deployment's compute instances, allowing it to finish processing requests and jobs after a new deployment becomes active. Changes take effect on the next deployment. */
         shutdown_timeout: number
+        /** @description The ARN of the IAM role the environment's application assumes to access AWS. `null` when none is set. Only present for an environment on a dedicated cluster, in an organization with bring your own IAM role enabled, when the token may view the environment. Changes take effect on the next deployment. */
+        aws_role_arn?: string | null
+        /** @description The trust policy, as JSON, that the IAM role in `aws_role_arn` must have so the environment can assume it. Present when `aws_role_arn` is. */
+        aws_trust_policy?: string
         uses_push_to_deploy: boolean
         uses_deploy_hook: boolean
         /** @description Whether builds clone the repository with a read-only token. Only GitHub repositories support it. */
@@ -6471,6 +6477,8 @@ export interface components {
        * @example 30
        */
       shutdown_timeout?: number
+      /** @description The ARN of the IAM role the environment's application assumes to access AWS, such as `arn:aws:iam::123456789012:role/laravel-cloud`. The role must trust the environment's `aws_trust_policy`. Only for an environment on a dedicated cluster, in an organization with bring your own IAM role enabled. Send null to remove the role. Applies on the next deployment. */
+      aws_role_arn?: string | null
       uses_purge_edge_cache_on_deploy?: boolean
       /** @description Whether builds clone the repository with a read-only token. Builds can still read other repositories in the same GitHub account or organization. Only available for GitHub repositories. Applies on the next deployment. */
       uses_read_only_build_token?: boolean

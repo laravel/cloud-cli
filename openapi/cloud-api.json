@@ -17299,6 +17299,10 @@
               "color": {
                 "$ref": "#\/components\/schemas\/EnvironmentColor"
               },
+              "cluster_id": {
+                "type": ["string", "null"],
+                "description": "The identifier of the dedicated cluster the environment runs on. `null` on shared compute."
+              },
               "created_from_automation": {
                 "type": "boolean"
               },
@@ -17352,6 +17356,14 @@
               "shutdown_timeout": {
                 "type": "integer",
                 "description": "The number of seconds to wait before stopping the previous deployment's compute instances, allowing it to finish processing requests and jobs after a new deployment becomes active. Changes take effect on the next deployment."
+              },
+              "aws_role_arn": {
+                "type": ["string", "null"],
+                "description": "The ARN of the IAM role the environment's application assumes to access AWS. `null` when none is set. Only present for an environment on a dedicated cluster, in an organization with bring your own IAM role enabled, when the token may view the environment. Changes take effect on the next deployment."
+              },
+              "aws_trust_policy": {
+                "type": "string",
+                "description": "The trust policy, as JSON, that the IAM role in `aws_role_arn` must have so the environment can assume it. Present when `aws_role_arn` is."
               },
               "uses_push_to_deploy": {
                 "type": "boolean"
@@ -17550,6 +17562,7 @@
               "slug",
               "status",
               "color",
+              "cluster_id",
               "created_from_automation",
               "pull_request",
               "vanity_domain",
@@ -21670,6 +21683,10 @@
             "examples": [30],
             "minimum": 1,
             "maximum": 600
+          },
+          "aws_role_arn": {
+            "type": ["string", "null"],
+            "description": "The ARN of the IAM role the environment's application assumes to access AWS, such as `arn:aws:iam::123456789012:role\/laravel-cloud`. The role must trust the environment's `aws_trust_policy`. Only for an environment on a dedicated cluster, in an organization with bring your own IAM role enabled. Send null to remove the role. Applies on the next deployment."
           },
           "uses_purge_edge_cache_on_deploy": {
             "type": "boolean"

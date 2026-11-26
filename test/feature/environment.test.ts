@@ -28,6 +28,9 @@ const ENVIRONMENT = res(
     post_deploy_command: 'php artisan cache:clear',
     uses_http_basic_auth: true,
     uses_read_only_build_token: true,
+    cluster_id: 'cluster-1',
+    aws_role_arn: 'arn:aws:iam::123456789012:role/laravel-cloud',
+    aws_trust_policy: '{"Version":"2012-10-17","Statement":[]}',
     internal_networking: {
       enabled: true,
       hostname: 'store-production.internal',
@@ -87,6 +90,9 @@ describe('environment:get', () => {
         accessLevel: 'specific',
         environmentIds: ['env-2'],
       },
+      clusterId: 'cluster-1',
+      awsRoleArn: 'arn:aws:iam::123456789012:role/laravel-cloud',
+      awsTrustPolicy: '{"Version":"2012-10-17","Statement":[]}',
       cacheId: 'cache-1',
       databaseSchemaId: 'dbs-1',
       modelGatewayKeyId: 'mgk-1',
@@ -590,6 +596,39 @@ describe('environment:update', () => {
     succeeded(run)
     expect(run.to('PATCH /environments/{environment}')[0]?.body).toEqual({
       uses_read_only_build_token: false,
+    })
+  })
+
+  it('sends the AWS role ARN, and null for an empty one', async () => {
+    const routes = {
+      ...ORGANIZATION,
+      ...READ,
+      'PATCH /environments/{environment}': one(ENVIRONMENT),
+    }
+
+    const set = await runCloud(
+      [
+        'environment:update',
+        'env-1',
+        '--aws-role-arn=arn:aws:iam::123456789012:role/storefront',
+        '--force',
+      ],
+      routes,
+    )
+
+    succeeded(set)
+    expect(set.to('PATCH /environments/{environment}')[0]?.body).toEqual({
+      aws_role_arn: 'arn:aws:iam::123456789012:role/storefront',
+    })
+
+    const removed = await runCloud(
+      ['environment:update', 'env-1', '--aws-role-arn=', '--force'],
+      routes,
+    )
+
+    succeeded(removed)
+    expect(removed.to('PATCH /environments/{environment}')[0]?.body).toEqual({
+      aws_role_arn: null,
     })
   })
 
