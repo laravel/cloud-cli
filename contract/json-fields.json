@@ -9,6 +9,7 @@
       "deploymentIds",
       "repositoryFullName",
       "repositoryBranch",
+      "sourceControlProviderType",
       "slackChannel",
       "avatarUrl",
       "rootDirectory",

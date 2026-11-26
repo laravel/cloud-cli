@@ -584,16 +584,7 @@
           "content": {
             "multipart\/form-data": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "avatar": {
-                    "type": "string",
-                    "format": "binary",
-                    "contentMediaType": "application\/octet-stream",
-                    "description": "Maximum file size: 3072 kilobytes."
-                  }
-                },
-                "required": ["avatar"]
+                "$ref": "#\/components\/schemas\/StoreApplicationAvatarRequest"
               }
             }
           }
@@ -14075,6 +14066,10 @@
                   }
                 },
                 "required": ["full_name", "default_branch"]
+              },
+              "source_control_provider_type": {
+                "type": ["string", "null"],
+                "description": "The source control provider of the application's repository: `github`, `gitlab`, `gitlab_self_hosted` or `bitbucket`. `null` without a connected repository."
               }
             },
             "required": [
@@ -14087,7 +14082,8 @@
               "framework",
               "language",
               "created_at",
-              "repository"
+              "repository",
+              "source_control_provider_type"
             ]
           },
           "relationships": {
@@ -19213,6 +19209,19 @@
           "astro"
         ],
         "title": "StarterKit"
+      },
+      "StoreApplicationAvatarRequest": {
+        "type": "object",
+        "properties": {
+          "avatar": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application\/octet-stream",
+            "description": "Maximum file size: 3072 kilobytes."
+          }
+        },
+        "required": ["avatar"],
+        "title": "StoreApplicationAvatarRequest"
       },
       "StoreCacheRequest": {
         "type": "object",

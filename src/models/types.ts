@@ -58,6 +58,8 @@ export type Application = {
   deploymentIds: string[]
   repositoryFullName: string | null
   repositoryBranch: string | null
+  /** `github`, `gitlab`, `gitlab_self_hosted` or `bitbucket`, as Cloud names it; null without a repository. */
+  sourceControlProviderType: string | null
   slackChannel: string | null
   avatarUrl: string | null
   rootDirectory: string | null

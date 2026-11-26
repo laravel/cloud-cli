@@ -2070,6 +2070,8 @@ export interface components {
           full_name: string
           default_branch: string
         } | null
+        /** @description The source control provider of the application's repository: `github`, `gitlab`, `gitlab_self_hosted` or `bitbucket`. `null` without a connected repository. */
+        source_control_provider_type: string | null
       }
       relationships?: {
         repository?: {
@@ -4673,6 +4675,14 @@ export interface components {
       | 'fastapi'
       | 'rails'
       | 'astro'
+    /** StoreApplicationAvatarRequest */
+    StoreApplicationAvatarRequest: {
+      /**
+       * Format: binary
+       * @description Maximum file size: 3072 kilobytes.
+       */
+      avatar: Blob
+    }
     /** StoreCacheRequest */
     StoreCacheRequest: {
       type: components['schemas']['CacheType']
@@ -7037,13 +7047,7 @@ export interface operations {
     }
     requestBody: {
       content: {
-        'multipart/form-data': {
-          /**
-           * Format: binary
-           * @description Maximum file size: 3072 kilobytes.
-           */
-          avatar: Blob
-        }
+        'multipart/form-data': components['schemas']['StoreApplicationAvatarRequest']
       }
     }
     responses: {
