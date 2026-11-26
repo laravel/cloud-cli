@@ -8249,6 +8249,136 @@
         }
       }
     },
+    "\/environments\/{environment}\/primary-domain": {
+      "put": {
+        "operationId": "public.environments.primary-domain.update",
+        "description": "Set the custom domain that the environment treats as its main address. The domain must be a verified root domain\non the environment that does not redirect to another domain.",
+        "summary": "Set environment primary domain",
+        "tags": ["Environments"],
+        "parameters": [
+          {
+            "name": "environment",
+            "in": "path",
+            "required": true,
+            "description": "The environment identifier",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application\/json": {
+              "schema": {
+                "$ref": "#\/components\/schemas\/UpdateEnvironmentPrimaryDomainRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "`EnvironmentResource`",
+            "content": {
+              "application\/vnd.api+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#\/components\/schemas\/EnvironmentResource"
+                    },
+                    "included": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "$ref": "#\/components\/schemas\/ApplicationResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/BranchResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/DeploymentResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/DomainResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/InstanceResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/DatabaseSchemaResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/CacheResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/FilesystemResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/WebsocketApplicationResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/SecretResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/ModelGatewayKeyResource"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "required": ["data"]
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#\/components\/responses\/ModelNotFoundException"
+          },
+          "403": {
+            "$ref": "#\/components\/responses\/AuthorizationException"
+          },
+          "422": {
+            "$ref": "#\/components\/responses\/ValidationException"
+          }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment_domain.edit`\n<\/Callout>"
+        }
+      },
+      "delete": {
+        "operationId": "public.environments.primary-domain.destroy",
+        "description": "Remove the environment's primary domain. The domain stays attached to the environment.",
+        "summary": "Clear environment primary domain",
+        "tags": ["Environments"],
+        "parameters": [
+          {
+            "name": "environment",
+            "in": "path",
+            "required": true,
+            "description": "The environment identifier",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No content"
+          },
+          "404": {
+            "$ref": "#\/components\/responses\/ModelNotFoundException"
+          },
+          "403": {
+            "$ref": "#\/components\/responses\/AuthorizationException"
+          }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment_domain.edit`\n<\/Callout>"
+        }
+      }
+    },
     "\/environments\/{environment}\/variables": {
       "post": {
         "operationId": "public.environments.variables.store",
@@ -21397,6 +21527,17 @@
         },
         "required": ["access_level"],
         "title": "UpdateEnvironmentInternalNetworkingRequest"
+      },
+      "UpdateEnvironmentPrimaryDomainRequest": {
+        "type": "object",
+        "properties": {
+          "domain_id": {
+            "type": "string",
+            "description": "The ID of the domain to make primary. It must be a verified root domain on this environment that does not redirect to another domain."
+          }
+        },
+        "required": ["domain_id"],
+        "title": "UpdateEnvironmentPrimaryDomainRequest"
       },
       "UpdateEnvironmentRequest": {
         "type": "object",
