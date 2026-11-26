@@ -509,7 +509,7 @@ export type WebsocketClusterType = {
 
 export type LogLevel = 'info' | 'warning' | 'error' | 'debug'
 
-export type LogType = 'access' | 'application' | 'exception' | 'system'
+export type LogType = 'access' | 'application' | 'exception' | 'error' | 'system'
 
 /**
  * A metric with a series per label — an instance, a status class — and a point per interval.

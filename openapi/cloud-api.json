@@ -18513,7 +18513,7 @@
           },
           "type": {
             "type": "string",
-            "enum": ["access", "application", "exception", "system"]
+            "enum": ["access", "application", "exception", "error", "system"]
           },
           "logged_at": {
             "type": "string"
@@ -18593,9 +18593,43 @@
                     "items": {
                       "type": "string"
                     }
+                  },
+                  "context": {
+                    "type": ["object", "null"],
+                    "additionalProperties": {}
+                  },
+                  "extra": {
+                    "type": ["object", "null"],
+                    "additionalProperties": {}
                   }
                 },
-                "required": ["class", "code", "file", "trace"]
+                "required": ["class", "code", "file", "trace", "context", "extra"]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": ["string", "null"]
+                  },
+                  "trace": {
+                    "type": ["array", "null"],
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "channel": {
+                    "type": ["string", "null"]
+                  },
+                  "context": {
+                    "type": ["object", "null"],
+                    "additionalProperties": {}
+                  },
+                  "extra": {
+                    "type": ["object", "null"],
+                    "additionalProperties": {}
+                  }
+                },
+                "required": ["file", "trace", "channel", "context", "extra"]
               },
               {
                 "type": "object",

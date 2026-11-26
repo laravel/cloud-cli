@@ -23,7 +23,7 @@ export const EnvironmentLogModel = {
 }
 
 const LEVELS = new Set<string>(['info', 'warning', 'error', 'debug'])
-const TYPES = new Set<string>(['access', 'application', 'exception', 'system'])
+const TYPES = new Set<string>(['access', 'application', 'exception', 'error', 'system'])
 
 export function fromEntry(entry: {
   message?: string
@@ -51,7 +51,15 @@ export const levelColor = (level: LogLevel): Color =>
   ({ info: 'green', warning: 'yellow', error: 'red', debug: 'blue' } as const)[level]
 
 export const typeColor = (type: LogType): Color =>
-  ({ access: 'cyan', application: 'green', exception: 'red', system: 'blue' } as const)[type]
+  (
+    {
+      access: 'cyan',
+      application: 'green',
+      exception: 'red',
+      error: 'red',
+      system: 'blue',
+    } as const
+  )[type]
 
 /** Both enums label by upper-casing the value. */
 export const logLabel = (value: LogLevel | LogType): string => value.toUpperCase()
@@ -98,6 +106,9 @@ export function exceptionSummary(log: EnvironmentLog): string | null {
 }
 
 export const channelOf = (log: EnvironmentLog): string | null => text(log, 'channel')
+
+/** Where an error was raised, which the message does not say. */
+export const errorLocation = (log: EnvironmentLog): string | null => text(log, 'file')
 
 /**
  * A message that is itself JSON, pretty-printed.

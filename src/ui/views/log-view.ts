@@ -17,6 +17,7 @@ import { dateTime, duration } from '../../core/format.js'
 import {
   accessSummary,
   channelOf,
+  errorLocation,
   exceptionSummary,
   levelColor,
   logLabel,
@@ -81,7 +82,7 @@ const indented = (text: string, width: number): Lines =>
   wrap(text, width - INDENT).map((part) => `${' '.repeat(INDENT)}${part}`)
 
 export function logEntry(log: EnvironmentLog, width: number): Lines {
-  const channel = log.type === 'application' ? channelOf(log) : null
+  const channel = log.type === 'application' || log.type === 'error' ? channelOf(log) : null
 
   // An access log has no message worth the name — the request line is the whole of it.
   if (log.type === 'access') {
@@ -91,7 +92,12 @@ export function logEntry(log: EnvironmentLog, width: number): Lines {
   const message = readableMessage(log.message)
   const lines = message === '' ? [] : message.split('\n')
   const [first] = lines
-  const detail = log.type === 'exception' ? exceptionSummary(log) : null
+  const detail =
+    log.type === 'exception'
+      ? exceptionSummary(log)
+      : log.type === 'error'
+        ? errorLocation(log)
+        : null
 
   // Beside the header only while it fits there. Wrapped, a trailing message continues at the
   // left margin, where it stops looking like it belongs to the line above it — so anything that

@@ -4369,7 +4369,7 @@ export interface components {
       /** @enum {string} */
       level: 'info' | 'warning' | 'error' | 'debug'
       /** @enum {string} */
-      type: 'access' | 'application' | 'exception' | 'system'
+      type: 'access' | 'application' | 'exception' | 'error' | 'system'
       logged_at: string
       data:
         | {
@@ -4396,6 +4396,23 @@ export interface components {
             code: number | null
             file: string | null
             trace: string[] | null
+            context: {
+              [key: string]: unknown
+            } | null
+            extra: {
+              [key: string]: unknown
+            } | null
+          }
+        | {
+            file: string | null
+            trace: string[] | null
+            channel: string | null
+            context: {
+              [key: string]: unknown
+            } | null
+            extra: {
+              [key: string]: unknown
+            } | null
           }
         | {
             [key: string]: unknown
@@ -14263,7 +14280,7 @@ export const normalizedLogResourceLevelValues: ReadonlyArray<
 > = ['info', 'warning', 'error', 'debug']
 export const normalizedLogResourceTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['NormalizedLogResource']['type']
-> = ['access', 'application', 'exception', 'system']
+> = ['access', 'application', 'exception', 'error', 'system']
 export const organizationKeyPairResourceTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['OrganizationKeyPairResource']['type']
 > = ['organizationKeyPairs']
