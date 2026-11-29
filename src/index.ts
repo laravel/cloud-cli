@@ -47,6 +47,8 @@ import DatabaseClusterDelete from './commands/database-cluster/delete.js'
 import DatabaseClusterGet from './commands/database-cluster/get.js'
 import DatabaseClusterList from './commands/database-cluster/list.js'
 import DatabaseClusterMetrics from './commands/database-cluster/metrics.js'
+import DatabaseClusterStart from './commands/database-cluster/start.js'
+import DatabaseClusterStop from './commands/database-cluster/stop.js'
 import DatabaseClusterTypes from './commands/database-cluster/types.js'
 import DatabaseClusterUpdate from './commands/database-cluster/update.js'
 import DatabaseCreate from './commands/database/create.js'
@@ -187,6 +189,8 @@ export const COMMANDS = {
   'database-cluster:get': DatabaseClusterGet,
   'database-cluster:list': DatabaseClusterList,
   'database-cluster:metrics': DatabaseClusterMetrics,
+  'database-cluster:start': DatabaseClusterStart,
+  'database-cluster:stop': DatabaseClusterStop,
   'database-cluster:types': DatabaseClusterTypes,
   'database-cluster:update': DatabaseClusterUpdate,
   'database-restore:create': DatabaseRestoreCreate,

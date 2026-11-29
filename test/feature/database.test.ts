@@ -634,6 +634,71 @@ describe('the database list and delete siblings', () => {
   })
 })
 
+describe('database-cluster:start', () => {
+  it('starts the cluster and emits it re-fetched', async () => {
+    const run = await runCloud(['database-cluster:start', 'primary'], {
+      ...ORGANIZATION,
+      ...READ,
+      'POST /databases/clusters/{database}/start': one(CLUSTER),
+    })
+
+    succeeded(run)
+    expect(run.to('POST /databases/clusters/{database}/start')).toHaveLength(1)
+    expect(run.to('POST /databases/clusters/{database}/start')[0]?.path).toContain(
+      '/databases/clusters/db-1/start',
+    )
+    expect(run.payload).toMatchObject({
+      id: 'db-1',
+      name: 'primary',
+      connection: { password: '*****' },
+    })
+    expect(run.requests.map((request) => request.method).slice(-2)).toEqual(['POST', 'GET'])
+  })
+
+  it('reports why the API refused', async () => {
+    const run = await runCloud(['database-cluster:start', 'db-1'], {
+      ...ORGANIZATION,
+      ...READ,
+      'POST /databases/clusters/{database}/start': {
+        status: 422,
+        body: {
+          message: 'The database cluster is already running.',
+          errors: { global: ['The database cluster is already running.'] },
+        },
+      },
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.stderr).toContain('The database cluster is already running.')
+  })
+})
+
+describe('database-cluster:stop', () => {
+  it('refuses without --force when nobody can confirm', async () => {
+    const run = await runCloud(['database-cluster:stop', 'db-1'], {
+      ...ORGANIZATION,
+      ...READ,
+      'POST /databases/clusters/{database}/stop': one(CLUSTER),
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error).toMatchObject({ code: 'force_required' })
+    expect(run.to('POST /databases/clusters/{database}/stop')).toHaveLength(0)
+  })
+
+  it('stops the cluster once --force is given and emits it', async () => {
+    const run = await runCloud(['database-cluster:stop', 'db-1', '--force'], {
+      ...ORGANIZATION,
+      ...READ,
+      'POST /databases/clusters/{database}/stop': one(CLUSTER),
+    })
+
+    succeeded(run)
+    expect(run.to('POST /databases/clusters/{database}/stop')).toHaveLength(1)
+    expect(run.payload).toMatchObject({ id: 'db-1', name: 'primary', type: 'laravel_mysql' })
+  })
+})
+
 describe('database-cluster:metrics', () => {
   // Every metric is one line with its own summary beside it — the shape `DatabaseMetricsProps`
   // builds, not the labelled series the spec describes. `replica_lag` is always `[]` here.

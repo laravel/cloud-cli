@@ -3093,6 +3093,116 @@
         }
       }
     },
+    "\/databases\/clusters\/{database}\/start": {
+      "post": {
+        "operationId": "public.databases.clusters.start",
+        "description": "Start a stopped Laravel MySQL or Serverless Postgres database cluster. A Serverless Postgres cluster gets a new hostname when it starts, so redeploy connected environments once it is running; `data.meta.redeploy_required` is `true` in that case.",
+        "summary": "Start database cluster",
+        "tags": ["Database Clusters"],
+        "parameters": [
+          {
+            "name": "database",
+            "in": "path",
+            "required": true,
+            "description": "The database identifier",
+            "schema": {
+              "type": ["string", "null"]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`DatabaseResource`",
+            "content": {
+              "application\/vnd.api+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#\/components\/schemas\/DatabaseResource"
+                    },
+                    "included": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#\/components\/schemas\/DatabaseSchemaResource"
+                      }
+                    }
+                  },
+                  "required": ["data"]
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#\/components\/responses\/AuthorizationException"
+          },
+          "404": {
+            "$ref": "#\/components\/responses\/ModelNotFoundException"
+          },
+          "422": {
+            "$ref": "#\/components\/responses\/ValidationException"
+          }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `database_cluster.edit`\n<\/Callout>"
+        }
+      }
+    },
+    "\/databases\/clusters\/{database}\/stop": {
+      "post": {
+        "operationId": "public.databases.clusters.stop",
+        "description": "Stop a Laravel MySQL or Serverless Postgres database cluster. Its data is kept, but environments cannot connect to it until it is started again.",
+        "summary": "Stop database cluster",
+        "tags": ["Database Clusters"],
+        "parameters": [
+          {
+            "name": "database",
+            "in": "path",
+            "required": true,
+            "description": "The database identifier",
+            "schema": {
+              "type": ["string", "null"]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`DatabaseResource`",
+            "content": {
+              "application\/vnd.api+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#\/components\/schemas\/DatabaseResource"
+                    },
+                    "included": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#\/components\/schemas\/DatabaseSchemaResource"
+                      }
+                    }
+                  },
+                  "required": ["data"]
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#\/components\/responses\/AuthorizationException"
+          },
+          "404": {
+            "$ref": "#\/components\/responses\/ModelNotFoundException"
+          },
+          "422": {
+            "$ref": "#\/components\/responses\/ValidationException"
+          }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `database_cluster.edit`\n<\/Callout>"
+        }
+      }
+    },
     "\/databases\/clusters\/{database}\/metrics": {
       "get": {
         "operationId": "public.databases.clusters.metrics",
