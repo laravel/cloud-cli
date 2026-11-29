@@ -731,6 +731,24 @@ const FIELDS: readonly Field[] = [
         fail,
       ),
   },
+  // Only an environment on a dedicated cluster can assume a role of its own.
+  {
+    key: 'aws_role_arn',
+    flag: 'aws-role-arn',
+    label: 'AWS role ARN',
+    // Empty removes the role, which the API is told with null.
+    write: (body, value) => {
+      body.aws_role_arn = value === '' ? null : String(value)
+    },
+    was: (environment) => environment.awsRoleArn,
+    ask: ({ ui }, environment, current) =>
+      ui.text({
+        label: 'AWS role ARN',
+        defaultValue: typeof current === 'string' ? current : (environment.awsRoleArn ?? ''),
+        hint: 'Leave empty to remove the role',
+      }),
+    offered: (environment) => environment.clusterId !== null,
+  },
   // No endpoint lists model gateway keys, so there is nothing to pick from: the id is typed.
   {
     key: 'model_gateway_key_id',
@@ -835,6 +853,10 @@ export default class EnvironmentUpdate extends CloudCommand {
     'cache-id': Flags.string({ description: 'Cache ID to attach (empty string to detach)' }),
     'websocket-application-id': Flags.string({
       description: 'WebSocket application ID to attach (empty string to detach)',
+    }),
+    'aws-role-arn': Flags.string({
+      description:
+        'IAM role ARN the application assumes, on a dedicated cluster with bring your own IAM role (empty string to remove)',
     }),
     'model-gateway-key-id': Flags.string({
       description:

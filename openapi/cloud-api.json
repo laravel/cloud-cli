@@ -8469,6 +8469,136 @@
         }
       }
     },
+    "\/environments\/{environment}\/primary-domain": {
+      "put": {
+        "operationId": "public.environments.primary-domain.update",
+        "description": "Set the custom domain that the environment treats as its main address. The domain must be a verified root domain\non the environment that does not redirect to another domain.",
+        "summary": "Set environment primary domain",
+        "tags": ["Environments"],
+        "parameters": [
+          {
+            "name": "environment",
+            "in": "path",
+            "required": true,
+            "description": "The environment identifier",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application\/json": {
+              "schema": {
+                "$ref": "#\/components\/schemas\/UpdateEnvironmentPrimaryDomainRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "`EnvironmentResource`",
+            "content": {
+              "application\/vnd.api+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#\/components\/schemas\/EnvironmentResource"
+                    },
+                    "included": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "$ref": "#\/components\/schemas\/ApplicationResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/BranchResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/DeploymentResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/DomainResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/InstanceResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/DatabaseSchemaResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/CacheResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/FilesystemResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/WebsocketApplicationResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/SecretResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/ModelGatewayKeyResource"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "required": ["data"]
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#\/components\/responses\/ModelNotFoundException"
+          },
+          "403": {
+            "$ref": "#\/components\/responses\/AuthorizationException"
+          },
+          "422": {
+            "$ref": "#\/components\/responses\/ValidationException"
+          }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment_domain.edit`\n<\/Callout>"
+        }
+      },
+      "delete": {
+        "operationId": "public.environments.primary-domain.destroy",
+        "description": "Remove the environment's primary domain. The domain stays attached to the environment.",
+        "summary": "Clear environment primary domain",
+        "tags": ["Environments"],
+        "parameters": [
+          {
+            "name": "environment",
+            "in": "path",
+            "required": true,
+            "description": "The environment identifier",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No content"
+          },
+          "404": {
+            "$ref": "#\/components\/responses\/ModelNotFoundException"
+          },
+          "403": {
+            "$ref": "#\/components\/responses\/AuthorizationException"
+          }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment_domain.edit`\n<\/Callout>"
+        }
+      }
+    },
     "\/environments\/{environment}\/variables": {
       "post": {
         "operationId": "public.environments.variables.store",
@@ -17499,6 +17629,10 @@
               "color": {
                 "$ref": "#\/components\/schemas\/EnvironmentColor"
               },
+              "cluster_id": {
+                "type": ["string", "null"],
+                "description": "The identifier of the dedicated cluster the environment runs on. `null` on shared compute."
+              },
               "created_from_automation": {
                 "type": "boolean"
               },
@@ -17552,6 +17686,14 @@
               "shutdown_timeout": {
                 "type": "integer",
                 "description": "The number of seconds to wait before stopping the previous deployment's compute instances, allowing it to finish processing requests and jobs after a new deployment becomes active. Changes take effect on the next deployment."
+              },
+              "aws_role_arn": {
+                "type": ["string", "null"],
+                "description": "The ARN of the IAM role the environment's application assumes to access AWS. `null` when none is set. Only present for an environment on a dedicated cluster, in an organization with bring your own IAM role enabled, when the token may view the environment. Changes take effect on the next deployment."
+              },
+              "aws_trust_policy": {
+                "type": "string",
+                "description": "The trust policy, as JSON, that the IAM role in `aws_role_arn` must have so the environment can assume it. Present when `aws_role_arn` is."
               },
               "uses_push_to_deploy": {
                 "type": "boolean"
@@ -17750,6 +17892,7 @@
               "slug",
               "status",
               "color",
+              "cluster_id",
               "created_from_automation",
               "pull_request",
               "vanity_domain",
@@ -21728,6 +21871,17 @@
         "required": ["access_level"],
         "title": "UpdateEnvironmentInternalNetworkingRequest"
       },
+      "UpdateEnvironmentPrimaryDomainRequest": {
+        "type": "object",
+        "properties": {
+          "domain_id": {
+            "type": "string",
+            "description": "The ID of the domain to make primary. It must be a verified root domain on this environment that does not redirect to another domain."
+          }
+        },
+        "required": ["domain_id"],
+        "title": "UpdateEnvironmentPrimaryDomainRequest"
+      },
       "UpdateEnvironmentRequest": {
         "type": "object",
         "properties": {
@@ -21859,6 +22013,10 @@
             "examples": [30],
             "minimum": 1,
             "maximum": 600
+          },
+          "aws_role_arn": {
+            "type": ["string", "null"],
+            "description": "The ARN of the IAM role the environment's application assumes to access AWS, such as `arn:aws:iam::123456789012:role\/laravel-cloud`. The role must trust the environment's `aws_trust_policy`. Only for an environment on a dedicated cluster, in an organization with bring your own IAM role enabled. Send null to remove the role. Applies on the next deployment."
           },
           "uses_purge_edge_cache_on_deploy": {
             "type": "boolean"

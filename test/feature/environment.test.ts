@@ -28,6 +28,9 @@ const ENVIRONMENT = res(
     post_deploy_command: 'php artisan cache:clear',
     uses_http_basic_auth: true,
     uses_read_only_build_token: true,
+    cluster_id: 'cluster-1',
+    aws_role_arn: 'arn:aws:iam::123456789012:role/laravel-cloud',
+    aws_trust_policy: '{"Version":"2012-10-17","Statement":[]}',
     internal_networking: {
       enabled: true,
       hostname: 'store-production.internal',
@@ -87,6 +90,9 @@ describe('environment:get', () => {
         accessLevel: 'specific',
         environmentIds: ['env-2'],
       },
+      clusterId: 'cluster-1',
+      awsRoleArn: 'arn:aws:iam::123456789012:role/laravel-cloud',
+      awsTrustPolicy: '{"Version":"2012-10-17","Statement":[]}',
       cacheId: 'cache-1',
       databaseSchemaId: 'dbs-1',
       modelGatewayKeyId: 'mgk-1',
@@ -590,6 +596,39 @@ describe('environment:update', () => {
     succeeded(run)
     expect(run.to('PATCH /environments/{environment}')[0]?.body).toEqual({
       uses_read_only_build_token: false,
+    })
+  })
+
+  it('sends the AWS role ARN, and null for an empty one', async () => {
+    const routes = {
+      ...ORGANIZATION,
+      ...READ,
+      'PATCH /environments/{environment}': one(ENVIRONMENT),
+    }
+
+    const set = await runCloud(
+      [
+        'environment:update',
+        'env-1',
+        '--aws-role-arn=arn:aws:iam::123456789012:role/storefront',
+        '--force',
+      ],
+      routes,
+    )
+
+    succeeded(set)
+    expect(set.to('PATCH /environments/{environment}')[0]?.body).toEqual({
+      aws_role_arn: 'arn:aws:iam::123456789012:role/storefront',
+    })
+
+    const removed = await runCloud(
+      ['environment:update', 'env-1', '--aws-role-arn=', '--force'],
+      routes,
+    )
+
+    succeeded(removed)
+    expect(removed.to('PATCH /environments/{environment}')[0]?.body).toEqual({
+      aws_role_arn: null,
     })
   })
 
@@ -1132,5 +1171,114 @@ describe('environment:metrics', () => {
     expect(run.exitCode).not.toBe(0)
     expect(run.error).toMatchObject({ message: expect.stringContaining('Unknown period [1y]') })
     expect(run.to('GET /environments/{environment}/metrics')).toHaveLength(0)
+  })
+})
+
+describe('environment:primary-domain', () => {
+  const domain = (id: string, name: string) =>
+    res(
+      'domains',
+      id,
+      {
+        name,
+        type: 'root',
+        hostname_status: 'verified',
+        ssl_status: 'verified',
+        origin_status: 'verified',
+        stage: 'origin',
+        redirect: null,
+        dns_records: {},
+      },
+      { environment: rel('environments', 'env-1') },
+    )
+
+  const DOMAINS = [domain('domain-1', 'example.com'), domain('domain-2', 'shop.example.com')]
+
+  const withPrimary = (id: string | null) =>
+    res('environments', 'env-1', ENVIRONMENT.attributes, {
+      ...ENVIRONMENT.relationships,
+      primaryDomain: id === null ? { data: null } : rel('domains', id),
+    })
+
+  const routes = (primary: string | null) => ({
+    ...ORGANIZATION,
+    ...READ,
+    'GET /environments/{environment}': one(withPrimary(primary), [application()]),
+    'GET /environments/{environment}/domains': many(DOMAINS),
+    'GET /domains/{domain}': one(DOMAINS[0]!),
+    'PUT /environments/{environment}/primary-domain': one(withPrimary('domain-2')),
+    'DELETE /environments/{environment}/primary-domain': { status: 204 },
+  })
+
+  it('sends the domain id when given a name', async () => {
+    const run = await runCloud(
+      ['environment:primary-domain', 'env-1', '--domain=shop.example.com'],
+      routes(null),
+    )
+
+    succeeded(run)
+    expect(run.to('PUT /environments/{environment}/primary-domain')[0]?.body).toEqual({
+      domain_id: 'domain-2',
+    })
+    expect(run.payload).toMatchObject({ id: 'env-1' })
+  })
+
+  it('takes a domain id', async () => {
+    const run = await runCloud(
+      ['environment:primary-domain', 'env-1', '--domain=domain-1'],
+      routes(null),
+    )
+
+    succeeded(run)
+    expect(run.to('PUT /environments/{environment}/primary-domain')[0]?.body).toEqual({
+      domain_id: 'domain-1',
+    })
+  })
+
+  it('sends nothing when the domain is already primary', async () => {
+    const run = await runCloud(
+      ['environment:primary-domain', 'env-1', '--domain=domain-1'],
+      routes('domain-1'),
+    )
+
+    succeeded(run)
+    expect(run.to('PUT /environments/{environment}/primary-domain')).toHaveLength(0)
+    expect(run.payload).toMatchObject({ id: 'env-1', primaryDomainId: 'domain-1' })
+  })
+
+  it('clears the primary domain', async () => {
+    const run = await runCloud(
+      ['environment:primary-domain', 'env-1', '--clear'],
+      routes('domain-1'),
+    )
+
+    succeeded(run)
+    expect(run.to('DELETE /environments/{environment}/primary-domain')).toHaveLength(1)
+    expect(run.to('PUT /environments/{environment}/primary-domain')).toHaveLength(0)
+  })
+
+  it('sends nothing to clear when there is no primary domain', async () => {
+    const run = await runCloud(['environment:primary-domain', 'env-1', '--clear'], routes(null))
+
+    succeeded(run)
+    expect(run.to('DELETE /environments/{environment}/primary-domain')).toHaveLength(0)
+  })
+
+  it('needs a domain or --clear when nobody can be asked', async () => {
+    const run = await runCloud(['environment:primary-domain', 'env-1'], routes(null))
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.stderr).toContain('Provide a domain with')
+    expect(run.requests.filter((request) => request.method !== 'GET')).toHaveLength(0)
+  })
+
+  it('refuses --domain with --clear', async () => {
+    const run = await runCloud(
+      ['environment:primary-domain', 'env-1', '--domain=domain-1', '--clear'],
+      routes('domain-1'),
+    )
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.requests.filter((request) => request.method !== 'GET')).toHaveLength(0)
   })
 })

@@ -84,6 +84,7 @@ import EnvironmentDelete from './commands/environment/delete.js'
 import EnvironmentGet from './commands/environment/get.js'
 import EnvironmentLogs from './commands/environment/logs.js'
 import EnvironmentMetrics from './commands/environment/metrics.js'
+import EnvironmentPrimaryDomain from './commands/environment/primary-domain.js'
 import EnvironmentPurgeEdgeCache from './commands/environment/purge-edge-cache.js'
 import EnvironmentStart from './commands/environment/start.js'
 import EnvironmentStop from './commands/environment/stop.js'
@@ -232,6 +233,7 @@ export const COMMANDS = {
   'environment:list': EnvironmentList,
   'environment:logs': EnvironmentLogs,
   'environment:metrics': EnvironmentMetrics,
+  'environment:primary-domain': EnvironmentPrimaryDomain,
   'environment:purge-edge-cache': EnvironmentPurgeEdgeCache,
   'environment:start': EnvironmentStart,
   'environment:stop': EnvironmentStop,

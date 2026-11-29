@@ -1290,6 +1290,31 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/environments/{environment}/primary-domain': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /**
+     * Set environment primary domain
+     * @description Set the custom domain that the environment treats as its main address. The domain must be a verified root domain
+     *     on the environment that does not redirect to another domain.
+     */
+    put: operations['public.environments.primary-domain.update']
+    post?: never
+    /**
+     * Clear environment primary domain
+     * @description Remove the environment's primary domain. The domain stays attached to the environment.
+     */
+    delete: operations['public.environments.primary-domain.destroy']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/environments/{environment}/variables': {
     parameters: {
       query?: never
@@ -3946,6 +3971,8 @@ export interface components {
         slug: string
         status: components['schemas']['EnvironmentStatus']
         color: components['schemas']['EnvironmentColor']
+        /** @description The identifier of the dedicated cluster the environment runs on. `null` on shared compute. */
+        cluster_id: string | null
         created_from_automation: boolean
         pull_request: null
         vanity_domain: string
@@ -3966,6 +3993,10 @@ export interface components {
         timeout: number
         /** @description The number of seconds to wait before stopping the previous deployment's compute instances, allowing it to finish processing requests and jobs after a new deployment becomes active. Changes take effect on the next deployment. */
         shutdown_timeout: number
+        /** @description The ARN of the IAM role the environment's application assumes to access AWS. `null` when none is set. Only present for an environment on a dedicated cluster, in an organization with bring your own IAM role enabled, when the token may view the environment. Changes take effect on the next deployment. */
+        aws_role_arn?: string | null
+        /** @description The trust policy, as JSON, that the IAM role in `aws_role_arn` must have so the environment can assume it. Present when `aws_role_arn` is. */
+        aws_trust_policy?: string
         uses_push_to_deploy: boolean
         uses_deploy_hook: boolean
         /** @description Whether builds clone the repository with a read-only token. Only GitHub repositories support it. */
@@ -6511,6 +6542,11 @@ export interface components {
       /** @description The IDs of the environments that can send internal traffic to this environment. Required when `access_level` is `specific`. Each environment must belong to your organization and run on the same cluster. */
       environment_ids?: string[]
     }
+    /** UpdateEnvironmentPrimaryDomainRequest */
+    UpdateEnvironmentPrimaryDomainRequest: {
+      /** @description The ID of the domain to make primary. It must be a verified root domain on this environment that does not redirect to another domain. */
+      domain_id: string
+    }
     /** UpdateEnvironmentRequest */
     UpdateEnvironmentRequest: {
       serving?: {
@@ -6561,6 +6597,8 @@ export interface components {
        * @example 30
        */
       shutdown_timeout?: number
+      /** @description The ARN of the IAM role the environment's application assumes to access AWS, such as `arn:aws:iam::123456789012:role/laravel-cloud`. The role must trust the environment's `aws_trust_policy`. Only for an environment on a dedicated cluster, in an organization with bring your own IAM role enabled. Send null to remove the role. Applies on the next deployment. */
+      aws_role_arn?: string | null
       uses_purge_edge_cache_on_deploy?: boolean
       /** @description Whether builds clone the repository with a read-only token. Builds can still read other repositories in the same GitHub account or organization. Only available for GitHub repositories. Applies on the next deployment. */
       uses_read_only_build_token?: boolean
@@ -10806,6 +10844,74 @@ export interface operations {
           }
         }
       }
+    }
+  }
+  'public.environments.primary-domain.update': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description The environment identifier */
+        environment: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateEnvironmentPrimaryDomainRequest']
+      }
+    }
+    responses: {
+      /** @description `EnvironmentResource` */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/vnd.api+json': {
+            data: components['schemas']['EnvironmentResource']
+            included?: (
+              | components['schemas']['ApplicationResource']
+              | components['schemas']['BranchResource']
+              | components['schemas']['DeploymentResource']
+              | components['schemas']['DomainResource']
+              | components['schemas']['InstanceResource']
+              | components['schemas']['DatabaseSchemaResource']
+              | components['schemas']['CacheResource']
+              | components['schemas']['FilesystemResource']
+              | components['schemas']['WebsocketApplicationResource']
+              | components['schemas']['SecretResource']
+              | components['schemas']['ModelGatewayKeyResource']
+            )[]
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+      422: components['responses']['ValidationException']
+    }
+  }
+  'public.environments.primary-domain.destroy': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description The environment identifier */
+        environment: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
     }
   }
   'public.environments.variables.store': {
