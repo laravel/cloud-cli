@@ -70,6 +70,38 @@ describe('environment:logs --no-interaction', () => {
     ])
   })
 
+  it('keeps the error type rather than reading it as an application log', async () => {
+    const error = log('Undefined variable $order', {
+      level: 'error',
+      type: 'error',
+      data: {
+        file: '/var/www/html/app/Http/Controllers/CheckoutController.php:42',
+        trace: [],
+        channel: 'production',
+        context: { user_id: 7 },
+        extra: null,
+      },
+    })
+
+    const run = await runCloud(LOGS, {
+      ...READ,
+      'GET /environments/{environment}/logs': page([error]),
+    })
+
+    succeeded(run)
+    expect(run.json).toEqual([
+      {
+        logs: [
+          expect.objectContaining({
+            type: 'error',
+            data: expect.objectContaining({ channel: 'production', context: { user_id: 7 } }),
+          }),
+        ],
+        cursor: 'cursor-1',
+      },
+    ])
+  })
+
   it('defaults to the last day, and takes a relative --from', async () => {
     const run = await runCloud([...LOGS, '--from=2h'], {
       ...READ,
