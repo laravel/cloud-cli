@@ -17,6 +17,7 @@ import { runCloud, succeeded } from '../helpers/run-cloud.js'
 
 const APPLICATION = application({
   repository: { full_name: 'laravel/store', default_branch: 'main' },
+  source_control_provider_type: 'github',
   slack_channel: '#deploys',
   root_directory: 'apps/web',
   framework: 'laravel',
@@ -49,6 +50,7 @@ describe('application:list', () => {
         region: 'us-east-2',
         repositoryFullName: 'laravel/store',
         repositoryBranch: 'main',
+        sourceControlProviderType: 'github',
         slackChannel: '#deploys',
         rootDirectory: 'apps/web',
         framework: 'laravel',
@@ -85,6 +87,27 @@ describe('application:get', () => {
 
     succeeded(run)
     expect(run.payload).toMatchObject({ id: 'app-1', name: 'Store' })
+  })
+
+  it('publishes the source control provider, and null without a repository', async () => {
+    const run = await runCloud(['application:get', 'app-1'], { ...ORGANIZATION, ...READ })
+
+    succeeded(run)
+    expect(run.payload).toMatchObject({ sourceControlProviderType: 'github' })
+
+    const bare = res('applications', 'app-1', {
+      ...APPLICATION.attributes,
+      repository: null,
+      source_control_provider_type: null,
+    })
+
+    const unlinked = await runCloud(['application:get', 'app-1'], {
+      ...ORGANIZATION,
+      'GET /applications/{application}': one(bare, [organization()]),
+    })
+
+    succeeded(unlinked)
+    expect(unlinked.payload).toMatchObject({ sourceControlProviderType: null })
   })
 
   it('exits non-zero and names the failure when the application is unknown', async () => {
