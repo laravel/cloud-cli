@@ -3,6 +3,7 @@ import { createForm, MASK } from '@laravel/baton/core'
 import { headlessUi } from '../../src/ui/headless.js'
 import { maskConnection } from '../../src/core/sensitive.js'
 import { maskEnvironmentVariables } from '../../src/models/environment.js'
+import { ModelGatewayKeyModel } from '../../src/models/model-gateway-key.js'
 
 /**
  * Masking is the one place a mistake leaks something, and most of it only fires on a path that is
@@ -33,6 +34,26 @@ describe('sensitive values', () => {
       nested: { database_uri: MASK, port: 3306 },
     })
     expect(maskConnection(connection, true)).toEqual(connection)
+  })
+
+  it('masks a Model gateway key, and leaves the absent one a listed key has absent', () => {
+    const key = {
+      id: 'mgk-1',
+      name: 'production',
+      key: 'lcai_secret',
+      prefix: 'lcai_',
+      lastFour: 'cret',
+      accessLevel: 'external',
+      lastAccessedAt: null,
+      revokedAt: null,
+      createdAt: null,
+      environmentIds: [],
+      environments: [],
+    }
+
+    expect(ModelGatewayKeyModel.mask(key, false).key).not.toContain('secret')
+    expect(ModelGatewayKeyModel.mask(key, true).key).toBe('lcai_secret')
+    expect(ModelGatewayKeyModel.mask({ ...key, key: null }, false).key).toBeNull()
   })
 })
 

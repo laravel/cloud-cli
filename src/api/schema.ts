@@ -1752,6 +1752,178 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/model-gateway/credits': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Get Model Gateway credits
+     * @description Get the organization's prepaid Model Gateway credits. Model Gateway usage is paid from this balance, and the gateway rejects requests once it runs out. Amounts are in cents.
+     */
+    get: operations['public.model-gateway.credits.show']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/model-gateway/credits/top-ups': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Top up Model Gateway credits
+     * @description Buy Model Gateway credits with the organization's card, and set or turn off the automatic top-up. The payment completes in the background. The credits are added once it succeeds, so `balance_cents` in the response does not include them yet. Returns `409` while an earlier top-up is still waiting on its payment. Until the organization builds up its payment history, top-ups are limited per billing period and the automatic top-up can't be turned on; both return `422`. If the request fails with `503`, the card may still have been charged, so check the balance before you try again.
+     */
+    post: operations['public.model-gateway.credits.top-ups.store']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/model-gateway/logs': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List Model Gateway requests
+     * @description List the requests the organization's keys sent to the Model Gateway in the given period, newest first, 100 per page. Requests appear about a minute after they finish.
+     */
+    get: operations['public.model-gateway.logs.index']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/model-gateway/metrics': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Get Model Gateway metrics
+     * @description Get the number of requests, the tokens used and the cost in dollars across the organization's keys, in time buckets over the given period. Tokens count input plus output. With no requests in the period, the totals are `0` and each `data` series is empty.
+     */
+    get: operations['public.model-gateway.metrics']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/model-gateway/models': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List Model Gateway models
+     * @description List the models you can call through the Model Gateway, sorted by name. Returns `503` when the catalog cannot be loaded.
+     */
+    get: operations['public.model-gateway.models.index']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/model-gateway/models/{model}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Get Model Gateway model
+     * @description Get a model by its ID, such as `openai/gpt-oss-120b`. Returns `503` when the catalog cannot be loaded.
+     */
+    get: operations['public.model-gateway.models.show']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/model-gateway/keys': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List Model gateway keys
+     * @description List the organization's Model gateway keys, newest first. Revoked keys are listed for 14 days after they were revoked. Include `environments` to get the environments each key is attached to. The response never includes the keys themselves. A key is returned only when it is created.
+     */
+    get: operations['public.model-gateway.keys.index']
+    put?: never
+    /**
+     * Create Model gateway key
+     * @description Create a key to call the Model gateway with. Send it as a bearer token. The key is returned only in this response and cannot be retrieved again. To give an environment the key as `LARAVEL_CLOUD_MODEL_GATEWAY_API_KEY`, attach it with `model_gateway_key_id` when you update the environment.
+     */
+    post: operations['public.model-gateway.keys.store']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/model-gateway/keys/{modelGatewayKey}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Get Model gateway key
+     * @description Get a specific Model gateway key. Keys revoked more than 14 days ago are not found. The response does not include the key itself, which is returned only when the key is created.
+     */
+    get: operations['public.model-gateway.keys.show']
+    put?: never
+    post?: never
+    /**
+     * Revoke Model gateway key
+     * @description Revoke a key. The gateway rejects the key from then on, and Laravel Cloud detaches it from every environment. Those environments stop receiving `LARAVEL_CLOUD_MODEL_GATEWAY_API_KEY` from their next deployment. Revoking cannot be undone.
+     */
+    delete: operations['public.model-gateway.keys.destroy']
+    options?: never
+    head?: never
+    /**
+     * Update Model gateway key
+     * @description Rename a key or change its access level. A revoked key cannot be updated.
+     */
+    patch: operations['public.model-gateway.keys.update']
+    trace?: never
+  }
   '/buckets': {
     parameters: {
       query?: never
@@ -6931,11 +7103,117 @@ export interface components {
      * @enum {string}
      */
     ZoneStatus: 'requesting' | 'creating' | 'available' | 'deleting' | 'deleted' | 'unknown'
+    /** ModelGatewayCreditsResource */
+    ModelGatewayCreditsResource: {
+      /** @description The credits left, in cents, after the usage so far. */
+      balance_cents: number
+      /** @description The automatic top-up, or null when it is off. Laravel Cloud buys `amount_cents` of credits whenever the balance drops below `threshold_cents`. */
+      auto_top_up: {
+        threshold_cents: number
+        amount_cents: number
+      } | null
+      /** @description The smallest top-up you can buy, in cents. */
+      minimum_top_up_cents: number
+      /** @description The lowest threshold an automatic top-up can have, in cents. */
+      minimum_threshold_cents: number
+    }
+    /** TopUpModelGatewayCreditsRequest */
+    TopUpModelGatewayCreditsRequest: {
+      /**
+       * @description The amount to add, in cents. From 1000 ($10) to 1000000 ($10,000).
+       * @example 2500
+       */
+      amount_cents: number
+      /** @description Whether to top up automatically by `amount_cents` whenever the balance falls to `threshold_cents`. Sending `false` turns off an existing automatic top-up. */
+      auto_top_up: boolean
+      /**
+       * @description The balance, in cents, that triggers an automatic top-up. Required when `auto_top_up` is `true`. At least 1000 ($10).
+       * @example 1000
+       */
+      threshold_cents?: number
+    }
+    /** GatewayModelResource */
+    GatewayModelResource: {
+      /**
+       * @description The model ID to send in requests to the gateway.
+       * @example openai/gpt-oss-120b
+       */
+      id: string
+      name: string
+      provider: components['schemas']['ModelGatewayProvider']
+      provider_label: string
+      /** @description The API format the model is called with: `openai` for Chat Completions, `anthropic` for Messages. */
+      format: components['schemas']['ModelGatewayFormat']
+      /** @description The gateway URL to send requests for this model to. */
+      endpoint: string
+      /** @description Other IDs the gateway accepts for this model. */
+      aliases: string[]
+      /** @description The maximum number of input tokens, or null when unknown. */
+      context_window: number | null
+      /** @description The maximum number of output tokens, or null when unknown. */
+      max_output_tokens: number | null
+      description: string | null
+      /** @description A link to the provider's page about the model, or null. */
+      info_url: string | null
+      /** @description A link to the provider's terms for the model, or null. */
+      terms_url: string | null
+    }
+    /** StoreModelGatewayKeyRequest */
+    StoreModelGatewayKeyRequest: {
+      /**
+       * @description A name to tell the key apart. It must be unique among the organization's active keys.
+       * @example Production
+       */
+      name: string
+      /** @description `internal` restricts the key to environments on Laravel Cloud. `external` accepts it from anywhere. Defaults to `external`. */
+      access_level?: components['schemas']['ModelGatewayKeyAccessLevel']
+    }
+    /** UpdateModelGatewayKeyRequest */
+    UpdateModelGatewayKeyRequest: {
+      /**
+       * @description A name to tell the key apart. It must be unique among the organization's active keys.
+       * @example Production
+       */
+      name?: string
+      /** @description `internal` restricts the key to environments on Laravel Cloud. `external` accepts it from anywhere. */
+      access_level?: components['schemas']['ModelGatewayKeyAccessLevel']
+    }
+    /**
+     * ModelGatewayProvider
+     * @enum {string}
+     */
+    ModelGatewayProvider:
+      | 'ai21'
+      | 'amazon'
+      | 'anthropic'
+      | 'cohere'
+      | 'deepseek'
+      | 'google'
+      | 'meta'
+      | 'minimax'
+      | 'mistral'
+      | 'moonshotai'
+      | 'nvidia'
+      | 'openai'
+      | 'qwen'
+      | 'writer'
+      | 'xai'
+      | 'zai'
+    /**
+     * ModelGatewayFormat
+     * @enum {string}
+     */
+    ModelGatewayFormat: 'openai' | 'anthropic'
     /**
      * MetricPeriod
      * @enum {string}
      */
     MetricPeriod: '1h' | '6h' | '24h' | '3d' | '7d' | '30d'
+    /**
+     * ModelGatewayPeriod
+     * @enum {string}
+     */
+    ModelGatewayPeriod: '1h' | '24h' | '7d' | '30d'
   }
   responses: {
     /** @description Authorization error */
@@ -12018,6 +12296,505 @@ export interface operations {
       }
     }
   }
+  'public.model-gateway.credits.show': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description `ModelGatewayCreditsResource` */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            data: components['schemas']['ModelGatewayCreditsResource']
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+    }
+  }
+  'public.model-gateway.credits.top-ups.store': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['TopUpModelGatewayCreditsRequest']
+      }
+    }
+    responses: {
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            data: components['schemas']['ModelGatewayCreditsResource']
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      422: components['responses']['ValidationException']
+      /** @description An error */
+      503: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /**
+             * @description Error overview.
+             * @example Laravel Cloud could not confirm the top-up, and the card may have been charged. Check your balance in a few minutes before you try again.
+             */
+            message: string
+          }
+        }
+      }
+    }
+  }
+  'public.model-gateway.logs.index': {
+    parameters: {
+      query?: {
+        /** @description How far back to look. Defaults to `24h`. */
+        period?: components['schemas']['ModelGatewayPeriod']
+        /** @description The field to sort by. Prefix it with `-` for descending order. Defaults to `-created_at`. */
+        sort?: 'created_at' | '-created_at' | 'model' | '-model'
+        page?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            data: {
+              id: string
+              created_at: string
+              model: string
+              model_name: string
+              model_provider: string | null
+              key_id: string | null
+              path: string | null
+              status_code: number | null
+              error: string | null
+              success: boolean
+              client_cancelled: boolean
+              duration_ms: number
+              input_tokens: number
+              output_tokens: number
+              cache_read_tokens: number
+              cache_write_tokens: number
+              cost: number
+            }[]
+            links: {
+              first: string
+              last: string
+              prev: string | null
+              next: string | null
+            }
+            meta: {
+              current_page: number
+              from: number | null
+              last_page: number
+              links: {
+                url: string | null
+                label: string
+                page: number | null
+                active: boolean
+              }[]
+              path: string
+              per_page: number
+              to: number | null
+              total: number
+              period: string
+            }
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      422: components['responses']['ValidationException']
+      /** @description An error */
+      503: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /**
+             * @description Error overview.
+             * @example Model Gateway requests are unavailable. Try again in a few minutes.
+             */
+            message: string
+          }
+        }
+      }
+    }
+  }
+  'public.model-gateway.metrics': {
+    parameters: {
+      query?: {
+        /** @description How far back to look. Defaults to `24h`. */
+        period?: components['schemas']['ModelGatewayPeriod']
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            data: {
+              requests: {
+                total: number
+                data: {
+                  x: string
+                  y: number[]
+                }[]
+              }
+              tokens: {
+                total: number
+                data: {
+                  x: string
+                  y: number[]
+                }[]
+              }
+              cost: {
+                total: number
+                data: {
+                  x: string
+                  y: number[]
+                }[]
+              }
+            }
+            meta: {
+              period: string
+              available_periods: string[]
+            }
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      422: components['responses']['ValidationException']
+    }
+  }
+  'public.model-gateway.models.index': {
+    parameters: {
+      query?: {
+        /**
+         * @description Only models whose name contains this text.
+         * @example GPT
+         */
+        'filter[name]'?: string | null
+        /**
+         * @description Only models whose ID or an alias contains this text.
+         * @example gpt-oss
+         */
+        'filter[id]'?: string | null
+        /**
+         * @description Only models from these providers, separated by commas.
+         * @example openai,anthropic
+         */
+        'filter[provider]'?: string | null
+        /**
+         * @description Only models called with these API formats, separated by commas: `openai` or `anthropic`.
+         * @example openai
+         */
+        'filter[format]'?: string | null
+        page?: number
+        per_page?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Paginated set of `GatewayModelResource` */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            data: components['schemas']['GatewayModelResource'][]
+            links: {
+              first: string | null
+              last: string | null
+              prev: string | null
+              next: string | null
+            }
+            meta: {
+              current_page: number
+              from: number | null
+              last_page: number
+              /** @description Generated paginator links. */
+              links: {
+                url: string | null
+                label: string
+                active: boolean
+              }[]
+              /** @description Base path for paginator generated URLs. */
+              path: string | null
+              /** @description Number of items shown per page. */
+              per_page: number
+              /** @description Number of the last item in the slice. */
+              to: number | null
+              /** @description Total number of items being paginated. */
+              total: number
+            }
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      422: components['responses']['ValidationException']
+    }
+  }
+  'public.model-gateway.models.show': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        model: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description `GatewayModelResource` */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            data: components['schemas']['GatewayModelResource']
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+    }
+  }
+  'public.model-gateway.keys.index': {
+    parameters: {
+      query?: {
+        'filter[name]'?: string
+        sort?: ('name' | '-name' | 'created_at' | '-created_at')[]
+        include?: 'environments'[]
+        page?: number
+        per_page?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Paginated set of `ModelGatewayKeyResource` */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/vnd.api+json': {
+            data: components['schemas']['ModelGatewayKeyResource'][]
+            links: {
+              first?: string
+              last?: string
+              prev?: string
+              next?: string
+            }
+            meta: {
+              current_page: number
+              from: number | null
+              last_page: number
+              /** @description Generated paginator links. */
+              links: {
+                url: string | null
+                label: string
+                active: boolean
+              }[]
+              /** @description Base path for paginator generated URLs. */
+              path: string | null
+              /** @description Number of items shown per page. */
+              per_page: number
+              /** @description Number of the last item in the slice. */
+              to: number | null
+              /** @description Total number of items being paginated. */
+              total: number
+            }
+            included?: components['schemas']['EnvironmentResource'][]
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+    }
+  }
+  'public.model-gateway.keys.store': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['StoreModelGatewayKeyRequest']
+      }
+    }
+    responses: {
+      /** @description `ModelGatewayKeyResource` */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/vnd.api+json': {
+            data: components['schemas']['ModelGatewayKeyResource']
+            included?: components['schemas']['EnvironmentResource'][]
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      422: components['responses']['ValidationException']
+      /** @description An error */
+      503: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /**
+             * @description Error overview.
+             * @example Could not create the key. Try again.
+             */
+            message: string
+          }
+        }
+      }
+    }
+  }
+  'public.model-gateway.keys.show': {
+    parameters: {
+      query?: {
+        include?: 'environments'[]
+      }
+      header?: never
+      path: {
+        /** @description The model gateway key identifier */
+        modelGatewayKey: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description `ModelGatewayKeyResource` */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/vnd.api+json': {
+            data: components['schemas']['ModelGatewayKeyResource']
+            included?: components['schemas']['EnvironmentResource'][]
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+    }
+  }
+  'public.model-gateway.keys.destroy': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description The model gateway key identifier */
+        modelGatewayKey: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+    }
+  }
+  'public.model-gateway.keys.update': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description The model gateway key identifier */
+        modelGatewayKey: string
+      }
+      cookie?: never
+    }
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['UpdateModelGatewayKeyRequest']
+      }
+    }
+    responses: {
+      /** @description `ModelGatewayKeyResource` */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/vnd.api+json': {
+            data: components['schemas']['ModelGatewayKeyResource']
+            included?: components['schemas']['EnvironmentResource'][]
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+      422: components['responses']['ValidationException']
+      /** @description An error */
+      503: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /**
+             * @description Error overview.
+             * @example Could not update the key. Try again.
+             */
+            message: string
+          }
+        }
+      }
+    }
+  }
   'public.buckets.index': {
     parameters: {
       query?: {
@@ -13637,6 +14414,18 @@ export const pathsEnvironmentsEnvironmentInstancesGetParametersQueryIncludeValue
 export const pathsInstancesInstanceGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/instances/{instance}']['get']['parameters']['query']['include']
 > = ['environment', 'backgroundProcesses', 'scheduledCommands']
+export const pathsModelGatewayLogsGetParametersQuerySortValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/model-gateway/logs']['get']['parameters']['query']['sort']
+> = ['created_at', '-created_at', 'model', '-model']
+export const pathsModelGatewayKeysGetParametersQuerySortValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/model-gateway/keys']['get']['parameters']['query']['sort']
+> = ['name', '-name', 'created_at', '-created_at']
+export const pathsModelGatewayKeysGetParametersQueryIncludeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/model-gateway/keys']['get']['parameters']['query']['include']
+> = ['environments']
+export const pathsModelGatewayKeysModelGatewayKeyGetParametersQueryIncludeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/model-gateway/keys/{modelGatewayKey}']['get']['parameters']['query']['include']
+> = ['environments']
 export const pathsBucketsGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/buckets']['get']['parameters']['query']['include']
 > = ['keys']
@@ -15840,6 +16629,32 @@ export const websocketServerTypeValues: ReadonlyArray<
 export const zoneStatusValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['ZoneStatus']
 > = ['requesting', 'creating', 'available', 'deleting', 'deleted', 'unknown']
+export const modelGatewayProviderValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['ModelGatewayProvider']
+> = [
+  'ai21',
+  'amazon',
+  'anthropic',
+  'cohere',
+  'deepseek',
+  'google',
+  'meta',
+  'minimax',
+  'mistral',
+  'moonshotai',
+  'nvidia',
+  'openai',
+  'qwen',
+  'writer',
+  'xai',
+  'zai',
+]
+export const modelGatewayFormatValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['ModelGatewayFormat']
+> = ['openai', 'anthropic']
 export const metricPeriodValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['MetricPeriod']
 > = ['1h', '6h', '24h', '3d', '7d', '30d']
+export const modelGatewayPeriodValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['ModelGatewayPeriod']
+> = ['1h', '24h', '7d', '30d']

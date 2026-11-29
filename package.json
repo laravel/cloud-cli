@@ -184,6 +184,15 @@
       "managed-queue": {
         "description": "Manage managed queues and failed jobs"
       },
+      "model-gateway": {
+        "description": "View Model gateway credits, requests and metrics"
+      },
+      "model-gateway-key": {
+        "description": "Manage Model gateway keys"
+      },
+      "model-gateway-model": {
+        "description": "Browse the models the Model gateway serves"
+      },
       "region": {
         "description": "View the regions Laravel Cloud runs in"
       },

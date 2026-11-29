@@ -22,6 +22,7 @@ export const ID_PREFIX = {
   domain: 'domain-',
   environment: 'env-',
   instance: 'inst-',
+  modelGatewayKey: 'mgk-',
   scheduledCommand: 'schcmd-',
   secret: 'scrt-',
   websocketApplication: 'wsa-',

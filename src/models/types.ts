@@ -696,3 +696,74 @@ export type CodeExecution = {
   finishedAt: string | null
   createdAt: string | null
 }
+
+export type ModelGatewayKey = {
+  id: string
+  name: string
+  /** The secret itself. Only the create sends it, once. */
+  key: string | null
+  prefix: string
+  lastFour: string
+  /** `internal` keys work only from Cloud environments; `external` keys work anywhere. */
+  accessLevel: string
+  lastAccessedAt: string | null
+  revokedAt: string | null
+  createdAt: string | null
+  environmentIds: string[]
+  environments: Environment[]
+}
+
+export type GatewayModel = {
+  id: string
+  name: string
+  provider: string
+  providerLabel: string
+  /** `openai` for Chat Completions, `anthropic` for Messages. */
+  format: string
+  endpoint: string
+  aliases: string[]
+  contextWindow: number | null
+  maxOutputTokens: number | null
+  description: string | null
+  infoUrl: string | null
+  termsUrl: string | null
+}
+
+export type ModelGatewayCredits = {
+  balanceCents: number
+  /** Null when automatic top-up is off. */
+  autoTopUp: { thresholdCents: number; amountCents: number } | null
+  minimumTopUpCents: number
+  minimumThresholdCents: number
+}
+
+/** One request a key sent through the gateway. */
+export type ModelGatewayLog = {
+  id: string
+  createdAt: string
+  model: string
+  modelName: string
+  modelProvider: string | null
+  keyId: string | null
+  path: string | null
+  statusCode: number | null
+  error: string | null
+  success: boolean
+  clientCancelled: boolean
+  durationMs: number
+  inputTokens: number
+  outputTokens: number
+  cacheReadTokens: number
+  cacheWriteTokens: number
+  /** Dollars. */
+  cost: number
+}
+
+export type ModelGatewayMetrics = {
+  period: string
+  availablePeriods: string[]
+  requests: MetricSeries | null
+  tokens: MetricSeries | null
+  /** Dollars. */
+  cost: MetricSeries | null
+}

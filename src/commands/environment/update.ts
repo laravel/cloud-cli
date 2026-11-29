@@ -11,7 +11,12 @@ import {
   phpVersionValues,
   robotsTagValues,
 } from '../../api/schema.js'
-import { selectCache, selectDatabase, selectWebsocketApplication } from '../../core/attachments.js'
+import {
+  selectCache,
+  selectModelGatewayKey,
+  selectDatabase,
+  selectWebsocketApplication,
+} from '../../core/attachments.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { CloudError } from '../../core/errors.js'
 import { cli, booleanFlag, isTrue } from '@laravel/baton/oclif'
@@ -749,7 +754,6 @@ const FIELDS: readonly Field[] = [
       }),
     offered: (environment) => environment.clusterId !== null,
   },
-  // No endpoint lists model gateway keys, so there is nothing to pick from: the id is typed.
   {
     key: 'model_gateway_key_id',
     write: (body, value) => {
@@ -758,12 +762,13 @@ const FIELDS: readonly Field[] = [
     label: 'Model gateway key',
     flag: 'model-gateway-key-id',
     was: (environment) => environment.modelGatewayKeyId,
-    ask: ({ ui }, environment, current) =>
-      ui.text({
-        label: 'Model gateway key ID',
-        defaultValue: typeof current === 'string' ? current : (environment.modelGatewayKeyId ?? ''),
-        hint: 'Leave empty to detach',
-      }),
+    ask: (context, environment, current, fail) =>
+      selectModelGatewayKey(
+        context,
+        typeof current === 'string' ? current : undefined,
+        environment.modelGatewayKeyId,
+        fail,
+      ),
   },
 ]
 
