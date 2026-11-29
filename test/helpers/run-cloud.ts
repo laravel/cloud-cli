@@ -1,6 +1,6 @@
 import { runCommand } from '@oclif/test'
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { Readable } from 'node:stream'
@@ -32,6 +32,8 @@ export type CloudRun = {
   to(route: string): RecordedRequest[]
   /** A JSON file the command wrote, read relative to the throwaway working directory. */
   written(path: string): unknown
+  /** A file the command wrote, as text, or null when it wrote none. */
+  text(path: string): string | null
 }
 
 /** Captured before anything changes directory; oclif loads its command map relative to this. */
@@ -175,6 +177,8 @@ export async function runCloud(
       unmatched: api.unmatched,
       to: (route) => api.to(route),
       written: (file) => JSON.parse(readFileSync(join(home, file), 'utf8')) as unknown,
+      text: (file) =>
+        existsSync(join(home, file)) ? readFileSync(join(home, file), 'utf8') : null,
     }
   } finally {
     if (stdin !== undefined) {

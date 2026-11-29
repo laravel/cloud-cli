@@ -965,7 +965,9 @@ handing off to `deploy`.
   there would run `composer require` on silence.
 - **`model-gateway-key:create` prints the key to a person whatever `--show-sensitive` says**, as
   `database-user:create` does its password. `model-gateway-key:revoke` is the `DELETE`: the API
-  and dashboard call it revoking, and a revoked key stays listed for 14 days.
+  and dashboard call it revoking, and a revoked key stays listed for 14 days. `--save-env` writes it
+  as `LARAVEL_CLOUD_MODEL_GATEWAY_API_KEY`, the name Cloud injects, into the env file that wins
+  locally (`.env.local` where `envFiles` reads it last), and warns when Git doesn't ignore that file.
 - **`model-gateway:top-up` charges the organization's card**, so a headless run needs `--force`.
   Amounts are dollars on the command line and cents on the wire. Without `--auto-top-up`, automatic
   top-up stays as it was, at its threshold; the API sets the automatic amount to the one bought.

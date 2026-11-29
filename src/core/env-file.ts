@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises'
+import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Project } from './project.js'
 
@@ -197,6 +197,29 @@ function envFiles(project: Project | null): string[] {
   }
 
   return ['.env']
+}
+
+/**
+ * Sets one variable in the file that wins locally — `.env.local` where the framework loads it over
+ * `.env`, which may be committed there — replacing it in place so the rest of the file is untouched.
+ */
+export async function writeEnvVariable(
+  root: string,
+  project: Project | null,
+  key: string,
+  value: string,
+): Promise<string> {
+  const path = join(root, envFiles(project).at(-1) ?? '.env')
+  const contents = (await readFile(path, 'utf8').catch(() => null)) ?? ''
+  const existing = new RegExp(`^([ \\t]*(?:export[ \\t]+)?)${key}[ \\t]*=.*$`, 'm')
+
+  const updated = existing.test(contents)
+    ? contents.replace(existing, (_, prefix: string) => `${prefix}${key}=${value}`)
+    : `${contents}${contents === '' || contents.endsWith('\n') ? '' : '\n'}${key}=${value}\n`
+
+  await writeFile(path, updated)
+
+  return path
 }
 
 /** The host names that mean "this machine"; a hostname that merely contains one is left alone. */

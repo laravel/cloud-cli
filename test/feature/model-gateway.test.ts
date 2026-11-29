@@ -163,6 +163,66 @@ describe('model-gateway-key:create', () => {
     expect((shown.payload as { key: string }).key).toBe('lcai_secret')
   })
 
+  it('saves the key to .env in place, keeping it out of the JSON', async () => {
+    const run = await runCloud(
+      ['model-gateway-key:create', '--name=production', '--save-env'],
+      { ...ORGANIZATION, 'POST /model-gateway/keys': CREATED },
+      {
+        files: {
+          '.env': 'APP_NAME=Local\nexport LARAVEL_CLOUD_MODEL_GATEWAY_API_KEY=lcai_old\nDEBUG=1',
+        },
+      },
+    )
+
+    succeeded(run)
+    expect(run.text('.env')).toBe(
+      'APP_NAME=Local\nexport LARAVEL_CLOUD_MODEL_GATEWAY_API_KEY=lcai_secret\nDEBUG=1',
+    )
+    expect((run.payload as { key: string }).key).not.toContain('secret')
+    expect(run.stderr).not.toContain('cannot be fetched again')
+  })
+
+  it('appends to .env.local where the framework loads it over .env', async () => {
+    const run = await runCloud(
+      ['model-gateway-key:create', '--name=production', '--save-env'],
+      { ...ORGANIZATION, 'POST /model-gateway/keys': CREATED },
+      {
+        files: {
+          'package.json': JSON.stringify({ dependencies: { next: '15.0.0' } }),
+          '.env': 'NEXT_PUBLIC_NAME=Local\n',
+          '.env.local': 'SECRET=1',
+        },
+      },
+    )
+
+    succeeded(run)
+    expect(run.text('.env')).toBe('NEXT_PUBLIC_NAME=Local\n')
+    expect(run.text('.env.local')).toBe(
+      'SECRET=1\nLARAVEL_CLOUD_MODEL_GATEWAY_API_KEY=lcai_secret\n',
+    )
+  })
+
+  it('warns when the env file is not ignored by Git', async () => {
+    const run = await runCloud(
+      ['model-gateway-key:create', '--name=production', '--save-env'],
+      { ...ORGANIZATION, 'POST /model-gateway/keys': CREATED },
+      { git: true },
+    )
+
+    succeeded(run)
+    expect(run.text('.env')).toBe('LARAVEL_CLOUD_MODEL_GATEWAY_API_KEY=lcai_secret\n')
+    expect(run.stderr).toContain('not ignored by Git')
+
+    const ignored = await runCloud(
+      ['model-gateway-key:create', '--name=production', '--save-env'],
+      { ...ORGANIZATION, 'POST /model-gateway/keys': CREATED },
+      { git: true, files: { '.gitignore': '.env\n' } },
+    )
+
+    succeeded(ignored)
+    expect(ignored.stderr).not.toContain('not ignored by Git')
+  })
+
   it('refuses an unknown access level before sending anything', async () => {
     const run = await runCloud(
       ['model-gateway-key:create', '--name=production', '--access-level=public'],
