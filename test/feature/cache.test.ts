@@ -697,3 +697,40 @@ describe('cache:metrics', () => {
     expect(run.to('GET /caches/{cache}/metrics')).toHaveLength(0)
   })
 })
+
+describe('idempotency keys', () => {
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+
+  it('sends a fresh key with every POST and PATCH, and none with a GET', async () => {
+    const create = await runCloud(
+      [
+        'cache:create',
+        '--name=sessions',
+        '--type=laravel_valkey',
+        '--size=valkey-flex-250mb',
+        '--region=us-east-2',
+        '--auto-upgrade-enabled=true',
+        '--is-public=false',
+        '--eviction-policy=allkeys-lru',
+      ],
+      { ...ORGANIZATION, ...REGIONS, ...TYPES, ...READ, 'POST /caches': one(CACHE) },
+    )
+    const update = await runCloud(['cache:update', 'cache-1', '--is-public=false', '--force'], {
+      ...ORGANIZATION,
+      ...TYPES,
+      ...READ,
+      'PATCH /caches/{cache}': one(CACHE),
+    })
+
+    succeeded(create)
+    succeeded(update)
+
+    const created = create.to('POST /caches')[0]?.headers['idempotency-key']
+    const updated = update.to('PATCH /caches/{cache}')[0]?.headers['idempotency-key']
+
+    expect(created).toMatch(UUID)
+    expect(updated).toMatch(UUID)
+    expect(updated).not.toBe(created)
+    expect(create.to('GET /caches/types')[0]?.headers['idempotency-key']).toBeUndefined()
+  })
+})

@@ -92,6 +92,24 @@ const throwOnError: Middleware = {
   },
 }
 
+/**
+ * Cloud performs a POST or PATCH once per `Idempotency-Key` and replays the first successful
+ * response for a repeat. Each request gets its own key: a form re-submits after a 422 with a
+ * different body, and reusing a key with a different body is refused as `idempotency_key_reused`.
+ */
+const idempotencyKey: Middleware = {
+  onRequest({ request }) {
+    if (
+      (request.method === 'POST' || request.method === 'PATCH') &&
+      !request.headers.has('Idempotency-Key')
+    ) {
+      request.headers.set('Idempotency-Key', crypto.randomUUID())
+    }
+
+    return request
+  },
+}
+
 /** The seconds form; an HTTP date reads as unknown. */
 function retryAfterSeconds(header: string | null): number | null {
   const seconds = Number(header ?? '')
@@ -132,7 +150,7 @@ export function createCloudClient(options: ClientOptions): CloudClient {
   })
 
   // Order matters: the unreadable-body guard must see the response before anything tries to use it.
-  client.use(throwOnError, failOnUnreadableBody)
+  client.use(idempotencyKey, throwOnError, failOnUnreadableBody)
 
   return client
 }
