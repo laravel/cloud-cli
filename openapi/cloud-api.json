@@ -16445,6 +16445,21 @@
               "finished_at": {
                 "type": ["string", "null"],
                 "format": "date-time"
+              },
+              "trigger": {
+                "anyOf": [
+                  {
+                    "description": "Why Laravel Cloud started the deployment itself, or null when you or your automation started it. `patch` means Laravel Cloud deployed your current code again on an image patched for a security vulnerability. A patch deployment builds nothing and runs no deploy commands.\n| |\n|---|\n| `patch` <br\/> A patch campaign deployed the environment's current code onto a rebased image. |",
+                    "$ref": "#\/components\/schemas\/DeploymentTrigger"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "trigger_reference": {
+                "type": ["string", "null"],
+                "description": "What a deployment Laravel Cloud started addresses, such as the CVE a patch fixes. Null when `trigger` is null."
               }
             },
             "required": [
@@ -16462,7 +16477,9 @@
               "uses_hibernation",
               "hibernation_wake_up_interval",
               "started_at",
-              "finished_at"
+              "finished_at",
+              "trigger",
+              "trigger_reference"
             ]
           },
           "relationships": {
@@ -16549,6 +16566,12 @@
           "deployment.failed"
         ],
         "title": "DeploymentStatus"
+      },
+      "DeploymentTrigger": {
+        "type": "string",
+        "description": "Why the platform, not the customer, started a deployment. Null on a deployment the customer or their automation started.\n| |\n|---|\n| `patch` <br\/> A patch campaign deployed the environment's current code onto a rebased image. |",
+        "enum": ["patch"],
+        "title": "DeploymentTrigger"
       },
       "DomainActionRequired": {
         "type": "string",

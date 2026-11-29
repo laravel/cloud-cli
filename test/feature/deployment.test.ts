@@ -28,6 +28,8 @@ const DEPLOYMENT = res(
     uses_hibernation: false,
     slug: 'brave-otter',
     hibernation_wake_up_interval: 30,
+    trigger: null,
+    trigger_reference: null,
   },
   { environment: rel('environments', 'env-1'), initiator: rel('users', 'user-1') },
 )
@@ -88,11 +90,40 @@ describe('deployment:get', () => {
       },
       slug: 'brave-otter',
       hibernationWakeUpInterval: 30,
+      trigger: null,
+      triggerReference: null,
       environment: { id: 'env-1', name: 'production' },
     })
     expect(run.to('GET /deployments/{deployment}')[0]?.query.get('include')).toBe(
       'environment,initiator',
     )
+  })
+
+  it('says why Cloud started a deployment itself', async () => {
+    const patch = res(
+      'deployments',
+      'depl-1',
+      {
+        ...DEPLOYMENT.attributes,
+        trigger: 'patch',
+        trigger_reference: 'CVE-2026-12345',
+      },
+      { environment: rel('environments', 'env-1'), initiator: { data: null } },
+    )
+
+    const run = await runCloud(['deployment:get', 'depl-1'], {
+      ...ORGANIZATION,
+      ...READ,
+      'GET /deployments/{deployment}': one(patch, [environment()]),
+    })
+
+    succeeded(run)
+    expect(run.payload).toMatchObject({
+      id: 'depl-1',
+      trigger: 'patch',
+      triggerReference: 'CVE-2026-12345',
+      initiator: null,
+    })
   })
 })
 
