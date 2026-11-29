@@ -1,11 +1,13 @@
 import { fetchCaches } from './resolve-cache.js'
 import { fetchDatabaseClusters } from './resolve-database-cluster.js'
+import { fetchModelGatewayKeys } from './resolve-model-gateway.js'
 import { fetchWebsocketApplications, fetchWebsocketClusters } from './resolve-websocket.js'
 import type { ResolverContext } from './resolvers.js'
 import { allOf } from '@laravel/baton/core'
 
 /**
- * Picking the database, cache or WebSocket application an environment is wired to.
+ * Picking the database, cache, WebSocket application or Model gateway key an environment is wired
+ * to.
  *
  * Each is two questions when there is a choice to make and one when there is not: a database lives
  * inside a cluster and an application inside a WebSocket cluster, so the parent is only asked
@@ -168,5 +170,34 @@ export async function selectWebsocketApplication(
       currentId,
     ),
     defaultValue: current ?? (chosen.id === holding?.id ? (currentId ?? '') : ''),
+  })
+}
+
+export async function selectModelGatewayKey(
+  context: ResolverContext,
+  current: string | undefined,
+  currentId: string | null,
+  fail: (message: string) => never,
+): Promise<string> {
+  const { ui } = context
+
+  // A revoked key is listed for 14 days but can't be attached.
+  const keys = (
+    await ui.spin('Fetching Model gateway keys...', () =>
+      allOf((page) => fetchModelGatewayKeys(context, page), 'Model gateway keys'),
+    )
+  ).filter((key) => key.revokedAt === null)
+
+  if (keys.length === 0 && (currentId === null || currentId === '')) {
+    fail('No Model gateway keys found. Create one with `cloud model-gateway-key:create`.')
+  }
+
+  return ui.select({
+    label: 'Model gateway key to attach',
+    options: withDetach(
+      keys.map((key) => option(key.id, key.name, currentId)),
+      currentId,
+    ),
+    defaultValue: current ?? currentId ?? '',
   })
 }

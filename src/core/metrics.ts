@@ -113,7 +113,15 @@ export function readLine(
   }
 }
 
-export type Unit = 'ratio' | 'count' | 'memory' | 'storage' | 'perSecond' | 'hours' | 'milliseconds'
+export type Unit =
+  | 'ratio'
+  | 'count'
+  | 'memory'
+  | 'storage'
+  | 'perSecond'
+  | 'hours'
+  | 'milliseconds'
+  | 'dollars'
 
 const trim = (value: number, digits: number): string => {
   const fixed = value.toFixed(digits)
@@ -183,6 +191,10 @@ export function formatMetric(value: number, unit: Unit): string {
 
     case 'count':
       return abbreviate(value)
+
+    // A single request can cost a fraction of a cent, which two decimals would show as free.
+    case 'dollars':
+      return value > 0 && value < 0.01 ? '<$0.01' : `$${value.toFixed(2)}`
   }
 }
 

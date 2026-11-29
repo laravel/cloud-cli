@@ -102,6 +102,17 @@ import InstanceList from './commands/instance/list.js'
 import InstanceSizes from './commands/instance/sizes.js'
 import InstanceUpdate from './commands/instance/update.js'
 import IpAddresses from './commands/ip/addresses.js'
+import ModelGatewayCredits from './commands/model-gateway/credits.js'
+import ModelGatewayLogs from './commands/model-gateway/logs.js'
+import ModelGatewayMetrics from './commands/model-gateway/metrics.js'
+import ModelGatewayTopUp from './commands/model-gateway/top-up.js'
+import ModelGatewayKeyCreate from './commands/model-gateway-key/create.js'
+import ModelGatewayKeyGet from './commands/model-gateway-key/get.js'
+import ModelGatewayKeyList from './commands/model-gateway-key/list.js'
+import ModelGatewayKeyRevoke from './commands/model-gateway-key/revoke.js'
+import ModelGatewayKeyUpdate from './commands/model-gateway-key/update.js'
+import ModelGatewayModelGet from './commands/model-gateway-model/get.js'
+import ModelGatewayModelList from './commands/model-gateway-model/list.js'
 import ManagedQueueCreate from './commands/managed-queue/create.js'
 import ManagedQueueDeleteFailedJob from './commands/managed-queue/delete-failed-job.js'
 import ManagedQueueFailedJobs from './commands/managed-queue/failed-jobs.js'
@@ -247,6 +258,17 @@ export const COMMANDS = {
   'instance:sizes': InstanceSizes,
   'instance:update': InstanceUpdate,
   'ip:addresses': IpAddresses,
+  'model-gateway:credits': ModelGatewayCredits,
+  'model-gateway:logs': ModelGatewayLogs,
+  'model-gateway:metrics': ModelGatewayMetrics,
+  'model-gateway:top-up': ModelGatewayTopUp,
+  'model-gateway-key:create': ModelGatewayKeyCreate,
+  'model-gateway-key:get': ModelGatewayKeyGet,
+  'model-gateway-key:list': ModelGatewayKeyList,
+  'model-gateway-key:revoke': ModelGatewayKeyRevoke,
+  'model-gateway-key:update': ModelGatewayKeyUpdate,
+  'model-gateway-model:get': ModelGatewayModelGet,
+  'model-gateway-model:list': ModelGatewayModelList,
   'managed-queue:create': ManagedQueueCreate,
   'managed-queue:delete-failed-job': ManagedQueueDeleteFailedJob,
   'managed-queue:failed-jobs': ManagedQueueFailedJobs,

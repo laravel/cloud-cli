@@ -154,6 +154,44 @@ const fixRequestSchemas = () => {
     schema.properties.polling_interval = polling
     fixes.requests.push(`${name}: added polling_interval, which no request schema declares`)
   }
+
+  // `threshold_cents` is `exclude_unless:auto_top_up,true` then `required`; the generator reads only
+  // the `required`. Turning auto top-up off sends no threshold.
+  const topUp = schemas.TopUpModelGatewayCreditsRequest
+
+  if (topUp?.required?.includes('threshold_cents')) {
+    topUp.required = topUp.required.filter((key) => key !== 'threshold_cents')
+    fixes.requests.push(
+      'TopUpModelGatewayCreditsRequest: threshold_cents is required only with auto_top_up',
+    )
+  }
+}
+
+/**
+ * A top-up answers `202` with the credits (`ModelGatewayCreditsResource`, not a JSON:API document)
+ * — the generator saw only the `match` around it and wrote a bare `200` object.
+ */
+const restoreTopUpResponse = () => {
+  const responses = spec.paths?.['/model-gateway/credits/top-ups']?.post?.responses
+
+  if (responses === undefined || !isBareObject(responses['200']?.content?.['application/json'])) {
+    return
+  }
+
+  delete responses['200']
+  responses['202'] = {
+    description: '',
+    content: {
+      'application/json': {
+        schema: {
+          type: 'object',
+          properties: { data: { $ref: '#/components/schemas/ModelGatewayCreditsResource' } },
+          required: ['data'],
+        },
+      },
+    },
+  }
+  fixes.responses.push('POST /model-gateway/credits/top-ups: restored the 202 credits body')
 }
 
 /**
@@ -268,13 +306,22 @@ const addPageParameters = () => {
  */
 const NAMED_PARAMETER_ENUMS = { period: 'MetricPeriod' }
 
+/**
+ * The gateway offers fewer periods than a resource's metrics, so its own name keeps the first
+ * enum seen from widening it to the other's.
+ */
+const enumName = (path, parameter) =>
+  path.startsWith('/model-gateway/') && parameter === 'period'
+    ? 'ModelGatewayPeriod'
+    : NAMED_PARAMETER_ENUMS[parameter]
+
 const nameParameterEnums = () => {
   const schemas = (spec.components ??= {}).schemas ?? {}
 
   for (const [path, item] of Object.entries(spec.paths ?? {})) {
     for (const [method, operation] of Object.entries(item)) {
       for (const parameter of operation?.parameters ?? []) {
-        const name = NAMED_PARAMETER_ENUMS[parameter.name]
+        const name = enumName(path, parameter.name)
         const values = parameter.schema?.enum
 
         if (name === undefined || !Array.isArray(values)) {
@@ -314,6 +361,7 @@ walk(spec, '')
 fixRequestSchemas()
 addPageParameters()
 restoreResourceResponses()
+restoreTopUpResponse()
 nameParameterEnums()
 
 writeFileSync(OUT, `${JSON.stringify(spec, null, 2)}\n`)

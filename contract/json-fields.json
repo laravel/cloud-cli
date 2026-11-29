@@ -340,6 +340,59 @@
     ],
     "resend-domain": ["id", "name", "region", "status", "records", "lastVerifiedAt", "createdAt"],
     "resend-sending-key": ["id", "name", "environmentCount"],
-    "database-user": ["id", "username", "type", "status", "createdAt", "password", "databases"]
+    "database-user": ["id", "username", "type", "status", "createdAt", "password", "databases"],
+    "model-gateway-key": [
+      "id",
+      "name",
+      "key",
+      "prefix",
+      "lastFour",
+      "accessLevel",
+      "lastAccessedAt",
+      "revokedAt",
+      "createdAt",
+      "environmentIds",
+      "environments"
+    ],
+    "gateway-model": [
+      "id",
+      "name",
+      "provider",
+      "providerLabel",
+      "format",
+      "endpoint",
+      "aliases",
+      "contextWindow",
+      "maxOutputTokens",
+      "description",
+      "infoUrl",
+      "termsUrl"
+    ],
+    "model-gateway-credits": [
+      "balanceCents",
+      "autoTopUp",
+      "minimumTopUpCents",
+      "minimumThresholdCents"
+    ],
+    "model-gateway-log": [
+      "id",
+      "createdAt",
+      "model",
+      "modelName",
+      "modelProvider",
+      "keyId",
+      "path",
+      "statusCode",
+      "error",
+      "success",
+      "clientCancelled",
+      "durationMs",
+      "inputTokens",
+      "outputTokens",
+      "cacheReadTokens",
+      "cacheWriteTokens",
+      "cost"
+    ],
+    "model-gateway-metrics": ["period", "availablePeriods", "requests", "tokens", "cost"]
   }
 }

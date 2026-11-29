@@ -633,6 +633,7 @@ Masked, and lifted by `--show-sensitive`:
   `maskConnection` (`src/core/sensitive.ts`), which adds `url` and `uri` to Baton's secret names
 - `Environment.environmentVariables`
 - `WebsocketApplication.secret`
+- `ModelGatewayKey.key`, which only the create sends
 
 **`WebsocketApplication.key` is not masked, and must not be.** It is the public client key for
 front-end config; masking it breaks `websocket-application:get --json | jq .key`.
@@ -708,7 +709,10 @@ so it goes quiet when upstream fixes them:
 4. Request schemas that disagree with the API: `StoreDatabaseRequest.version` keeps `required` and
    loses its impossible `[""]` enum; `polling_interval` is added to create and update.
 5. Enums copied inline into each parameter lose their name, and only a named schema gets a
-   `*Values` array. The metrics `period` is lifted back into `MetricPeriod`.
+   `*Values` array. The metrics `period` is lifted back into `MetricPeriod`, and the gateway's
+   narrower one into `ModelGatewayPeriod`.
+6. The Model gateway top-up answers `202` with the credits, not a bare `200` object, and its
+   `threshold_cents` is required only with `auto_top_up`.
 
 **Correct a schema; don't relax it.** Making `version` optional once hid a bug where every
 `database-cluster:create` failed.
@@ -959,6 +963,14 @@ handing off to `deploy`.
   `undeclaredArray`, which answers `[]` for anything that isn't an array.
 - **Headless `managed-queue:create` doesn't install the AWS SDK**; a confirm defaulting with nobody
   there would run `composer require` on silence.
+- **`model-gateway-key:create` prints the key to a person whatever `--show-sensitive` says**, as
+  `database-user:create` does its password. `model-gateway-key:revoke` is the `DELETE`: the API
+  and dashboard call it revoking, and a revoked key stays listed for 14 days. `--save-env` writes it
+  as `LARAVEL_CLOUD_MODEL_GATEWAY_API_KEY`, the name Cloud injects, into the env file that wins
+  locally (`.env.local` where `envFiles` reads it last), and warns when Git doesn't ignore that file.
+- **`model-gateway:top-up` charges the organization's card**, so a headless run needs `--force`.
+  Amounts are dollars on the command line and cents on the wire. Without `--auto-top-up`, automatic
+  top-up stays as it was, at its threshold; the API sets the automatic amount to the one bought.
 - **`bucket-key:create` prints the secret access key** — the only time it is ever shown.
 - **`database-user:create` prints the password to a person whatever `--show-sensitive` says**:
   the API sends it once, and a masked one is lost. A JSON run masks it unless asked, and warns.

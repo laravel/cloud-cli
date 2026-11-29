@@ -26,6 +26,13 @@ export async function getRoot(): Promise<string | null> {
   return result.ok ? result.stdout : null
 }
 
+/** Null outside a repository, where nothing could commit the file anyway. */
+export async function isIgnored(path: string): Promise<boolean | null> {
+  const result = await run(['check-ignore', '--quiet', path])
+
+  return result.exitCode === 0 ? true : result.exitCode === 1 ? false : null
+}
+
 /** The branch this checkout is on, which is how an environment is inferred. */
 export async function currentBranch(): Promise<string | null> {
   const result = await run(['rev-parse', '--abbrev-ref', 'HEAD'])
