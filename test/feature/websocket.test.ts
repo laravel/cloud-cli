@@ -303,6 +303,67 @@ describe('websocket-cluster:delete', () => {
   })
 })
 
+describe('websocket-cluster:start', () => {
+  it('starts the cluster and emits it re-fetched', async () => {
+    const run = await runCloud(['websocket-cluster:start', 'realtime'], {
+      ...ORGANIZATION,
+      ...READ,
+      'POST /websocket-servers/{websocketServer}/start': one(CLUSTER),
+    })
+
+    succeeded(run)
+    expect(run.to('POST /websocket-servers/{websocketServer}/start')).toHaveLength(1)
+    expect(run.to('POST /websocket-servers/{websocketServer}/start')[0]?.path).toContain(
+      '/websocket-servers/ws-1/start',
+    )
+    expect(run.requests.map((request) => request.method).slice(-2)).toEqual(['POST', 'GET'])
+    expect(run.payload).toMatchObject({ id: 'ws-1', name: 'realtime' })
+  })
+
+  it('reports why the API refused', async () => {
+    const run = await runCloud(['websocket-cluster:start', 'ws-1'], {
+      ...ORGANIZATION,
+      ...READ,
+      'POST /websocket-servers/{websocketServer}/start': {
+        status: 422,
+        body: {
+          message: 'The WebSocket cluster is already running.',
+          errors: { global: ['The WebSocket cluster is already running.'] },
+        },
+      },
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.stderr).toContain('The WebSocket cluster is already running.')
+  })
+})
+
+describe('websocket-cluster:stop', () => {
+  it('refuses without --force when nobody can confirm', async () => {
+    const run = await runCloud(['websocket-cluster:stop', 'ws-1'], {
+      ...ORGANIZATION,
+      ...READ,
+      'POST /websocket-servers/{websocketServer}/stop': one(CLUSTER),
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error).toMatchObject({ code: 'force_required' })
+    expect(run.to('POST /websocket-servers/{websocketServer}/stop')).toHaveLength(0)
+  })
+
+  it('stops the cluster once --force is given and emits it', async () => {
+    const run = await runCloud(['websocket-cluster:stop', 'ws-1', '--force'], {
+      ...ORGANIZATION,
+      ...READ,
+      'POST /websocket-servers/{websocketServer}/stop': one(CLUSTER),
+    })
+
+    succeeded(run)
+    expect(run.to('POST /websocket-servers/{websocketServer}/stop')).toHaveLength(1)
+    expect(run.payload).toMatchObject({ id: 'ws-1', name: 'realtime', type: 'reverb' })
+  })
+})
+
 describe('websocket-cluster:get, :list and :update', () => {
   it('emits the contract shape', async () => {
     const run = await runCloud(['websocket-cluster:get', 'ws-1'], { ...ORGANIZATION, ...READ })

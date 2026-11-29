@@ -142,6 +142,8 @@ import WebsocketClusterDelete from './commands/websocket-cluster/delete.js'
 import WebsocketClusterGet from './commands/websocket-cluster/get.js'
 import WebsocketClusterList from './commands/websocket-cluster/list.js'
 import WebsocketClusterMetrics from './commands/websocket-cluster/metrics.js'
+import WebsocketClusterStart from './commands/websocket-cluster/start.js'
+import WebsocketClusterStop from './commands/websocket-cluster/stop.js'
 import WebsocketClusterTypes from './commands/websocket-cluster/types.js'
 import WebsocketClusterUpdate from './commands/websocket-cluster/update.js'
 
@@ -284,6 +286,8 @@ export const COMMANDS = {
   'websocket-cluster:get': WebsocketClusterGet,
   'websocket-cluster:list': WebsocketClusterList,
   'websocket-cluster:metrics': WebsocketClusterMetrics,
+  'websocket-cluster:start': WebsocketClusterStart,
+  'websocket-cluster:stop': WebsocketClusterStop,
   'websocket-cluster:types': WebsocketClusterTypes,
   'websocket-cluster:update': WebsocketClusterUpdate,
 }
