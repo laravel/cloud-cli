@@ -256,6 +256,46 @@ export interface paths {
     patch: operations['public.caches.update']
     trace?: never
   }
+  '/caches/{cache}/start': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Start cache
+     * @description Start a stopped Laravel Valkey cache.
+     */
+    post: operations['public.caches.start']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/caches/{cache}/stop': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Stop cache
+     * @description Stop a Laravel Valkey cache. Environments cannot connect to it until it is started again.
+     */
+    post: operations['public.caches.stop']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/caches/{cache}/metrics': {
     parameters: {
       query?: never
@@ -7660,6 +7700,64 @@ export interface operations {
         'application/json': components['schemas']['UpdateCacheRequest']
       }
     }
+    responses: {
+      /** @description `CacheResource` */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/vnd.api+json': {
+            data: components['schemas']['CacheResource']
+            included?: components['schemas']['EnvironmentResource'][]
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+      422: components['responses']['ValidationException']
+    }
+  }
+  'public.caches.start': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description The cache identifier */
+        cache: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description `CacheResource` */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/vnd.api+json': {
+            data: components['schemas']['CacheResource']
+            included?: components['schemas']['EnvironmentResource'][]
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+      422: components['responses']['ValidationException']
+    }
+  }
+  'public.caches.stop': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description The cache identifier */
+        cache: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
     responses: {
       /** @description `CacheResource` */
       200: {
