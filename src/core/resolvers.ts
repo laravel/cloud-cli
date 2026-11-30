@@ -50,14 +50,17 @@ export async function resolveApplication(
   const application = await findApplicationOrNull(context, identifier, options)
 
   if (application === null) {
-    throw new CloudError(
-      `Unable to resolve application: ${identifier ?? 'Provide a valid application ID or name.'}. Run \`cloud application:list --json\` to see available applications.`,
-      { code: 'resource_not_found' },
-    )
+    throw applicationNotFound(identifier)
   }
 
   return application
 }
+
+const applicationNotFound = (identifier?: string): CloudError =>
+  new CloudError(
+    `Unable to resolve application: ${identifier ?? 'Provide a valid application ID or name.'}. Run \`cloud application:list --json\` to see available applications.`,
+    { code: 'resource_not_found' },
+  )
 
 /**
  * The same cascade, answering null where `resolveApplication` would fail.
@@ -73,12 +76,20 @@ export async function findApplicationOrNull(
 ): Promise<Application | null> {
   const given = identifier ?? (await localApplicationId()) ?? undefined
 
-  const resolved = await emptyIsNull(
-    async () =>
-      (given === undefined ? null : await fromIdentifier(context, given)) ??
-      (await fromRepository(context)) ??
-      (await fromList(context, options.announce !== false)),
-  )
+  // A name that matches nothing is a typo, not a request to pick: falling through to the
+  // repository or a one-item list would act on an application nobody named.
+  const resolved =
+    given === undefined
+      ? await emptyIsNull(
+          async () =>
+            (await fromRepository(context)) ??
+            (await fromList(context, options.announce !== false)),
+        )
+      : await emptyIsNull(() => fromIdentifier(context, given))
+
+  if (resolved === null && given !== undefined) {
+    throw applicationNotFound(given)
+  }
 
   if (resolved === null) {
     return null

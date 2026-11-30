@@ -23,7 +23,7 @@ const deployment = (status: string, extra: Record<string, unknown> = {}) =>
       php_major_version: '8.4',
       started_at: '2026-01-02T03:04:00.000000Z',
       finished_at:
-        status.endsWith('succeeded') || status.endsWith('failed')
+        status.endsWith('succeeded') || status.endsWith('failed') || status === 'cancelled'
           ? '2026-01-02T03:06:12.000000Z'
           : null,
       ...extra,
@@ -387,4 +387,53 @@ describe('deploy while resources are still provisioning', () => {
       message: 'Could not start the deployment: The database cluster failed to provision.',
     })
   })
+})
+
+describe('deploy endings', () => {
+  it('fails a deployment someone cancelled, rather than reporting it deployed', async () => {
+    const run = await runCloud(
+      ['deploy', 'app-1', 'production'],
+      {
+        ...ORGANIZATION,
+        ...READ,
+        'POST /environments/{environment}/deployments': one(deployment('pending')),
+        'GET /deployments/{deployment}': one(deployment('cancelled'), [environment()]),
+      },
+      { repo: 'laravel/store' },
+    )
+
+    expect(run.exitCode).toBe(1)
+    expect(run.json.at(-1)).toMatchObject({ deployment_id: 'depl-1', status: 'cancelled' })
+    expect(run.json.at(-1)).not.toHaveProperty('url')
+  }, 20_000)
+})
+
+describe('deploy <application>', () => {
+  it('refuses a name that matches nothing, rather than deploying the only application there is', async () => {
+    const run = await runCloud(
+      ['deploy', 'no-such-app', 'production', '--no-wait'],
+      {
+        ...ORGANIZATION,
+        ...READ,
+        'POST /environments/{environment}/deployments': one(deployment('pending')),
+      },
+      { repo: 'laravel/store' },
+    )
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.code).toBe('resource_not_found')
+    expect(run.error?.message).toContain('no-such-app')
+    expect(run.to('POST /environments/{environment}/deployments')).toHaveLength(0)
+  }, 20_000)
+
+  it('needs no Git remote when the application is named', async () => {
+    const run = await runCloud(['deploy', 'app-1', 'production', '--no-wait'], {
+      ...ORGANIZATION,
+      ...READ,
+      'POST /environments/{environment}/deployments': one(deployment('pending')),
+    })
+
+    succeeded(run)
+    expect(run.to('POST /environments/{environment}/deployments')).toHaveLength(1)
+  }, 20_000)
 })

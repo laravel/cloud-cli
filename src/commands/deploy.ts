@@ -78,7 +78,10 @@ export default class Deploy extends CloudCommand {
       )
     }
 
-    await ensureRemoteGitRepo(ui, this.isInteractive)
+    // A named application needs no checkout; only working one out from the remote does.
+    if (args.application === undefined) {
+      await ensureRemoteGitRepo(ui, this.isInteractive)
+    }
 
     const application = await findApplicationOrNull(context, args.application)
 
@@ -142,6 +145,20 @@ export default class Deploy extends CloudCommand {
 
     if (deploymentHasFailed(finished)) {
       return this.reportFailure(ui, client, application.id, environment, finished, flags)
+    }
+
+    if (finished.status === 'cancelled') {
+      this.respond(
+        {
+          deployment_id: finished.id,
+          status: finished.status,
+          message: deploymentMonitorLabel(finished.status),
+          timestamp: Math.floor(Date.now() / 1000),
+        },
+        1,
+      )
+
+      throw new CloudError(`Deployment \`${finished.id}\` was cancelled.`)
     }
 
     this.respond({

@@ -26,7 +26,10 @@ export default class InstanceCreate extends CloudCommand {
     environment: Args.string({ description: 'The environment ID' }),
   }
 
-  static override examples = cli('instance:create', 'instance:create --name=web --size=c-1vcpu-1gb')
+  static override examples = cli(
+    'instance:create',
+    'instance:create --name=web --size=pro.c-1vcpu-1gb',
+  )
 
   static override flags = {
     name: Flags.string({ description: 'Instance name' }),

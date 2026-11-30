@@ -14,6 +14,8 @@
 - `managed-queue:create` and `ship --queue=managed` send `visibility_timeout` and `shutdown_timeout` only when `--visibility-timeout` or `--shutdown-timeout` is given, where they used to send 60 and 90. Laravel Cloud chooses them otherwise, and applies custom values only for organizations with the advanced managed queues entitlement.
 - Headless `domain:create` leaves `cloudflare_strategy` and `allow_downtime` to the API unless `--cloudflare-strategy` or `--allow-downtime` is given, where it used to send `none` and `true`.
 - `environment:logs --json` emits `{"logs": [...], "cursor": ...}`, where it used to emit a bare array (and `{"logs": []}` for an empty window). Pass the cursor to `--cursor` for the older page before it; `--fields` reaches the entries as `logs.message`.
+- An application named by argument or `.cloud/config.json` that can't be found is now an error, where it used to fall back to the git remote or the list, which could act on an application nobody named.
+- `deploy` exits 1 when the deployment is cancelled, where it used to report it deployed and exit 0. `deploy:monitor` exits 1 when the deployment it watched failed or was cancelled.
 - `database-cluster`, `deployment`, `environment` and `instance` no longer publish `updatedAt`. The API never sends it for these resources, so it was always `null`.
 
 ## [v0.6.0](https://github.com/laravel/cloud-cli/compare/v0.5.3...v0.6.0) - 2026-09-04

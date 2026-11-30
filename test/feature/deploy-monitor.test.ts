@@ -114,6 +114,8 @@ describe('deploy:monitor --no-interaction', () => {
         output: 'npm ERR! missing script: build',
       },
     })
+    // A CI job watching a deployment has to fail with it.
+    expect(run.exitCode).toBe(1)
   }, 20_000)
 
   it('ignores a deployment that was already over before it started watching', async () => {

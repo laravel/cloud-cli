@@ -12,7 +12,7 @@ export default class Browser extends CloudCommand {
 
   static override args = {
     application: Args.string({ description: 'The application ID or name' }),
-    environment: Args.string({ description: 'The name of the environment to deploy' }),
+    environment: Args.string({ description: 'The name of the environment to open' }),
   }
 
   static override examples = cli('browser', 'browser my-app production')
@@ -21,7 +21,10 @@ export default class Browser extends CloudCommand {
     const { args, flags } = await this.parse(Browser)
     const { ui, context } = await this.begin('Open Site in Browser', flags)
 
-    await ensureRemoteGitRepo(ui, this.isInteractive)
+    // A named application needs no checkout; only working one out from the remote does.
+    if (args.application === undefined) {
+      await ensureRemoteGitRepo(ui, this.isInteractive)
+    }
 
     const application = await resolveApplication(context, args.application)
     const environment = await resolveEnvironment(context, args.environment, { application })

@@ -63,16 +63,27 @@ export default class EnvironmentVariables extends CloudCommand {
       action = await this.action(ui, form)
 
       if (action === 'delete') {
-        await this.remove(ui, client, form, environment)
+        await this.remove(ui, client, form, environment, flags.key)
 
         return
       }
 
       const method: VariablesInsertMethod = action
 
-      const variables = this.isInteractive
-        ? await this.collect(ui, form, environment)
-        : [{ key: flags.key ?? '', value: flags.value ?? '' }]
+      // A key on the command line answers the question, as it does headless.
+      const variables =
+        this.isInteractive && flags.key === undefined
+          ? await this.collect(ui, form, environment)
+          : [
+              {
+                key: flags.key ?? '',
+                value:
+                  flags.value ??
+                  (this.isInteractive
+                    ? await ui.password({ label: `Value for \`${flags.key}\``, required: true })
+                    : ''),
+              },
+            ]
 
       await ui.spin(
         method === 'append' ? 'Appending variables...' : 'Setting variables...',
@@ -104,7 +115,7 @@ export default class EnvironmentVariables extends CloudCommand {
             value,
             label: value.charAt(0).toUpperCase() + value.slice(1),
           })),
-          defaultValue: current ?? 'add',
+          defaultValue: current ?? 'set',
           info: (option) => DESCRIPTIONS[option?.value as Action] ?? '',
         }),
     })
@@ -121,13 +132,15 @@ export default class EnvironmentVariables extends CloudCommand {
     client: CloudClient,
     form: Form,
     environment: Environment,
+    key: string | undefined,
   ): Promise<void> {
-    const keys = this.isInteractive
-      ? await this.keysToDelete(ui, environment)
-      : (form.declare('key') ?? '')
-          .split(',')
-          .map((key) => key.trim())
-          .filter((key) => key !== '')
+    const keys =
+      this.isInteractive && key === undefined
+        ? await this.keysToDelete(ui, environment)
+        : (form.declare('key') ?? '')
+            .split(',')
+            .map((key) => key.trim())
+            .filter((key) => key !== '')
 
     if (keys.length === 0) {
       throw new CloudError('No variable keys given. Pass --key=NAME, or a comma-separated list.')

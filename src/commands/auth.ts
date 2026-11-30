@@ -142,17 +142,21 @@ export default class Auth extends CloudCommand {
   }
 }
 
-async function organizationId(token: string): Promise<string | null> {
+/**
+ * The key a token is stored under, or null when the API rejected it. Any other failure (a 5xx, a
+ * 429) says nothing about the token, so it is kept under its own value rather than dropped.
+ */
+export async function organizationId(token: string): Promise<string | null> {
   try {
     const { data } = await createCloudClient({ token }).GET('/meta/organization')
 
-    return data === undefined ? null : OrganizationModel.fromResource(data.data).id
+    return data === undefined ? token : OrganizationModel.fromResource(data.data).id
   } catch (error) {
-    if (error instanceof CloudApiError) {
-      return null
+    if (!(error instanceof CloudApiError)) {
+      throw error
     }
 
-    throw error
+    return error.status === 401 ? null : token
   }
 }
 

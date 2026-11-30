@@ -121,17 +121,20 @@ export default class DeployMonitor extends CloudCommand {
             ? await fetchFailedStep(context, deployment.id)
             : null
 
-          this.respond({
-            deployment_id: deployment.id,
-            status: deployment.status,
-            message: label,
-            duration: duration(deploymentSeconds(deployment)),
-            ...(deploymentHasFailed(deployment)
-              ? {
-                  failed_step: failedStepJson(step),
-                }
-              : {}),
-          })
+          this.respond(
+            {
+              deployment_id: deployment.id,
+              status: deployment.status,
+              message: label,
+              duration: duration(deploymentSeconds(deployment)),
+              ...(deploymentHasFailed(deployment)
+                ? {
+                    failed_step: failedStepJson(step),
+                  }
+                : {}),
+            },
+            deploymentHasFailed(deployment) || deployment.status === 'cancelled' ? 1 : 0,
+          )
 
           return
         }

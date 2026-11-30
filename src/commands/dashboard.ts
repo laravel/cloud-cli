@@ -22,7 +22,10 @@ export default class Dashboard extends CloudCommand {
     const { args, flags } = await this.parse(Dashboard)
     const { ui, client, context } = await this.begin('Open Dashboard', flags)
 
-    await ensureRemoteGitRepo(ui, this.isInteractive)
+    // A named application needs no checkout; only working one out from the remote does.
+    if (args.application === undefined) {
+      await ensureRemoteGitRepo(ui, this.isInteractive)
+    }
 
     // `dashboard my-app` opens that application, which is what the help text promises.
     const environment = await resolveEnvironment(context, undefined, {

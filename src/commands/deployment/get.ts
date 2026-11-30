@@ -15,7 +15,7 @@ export default class DeploymentGet extends CloudCommand {
     deployment: Args.string({ description: 'The deployment ID' }),
   }
 
-  static override examples = cli('deployment:get', 'deployment:get dep-9f02f903-… --json')
+  static override examples = cli('deployment:get', 'deployment:get depl-9f02f903-… --json')
 
   static override jsonModel = DeploymentModel
 

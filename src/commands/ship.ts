@@ -14,7 +14,7 @@ import {
   createWebsocketApplication,
   createWebsocketCluster,
   DATABASE_WORDS,
-  DEFAULT_WORD,
+  type DatabaseWord,
   databaseWordFrom,
   derivedName,
 } from '../core/provision.js'
@@ -62,6 +62,8 @@ import { fetchApplications } from '../core/resolvers.js'
 
 type UpdateInstance = RequestBody<'/instances/{instance}', 'patch'>
 type UpdateEnvironment = RequestBody<'/environments/{environment}', 'patch'>
+
+type DatabaseChoice = { word: DatabaseWord; preset: string | undefined }
 
 export default class Ship extends CloudCommand {
   static override description = 'Ship a new application to Laravel Cloud'
@@ -115,6 +117,16 @@ export default class Ship extends CloudCommand {
       )
     }
 
+    const database = databaseWordFrom(asString(flags.database))
+
+    if (database === null) {
+      throw new CloudError(
+        `Unknown --database value "${String(flags.database)}". Use one of: ${DATABASE_WORDS.join(', ')}.`,
+      )
+    }
+
+    const preset = asString(flags['database-preset'])
+
     await ensureRemoteGitRepo(ui, this.isInteractive)
 
     const repository = await remoteRepo()
@@ -160,6 +172,7 @@ export default class Ship extends CloudCommand {
         environment,
         rootDirectory,
         requestedQueue,
+        { word: database, preset },
       )
 
       ui.callout('Dashboard', [link(applicationUrl(whole))])
@@ -180,7 +193,7 @@ export default class Ship extends CloudCommand {
         whole,
         environment,
         rootDirectory,
-        flags,
+        { word: database, preset },
         queue,
       )
 
@@ -431,6 +444,7 @@ export default class Ship extends CloudCommand {
     environment: Environment,
     rootDirectory: string | null,
     requestedQueue: QueueKind | undefined,
+    database: DatabaseChoice,
   ): Promise<QueueKind | null> {
     const project = await detect(rootDirectory)
     const offer = offered(project)
@@ -491,7 +505,7 @@ export default class Ship extends CloudCommand {
     const environmentBody: UpdateEnvironment = {}
 
     if (picked.includes('database')) {
-      const schemaId = await this.provisionDatabase(ui, context, application)
+      const schemaId = await this.provisionDatabase(ui, context, application, database)
 
       if (schemaId !== null) {
         environmentBody.database_schema_id = schemaId
@@ -522,7 +536,7 @@ export default class Ship extends CloudCommand {
     application: Application,
     environment: Environment,
     rootDirectory: string | null,
-    flags: Record<string, unknown>,
+    database: DatabaseChoice,
     queue: QueueKind | null,
   ): Promise<void> {
     const offer = offered(await detect(rootDirectory))
@@ -538,18 +552,11 @@ export default class Ship extends CloudCommand {
     }
 
     const environmentBody: UpdateEnvironment = {}
-    const word = databaseWordFrom(asString(flags.database))
-
-    if (word === null) {
-      throw new CloudError(
-        `Unknown --database value "${String(flags.database)}". Use one of: ${DATABASE_WORDS.join(', ')}.`,
-      )
-    }
 
     const cluster = await ui.spin('Creating database cluster...', () =>
       createDatabaseCluster(context, {
-        ...word,
-        preset: asString(flags['database-preset']),
+        ...database.word,
+        preset: database.preset,
         name: derivedName(application.name, 'database'),
         region: application.region,
       }),
@@ -587,6 +594,7 @@ export default class Ship extends CloudCommand {
     ui: Ui,
     context: ResolverContext,
     application: Application,
+    database: DatabaseChoice,
   ): Promise<string | null> {
     const { resolveDatabaseCluster } = await import('../core/resolve-database-cluster.js')
     const { fetchDatabaseClusters } = await import('../core/resolve-database-cluster.js')
@@ -601,7 +609,8 @@ export default class Ship extends CloudCommand {
 
       const cluster = await ui.spin('Creating database cluster...', () =>
         createDatabaseCluster(context, {
-          ...DEFAULT_WORD,
+          ...database.word,
+          preset: database.preset,
           name: derivedName(application.name, 'database'),
           region: application.region,
         }),

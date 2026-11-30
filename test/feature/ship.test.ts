@@ -390,6 +390,8 @@ describe('ship --no-interaction', () => {
     expect(run.exitCode).not.toBe(0)
     expect(run.error?.message).toContain('sqlite')
     expect(run.to('POST /databases/clusters')).toHaveLength(0)
+    // Before the application, too: a rerun would find it and refuse, leaving it with no database.
+    expect(run.to('POST /applications')).toHaveLength(0)
   })
 
   it('stops when the repository already has an application, and names it', async () => {
