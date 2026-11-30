@@ -690,7 +690,7 @@ packages:
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
   '@laravel/baton@0.1.0':
-    resolution: {integrity: sha512-Yz6Mp5XJskYeh1dbXUWRjXEss5viHMQ1bT/yBTi5KwqDPBzIkra15Flkmx8xMusw0n8MSA6wfRGbimYyD/XAZg==}
+    resolution: {integrity: sha512-Yz6Mp5XJskYeh1dbXUWRjXEss5viHMQ1bT/yBTi5KwqDPBzIkra15Flkmx8xMusw0n8MSA6wfRGbimYyD/XAZg==, tarball: https://registry.npmjs.org/@laravel/baton/-/baton-0.1.0.tgz}
     engines: {node: '>=22'}
     peerDependencies:
       '@oclif/core': ^5.0.0
