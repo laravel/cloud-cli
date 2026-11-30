@@ -5019,6 +5019,8 @@ export interface components {
       | 'laravel-vue'
       | 'laravel-livewire'
       | 'laravel-svelte'
+      | 'laravel-rust'
+      | 'laravel-go'
       | 'nextjs'
       | 'nuxt'
       | 'express'
@@ -15577,6 +15579,8 @@ export const starterKitValues: ReadonlyArray<
   'laravel-vue',
   'laravel-livewire',
   'laravel-svelte',
+  'laravel-rust',
+  'laravel-go',
   'nextjs',
   'nuxt',
   'express',

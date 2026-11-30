@@ -793,7 +793,8 @@ handing off to `deploy`.
   application exists so does its repository, and a second run can't reuse the name.
 - **A database means a second deployment.** The first one starts before the database exists, so
   `new` attaches it once that deployment ends and deploys again. Laravel kits get the default database
-  unless `--database=none`; other kits get one only when `--database` names it.
+  unless `--database=none`; other kits get one only when `--database` names it. `laravel-go` and
+  `laravel-rust` are not Laravel kits: the API reports them as frameworks of their own.
 - **It finishes the clone whatever happened to the deployment**, then exits 1 if either failed. The
   payload says which: `path` is null when the clone failed, and `failure_reason` carries the
   deployment's reason, the clone's, or both.
