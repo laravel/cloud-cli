@@ -18,7 +18,8 @@ The CLI works with every stack Laravel Cloud runs, including Laravel, Symfony, N
 The Laravel Cloud CLI requires Node.js 22 or greater and Git. You may install it using Homebrew:
 
 ```sh
-brew install laravel/tap/cloud
+brew tap laravel/cloud-cli-js https://github.com/laravel/cloud-cli-js
+brew install laravel/cloud-cli-js/cloud
 ```
 
 Or, using npm:

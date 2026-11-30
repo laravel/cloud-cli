@@ -33,11 +33,13 @@ jobs:
 
       - run: pnpm publish --no-git-checks
 
+  # This repository is its own Homebrew tap: `brew tap laravel/cloud-cli-js <repo url>`. Committing
+  # to itself needs only GITHUB_TOKEN, where a separate tap repository would need a stored token.
   homebrew:
     needs: npm
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -65,14 +67,17 @@ jobs:
 
       - run: node scripts/homebrew-formula.mjs "$VERSION" "$SHA256" > cloud.rb
 
-      - name: Commit to laravel/homebrew-tap
+      # The Contents API signs the commit, which a push from the runner would not.
+      - name: Commit the formula
         env:
-          GH_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event.repository.default_branch }}
         run: |
-          path=repos/laravel/homebrew-tap/contents/Formula/cloud.rb
-          current=$(gh api "$path" --jq .sha 2>/dev/null || true)
+          path="repos/${GITHUB_REPOSITORY}/contents/Formula/cloud.rb"
+          current=$(gh api "${path}?ref=${BRANCH}" --jq .sha 2>/dev/null || true)
           args=(-X PUT "$path"
-            -f "message=cloud ${VERSION}"
+            -f "message=Homebrew formula for ${VERSION} [skip ci]"
+            -f "branch=${BRANCH}"
             -f "content=$(base64 -w0 < cloud.rb)")
           if [ -n "$current" ]; then
             args+=(-f "sha=$current")
