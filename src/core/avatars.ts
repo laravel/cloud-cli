@@ -1,7 +1,7 @@
 import type { CloudClient } from '../api/client.js'
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
-import { extname, join, relative } from 'node:path'
+import { basename, extname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Ui } from '../ui/headless.js'
 import { getRoot } from './git.js'
@@ -62,7 +62,7 @@ const digest = (path: string): string => createHash('md5').update(readFileSync(p
 
 /** Identical to the icon a fresh Laravel app ships with, so not worth offering. */
 function isStock(path: string): boolean {
-  const shipped = join(STOCK, path.split('/').pop() ?? '')
+  const shipped = join(STOCK, basename(path))
 
   return existsSync(shipped) && digest(shipped) === digest(path)
 }

@@ -1,4 +1,5 @@
 import { Flags } from '@oclif/core'
+import { basename } from 'node:path'
 import type { CloudClient } from '../../api/client.js'
 import type { components } from '../../api/schema.js'
 import { oneOf } from '../../api/requests.js'
@@ -110,7 +111,7 @@ export default class ApplicationCreate extends CloudCommand {
   }
 
   protected directoryName(): string {
-    return process.cwd().split('/').filter(Boolean).at(-1) ?? ''
+    return basename(process.cwd())
   }
 
   // Lazily imported throughout: both shell out through execa, which a JSON run should not pay to
