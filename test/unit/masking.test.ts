@@ -45,6 +45,8 @@ describe('sensitive values', () => {
       prefix: 'lcai_',
       lastFour: 'cret',
       accessLevel: 'external',
+      budgetCents: null,
+      budgetExhaustedAt: null,
       lastAccessedAt: null,
       revokedAt: null,
       createdAt: null,

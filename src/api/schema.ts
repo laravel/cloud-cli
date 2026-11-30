@@ -4670,6 +4670,13 @@ export interface components {
         last_four: string
         /** @description `internal` keys are accepted only from environments on Laravel Cloud. `external` keys are accepted from anywhere. */
         access_level: components['schemas']['ModelGatewayKeyAccessLevel']
+        /** @description The most the key can spend each billing period, in cents, or null when it has no budget. */
+        budget_cents: number | null
+        /**
+         * Format: date-time
+         * @description When the key reached its budget this billing period, or null when it is under budget. The gateway rejects the key until the next billing period, or until its budget is raised or removed.
+         */
+        budget_exhausted_at: string | null
         /**
          * Format: date-time
          * @description When the key was last used to call the gateway, or null when it has never been used.
@@ -7167,6 +7174,11 @@ export interface components {
       name: string
       /** @description `internal` restricts the key to environments on Laravel Cloud. `external` accepts it from anywhere. Defaults to `external`. */
       access_level?: components['schemas']['ModelGatewayKeyAccessLevel']
+      /**
+       * @description The most the key can spend each billing period, in cents. From 100 ($1) to 10000000 ($100,000). Once the key reaches it, the gateway rejects the key until the next billing period. Omit it or send `null` for no budget.
+       * @example 5000
+       */
+      budget_cents?: number | null
     }
     /** UpdateModelGatewayKeyRequest */
     UpdateModelGatewayKeyRequest: {
@@ -7177,6 +7189,11 @@ export interface components {
       name?: string
       /** @description `internal` restricts the key to environments on Laravel Cloud. `external` accepts it from anywhere. */
       access_level?: components['schemas']['ModelGatewayKeyAccessLevel']
+      /**
+       * @description The most the key can spend each billing period, in cents. From 100 ($1) to 10000000 ($100,000). Once the key reaches it, the gateway rejects the key until the next billing period. Send `null` to remove the budget.
+       * @example 5000
+       */
+      budget_cents?: number | null
     }
     /**
      * ModelGatewayProvider

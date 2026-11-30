@@ -3,6 +3,7 @@ import { CloudCommand } from '../../core/cloud-command.js'
 import { timestamp } from '../../core/format.js'
 import {
   accessLevelLabel,
+  budgetLabel,
   keyStatus,
   resolveModelGatewayKey,
 } from '../../core/resolve-model-gateway.js'
@@ -33,6 +34,10 @@ export default class ModelGatewayKeyGet extends CloudCommand {
       { label: 'ID', value: key.id },
       { label: 'Key', value: keyHint(key) },
       { label: 'Access', value: accessLevelLabel(key.accessLevel) },
+      { label: 'Budget', value: budgetLabel(key.budgetCents) },
+      ...(key.budgetExhaustedAt === null
+        ? []
+        : [{ label: 'Budget Reached At', value: timestamp(key.budgetExhaustedAt) }]),
       { label: 'Status', value: keyStatus(key) },
       {
         label: 'Environments',

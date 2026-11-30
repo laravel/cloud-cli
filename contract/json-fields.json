@@ -351,6 +351,8 @@
       "prefix",
       "lastFour",
       "accessLevel",
+      "budgetCents",
+      "budgetExhaustedAt",
       "lastAccessedAt",
       "revokedAt",
       "createdAt",
