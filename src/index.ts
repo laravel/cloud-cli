@@ -144,6 +144,14 @@ import Tinker from './commands/tinker.js'
 import SkillsInstall from './commands/skills/install.js'
 import Usage from './commands/usage.js'
 import Watchtower from './commands/watchtower.js'
+import WebhookEndpointCreate from './commands/webhook-endpoint/create.js'
+import WebhookEndpointDeliveries from './commands/webhook-endpoint/deliveries.js'
+import WebhookEndpointDelete from './commands/webhook-endpoint/delete.js'
+import WebhookEndpointGet from './commands/webhook-endpoint/get.js'
+import WebhookEndpointList from './commands/webhook-endpoint/list.js'
+import WebhookEndpointRotateSecret from './commands/webhook-endpoint/rotate-secret.js'
+import WebhookEndpointTest from './commands/webhook-endpoint/test.js'
+import WebhookEndpointUpdate from './commands/webhook-endpoint/update.js'
 import WebsocketApplicationCreate from './commands/websocket-application/create.js'
 import WebsocketApplicationDelete from './commands/websocket-application/delete.js'
 import WebsocketApplicationGet from './commands/websocket-application/get.js'
@@ -301,6 +309,14 @@ export const COMMANDS = {
   'skills:install': SkillsInstall,
   usage: Usage,
   watchtower: Watchtower,
+  'webhook-endpoint:create': WebhookEndpointCreate,
+  'webhook-endpoint:deliveries': WebhookEndpointDeliveries,
+  'webhook-endpoint:delete': WebhookEndpointDelete,
+  'webhook-endpoint:get': WebhookEndpointGet,
+  'webhook-endpoint:list': WebhookEndpointList,
+  'webhook-endpoint:rotate-secret': WebhookEndpointRotateSecret,
+  'webhook-endpoint:test': WebhookEndpointTest,
+  'webhook-endpoint:update': WebhookEndpointUpdate,
   'websocket-application:create': WebsocketApplicationCreate,
   'websocket-application:delete': WebsocketApplicationDelete,
   'websocket-application:get': WebsocketApplicationGet,

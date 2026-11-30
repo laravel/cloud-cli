@@ -396,6 +396,28 @@
       "cacheWriteTokens",
       "cost"
     ],
-    "model-gateway-metrics": ["period", "availablePeriods", "requests", "tokens", "cost"]
+    "model-gateway-metrics": ["period", "availablePeriods", "requests", "tokens", "cost"],
+    "webhook-endpoint": [
+      "id",
+      "url",
+      "events",
+      "enabled",
+      "lastDeliveryAt",
+      "lastOutcome",
+      "createdAt",
+      "secret"
+    ],
+    "webhook-delivery": [
+      "id",
+      "eventId",
+      "event",
+      "attempt",
+      "outcome",
+      "request",
+      "response",
+      "error",
+      "durationMs",
+      "createdAt"
+    ]
   }
 }
