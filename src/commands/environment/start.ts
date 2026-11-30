@@ -2,6 +2,7 @@ import { Args, Flags } from '@oclif/core'
 import type { RequestBody } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '@laravel/baton/oclif'
+import { awaitQueuedDeployment, QUEUED_MESSAGE } from '../../core/deployments.js'
 import { fetchDeployment } from '../../core/resolve-deployment.js'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 import { DeploymentModel } from '../../models/deployment.js'
@@ -39,15 +40,36 @@ export default class EnvironmentStart extends CloudCommand {
       flags.redeploy === true ? { redeploy: true } : {}
 
     // The response is the deployment without its environment, so it is fetched again whole — inside
-    // the spinner, not after it.
-    const deployment = await ui.spin('Starting environment...', async () => {
+    // the spinner, not after it. While the environment's resources are still provisioning, Cloud
+    // answers 202 with a queued deployment instead, which has its own id and is not a deployment.
+    const start = await ui.spin('Starting environment...', async () => {
       const { data } = await client.POST('/environments/{environment}/start', {
         params: { path: { environment: environment.id } },
         body,
       })
 
-      return data === undefined ? null : fetchDeployment(context, data.data.id)
+      if (data === undefined) {
+        return null
+      }
+
+      // The vendored spec predates the 202, so its type names only a deployment.
+      const type: string = data.data.type
+
+      return type === 'queuedDeployments'
+        ? { queued: true as const, id: data.data.id }
+        : { queued: false as const, deployment: await fetchDeployment(context, data.data.id) }
     })
+
+    if (start?.queued === true) {
+      ui.info(`${QUEUED_MESSAGE}.`)
+    }
+
+    const deployment =
+      start === null
+        ? null
+        : start.queued
+          ? await awaitQueuedDeployment(ui, client, start.id)
+          : start.deployment
 
     if (deployment === null) {
       throw new CloudError(`Could not read the deployment that started \`${environment.name}\`.`)
