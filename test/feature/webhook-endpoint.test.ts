@@ -6,6 +6,8 @@ import {
   one,
   ORGANIZATION,
   organization,
+  rel,
+  rels,
   res,
 } from '../helpers/fixtures.js'
 import { runCloud, succeeded } from '../helpers/run-cloud.js'
@@ -63,12 +65,19 @@ const delivery = (id: string, attributes: Record<string, unknown> = {}) =>
     ...attributes,
   })
 
+// A lookup by URL resolves the environment with no argument, and that reads the application's
+// `environments` relationship and the side-loaded environments, as the API sends them.
+const APPLICATION = res('applications', 'app-1', application().attributes, {
+  organization: rel('organizations', 'org-1'),
+  environments: rels('environments', ['env-1']),
+})
+
 const READ = {
   ...ORGANIZATION,
-  'GET /applications': many([application()], [organization()]),
-  'GET /applications/{application}': one(application(), [organization()]),
-  'GET /applications/{application}/environments': many([environment()], [application()]),
-  'GET /environments/{environment}': one(environment(), [application()]),
+  'GET /applications': many([APPLICATION], [organization(), environment()]),
+  'GET /applications/{application}': one(APPLICATION, [organization(), environment()]),
+  'GET /applications/{application}/environments': many([environment()], [APPLICATION]),
+  'GET /environments/{environment}': one(environment(), [APPLICATION]),
   'GET /environments/{environment}/webhook-endpoints': many([ENDPOINT]),
   'GET /webhook-endpoints/{webhookEndpoint}': one(ENDPOINT),
 }
