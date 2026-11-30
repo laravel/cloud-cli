@@ -771,3 +771,52 @@ export type ModelGatewayMetrics = {
   /** Dollars. */
   cost: MetricSeries | null
 }
+
+export type WebhookEndpoint = {
+  id: string
+  /** The human handle: an endpoint has no name. */
+  url: string
+  /** `deployment.live`, `deployment.succeeded`, `deployment.failed`, `deployment.post_deploy_failed`. */
+  events: string[]
+  /** Cloud turns this off itself when the endpoint answers `410 Gone`. */
+  enabled: boolean
+  lastDeliveryAt: string | null
+  /** `pending`, `succeeded`, `failed` or `blocked`; null until something was delivered. */
+  lastOutcome: string | null
+  createdAt: string | null
+  /**
+   * The signing secret. Sent only by the create and by a rotation; masked on output unless
+   * `--show-sensitive`.
+   */
+  secret: string | null
+}
+
+export type WebhookDeliveryRequest = {
+  url: string
+  headers: Record<string, string>
+  body: string
+}
+
+export type WebhookDeliveryResponse = {
+  statusCode: number
+  headers: Record<string, string>
+  /** Cut off at 64 KB. */
+  body: string | null
+}
+
+export type WebhookDelivery = {
+  id: string
+  /** `X-Cloud-Event-Id`: shared by every attempt at one event, where the delivery id is not. */
+  eventId: string
+  /** A subscribed event, or `ping` for a test. */
+  event: string
+  attempt: number
+  /** `pending`, `succeeded`, `failed` or `blocked`. */
+  outcome: string
+  request: WebhookDeliveryRequest
+  /** Null when the endpoint never answered or the URL was blocked; `error` says why. */
+  response: WebhookDeliveryResponse | null
+  error: string | null
+  durationMs: number | null
+  createdAt: string | null
+}

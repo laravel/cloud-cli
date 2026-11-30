@@ -634,6 +634,7 @@ Masked, and lifted by `--show-sensitive`:
 - `Environment.environmentVariables`
 - `WebsocketApplication.secret`
 - `ModelGatewayKey.key`, which only the create sends
+- `WebhookEndpoint.secret`, which only the create and `webhook-endpoint:rotate-secret` send
 
 **`WebsocketApplication.key` is not masked, and must not be.** It is the public client key for
 front-end config; masking it breaks `websocket-application:get --json | jq .key`.
@@ -986,6 +987,16 @@ handing off to `deploy`.
 - **`model-gateway:top-up` charges the organization's card**, so a headless run needs `--force`.
   Amounts are dollars on the command line and cents on the wire. Without `--auto-top-up`, automatic
   top-up stays as it was, at its threshold; the API sets the automatic amount to the one bought.
+- **Webhook endpoints live in `src/api/undocumented.ts`** until the vendored spec is refreshed;
+  the live spec has them but drops the `/model-gateway/*` operations. Their id prefix is not
+  documented, so `resolveWebhookEndpoint` tries anything that isn't a URL as an id and otherwise
+  matches the environment's endpoints by `url`, the human handle.
+- **`webhook-endpoint:create` and `:rotate-secret` print the signing secret to a person whatever
+  `--show-sensitive` says**, as `database-user:create` does its password: the API sends it only
+  then. A JSON run masks it unless asked, and warns. A rotation is destructive (`--force`
+  headless): the old secret stops working at once.
+- **`webhook-endpoint:test` exits 1 when the ping failed or was blocked**, as `command:run` does
+  when its command fails; the delivery is still the payload.
 - **`bucket-key:create` prints the secret access key** — the only time it is ever shown.
 - **`database-user:create` prints the password to a person whatever `--show-sensitive` says**:
   the API sends it once, and a masked one is lost. A JSON run masks it unless asked, and warns.
