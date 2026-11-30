@@ -31,6 +31,7 @@ const ENVIRONMENT = res(
     cluster_id: 'cluster-1',
     aws_role_arn: 'arn:aws:iam::123456789012:role/laravel-cloud',
     aws_trust_policy: '{"Version":"2012-10-17","Statement":[]}',
+    display_name: 'Production',
     internal_networking: {
       enabled: true,
       hostname: 'store-production.internal',
@@ -93,6 +94,7 @@ describe('environment:get', () => {
       clusterId: 'cluster-1',
       awsRoleArn: 'arn:aws:iam::123456789012:role/laravel-cloud',
       awsTrustPolicy: '{"Version":"2012-10-17","Statement":[]}',
+      displayName: 'Production',
       cacheId: 'cache-1',
       databaseSchemaId: 'dbs-1',
       modelGatewayKeyId: 'mgk-1',
@@ -813,6 +815,63 @@ describe('environment:start', () => {
 
     succeeded(run)
     expect(run.to('POST /environments/{environment}/start')[0]?.body).toEqual({ redeploy: true })
+  })
+
+  it('waits out a queued deployment and emits the one Cloud starts', async () => {
+    const run = await runCloud(['environment:start', 'env-1'], {
+      ...ORGANIZATION,
+      ...READ,
+      'POST /environments/{environment}/start': {
+        status: 202,
+        body: one(
+          res(
+            'queuedDeployments',
+            'qdepl-1',
+            { status: 'pending', commit_hash: 'abc123', commit_message: 'Ship it' },
+            { deployment: { data: null } },
+          ),
+        ),
+      },
+      'GET /queued-deployments/{queuedDeployment}': one(
+        res(
+          'queuedDeployments',
+          'qdepl-1',
+          { status: 'promoted', commit_hash: 'abc123', commit_message: 'Ship it' },
+          { deployment: rel('deployments', 'depl-1') },
+        ),
+      ),
+      'GET /deployments/{deployment}': one(STARTED, [environment()]),
+    })
+
+    succeeded(run)
+    expect(run.to('GET /queued-deployments/{queuedDeployment}')[0]?.path).toBe(
+      '/queued-deployments/qdepl-1',
+    )
+    expect(run.to('GET /deployments/{deployment}')[0]?.path).toBe('/deployments/depl-1')
+    expect(run.payload).toMatchObject({ id: 'depl-1', status: 'pending' })
+  })
+
+  it('fails when the queued deployment never starts', async () => {
+    const run = await runCloud(['environment:start', 'env-1'], {
+      ...ORGANIZATION,
+      ...READ,
+      'POST /environments/{environment}/start': {
+        status: 202,
+        body: one(res('queuedDeployments', 'qdepl-1', { status: 'pending' })),
+      },
+      'GET /queued-deployments/{queuedDeployment}': one(
+        res(
+          'queuedDeployments',
+          'qdepl-1',
+          { status: 'failed', failure_reason: 'The database cluster failed to provision' },
+          { deployment: { data: null } },
+        ),
+      ),
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.stderr).toContain('The database cluster failed to provision')
+    expect(run.to('GET /deployments/{deployment}')).toHaveLength(0)
   })
 
   it('reports why the API refused', async () => {

@@ -206,6 +206,7 @@
       "clusterId",
       "awsRoleArn",
       "awsTrustPolicy",
+      "displayName",
       "environmentVariables",
       "networkSettings",
       "createdAt",

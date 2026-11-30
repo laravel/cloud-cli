@@ -64,8 +64,11 @@ export default class ResendAttach extends CloudCommand {
     const environment = await resolveResendEnvironment(context, args.environment, false)
 
     if (environment.resend !== null) {
+      const current = sender(environment.resend)
+      const sendingAs = current === null ? '' : `, sending as \`${current}\``
+
       throw new CloudError(
-        `Resend is already attached to \`${environment.name}\`, sending as \`${sender(environment.resend)}\`. Change the sender with \`cloud resend:update\`.`,
+        `Resend is already attached to \`${environment.name}\`${sendingAs}. Change the sender with \`cloud resend:update\`.`,
       )
     }
 

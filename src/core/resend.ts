@@ -171,13 +171,13 @@ async function integrationsUrlFor(context: ResolverContext): Promise<string> {
 
 /**
  * Both halves of the sender, each seeded with what it is now. Headless, a missing half keeps its
- * current value; with nothing current, the address has to be passed.
+ * current value; with nothing current, it has to be passed.
  */
 export async function senderFields(
   form: Form,
   context: ResolverContext,
   domains: readonly string[],
-  current: { address: string | undefined; name: string },
+  current: { address: string | undefined; name: string | undefined },
 ): Promise<{ from_address: string; from_name: string }> {
   const fromAddress = await form.field<string>('from_address', {
     prompt: (value) => promptForSenderAddress(context, domains, value ?? current.address),
@@ -188,7 +188,7 @@ export async function senderFields(
     prompt: (value) =>
       context.ui.text({
         label: 'Sender name',
-        defaultValue: value ?? current.name,
+        defaultValue: value ?? current.name ?? '',
         required: true,
       }),
     fallback: () => current.name,

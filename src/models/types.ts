@@ -44,8 +44,8 @@ export type EnvironmentVariable = {
 
 /** Who an environment sends email as through Resend. */
 export type EnvironmentResend = {
-  fromAddress: string
-  fromName: string
+  fromAddress: string | null
+  fromName: string | null
   keyName: string
 }
 
@@ -130,6 +130,7 @@ export type Environment = {
   awsRoleArn: string | null
   /** The trust policy, as JSON, the role in `awsRoleArn` must have. Sent alongside it. */
   awsTrustPolicy: string | null
+  displayName: string | null
   environmentVariables: EnvironmentVariable[]
   /** Passed through from the API untouched; `[]` when the API omits it. */
   networkSettings: Record<string, unknown> | unknown[]
