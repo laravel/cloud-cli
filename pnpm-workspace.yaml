@@ -11,16 +11,12 @@ minimumReleaseAgeExclude:
   - '@biomejs/cli-linux-x64@2.5.13'
   - '@biomejs/cli-win32-arm64@2.5.13'
   - '@biomejs/cli-win32-x64@2.5.13'
+  - '@laravel/baton@0.1.0'
 catalog:
   vite: npm:@voidzero-dev/vite-plus-core@1.6.0
   vitest: 5.1.0
   vite-plus: 1.6.0
 overrides:
-  '@laravel/baton': link:../nib
-  # A linked Baton resolves its peers from its own node_modules. A second oclif runs commands that
-  # extend Baton's `BaseCommand` on a different copy from the one they were built on. Remove both
-  # once Baton is published.
-  '@oclif/core': link:../nib/node_modules/@oclif/core
   '@vitest/mocker@>=2.1.0-beta.7 <4.1.12': ^4.1.12
   tinypool@<2.1.2: ^2.1.2
   vite@*: 'catalog:'
