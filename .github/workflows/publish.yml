@@ -52,11 +52,11 @@ jobs:
         run: |
           version="${GITHUB_REF_NAME#v}"
           url="https://registry.npmjs.org/@laravel/cloud-cli/-/cloud-cli-${version}.tgz"
-          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+          for attempt in $(seq 1 40); do
             if curl -fsSL -o cloud-cli.tgz "$url"; then
               break
             fi
-            if [ "$attempt" = 10 ]; then
+            if [ "$attempt" = 40 ]; then
               echo "npm never served $url" >&2
               exit 1
             fi
