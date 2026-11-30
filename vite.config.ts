@@ -48,5 +48,9 @@ export default defineConfig({
     pool: 'forks',
     include: ['test/**/*.test.ts'],
     setupFiles: ['test/setup.ts'],
+    // The first feature test in each file loads oclif and every command cold. On a CI runner with
+    // every fork starting at once that passes the 5s default, and the abandoned run then overlaps
+    // the next test and clobbers its environment.
+    testTimeout: 30_000,
   },
 })
