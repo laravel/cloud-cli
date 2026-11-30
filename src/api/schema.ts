@@ -4165,7 +4165,11 @@ export interface components {
         framework: components['schemas']['Framework']
         language: components['schemas']['Language']
         php_major_version: string
-        serving: string
+        serving: {
+          /** @enum {string} */
+          mode: 'process' | 'static'
+          root: null
+        }
         build_command: string | null
         node_version: components['schemas']['NodeVersion']
         deploy_command: string | null
@@ -15311,6 +15315,9 @@ export const environmentInternalNetworkingAccessLevelValues: ReadonlyArray<
 export const environmentResourceTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['EnvironmentResource']['type']
 > = ['environments']
+export const environmentResourceAttributesServingModeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['EnvironmentResource']['attributes']['serving']['mode']
+> = ['process', 'static']
 export const environmentResourceIdentifierTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['EnvironmentResourceIdentifier']['type']
 > = ['environments']

@@ -102,8 +102,8 @@ export type Environment = {
   nodeVersion: string | null
   framework: string | null
   language: string | null
-  /** How the environment serves requests, as Cloud names it. */
-  serving: string | null
+  /** How the environment serves requests: a long-running `process`, or `static` files. */
+  serving: { mode: 'process' | 'static'; root: string | null } | null
   startCommand: string | null
   /** Seconds to wait for the application to respond. */
   timeout: number | null
