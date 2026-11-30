@@ -116,9 +116,9 @@ With Homebrew, `brew install laravel/tap/cloud` installs it along with Node. Whe
 
 Commands follow a CRUD pattern: `resource:list`, `resource:get`, `resource:create`, `resource:update`, `resource:delete`.
 
-Available resources: `application`, `environment`, `instance`, `database-cluster`, `database`, `database-user`, `database-snapshot`, `database-restore`, `cache`, `bucket`, `bucket-key`, `domain`, `edge-network`, `websocket-cluster`, `websocket-application`, `managed-queue`, `background-process`, `scheduled-command`, `secret`, `environment-secret`, `command`, `deployment`, `dedicated-cluster`.
+Available resources: `application`, `environment`, `instance`, `database-cluster`, `database`, `database-user`, `database-snapshot`, `database-restore`, `cache`, `bucket`, `bucket-key`, `domain`, `edge-network`, `websocket-cluster`, `websocket-application`, `managed-queue`, `background-process`, `scheduled-command`, `secret`, `environment-secret`, `command`, `deployment`, `dedicated-cluster`, `webhook-endpoint`.
 
-Some resources have additional commands (e.g., `domain:verify`, `database:open`, `instance:sizes`, `cache:types`, `database-cluster:types`, `<resource>:metrics`). Discover these via `cloud -h`.
+Some resources have additional commands (e.g., `domain:verify`, `webhook-endpoint:test`, `database:open`, `instance:sizes`, `cache:types`, `database-cluster:types`, `<resource>:metrics`). Discover these via `cloud -h`.
 
 `database-user:create` returns the new user's password once and never again. `--json` masks it unless you pass `--show-sensitive`, so pass that when the password is needed.
 

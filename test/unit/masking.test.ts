@@ -4,6 +4,7 @@ import { headlessUi } from '../../src/ui/headless.js'
 import { maskConnection } from '../../src/core/sensitive.js'
 import { maskEnvironmentVariables } from '../../src/models/environment.js'
 import { ModelGatewayKeyModel } from '../../src/models/model-gateway-key.js'
+import { WebhookEndpointModel } from '../../src/models/webhook-endpoint.js'
 
 /**
  * Masking is the one place a mistake leaks something, and most of it only fires on a path that is
@@ -54,6 +55,23 @@ describe('sensitive values', () => {
     expect(ModelGatewayKeyModel.mask(key, false).key).not.toContain('secret')
     expect(ModelGatewayKeyModel.mask(key, true).key).toBe('lcai_secret')
     expect(ModelGatewayKeyModel.mask({ ...key, key: null }, false).key).toBeNull()
+  })
+
+  it('masks a webhook endpoint’s signing secret, and leaves a listed endpoint’s absent one null', () => {
+    const endpoint = {
+      id: 'a1b2c3d4',
+      url: 'https://example.com/hooks/cloud',
+      events: ['deployment.live'],
+      enabled: true,
+      lastDeliveryAt: null,
+      lastOutcome: null,
+      createdAt: null,
+      secret: 'whsec_signing',
+    }
+
+    expect(WebhookEndpointModel.mask(endpoint, false).secret).toBe(MASK)
+    expect(WebhookEndpointModel.mask(endpoint, true).secret).toBe('whsec_signing')
+    expect(WebhookEndpointModel.mask({ ...endpoint, secret: null }, false).secret).toBeNull()
   })
 })
 

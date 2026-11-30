@@ -211,6 +211,9 @@
       "skills": {
         "description": "Install agent skills"
       },
+      "webhook-endpoint": {
+        "description": "Manage webhook endpoints for deployment events"
+      },
       "websocket-application": {
         "description": "Manage WebSocket applications"
       },
