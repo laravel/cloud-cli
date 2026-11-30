@@ -29,6 +29,11 @@ const SYMFONY_BUNDLE = 'Laravel\\Cloud\\Symfony\\LaravelCloudBundle'
 
 type Body = RequestBody<'/environments/{environment}/instances', 'post'>
 
+const ENTITLEMENT =
+  'Needs the advanced managed queues entitlement; left out, Laravel Cloud chooses it'
+const LEFT_TO_CLOUD =
+  'Leave empty to let Laravel Cloud choose; a custom value needs the advanced managed queues entitlement.'
+
 export default class ManagedQueueCreate extends CloudCommand {
   static override description = 'Create a new managed queue'
 
@@ -53,13 +58,13 @@ export default class ManagedQueueCreate extends CloudCommand {
       description: 'Most workers to run at once under load; the queue scales to zero when idle',
     }),
     'visibility-timeout': Flags.string({
-      description: 'Visibility timeout in seconds (0-43200)',
+      description: `Visibility timeout in seconds (0-43200). ${ENTITLEMENT}`,
     }),
     'polling-interval': Flags.string({
       description: 'Seconds between checks for whether to scale (1-60)',
     }),
     'shutdown-timeout': Flags.string({
-      description: 'Seconds a worker has to finish its job before it is stopped',
+      description: `Seconds a worker has to finish its job before it is stopped. ${ENTITLEMENT}`,
     }),
     fifo: Flags.boolean({
       description: 'Create a FIFO queue, which runs jobs in order and exactly once',
@@ -121,12 +126,11 @@ export default class ManagedQueueCreate extends CloudCommand {
         min: 1,
       })
 
-      const visibilityTimeout = await count(form, ui, {
+      const visibilityTimeout = await queueTimeout(form, ui, {
         key: 'visibility_timeout',
         flag: 'visibility-timeout',
         label: 'Visibility timeout (seconds)',
-        hint: 'How long an in-flight job is hidden from other workers (0-43200)',
-        fallback: 60,
+        hint: `How long an in-flight job is hidden from other workers (0-43200). ${LEFT_TO_CLOUD}`,
         min: 0,
         max: 43200,
       })
@@ -153,12 +157,11 @@ export default class ManagedQueueCreate extends CloudCommand {
         )
       }
 
-      const shutdownTimeout = await count(form, ui, {
+      const shutdownTimeout = await queueTimeout(form, ui, {
         key: 'shutdown_timeout',
         flag: 'shutdown-timeout',
         label: 'Shutdown timeout (seconds)',
-        hint: 'Grace period for workers to finish their current job before terminating',
-        fallback: 90,
+        hint: `Grace period for workers to finish their current job before terminating. ${LEFT_TO_CLOUD}`,
         min: 1,
       })
 
@@ -203,9 +206,9 @@ export default class ManagedQueueCreate extends CloudCommand {
           // The previous generation always scales to zero and rejects a minimum outright.
           ...(current ? { min_replicas: 1 } : {}),
           max_replicas: maxReplicas,
-          visibility_timeout: visibilityTimeout,
+          ...(visibilityTimeout === null ? {} : { visibility_timeout: visibilityTimeout }),
           ...(pollingInterval === null ? {} : { polling_interval: pollingInterval }),
-          shutdown_timeout: shutdownTimeout,
+          ...(shutdownTimeout === null ? {} : { shutdown_timeout: shutdownTimeout }),
           background_processes: [
             {
               type: 'worker',
@@ -272,6 +275,32 @@ const count = (form: Form, ui: Ui, options: Count): Promise<number> =>
         ...(options.max === undefined ? {} : { max: options.max }),
       })) ?? options.fallback,
     fallback: () => options.fallback,
+    parse: Number,
+  })
+
+/**
+ * Cloud applies a custom timeout only for organizations with the advanced managed queues
+ * entitlement and chooses its own otherwise, so one is sent only when someone gave it: never as a
+ * default, and not for an empty answer. The empty answer is kept as null, which the form counts as
+ * answered, so a 422 on another field doesn't ask again.
+ */
+const queueTimeout = (
+  form: Form,
+  ui: Ui,
+  options: Omit<Count, 'fallback' | 'required'>,
+): Promise<number | null> =>
+  form.field<number | null>(options.key, {
+    flag: options.flag,
+    prompt: async (current) =>
+      (await ui.number({
+        label: options.label,
+        hint: options.hint ?? '',
+        min: options.min,
+        required: false,
+        ...(current === undefined || current === null ? {} : { defaultValue: current }),
+        ...(options.max === undefined ? {} : { max: options.max }),
+      })) ?? null,
+    fallback: () => null,
     parse: Number,
   })
 

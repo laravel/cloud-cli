@@ -19,6 +19,7 @@ import { resolveEnvironment } from '../core/resolve-environment.js'
 import { findApplicationOrNull } from '../core/resolvers.js'
 import { applicationUrl } from '../models/application.js'
 import { failedStepJson, stepTitle } from '../models/deployment-logs.js'
+import { siteUrl } from '../models/environment.js'
 import {
   deploymentHasFailed,
   deploymentMonitorLabel,
@@ -174,7 +175,7 @@ export default class Deploy extends CloudCommand {
     if (flags.open === true) {
       const { openUrl } = await import('../core/open.js')
 
-      await openUrl(environment.url)
+      await openUrl(siteUrl(environment))
     }
   }
 

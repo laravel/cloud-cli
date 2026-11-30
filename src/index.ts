@@ -95,6 +95,7 @@ import EnvironmentSecretDetach from './commands/environment-secret/detach.js'
 import EnvironmentSecretList from './commands/environment-secret/list.js'
 import EnvironmentUpdate from './commands/environment/update.js'
 import EnvironmentVariables from './commands/environment/variables.js'
+import Feedback from './commands/feedback.js'
 import InstanceCreate from './commands/instance/create.js'
 import InstanceDelete from './commands/instance/delete.js'
 import InstanceGet from './commands/instance/get.js'
@@ -251,6 +252,7 @@ export const COMMANDS = {
   'environment:vanity-domain': EnvironmentVanityDomain,
   'environment:update': EnvironmentUpdate,
   'environment:variables': EnvironmentVariables,
+  feedback: Feedback,
   'instance:create': InstanceCreate,
   'instance:delete': InstanceDelete,
   'instance:get': InstanceGet,

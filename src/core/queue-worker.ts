@@ -195,10 +195,10 @@ async function createManagedQueue(
     // The previous generation always scales to zero and rejects a minimum outright.
     ...(current ? { min_replicas: 1 } : {}),
     max_replicas: 3,
-    visibility_timeout: 60,
     // Polling is the previous generation's scaling control; the current one ignores it.
     ...(current ? {} : { polling_interval: 5 }),
-    shutdown_timeout: 90,
+    // No visibility or shutdown timeout: Cloud chooses them, and applies custom ones only for
+    // organizations with the advanced managed queues entitlement.
     background_processes: [
       {
         type: 'worker',

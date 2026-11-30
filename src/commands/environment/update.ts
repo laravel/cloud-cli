@@ -12,6 +12,8 @@ import {
   robotsTagValues,
 } from '../../api/schema.js'
 import {
+  DISK_NAME,
+  selectBucketKeys,
   selectCache,
   selectModelGatewayKey,
   selectDatabase,
@@ -329,6 +331,62 @@ const HTTP_BASIC_AUTH_PASSWORD: Field = {
   was: () => null,
   ask: ({ ui }) =>
     ui.password({ label: 'HTTP basic auth password', hint: 'Visitors sign in as `admin`' }),
+}
+
+type FilesystemKeys = NonNullable<UpdateBody['filesystem_keys']>
+
+const BUCKET_KEYS_FORMAT = 'Use KEY_ID:DISK, or KEY_ID:DISK:default for the default disk.'
+
+function bucketKeys(value: string): FilesystemKeys {
+  if (value.trim() === '') {
+    return []
+  }
+
+  const keys = value.split(',').map((entry) => {
+    const [id = '', disk = '', marker, ...rest] = entry.split(':').map((part) => part.trim())
+
+    if (
+      id === '' ||
+      disk === '' ||
+      rest.length > 0 ||
+      (marker !== undefined && marker !== 'default')
+    ) {
+      throw new CloudError(`Invalid bucket key entry: ${entry}. ${BUCKET_KEYS_FORMAT}`, {
+        code: 'invalid_usage',
+      })
+    }
+
+    if (!DISK_NAME.test(disk)) {
+      throw new CloudError(
+        `Invalid disk name: ${disk}. Use up to 40 letters, numbers, spaces, dashes or underscores.`,
+        { code: 'invalid_usage' },
+      )
+    }
+
+    return { id, disk, is_default_disk: marker === 'default' }
+  })
+
+  if (keys.filter((key) => key.is_default_disk).length > 1) {
+    throw new CloudError('Only one bucket can be the default disk.', { code: 'invalid_usage' })
+  }
+
+  return keys
+}
+
+/**
+ * Named after the API field, so a rejection of `filesystem_keys.*` asks for the buckets again.
+ * The list replaces whatever is attached, which `run` confirms.
+ */
+const BUCKETS: Field = {
+  key: 'filesystem_keys',
+  flag: 'bucket-keys',
+  label: 'Buckets',
+  write: (body, value) => {
+    body.filesystem_keys = bucketKeys(String(value))
+  },
+  was: (environment) =>
+    environment.bucketIds.length === 0 ? null : environment.bucketIds.join(', '),
+  ask: (context, _environment, _current, fail) => selectBucketKeys(context, fail),
 }
 
 const FIELDS: readonly Field[] = [
@@ -770,6 +828,7 @@ const FIELDS: readonly Field[] = [
         fail,
       ),
   },
+  BUCKETS,
 ]
 
 const trueOrFalse = (description: string) => booleanFlag({ description })
@@ -787,6 +846,7 @@ export default class EnvironmentUpdate extends CloudCommand {
     'environment:update staging --branch=develop',
     'environment:update --build-command="npm ci && npm run build"',
     'environment:update production --php-version=8.4 --timeout=30',
+    'environment:update production --bucket-keys=flsk-1:local:default,flsk-2:public --force',
   )
 
   static override flags = {
@@ -863,6 +923,10 @@ export default class EnvironmentUpdate extends CloudCommand {
       description:
         'IAM role ARN the application assumes, on a dedicated cluster with bring your own IAM role (empty string to remove)',
     }),
+    'bucket-keys': Flags.string({
+      description:
+        'Bucket keys to attach as comma-separated KEY_ID:DISK entries, with :default on at most one (flsk-1:local:default,flsk-2:public). Replaces every attached bucket; empty string to detach all',
+    }),
     'model-gateway-key-id': Flags.string({
       description:
         'Model gateway key ID to attach, exposed as LARAVEL_CLOUD_MODEL_GATEWAY_API_KEY from the next deployment (empty string to detach)',
@@ -902,7 +966,14 @@ export default class EnvironmentUpdate extends CloudCommand {
       }
     }
 
-    await this.confirmUpdate(ui, 'environment', fromFlags)
+    // Replacing attached buckets is confirmed on its own terms, which stands in for this one.
+    const replacesBuckets = environment.bucketIds.length > 0 && changing.includes(BUCKETS)
+
+    if (!replacesBuckets) {
+      await this.confirmUpdate(ui, 'environment', fromFlags)
+    }
+
+    let bucketsConfirmed = false
 
     const updated = await form.submit(async () => {
       const body: UpdateBody = {}
@@ -927,6 +998,17 @@ export default class EnvironmentUpdate extends CloudCommand {
 
       if (body.uses_http_basic_auth === true && body.http_basic_auth_password === undefined) {
         await answer(HTTP_BASIC_AUTH_PASSWORD)
+      }
+
+      // Asked once the list is known, and once only: a 422 on another field runs this again.
+      if (replacesBuckets && !bucketsConfirmed) {
+        await this.confirmDestructive(
+          ui,
+          body.filesystem_keys?.length === 0
+            ? `Detach every bucket from \`${environment.name}\`?`
+            : `Replace the buckets attached to \`${environment.name}\`? Any attached bucket not listed will be detached.`,
+        )
+        bucketsConfirmed = true
       }
 
       return ui.spin('Updating environment...', () => this.update(client, ui, environment.id, body))

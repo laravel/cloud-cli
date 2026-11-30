@@ -112,7 +112,7 @@ describe('environment:get', () => {
     const run = await runCloud(['environment:get', 'env-1'], { ...ORGANIZATION, ...READ })
 
     expect(run.to('GET /environments/{environment}')[0]?.query.get('include')).toBe(
-      'application,branch,cache,currentDeployment,database,instances,modelGatewayKey,primaryDomain,websocketApplication',
+      'application,branch,buckets,cache,currentDeployment,database,instances,modelGatewayKey,primaryDomain,websocketApplication',
     )
   })
 })
@@ -1339,5 +1339,80 @@ describe('environment:primary-domain', () => {
 
     expect(run.exitCode).not.toBe(0)
     expect(run.requests.filter((request) => request.method !== 'GET')).toHaveLength(0)
+  })
+})
+
+describe('environment:update --bucket-keys', () => {
+  const withBuckets = res('environments', 'env-1', ENVIRONMENT.attributes, {
+    ...ENVIRONMENT.relationships,
+    buckets: rels('buckets', ['fls-1']),
+  })
+  const ATTACHED = {
+    ...ORGANIZATION,
+    ...READ,
+    'GET /environments/{environment}': one(withBuckets, [application()]),
+    'PATCH /environments/{environment}': one(withBuckets),
+  }
+  const NONE = { ...ORGANIZATION, ...READ, 'PATCH /environments/{environment}': one(ENVIRONMENT) }
+
+  it('sends each entry as a filesystem key, with at most one default disk', async () => {
+    const run = await runCloud(
+      ['environment:update', 'env-1', '--bucket-keys=flsk-1:local:default, flsk-2:public'],
+      NONE,
+    )
+
+    succeeded(run)
+    expect(run.to('PATCH /environments/{environment}')[0]?.body).toEqual({
+      filesystem_keys: [
+        { id: 'flsk-1', disk: 'local', is_default_disk: true },
+        { id: 'flsk-2', disk: 'public', is_default_disk: false },
+      ],
+    })
+  })
+
+  it('reports the attached buckets, which is how it knows whether any would be replaced', async () => {
+    const run = await runCloud(['environment:get', 'env-1'], {
+      ...ORGANIZATION,
+      ...READ,
+      'GET /environments/{environment}': one(withBuckets, [application()]),
+    })
+
+    succeeded(run)
+    expect(run.payload).toMatchObject({ bucketIds: ['fls-1'] })
+  })
+
+  it('needs --force to replace buckets already attached', async () => {
+    const refused = await runCloud(
+      ['environment:update', 'env-1', '--bucket-keys=flsk-2:public'],
+      ATTACHED,
+    )
+
+    expect(refused.exitCode).not.toBe(0)
+    expect(refused.error?.code).toBe('force_required')
+    expect(refused.to('PATCH /environments/{environment}')).toHaveLength(0)
+
+    const forced = await runCloud(
+      ['environment:update', 'env-1', '--bucket-keys=', '--force'],
+      ATTACHED,
+    )
+
+    succeeded(forced)
+    expect(forced.to('PATCH /environments/{environment}')[0]?.body).toEqual({
+      filesystem_keys: [],
+    })
+  })
+
+  it.each([
+    ['flsk-1', 'Invalid bucket key entry'],
+    ['flsk-1:local:primary', 'Invalid bucket key entry'],
+    ['flsk-1:a:b:c', 'Invalid bucket key entry'],
+    ['flsk-1:my/disk', 'Invalid disk name'],
+    ['flsk-1:local:default,flsk-2:public:default', 'Only one bucket can be the default disk'],
+  ])('refuses %s before sending anything', async (value, message) => {
+    const run = await runCloud(['environment:update', 'env-1', `--bucket-keys=${value}`], NONE)
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain(message)
+    expect(run.to('PATCH /environments/{environment}')).toHaveLength(0)
   })
 })

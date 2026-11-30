@@ -216,10 +216,12 @@
       "currentDeploymentId",
       "domainIds",
       "primaryDomainId",
+      "primaryDomain",
       "databaseSchemaId",
       "cacheId",
       "websocketApplicationId",
       "modelGatewayKeyId",
+      "bucketIds",
       "secrets",
       "resend"
     ],

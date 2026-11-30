@@ -9,6 +9,7 @@ import { printable, raw, type RawString } from '@laravel/baton/utils'
 import { ApplicationModel } from './application.js'
 import type { Model } from './define-model.js'
 import { defineModel } from './define-model.js'
+import { DomainModel } from './domain.js'
 import { SecretModel } from './secret.js'
 import type { Environment, EnvironmentResend, EnvironmentStatus } from './types.js'
 
@@ -77,6 +78,22 @@ const LANGUAGE_NAMES: Record<string, string> = {
   rust: 'Rust',
 }
 
+/**
+ * Where the site is served: the primary custom domain once its hostname and certificate both
+ * verify, and the vanity domain until then, when the custom one may not resolve or may serve a
+ * certificate error.
+ */
+export function siteUrl(environment: Environment): string {
+  const domain = environment.primaryDomain
+
+  return domain !== null &&
+    domain.name !== '' &&
+    domain.hostnameStatus === 'verified' &&
+    domain.sslStatus === 'verified'
+    ? withScheme(domain.name)
+    : environment.url
+}
+
 export const languageName = (language: string): string => LANGUAGE_NAMES[language] ?? language
 
 export const statusLabel = (environment: Environment): string =>
@@ -132,10 +149,12 @@ export const EnvironmentModel: Model<Environment, 'environments'> = defineModel<
     'currentDeploymentId',
     'domainIds',
     'primaryDomainId',
+    'primaryDomain',
     'databaseSchemaId',
     'cacheId',
     'websocketApplicationId',
     'modelGatewayKeyId',
+    'bucketIds',
     'secrets',
     'resend',
   ],
@@ -154,6 +173,7 @@ export const EnvironmentModel: Model<Environment, 'environments'> = defineModel<
 
     const branch = resolveIncluded(included, relationships?.branch, 'branches')
     const application = resolveIncluded(included, relationships?.application, 'applications')
+    const primaryDomain = resolveIncluded(included, relationships?.primaryDomain, 'domains')
 
     return {
       id: resource.id,
@@ -210,10 +230,12 @@ export const EnvironmentModel: Model<Environment, 'environments'> = defineModel<
       currentDeploymentId: relationshipId(relationships?.currentDeployment),
       domainIds: relationshipIds(relationships?.domains),
       primaryDomainId: relationshipId(relationships?.primaryDomain),
+      primaryDomain: primaryDomain ? DomainModel.fromResource(primaryDomain) : null,
       databaseSchemaId: relationshipId(relationships?.database),
       cacheId: relationshipId(relationships?.cache),
       websocketApplicationId: relationshipId(relationships?.websocketApplication),
       modelGatewayKeyId: relationshipId(relationships?.modelGatewayKey),
+      bucketIds: relationshipIds(relationships?.buckets),
       secrets: resolveIncludedCollection(included, relationships?.secrets, 'secrets').map(
         (secret) => SecretModel.fromResource(secret, included),
       ),

@@ -91,6 +91,8 @@ describe('managed-queue:create', () => {
       scaling_type: 'custom',
       min_replicas: 1,
       max_replicas: 3,
+      visibility_timeout: 60,
+      shutdown_timeout: 90,
     })
     expect(body).not.toHaveProperty('polling_interval')
     // Left out, not false, so a standard queue sends what it always has.
@@ -137,6 +139,29 @@ describe('managed-queue:create', () => {
 
     expect(body).not.toHaveProperty('min_replicas')
     expect(body).toMatchObject({ polling_interval: 5 })
+  })
+})
+
+describe('managed-queue:create timeouts', () => {
+  // Cloud applies custom timeouts only with the advanced managed queues entitlement and chooses
+  // its own otherwise, so a value nobody gave is not sent.
+  it('sends neither timeout unless one is given', async () => {
+    const run = await runCloud(
+      ['managed-queue:create', 'env-1', '--name=emails', '--size=mq.flex.256mb'],
+      {
+        ...ORGANIZATION,
+        ...MANAGED_QUEUE_SIZES,
+        ...READ,
+        'POST /environments/{environment}/instances': one(QUEUE, [environment()]),
+      },
+    )
+
+    succeeded(run)
+
+    const body = run.to('POST /environments/{environment}/instances')[0]?.body
+
+    expect(body).not.toHaveProperty('visibility_timeout')
+    expect(body).not.toHaveProperty('shutdown_timeout')
   })
 })
 

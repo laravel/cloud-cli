@@ -523,8 +523,6 @@ describe('ship --queue', () => {
       scaling_type: 'custom',
       min_replicas: 1,
       max_replicas: 3,
-      visibility_timeout: 60,
-      shutdown_timeout: 90,
       background_processes: [
         {
           type: 'worker',
