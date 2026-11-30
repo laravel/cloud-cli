@@ -11,6 +11,8 @@ const LABELS: Record<StarterKit, string> = {
   'laravel-vue': 'Laravel + Vue',
   'laravel-livewire': 'Laravel + Livewire',
   'laravel-svelte': 'Laravel + Svelte',
+  'laravel-rust': 'Laravel Rust',
+  'laravel-go': 'Laravel Go',
   nextjs: 'Next.js',
   nuxt: 'Nuxt',
   express: 'Express',
@@ -24,4 +26,11 @@ const LABELS: Record<StarterKit, string> = {
 export const starterKitOptions = (): { value: StarterKit; label: string }[] =>
   STARTER_KITS.map((kit) => ({ value: kit, label: LABELS[kit] }))
 
-export const isLaravelKit = (kit: StarterKit): boolean => kit.startsWith('laravel')
+/**
+ * Not Laravel by prefix: the API reports `laravel-go` and `laravel-rust` as frameworks of their own,
+ * on the Go and Rust runtimes, so they get no database unless one is named, like any other stack.
+ */
+const NOT_LARAVEL: readonly StarterKit[] = ['laravel-go', 'laravel-rust']
+
+export const isLaravelKit = (kit: StarterKit): boolean =>
+  kit.startsWith('laravel') && !NOT_LARAVEL.includes(kit)

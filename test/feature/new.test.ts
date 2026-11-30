@@ -278,6 +278,17 @@ describe('new --no-interaction', () => {
     expect(run.payload).toMatchObject({ deployment_id: 'depl-1' })
   })
 
+  it.each(['laravel-go', 'laravel-rust'])(
+    'creates from %s, which is not a Laravel kit, without a database',
+    async (kit) => {
+      const run = await runCloud(newWith({ 'starter-kit': kit }), ROUTES)
+
+      succeeded(run)
+      expect(run.to('POST /applications')[0]?.body).toMatchObject({ starter_kit: kit })
+      expect(writes(run.requests)).toEqual(['POST /applications'])
+    },
+  )
+
   it('skips the database when told to', async () => {
     const run = await runCloud(newWith({ database: 'none' }), ROUTES)
 
