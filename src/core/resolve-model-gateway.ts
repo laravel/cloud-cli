@@ -4,10 +4,12 @@ import { sameResource } from '../api/jsonapi.js'
 import { pageQuery, toPage } from '../api/pages.js'
 import type { pathsModelGatewayKeysGetParametersQuerySortValues } from '../api/schema.js'
 import { fromWire } from '../models/gateway-model.js'
+import { dollars } from '../models/model-gateway-credits.js'
 import { keyHint, ModelGatewayKeyModel } from '../models/model-gateway-key.js'
 import type { GatewayModel, ModelGatewayKey } from '../models/types.js'
 import { CloudError } from './errors.js'
 import { dateTime } from './format.js'
+import { toCents } from './model-gateway-credits.js'
 import { ID_PREFIX } from './id-prefixes.js'
 import { resolver } from './resolve.js'
 import type { ResolverContext } from './resolvers.js'
@@ -50,7 +52,33 @@ export const fetchModelGatewayKey = (
   })
 
 export const keyStatus = (key: ModelGatewayKey): string =>
-  key.revokedAt === null ? 'Active' : 'Revoked'
+  key.revokedAt !== null ? 'Revoked' : key.budgetExhaustedAt !== null ? 'Budget reached' : 'Active'
+
+export const budgetLabel = (cents: number | null): string =>
+  cents === null ? 'None' : `${dollars(cents)} per billing period`
+
+/**
+ * A budget as someone types it, in dollars, into the cents the API counts. Empty means no budget.
+ * The range is left to the API, which names it in its 422.
+ */
+export function budgetCents(entered: string): number | null {
+  if (entered.trim() === '') {
+    return null
+  }
+
+  const cents = toCents(entered)
+
+  if (cents === null) {
+    throw new CloudError(`${BUDGET_FORMAT} Got [${entered}].`, { code: 'invalid_usage' })
+  }
+
+  return cents
+}
+
+export const budgetProblem = (entered: string): string | undefined =>
+  entered.trim() === '' || toCents(entered) !== null ? undefined : BUDGET_FORMAT
+
+const BUDGET_FORMAT = 'The budget must be an amount in dollars, such as 50 or 50.25.'
 
 /** The dashboard's words, from `ModelGatewayKeyAccessLevel` in Cloud. */
 export const ACCESS_LEVELS = [
@@ -71,12 +99,13 @@ export const accessLevelLabel = (level: string): string =>
 
 /** How a key reads in a table — the list command and the picker share it. */
 export const MODEL_GATEWAY_KEY_COLUMNS = {
-  headers: ['ID', 'Name', 'Key', 'Access', 'Status', 'Last Used', 'Created At'],
+  headers: ['ID', 'Name', 'Key', 'Access', 'Budget', 'Status', 'Last Used', 'Created At'],
   row: (key: ModelGatewayKey) => [
     key.id,
     key.name,
     keyHint(key),
     accessLevelLabel(key.accessLevel),
+    key.budgetCents === null ? '—' : dollars(key.budgetCents),
     keyStatus(key),
     dateTime(key.lastAccessedAt) ?? '—',
     dateTime(key.createdAt) ?? '—',

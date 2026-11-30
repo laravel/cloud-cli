@@ -20020,6 +20020,15 @@
                 "description": "`internal` keys are accepted only from environments on Laravel Cloud. `external` keys are accepted from anywhere.",
                 "$ref": "#\/components\/schemas\/ModelGatewayKeyAccessLevel"
               },
+              "budget_cents": {
+                "type": ["integer", "null"],
+                "description": "The most the key can spend each billing period, in cents, or null when it has no budget."
+              },
+              "budget_exhausted_at": {
+                "type": ["string", "null"],
+                "format": "date-time",
+                "description": "When the key reached its budget this billing period, or null when it is under budget. The gateway rejects the key until the next billing period, or until its budget is raised or removed."
+              },
               "last_accessed_at": {
                 "type": ["string", "null"],
                 "format": "date-time",
@@ -20040,6 +20049,8 @@
               "prefix",
               "last_four",
               "access_level",
+              "budget_cents",
+              "budget_exhausted_at",
               "last_accessed_at",
               "revoked_at",
               "created_at"
@@ -24052,6 +24063,13 @@
           "access_level": {
             "description": "`internal` restricts the key to environments on Laravel Cloud. `external` accepts it from anywhere. Defaults to `external`.",
             "$ref": "#\/components\/schemas\/ModelGatewayKeyAccessLevel"
+          },
+          "budget_cents": {
+            "type": ["integer", "null"],
+            "description": "The most the key can spend each billing period, in cents. From 100 ($1) to 10000000 ($100,000). Once the key reaches it, the gateway rejects the key until the next billing period. Omit it or send `null` for no budget.",
+            "examples": [5000],
+            "minimum": 100,
+            "maximum": 10000000
           }
         },
         "required": ["name"],
@@ -24069,6 +24087,13 @@
           "access_level": {
             "description": "`internal` restricts the key to environments on Laravel Cloud. `external` accepts it from anywhere.",
             "$ref": "#\/components\/schemas\/ModelGatewayKeyAccessLevel"
+          },
+          "budget_cents": {
+            "type": ["integer", "null"],
+            "description": "The most the key can spend each billing period, in cents. From 100 ($1) to 10000000 ($100,000). Once the key reaches it, the gateway rejects the key until the next billing period. Send `null` to remove the budget.",
+            "examples": [5000],
+            "minimum": 100,
+            "maximum": 10000000
           }
         },
         "title": "UpdateModelGatewayKeyRequest"

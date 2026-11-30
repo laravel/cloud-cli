@@ -15,6 +15,8 @@ const KEY_ATTRIBUTES = {
   prefix: 'lcai_',
   last_four: 'a1b2',
   access_level: 'external',
+  budget_cents: null,
+  budget_exhausted_at: null,
   last_accessed_at: '2026-11-28T10:00:00.000000Z',
   revoked_at: null,
   created_at: '2026-11-01T03:04:05.000000Z',
@@ -76,6 +78,8 @@ describe('model-gateway-key:list', () => {
         prefix: 'lcai_',
         lastFour: 'a1b2',
         accessLevel: 'external',
+        budgetCents: null,
+        budgetExhaustedAt: null,
         lastAccessedAt: '2026-11-28T10:00:00.000000Z',
         revokedAt: null,
         createdAt: '2026-11-01T03:04:05.000000Z',
@@ -223,6 +227,38 @@ describe('model-gateway-key:create', () => {
     expect(ignored.stderr).not.toContain('not ignored by Git')
   })
 
+  it('sends a budget given in dollars as cents', async () => {
+    const run = await runCloud(['model-gateway-key:create', '--name=staging', '--budget=25.50'], {
+      ...ORGANIZATION,
+      'POST /model-gateway/keys': one(
+        res('model_gateway_keys', 'mgk-1', {
+          ...KEY_ATTRIBUTES,
+          key: 'lcai_secret',
+          budget_cents: 2550,
+        }),
+      ),
+    })
+
+    succeeded(run)
+    expect(run.to('POST /model-gateway/keys')[0]?.body).toEqual({
+      name: 'staging',
+      access_level: 'external',
+      budget_cents: 2550,
+    })
+    expect(run.payload).toEqual(expect.objectContaining({ budgetCents: 2550 }))
+  })
+
+  it('refuses a budget that is not an amount before sending anything', async () => {
+    const run = await runCloud(['model-gateway-key:create', '--name=staging', '--budget=ten'], {
+      ...ORGANIZATION,
+      'POST /model-gateway/keys': CREATED,
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.stderr).toContain('amount in dollars')
+    expect(run.to('POST /model-gateway/keys')).toHaveLength(0)
+  })
+
   it('refuses an unknown access level before sending anything', async () => {
     const run = await runCloud(
       ['model-gateway-key:create', '--name=production', '--access-level=public'],
@@ -252,6 +288,46 @@ describe('model-gateway-key:update', () => {
       access_level: 'internal',
     })
     expect(run.payload).toEqual(expect.objectContaining({ accessLevel: 'internal' }))
+  })
+
+  it('sets a budget in cents and removes one with null', async () => {
+    const routes = {
+      ...ORGANIZATION,
+      'GET /model-gateway/keys/{modelGatewayKey}': one(
+        res('model_gateway_keys', 'mgk-1', { ...KEY_ATTRIBUTES, budget_cents: 10000 }),
+      ),
+      'PATCH /model-gateway/keys/{modelGatewayKey}': one(KEY),
+    }
+
+    const set = await runCloud(
+      ['model-gateway-key:update', 'mgk-1', '--budget=$12.34', '--force'],
+      routes,
+    )
+
+    succeeded(set)
+    expect(set.to('PATCH /model-gateway/keys/{modelGatewayKey}')[0]?.body).toEqual({
+      budget_cents: 1234,
+    })
+
+    const removed = await runCloud(
+      ['model-gateway-key:update', 'mgk-1', '--no-budget', '--force'],
+      routes,
+    )
+
+    succeeded(removed)
+    expect(removed.to('PATCH /model-gateway/keys/{modelGatewayKey}')[0]?.body).toEqual({
+      budget_cents: null,
+    })
+  })
+
+  it('refuses --budget beside --no-budget', async () => {
+    const run = await runCloud(
+      ['model-gateway-key:update', 'mgk-1', '--budget=5', '--no-budget', '--force'],
+      { ...ORGANIZATION, 'GET /model-gateway/keys/{modelGatewayKey}': one(KEY) },
+    )
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.to('PATCH /model-gateway/keys/{modelGatewayKey}')).toHaveLength(0)
   })
 
   it('refuses a revoked key', async () => {

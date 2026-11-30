@@ -1,13 +1,19 @@
 import { relative } from 'node:path'
 import { Flags } from '@oclif/core'
 import { sameResource } from '../../api/jsonapi.js'
-import { oneOf } from '../../api/requests.js'
+import { oneOf, type RequestBody } from '../../api/requests.js'
 import { modelGatewayKeyAccessLevelValues as LEVELS } from '../../api/schema.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { writeEnvVariable } from '../../core/env-file.js'
 import { CloudError } from '../../core/errors.js'
 import { detectProject } from '../../core/project.js'
-import { accessLevelLabel, ACCESS_LEVELS } from '../../core/resolve-model-gateway.js'
+import {
+  accessLevelLabel,
+  ACCESS_LEVELS,
+  budgetCents,
+  budgetLabel,
+  budgetProblem,
+} from '../../core/resolve-model-gateway.js'
 import { announceOrganization } from '../../core/resolvers.js'
 import { ModelGatewayKeyModel } from '../../models/model-gateway-key.js'
 import { writeWarningJson } from '@laravel/baton/core'
@@ -21,6 +27,7 @@ export default class ModelGatewayKeyCreate extends CloudCommand {
   static override examples = cli(
     'model-gateway-key:create',
     'model-gateway-key:create --name=production --access-level=internal',
+    'model-gateway-key:create --name=staging --budget=50',
     'model-gateway-key:create --name=local --save-env',
   )
 
@@ -28,6 +35,9 @@ export default class ModelGatewayKeyCreate extends CloudCommand {
     name: Flags.string({ description: 'Key name, unique among active keys' }),
     'access-level': Flags.string({
       description: `Where the key is accepted (${LEVELS.join(', ')}). Defaults to external`,
+    }),
+    budget: Flags.string({
+      description: 'The most the key may spend each billing period, in dollars. Omit for no budget',
     }),
     'save-env': Flags.boolean({
       description: `Save the key to this project's env file as ${VARIABLE}`,
@@ -69,10 +79,28 @@ export default class ModelGatewayKeyCreate extends CloudCommand {
         })
       }
 
+      const budget = await form.field<string>('budget_cents', {
+        flag: 'budget',
+        prompt: (current) =>
+          ui.text({
+            label: 'Budget',
+            placeholder: 'None',
+            defaultValue: current ?? '',
+            hint: 'The most the key may spend each billing period, in dollars, from $1 to $100,000. Leave empty for no budget.',
+            validate: budgetProblem,
+          }),
+        fallback: () => '',
+      })
+
+      const cents = budgetCents(budget)
+      const body: RequestBody<'/model-gateway/keys', 'post'> = {
+        name,
+        access_level: accessLevel,
+        ...(cents === null ? {} : { budget_cents: cents }),
+      }
+
       return ui.spin('Creating key...', async () => {
-        const { data } = await client.POST('/model-gateway/keys', {
-          body: { name, access_level: accessLevel },
-        })
+        const { data } = await client.POST('/model-gateway/keys', { body })
 
         if (data === undefined) {
           throw new CloudError('Laravel Cloud did not return the created key.')
@@ -109,6 +137,7 @@ export default class ModelGatewayKeyCreate extends CloudCommand {
       { label: 'ID', value: key.id },
       { label: 'Key', value: key.key ?? '—' },
       { label: 'Access', value: accessLevelLabel(key.accessLevel) },
+      { label: 'Budget', value: budgetLabel(key.budgetCents) },
     ])
 
     if (saved?.path !== undefined) {

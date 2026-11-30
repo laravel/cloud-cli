@@ -710,6 +710,10 @@ export type ModelGatewayKey = {
   lastFour: string
   /** `internal` keys work only from Cloud environments; `external` keys work anywhere. */
   accessLevel: string
+  /** The most the key may spend each billing period, or null for no budget. */
+  budgetCents: number | null
+  /** When the key hit its budget this billing period; the gateway rejects it until the next one. */
+  budgetExhaustedAt: string | null
   lastAccessedAt: string | null
   revokedAt: string | null
   createdAt: string | null

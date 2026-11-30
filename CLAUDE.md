@@ -989,6 +989,11 @@ handing off to `deploy`.
 - **`model-gateway:top-up` charges the organization's card**, so a headless run needs `--force`.
   Amounts are dollars on the command line and cents on the wire. Without `--auto-top-up`, automatic
   top-up stays as it was, at its threshold; the API sets the automatic amount to the one bought.
+- **A Model gateway key's budget is dollars on the command line and cents on the wire**, as with
+  top-ups. `model-gateway-key:update --no-budget` sends `budget_cents: null`, which is how the API
+  removes it; leaving the field out keeps the current one. The budget fields were added to the
+  vendored spec by hand from Cloud's `ModelGatewayKeyResource`, since no export carries
+  `/model-gateway/*`.
 - **Webhook endpoints live in `src/api/undocumented.ts`** until the vendored spec is refreshed;
   the live spec has them but drops the `/model-gateway/*` operations. Their id prefix is not
   documented, so `resolveWebhookEndpoint` tries anything that isn't a URL as an id and otherwise
