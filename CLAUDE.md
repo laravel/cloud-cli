@@ -762,8 +762,10 @@ handing off to `deploy`.
   id. `environment:vanity-domain --deploy` waits the same way.
 - Interactive `ship` offers Octane and Inertia SSR only when `composer.json` has the package, and
   WebSockets when the project has Reverb or a Pusher server SDK in any runtime (`speaksPusher`).
-  Headless `ship` decides: scheduler on, Octane if present, a Dev-preset database cluster,
-  WebSockets only if Reverb is installed, since a Pusher SDK may be talking to Pusher itself.
+  Headless `ship` decides: scheduler on, Octane if present, a Dev-preset database cluster for
+  Laravel only (other stacks get one when `--database` or `--database-preset` names it, and
+  `--database=none` refuses it, as with `new`), WebSockets only if Reverb is installed, since a
+  Pusher SDK may be talking to Pusher itself.
 - **The default database is MySQL, or Postgres where `/databases/types` doesn't list MySQL for the
   region** (`DEFAULT_WORD` and `inRegion` in `src/core/provision.ts`), for `ship` and `new` alike.
   A type someone named is never swapped.

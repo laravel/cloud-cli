@@ -108,6 +108,13 @@ const SHIP = ['ship', '--name=My Store', '--region=us-east-2', '--source-provide
 
 const composer = (require: Record<string, string>): string => JSON.stringify({ require })
 
+const LARAVEL = { 'composer.json': composer({ 'laravel/framework': '^12.0' }) }
+
+const NEXT = {
+  'package.json': JSON.stringify({ dependencies: { next: '15.0.0' } }),
+  'package-lock.json': '{}',
+}
+
 describe('ship --no-interaction', () => {
   it('creates the application from the repository and the flags', async () => {
     const run = await runCloud(SHIP, ROUTES, { repo: 'laravel/store' })
@@ -135,8 +142,8 @@ describe('ship --no-interaction', () => {
     })
   })
 
-  it('provisions a database and attaches it, because an application without one is not shipped', async () => {
-    const run = await runCloud(SHIP, ROUTES, { repo: 'laravel/store' })
+  it('provisions a database for a Laravel app and attaches it', async () => {
+    const run = await runCloud(SHIP, ROUTES, { repo: 'laravel/store', files: LARAVEL })
 
     succeeded(run)
 
@@ -304,7 +311,7 @@ describe('ship --no-interaction', () => {
           ],
         },
       },
-      { repo: 'laravel/store' },
+      { repo: 'laravel/store', files: LARAVEL },
     )
 
     succeeded(run)
@@ -327,9 +334,7 @@ describe('ship --no-interaction', () => {
     const run = await runCloud(
       SHIP,
       { ...ROUTES, ...mysqlOnlyIn('eu-central-1') },
-      {
-        repo: 'laravel/store',
-      },
+      { repo: 'laravel/store', files: LARAVEL },
     )
 
     succeeded(run)
@@ -338,6 +343,49 @@ describe('ship --no-interaction', () => {
       version: '18',
     })
     expect(run.to('GET /databases/presets')[0]?.query.get('type')).toBe('neon_serverless_postgres')
+  })
+
+  it('creates no database for another stack unless one is named', async () => {
+    const run = await runCloud(SHIP, ROUTES, { repo: 'laravel/store', files: NEXT })
+
+    succeeded(run)
+    expect(run.to('POST /databases/clusters')).toHaveLength(0)
+    expect(run.to('PATCH /environments/{environment}')).toHaveLength(0)
+  })
+
+  it('creates one for another stack when --database names it', async () => {
+    const run = await runCloud([...SHIP, '--database=postgres'], ROUTES, {
+      repo: 'laravel/store',
+      files: NEXT,
+    })
+
+    succeeded(run)
+    expect(run.to('POST /databases/clusters')[0]?.body).toMatchObject({
+      type: 'neon_serverless_postgres',
+    })
+    expect(run.to('PATCH /environments/{environment}')[0]?.body).toEqual({
+      database_schema_id: 'dbs-1',
+    })
+  })
+
+  it('takes a named preset as asking for the default database', async () => {
+    const run = await runCloud([...SHIP, '--database-preset=prod'], ROUTES, {
+      repo: 'laravel/store',
+      files: NEXT,
+    })
+
+    succeeded(run)
+    expect(run.to('POST /databases/clusters')[0]?.body).toMatchObject({ type: 'laravel_mysql' })
+  })
+
+  it('creates none for a Laravel app with --database=none', async () => {
+    const run = await runCloud([...SHIP, '--database=none'], ROUTES, {
+      repo: 'laravel/store',
+      files: LARAVEL,
+    })
+
+    succeeded(run)
+    expect(run.to('POST /databases/clusters')).toHaveLength(0)
   })
 
   it('keeps a named MySQL even where the region is not listed for it', async () => {

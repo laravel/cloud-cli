@@ -13,9 +13,9 @@ import {
   createSchema,
   createWebsocketApplication,
   createWebsocketCluster,
-  DATABASE_WORDS,
-  type DatabaseWord,
-  databaseWordFrom,
+  databaseFrom,
+  DEFAULT_WORD,
+  type DatabaseChoice as DatabaseFlag,
   derivedName,
 } from '../core/provision.js'
 import { detectProject, projectRoot, speaksPusher, type Project } from '../core/project.js'
@@ -50,9 +50,10 @@ import { fetchApplications } from '../core/resolvers.js'
  * Two quite different runs live in here. **Interactively** it creates the application and then
  * asks what to switch on, offering a database and a WebSocket cluster only when the project looks
  * like it wants them. **Headlessly** it decides for you — scheduler on for PHP, Octane if the project has
- * it, a MySQL cluster at the Dev preset (Postgres where MySQL isn't offered), Cloud's scale to zero
- * kept unless a worker queue would sleep with it, a WebSocket cluster if Reverb is installed — because
- * a script has nobody to ask and an application with no database is not shipped. A queue is the
+ * it, a MySQL cluster at the Dev preset (Postgres where MySQL isn't offered) for a Laravel app, Cloud's
+ * scale to zero kept unless a worker queue would sleep with it, a WebSocket cluster if Reverb is
+ * installed — because a script has nobody to ask. Other stacks get a database only when `--database`
+ * names one, since plenty of them (a front end, a Go service) have no use for it. A queue is the
  * exception: headless runs create one only when `--queue` names it, since nothing in a checkout
  * says which of three it should be.
  *
@@ -63,7 +64,8 @@ import { fetchApplications } from '../core/resolvers.js'
 type UpdateInstance = RequestBody<'/instances/{instance}', 'patch'>
 type UpdateEnvironment = RequestBody<'/environments/{environment}', 'patch'>
 
-type DatabaseChoice = { word: DatabaseWord; preset: string | undefined }
+/** What `--database` said (`none`, a word, or nothing), and the preset to create it at. */
+type DatabaseChoice = { requested: DatabaseFlag; preset: string | undefined }
 
 export default class Ship extends CloudCommand {
   static override description = 'Ship a new application to Laravel Cloud'
@@ -76,7 +78,7 @@ export default class Ship extends CloudCommand {
   static override flags = {
     database: Flags.string({
       description:
-        'Database type or alias (postgres, postgres<version>, mysql, or a type from `cloud database-cluster:types`). Unversioned aliases use the newest available version. Default: mysql, or postgres where MySQL is not offered',
+        'Database type or alias (postgres, postgres<version>, mysql, none, or a type from `cloud database-cluster:types`). Unversioned aliases use the newest available version. Default: mysql (postgres where MySQL is not offered) for Laravel apps, none otherwise',
     }),
     'database-preset': Flags.string({
       description:
@@ -117,14 +119,8 @@ export default class Ship extends CloudCommand {
       )
     }
 
-    const database = databaseWordFrom(asString(flags.database))
-
-    if (database === null) {
-      throw new CloudError(
-        `Unknown --database value "${String(flags.database)}". Use one of: ${DATABASE_WORDS.join(', ')}.`,
-      )
-    }
-
+    // Ahead of everything, so a run that cannot have the database it named creates nothing at all.
+    const database = databaseFrom(asString(flags.database))
     const preset = asString(flags['database-preset'])
 
     await ensureRemoteGitRepo(ui, this.isInteractive)
@@ -172,7 +168,7 @@ export default class Ship extends CloudCommand {
         environment,
         rootDirectory,
         requestedQueue,
-        { word: database, preset },
+        { requested: database, preset },
       )
 
       ui.callout('Dashboard', [link(applicationUrl(whole))])
@@ -193,7 +189,7 @@ export default class Ship extends CloudCommand {
         whole,
         environment,
         rootDirectory,
-        { word: database, preset },
+        { requested: database, preset },
         queue,
       )
 
@@ -452,7 +448,7 @@ export default class Ship extends CloudCommand {
     const options = [
       ...(offer.scheduler ? [{ value: 'scheduler', label: 'Scheduler' }] : []),
       { value: 'scale_to_zero', label: 'Scale to zero' },
-      { value: 'database', label: 'Database cluster' },
+      ...(database.requested === 'none' ? [] : [{ value: 'database', label: 'Database cluster' }]),
       ...(offer.inertiaSsr ? [{ value: 'inertia_ssr', label: 'Inertia SSR' }] : []),
       ...(offer.octane ? [{ value: 'octane', label: 'Laravel Octane' }] : []),
       ...(offer.websockets ? [{ value: 'websockets', label: 'WebSocket cluster' }] : []),
@@ -464,6 +460,11 @@ export default class Ship extends CloudCommand {
       options,
       defaultValues: [
         'scale_to_zero',
+        // Naming a database or its preset on the command line is asking for one.
+        ...(database.requested === 'none' ||
+        (database.requested === undefined && database.preset === undefined)
+          ? []
+          : ['database']),
         ...(offer.queue && (requestedQueue !== undefined || (await this.queuesJobs(rootDirectory)))
           ? ['queue']
           : []),
@@ -553,20 +554,30 @@ export default class Ship extends CloudCommand {
 
     const environmentBody: UpdateEnvironment = {}
 
-    const cluster = await ui.spin('Creating database cluster...', () =>
-      createDatabaseCluster(context, {
-        ...database.word,
-        preset: database.preset,
-        name: derivedName(application.name, 'database'),
-        region: application.region,
-      }),
-    )
+    // Laravel expects a database out of the box; other stacks get one only when it is named, as
+    // with `new`, so a front end or a Go service shipped from CI is not billed for a cluster.
+    const word =
+      database.requested === 'none'
+        ? null
+        : (database.requested ??
+          (offer.database || database.preset !== undefined ? DEFAULT_WORD : null))
 
-    const schema = await ui.spin('Creating database...', () =>
-      createSchema(context.client, cluster.id, derivedName(application.name, 'main')),
-    )
+    if (word !== null) {
+      const cluster = await ui.spin('Creating database cluster...', () =>
+        createDatabaseCluster(context, {
+          ...word,
+          preset: database.preset,
+          name: derivedName(application.name, 'database'),
+          region: application.region,
+        }),
+      )
 
-    environmentBody.database_schema_id = schema.id
+      const schema = await ui.spin('Creating database...', () =>
+        createSchema(context.client, cluster.id, derivedName(application.name, 'main')),
+      )
+
+      environmentBody.database_schema_id = schema.id
+    }
 
     if (offer.reverb) {
       const websocketCluster = await ui.spin('Creating WebSocket cluster...', () =>
@@ -609,7 +620,9 @@ export default class Ship extends CloudCommand {
 
       const cluster = await ui.spin('Creating database cluster...', () =>
         createDatabaseCluster(context, {
-          ...database.word,
+          ...(database.requested === undefined || database.requested === 'none'
+            ? DEFAULT_WORD
+            : database.requested),
           preset: database.preset,
           name: derivedName(application.name, 'database'),
           region: application.region,
@@ -708,6 +721,8 @@ const detect = async (rootDirectory: string | null): Promise<Project | null> =>
  */
 function offered(project: Project | null): {
   scheduler: boolean
+  /** Whether a headless run creates a database nobody named. */
+  database: boolean
   octane: boolean
   inertiaSsr: boolean
   websockets: boolean
@@ -719,6 +734,7 @@ function offered(project: Project | null): {
 
   return {
     scheduler: project?.runtime === 'php',
+    database: laravel,
     octane: laravel && packages.has('laravel/octane'),
     inertiaSsr: laravel && packages.has('inertiajs/inertia-laravel'),
     websockets: speaksPusher(project),

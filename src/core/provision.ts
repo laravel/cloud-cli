@@ -63,6 +63,30 @@ export const DEFAULT_WORD: DatabaseWord = {
   fallback: 'neon_serverless_postgres',
 }
 
+export type DatabaseChoice = 'none' | DatabaseWord | undefined
+
+/** `none`, a database word, or nothing said; refused by name when it is none of them. */
+export function databaseFrom(flag: string | undefined): DatabaseChoice {
+  if (flag === undefined || flag === '') {
+    return undefined
+  }
+
+  if (flag.toLowerCase() === 'none') {
+    return 'none'
+  }
+
+  const word = databaseWordFrom(flag)
+
+  if (word === null) {
+    throw new CloudError(
+      `Unknown --database value "${flag}". Use one of: none, ${DATABASE_WORDS.join(', ')}.`,
+      { code: 'invalid_usage' },
+    )
+  }
+
+  return word
+}
+
 export function databaseWordFrom(value: string | undefined): DatabaseWord | null {
   if (value === undefined) {
     return { ...DEFAULT_WORD }

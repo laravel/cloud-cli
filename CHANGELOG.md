@@ -16,6 +16,7 @@
 - `environment:logs --json` emits `{"logs": [...], "cursor": ...}`, where it used to emit a bare array (and `{"logs": []}` for an empty window). Pass the cursor to `--cursor` for the older page before it; `--fields` reaches the entries as `logs.message`.
 - An application named by argument or `.cloud/config.json` that can't be found is now an error, where it used to fall back to the git remote or the list, which could act on an application nobody named.
 - `deploy` exits 1 when the deployment is cancelled, where it used to report it deployed and exit 0. `deploy:monitor` exits 1 when the deployment it watched failed or was cancelled.
+- Headless `ship` creates a database cluster only for a Laravel app, or when `--database` or `--database-preset` names one, where it used to create one for every stack. `--database=none` skips it.
 - `database-cluster`, `deployment`, `environment` and `instance` no longer publish `updatedAt`. The API never sends it for these resources, so it was always `null`.
 
 ## [v0.6.0](https://github.com/laravel/cloud-cli/compare/v0.5.3...v0.6.0) - 2026-09-04

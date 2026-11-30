@@ -15,8 +15,9 @@ import {
   attachToEnvironment,
   createDatabaseCluster,
   createSchema,
-  DATABASE_WORDS,
+  databaseFrom,
   databaseWordFrom,
+  type DatabaseChoice,
   type DatabaseWord,
   derivedName,
   inRegion,
@@ -506,30 +507,6 @@ type Outcome = { deployment: Deployment | null; reason: string | null }
 /** Both, when both went wrong: either alone would hide the other from a JSON run. */
 const failureReason = (deployment: string | null, clone: string | null): string | null =>
   [deployment, clone].filter((reason) => reason !== null).join(' ') || null
-
-type DatabaseChoice = 'none' | DatabaseWord | undefined
-
-/** `none`, a database word, or nothing said; refused by name when it is none of them. */
-function databaseFrom(flag: string | undefined): DatabaseChoice {
-  if (flag === undefined || flag === '') {
-    return undefined
-  }
-
-  if (flag.toLowerCase() === 'none') {
-    return 'none'
-  }
-
-  const word = databaseWordFrom(flag)
-
-  if (word === null) {
-    throw new CloudError(
-      `Unknown --database value "${flag}". Use one of: none, ${DATABASE_WORDS.join(', ')}.`,
-      { code: 'invalid_usage' },
-    )
-  }
-
-  return word
-}
 
 function starterKitFrom(value: string): StarterKit {
   const kit = oneOf(STARTER_KITS, value)
