@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * Prints `Formula/cloud.rb` for laravel/homebrew-tap. The release workflow runs it after the npm
- * publish, against the tarball npm serves, so Homebrew installs byte-for-byte what npx does.
+ * Prints `Formula/cloud.rb`, which makes this repository its own Homebrew tap. The release
+ * workflow runs it after the npm publish, against the tarball npm serves, so Homebrew installs
+ * byte-for-byte what npx does.
  *
  *   node scripts/homebrew-formula.mjs <version> <sha256> [tarball-url]
  *
