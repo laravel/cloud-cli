@@ -1,6 +1,6 @@
 import { copyFileSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join, relative } from 'node:path'
+import { dirname, join, relative, sep } from 'node:path'
 import { describe, expect, it } from 'vite-plus/test'
 import { avatarCandidates } from '../../src/core/avatars.js'
 
@@ -15,8 +15,9 @@ function checkout(files: Record<string, string>): string {
   return root
 }
 
+// Windows paths come back with `\`; the expectations are written with `/`.
 async function found(root: string): Promise<string[]> {
-  return (await avatarCandidates(root)).map((path) => relative(root, path))
+  return (await avatarCandidates(root)).map((path) => relative(root, path).split(sep).join('/'))
 }
 
 const LARAVEL = JSON.stringify({ require: { 'laravel/framework': '^12.0' } })
