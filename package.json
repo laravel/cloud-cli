@@ -8,7 +8,7 @@
     "laravel"
   ],
   "homepage": "https://cloud.laravel.com",
-  "bugs": "https://github.com/laravel/cloud-cli-js/issues",
+  "bugs": "https://github.com/laravel/cloud-cli/issues",
   "license": "MIT",
   "author": {
     "name": "Taylor Otwell",
@@ -16,7 +16,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/laravel/cloud-cli-js.git"
+    "url": "git+https://github.com/laravel/cloud-cli.git"
   },
   "bin": {
     "cloud": "./bin/run.js"
