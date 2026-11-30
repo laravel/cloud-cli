@@ -44,8 +44,8 @@ export type EnvironmentVariable = {
 
 /** Who an environment sends email as through Resend. */
 export type EnvironmentResend = {
-  fromAddress: string
-  fromName: string
+  fromAddress: string | null
+  fromName: string | null
   keyName: string
 }
 

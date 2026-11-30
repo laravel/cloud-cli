@@ -50,8 +50,8 @@ export default class ResendUpdate extends CloudCommand {
 
     const updated = await form.submit(async () => {
       const body = await senderFields(form, context, domains, {
-        address: resend.fromAddress,
-        name: resend.fromName,
+        address: resend.fromAddress ?? undefined,
+        name: resend.fromName ?? undefined,
       })
 
       return ui.spin('Updating Resend...', () =>

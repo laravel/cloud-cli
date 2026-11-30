@@ -30,6 +30,17 @@ const STAGING = res(
   { application: rel('applications', 'app-1') },
 )
 
+/** Resend attached to `staging` with no sender set, which the API reports as nulls. */
+const UNSET = res(
+  'environments',
+  'env-2',
+  {
+    ...environment({ name: 'staging' }).attributes,
+    resend: { ...RESEND, from_address: null, from_name: null },
+  },
+  { application: rel('applications', 'app-1') },
+)
+
 const APPLICATION = res('applications', 'app-1', application().attributes, {
   environments: {
     data: [
@@ -255,6 +266,30 @@ describe('resend:update', () => {
     })
   })
 
+  it('requires both halves when the API reports no sender', async () => {
+    const routes = { ...ROUTES, 'GET /environments/{environment}': one(UNSET, [application()]) }
+
+    const missing = await runCloud(
+      ['resend:update', 'env-2', '--from-address=team@example.com'],
+      routes,
+    )
+
+    expect(missing.exitCode).not.toBe(0)
+    expect(missing.error?.message).toContain('--from-name')
+    expect(missing.to('PATCH /environments/{environment}/resend')).toHaveLength(0)
+
+    const run = await runCloud(
+      ['resend:update', 'env-2', '--from-address=team@example.com', '--from-name=Team'],
+      routes,
+    )
+
+    succeeded(run)
+    expect(run.to('PATCH /environments/{environment}/resend')[0]?.body).toEqual({
+      from_address: 'team@example.com',
+      from_name: 'Team',
+    })
+  })
+
   it('refuses when Resend is not attached', async () => {
     const run = await runCloud(['resend:update', 'env-1', '--from-name=Team'], ROUTES)
 
@@ -335,6 +370,18 @@ describe('environment:get', () => {
         fromName: 'Store',
         keyName: 'laravel-cloud-env-1',
       },
+    })
+  })
+
+  it('publishes a sender the API reports as unset', async () => {
+    const run = await runCloud(['environment:get', 'env-2'], {
+      ...ROUTES,
+      'GET /environments/{environment}': one(UNSET, [application()]),
+    })
+
+    succeeded(run)
+    expect(run.payload).toMatchObject({
+      resend: { fromAddress: null, fromName: null, keyName: 'laravel-cloud-env-1' },
     })
   })
 })

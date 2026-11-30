@@ -18,9 +18,17 @@ import type { Environment, EnvironmentResend, EnvironmentStatus } from './types.
 const withScheme = (domain: string): string =>
   domain.startsWith('https://') ? domain : `https://${domain}`
 
-/** How a mail client shows the sender: `My App <hello@example.com>`. */
-export const sender = (resend: EnvironmentResend): string =>
-  `${resend.fromName} <${resend.fromAddress}>`
+/**
+ * How a mail client shows the sender: `My App <hello@example.com>`. The API can report Resend
+ * attached with no sender set, so either half may be missing; with neither there is no sender.
+ */
+export function sender(resend: EnvironmentResend): string | null {
+  if (resend.fromName !== null && resend.fromAddress !== null) {
+    return `${resend.fromName} <${resend.fromAddress}>`
+  }
+
+  return resend.fromAddress ?? resend.fromName
+}
 
 /** ANSI codes for the dashboard's colors. Basic ANSI has no orange, and yellow is taken. */
 const DOT_CODES: Record<string, string> = {
@@ -209,8 +217,10 @@ export const EnvironmentModel: Model<Environment, 'environments'> = defineModel<
       ),
       resend: attributes?.resend
         ? {
-            fromAddress: attributes.resend.from_address,
-            fromName: attributes.resend.from_name,
+            // `string | null` on the wire since the live spec made both nullable; the vendored
+            // copy predates that, so `?? null` also turns an absent half into null.
+            fromAddress: attributes.resend.from_address ?? null,
+            fromName: attributes.resend.from_name ?? null,
             keyName: attributes.resend.key_name,
           }
         : null,
