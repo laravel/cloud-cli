@@ -3,6 +3,7 @@ import { contentColumns, Interrupted, type View } from '@laravel/baton/component
 import { registerLanguage } from '@laravel/baton/highlight'
 import php from 'highlight.js/lib/languages/php'
 import type { EnvironmentLog } from '../models/types.js'
+import { daydream as daydreamView, type DaydreamOptions } from './views/daydream.js'
 import {
   deployMonitor as deployMonitorView,
   type DeployMonitorOptions,
@@ -54,10 +55,19 @@ const HOME = '\u001B[H'
 /**
  * An environment on the whole screen until `q`.
  *
- * The one view drawn off the timeline: it takes the terminal's alternate screen, so what was on
- * screen before comes back untouched when it closes and the timeline carries on under the intro.
+ * Drawn off the timeline: it takes the terminal's alternate screen, so what was on screen before
+ * comes back untouched when it closes and the timeline carries on under the intro.
  */
 export async function watchtower(options: WatchtowerOptions): Promise<void> {
+  await fullScreen(watchtowerView(options))
+}
+
+/** The organization as a sky, until any key. Off the timeline for the reason `watchtower` is. */
+export async function daydream(options: DaydreamOptions): Promise<void> {
+  await fullScreen(daydreamView(options))
+}
+
+async function fullScreen<State>(view: View<State, void>): Promise<void> {
   if (!process.stdout.isTTY) {
     return
   }
@@ -72,7 +82,7 @@ export async function watchtower(options: WatchtowerOptions): Promise<void> {
   process.stdout.write(`${ALTERNATE_SCREEN}${HOME}`)
 
   try {
-    await watch(watchtowerView(options))
+    await watch(view)
   } finally {
     process.off('exit', leave)
     leave()
@@ -93,5 +103,5 @@ async function watch<State>(view: View<State, void>): Promise<void> {
   }
 }
 
-export type { DeployMonitorOptions, LogTailOptions, WatchtowerOptions }
+export type { DaydreamOptions, DeployMonitorOptions, LogTailOptions, WatchtowerOptions }
 export type { FinishedDeployment, Poll, RunningDeployment } from './views/deploy-monitor.js'

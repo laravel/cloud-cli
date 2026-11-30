@@ -16,6 +16,7 @@ export const headlessUi: Ui = {
 
   // A headless run has the loop in the command instead: it emits a line per status change,
   // which is the same events without a thousand identical ones in a CI log.
+  daydream: () => Promise.resolve(),
   deployMonitor: () => Promise.resolve(),
   logs: () => {},
   logTail: () => Promise.resolve(),

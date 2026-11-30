@@ -66,6 +66,7 @@ import DatabaseUserDelete from './commands/database-user/delete.js'
 import DatabaseUserGet from './commands/database-user/get.js'
 import DatabaseUserList from './commands/database-user/list.js'
 import DatabaseUserUpdate from './commands/database-user/update.js'
+import Daydream from './commands/daydream.js'
 import DedicatedClusterList from './commands/dedicated-cluster/list.js'
 import Deploy from './commands/deploy.js'
 import DeployMonitor from './commands/deploy/monitor.js'
@@ -223,6 +224,7 @@ export const COMMANDS = {
   'database:get': DatabaseGet,
   'database:list': DatabaseList,
   'database:open': DatabaseOpen,
+  daydream: Daydream,
   'dedicated-cluster:list': DedicatedClusterList,
   deploy: Deploy,
   'deploy:monitor': DeployMonitor,
