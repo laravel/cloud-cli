@@ -1,7 +1,7 @@
 # Laravel Cloud CLI
 
 <p>
-<a href="https://github.com/laravel/cloud-cli/actions"><img src="https://github.com/laravel/cloud-cli/actions/workflows/ci.yml/badge.svg" alt="Build Status"></a>
+<a href="https://github.com/laravel/cloud-cli-js/actions"><img src="https://github.com/laravel/cloud-cli-js/actions/workflows/ci.yml/badge.svg" alt="Build Status"></a>
 <a href="https://www.npmjs.com/package/@laravel/cloud-cli"><img src="https://img.shields.io/npm/dt/@laravel/cloud-cli" alt="Total Downloads"></a>
 <a href="https://www.npmjs.com/package/@laravel/cloud-cli"><img src="https://img.shields.io/npm/v/@laravel/cloud-cli" alt="Latest Stable Version"></a>
 <a href="https://www.npmjs.com/package/@laravel/cloud-cli"><img src="https://img.shields.io/npm/l/@laravel/cloud-cli" alt="License"></a>
@@ -139,7 +139,7 @@ In order to ensure that the Laravel community is welcoming to all, please review
 
 ## Security Vulnerabilities
 
-Please review [our security policy](https://github.com/laravel/cloud-cli/security/policy) on how to report security vulnerabilities.
+Please review [our security policy](https://github.com/laravel/cloud-cli-js/security/policy) on how to report security vulnerabilities.
 
 ## License
 
