@@ -31,6 +31,7 @@ const ENVIRONMENT = res(
     cluster_id: 'cluster-1',
     aws_role_arn: 'arn:aws:iam::123456789012:role/laravel-cloud',
     aws_trust_policy: '{"Version":"2012-10-17","Statement":[]}',
+    display_name: 'Production',
     internal_networking: {
       enabled: true,
       hostname: 'store-production.internal',
@@ -93,6 +94,7 @@ describe('environment:get', () => {
       clusterId: 'cluster-1',
       awsRoleArn: 'arn:aws:iam::123456789012:role/laravel-cloud',
       awsTrustPolicy: '{"Version":"2012-10-17","Statement":[]}',
+      displayName: 'Production',
       cacheId: 'cache-1',
       databaseSchemaId: 'dbs-1',
       modelGatewayKeyId: 'mgk-1',
