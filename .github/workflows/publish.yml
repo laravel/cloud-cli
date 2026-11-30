@@ -33,7 +33,7 @@ jobs:
 
       - run: pnpm publish --no-git-checks
 
-  # This repository is its own Homebrew tap: `brew tap laravel/cloud-cli-js <repo url>`. Committing
+  # This repository is its own Homebrew tap: `brew tap laravel/cloud-cli <repo url>`. Committing
   # to itself needs only GITHUB_TOKEN, where a separate tap repository would need a stored token.
   homebrew:
     needs: npm
