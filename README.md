@@ -100,6 +100,8 @@ echo "$VALUE" | cloud environment:variables --action=set --key=API_SECRET -n
 
 Install the CLI's skills for Claude Code, Cursor, Junie, GitHub Copilot and other agents with `cloud skills:install`.
 
+When something got in the way (a wrong result, a confusing error, a docs gap, a missing endpoint), `cloud feedback "<message>"` tells the Cloud team. Pass `--type=question` for a question the docs could not answer, and `--tool=` or `--environment=` to say what it is about. Each organization and each user can send 20 a day.
+
 ## Shell completions
 
 ```sh

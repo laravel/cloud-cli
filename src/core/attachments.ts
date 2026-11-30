@@ -1,3 +1,4 @@
+import { fetchBucketKeys, fetchBuckets } from './resolve-bucket.js'
 import { fetchCaches } from './resolve-cache.js'
 import { fetchDatabaseClusters } from './resolve-database-cluster.js'
 import { fetchModelGatewayKeys } from './resolve-model-gateway.js'
@@ -6,8 +7,8 @@ import type { ResolverContext } from './resolvers.js'
 import { allOf } from '@laravel/baton/core'
 
 /**
- * Picking the database, cache, WebSocket application or Model gateway key an environment is wired
- * to.
+ * Picking the database, cache, WebSocket application, Model gateway key or buckets an environment
+ * is wired to.
  *
  * Each is two questions when there is a choice to make and one when there is not: a database lives
  * inside a cluster and an application inside a WebSocket cluster, so the parent is only asked
@@ -200,4 +201,74 @@ export async function selectModelGatewayKey(
     ),
     defaultValue: current ?? currentId ?? '',
   })
+}
+
+/** The API's own rule, which also keeps out the `:` and `,` that `--bucket-keys` entries use. */
+export const DISK_NAME = /^[A-Za-z0-9 _-]{1,40}$/
+
+/**
+ * Every bucket the environment should end up with, as `--bucket-keys` spells it: the API replaces
+ * the whole list, and does not say which key or disk an attached bucket uses, so nothing can be
+ * kept from what is there now. The empty answer detaches them all.
+ */
+export async function selectBucketKeys(
+  context: ResolverContext,
+  fail: (message: string) => never,
+): Promise<string> {
+  const { ui } = context
+  const buckets = await ui.spin('Fetching buckets...', () =>
+    allOf((page) => fetchBuckets(context, {}, page), 'buckets'),
+  )
+
+  if (buckets.length === 0) {
+    fail('No buckets found. Create one with `cloud bucket:create`.')
+  }
+
+  const entries: string[] = []
+  let hasDefault = false
+
+  do {
+    const bucketId = await ui.select({
+      label: entries.length === 0 ? 'Bucket' : 'Another bucket',
+      options: [
+        ...(entries.length === 0 ? [{ value: '', label: '— Detach all —' }] : []),
+        ...buckets.map((bucket) => ({ value: bucket.id, label: bucket.name })),
+      ],
+    })
+
+    if (bucketId === '') {
+      return ''
+    }
+
+    const keys = await ui.spin('Fetching bucket keys...', () =>
+      allOf((page) => fetchBucketKeys(context, bucketId, page), 'bucket keys'),
+    )
+
+    if (keys.length === 0) {
+      fail('That bucket has no keys. Create one with `cloud bucket-key:create`.')
+    }
+
+    const keyId = await ui.select({
+      label: 'Bucket key',
+      options: keys.map((key) => ({ value: key.id, label: `${key.name} (${key.permission})` })),
+    })
+
+    const disk = await ui.text({
+      label: 'Disk name',
+      placeholder: 'public',
+      required: true,
+      validate: (name) =>
+        DISK_NAME.test(name)
+          ? undefined
+          : 'Use up to 40 letters, numbers, spaces, dashes or underscores.',
+    })
+
+    const isDefault: boolean =
+      !hasDefault && (await ui.confirm({ label: 'Make it the default disk?', defaultValue: false }))
+
+    hasDefault ||= isDefault
+    entries.push(isDefault ? `${keyId}:${disk}:default` : `${keyId}:${disk}`)
+  } while (await ui.confirm({ label: 'Attach another bucket?', defaultValue: false }))
+
+  return entries.join(',')
 }

@@ -948,6 +948,21 @@ handing off to `deploy`.
 - **`environment:update`** attaches `--database-id`, `--cache-id`, `--websocket-application-id` via
   `src/core/attachments.ts`. A parent cluster is asked about only when more than one has anything
   in it. The empty option detaches.
+- **`environment:update --bucket-keys` replaces every attached bucket**, because the API does, and
+  doesn't say which key or disk an attached one uses, so nothing can be merged. It takes
+  `KEY_ID:DISK[:default]` entries; with buckets already attached it needs `--force`, which stands
+  in for the usual update confirmation. `bucketIds` comes from the `buckets` include.
+- **`browser` and `deploy --open` open the primary custom domain** once its hostname and SSL both
+  verify (`siteUrl` in `src/models/environment.ts`), and the vanity domain until then. `url` stays
+  the vanity domain.
+- **`managed-queue:create` sends a visibility or shutdown timeout only when one is given**, and
+  `ship` sends neither: Cloud applies custom values only with the advanced managed queues
+  entitlement and chooses its own otherwise. An empty answer stays null, so a 422 elsewhere doesn't
+  ask again.
+- **A 401 says what to do**: check `LARAVEL_CLOUD_TOKEN` when it supplied the token, otherwise
+  `cloud auth` (`rejectedToken` in `src/api/client.ts`).
+- **`feedback` posts to `/feedback`**, 20 a day per organization and per user; a 429 turns
+  `Retry-After` into the wait.
 - **`application:update --avatar`** is a second, multipart request after the PATCH, under its own
   spinner (`src/core/avatars.ts`). No `.ico` or `.svg`: converting needs a native image library.
   Stock Laravel icons are skipped by digest against `assets/stock-avatars/`.

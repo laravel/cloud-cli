@@ -82,6 +82,8 @@ Other stacks:
 - Attach the bucket as the environment's default disk. Cloud then injects `AWS_BUCKET`, `AWS_ENDPOINT_URL`, `AWS_REGION`, `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`, plus `AWS_URL` for a bucket with a public URL. Use any S3-compatible client.
 - These are global AWS SDK settings. An app that also talks to other AWS services should set its own `AWS_*` variables and configure the bucket's S3 client explicitly.
 
+Attach buckets with `cloud environment:update {environment} --bucket-keys=KEY_ID:DISK:default,KEY_ID:public --json -n --force`, reading key IDs from `cloud bucket-key:list {bucket} --json -n`. It replaces every attached bucket, so list all of them; `--force` is needed when buckets are already attached.
+
 ## Queues And Scheduling
 
 - Managed queues are for Laravel and Symfony applications. They provision dedicated workers and autoscale based on queued work.
@@ -351,6 +353,7 @@ When the user asks how something works or needs an explanation of a Laravel Clou
 - Fetch https://cloud.laravel.com/docs/llms.txt for official documentation
 - Run `cloud <command> -h` for any command's options
 - Run `cloud -h` to discover commands
+- When the CLI, API or docs got in the way (a wrong result, a confusing error, a docs gap, a missing command or endpoint), tell the Cloud team with `cloud feedback "<what happened>" --tool=<command> -n`. For a question the docs could not answer, add `--type=question`. Tell the user what you are sending first, and leave out secrets, environment variable values and customer data. Keep it to one short note per problem; each organization and each user can send 20 a day.
 
 ## Verification
 

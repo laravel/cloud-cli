@@ -142,10 +142,13 @@ export type Environment = {
   currentDeploymentId: string | null
   domainIds: string[]
   primaryDomainId: string | null
+  primaryDomain: Domain | null
   databaseSchemaId: string | null
   cacheId: string | null
   websocketApplicationId: string | null
   modelGatewayKeyId: string | null
+  /** The attached buckets. The API does not say which key or disk each one uses. */
+  bucketIds: string[]
   secrets: Secret[]
   /** Null when Resend is not attached. */
   resend: EnvironmentResend | null

@@ -14,6 +14,7 @@ import { resolveEnvironment } from '../../core/resolve-environment.js'
 import type { ResolverContext } from '../../core/resolvers.js'
 import { resolveApplication } from '../../core/resolvers.js'
 import { failedStepJson, type FailedStep } from '../../models/deployment-logs.js'
+import { siteUrl } from '../../models/environment.js'
 import {
   deploymentHasFailed,
   deploymentIsFinished,
@@ -235,5 +236,5 @@ const finished = (deployment: Deployment, step: FailedStep | null): FinishedDepl
 async function openEnvironment(environment: Environment): Promise<void> {
   const { openUrl } = await import('../../core/open.js')
 
-  await openUrl(environment.url)
+  await openUrl(siteUrl(environment))
 }

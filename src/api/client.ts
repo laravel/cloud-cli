@@ -2,7 +2,7 @@ import type { Client, Middleware } from 'openapi-fetch'
 import createClient from 'openapi-fetch'
 import { UnreadableResponseError } from '../core/errors.js'
 import { detectAgent } from '@laravel/baton/core'
-import { apiBaseUrl } from '../core/cloud.js'
+import { API_TOKEN_ENV_VAR, apiBaseUrl, apiTokenFromEnvironment } from '../core/cloud.js'
 import { terminal } from '../core/context.js'
 import { CLI_VERSION } from '../version.js'
 import { apiErrorMessage, CloudApiError, validationFields } from './errors.js'
@@ -58,7 +58,20 @@ const failOnUnreadableBody: Middleware = {
  */
 const REDIRECTED = 'Laravel Cloud redirected the request'
 
-const throwOnError: Middleware = {
+/**
+ * A rejected token says what to do about it. The variable is named only when it supplied this
+ * token: `auth:token --list` checks it beside the stored ones, so it being set proves nothing.
+ */
+function rejectedToken(reason: string, token: string): string {
+  const fix =
+    token === apiTokenFromEnvironment()
+      ? `Check the token in ${API_TOKEN_ENV_VAR}, or unset it to use your stored tokens.`
+      : 'Run `cloud auth` to sign in again, or `cloud auth:token --add --token=<token>` to save a new token.'
+
+  return `Laravel Cloud rejected your API token (${reason}). ${fix}`
+}
+
+const throwOnError = (token: string): Middleware => ({
   async onResponse({ response }) {
     if (response.ok) {
       return response
@@ -84,13 +97,19 @@ const throwOnError: Middleware = {
 
     const fields = validationFields(body)
 
-    throw new CloudApiError(response.status, apiErrorMessage(response.status, body), {
-      ...(fields ? { fields } : {}),
-      body,
-      retryAfter: retryAfterSeconds(response.headers.get('retry-after')),
-    })
+    const message = apiErrorMessage(response.status, body)
+
+    throw new CloudApiError(
+      response.status,
+      response.status === 401 ? rejectedToken(message, token) : message,
+      {
+        ...(fields ? { fields } : {}),
+        body,
+        retryAfter: retryAfterSeconds(response.headers.get('retry-after')),
+      },
+    )
   },
-}
+})
 
 /**
  * Cloud performs a POST or PATCH once per `Idempotency-Key` and replays the first successful
@@ -150,7 +169,7 @@ export function createCloudClient(options: ClientOptions): CloudClient {
   })
 
   // Order matters: the unreadable-body guard must see the response before anything tries to use it.
-  client.use(idempotencyKey, throwOnError, failOnUnreadableBody)
+  client.use(idempotencyKey, throwOnError(options.token), failOnUnreadableBody)
 
   return client
 }

@@ -12,6 +12,7 @@ Use these checklists when performing complex setups. Copy the relevant checklist
 - [ ] Attach both (`environment:update {environment} --database-id=<id> --cache-id=<id> -n --force`)
 - [ ] Set environment variables (`environment:variables`)
 - [ ] Create and attach any secrets (`secret:create` then `environment-secret:attach`)
+- [ ] Create and attach any buckets (`bucket:create`, then `environment:update --bucket-keys`)
 - [ ] Attach custom domain (`domain:create` then `domain:verify`)
 - [ ] Deploy (`deploy -n`, which waits for the deployment to finish)
 - [ ] Verify the deployment is live

@@ -164,6 +164,29 @@ describe('a token the API rejects', () => {
     expect(run.error?.code).toBe('auth_required')
   })
 
+  it('points at the variable when the token came from it', async () => {
+    const run = await runCloud(['cache:list'], {
+      ...ORGANIZATION,
+      'GET /caches': { status: 401, body: { message: 'Invalid API token' } },
+    })
+
+    expect(run.error?.message).toBe(
+      'Laravel Cloud rejected your API token (Invalid API token). Check the token in LARAVEL_CLOUD_TOKEN, or unset it to use your stored tokens.',
+    )
+  })
+
+  it('points at signing in again when the token was stored', async () => {
+    const run = await runCloud(
+      ['cache:list'],
+      { ...ORGANIZATION, 'GET /caches': { status: 401, body: { message: 'Invalid API token' } } },
+      { tokens: ['cloud-token-aaaa'] },
+    )
+
+    expect(run.exitCode).toBe(4)
+    expect(run.error?.message).toContain('rejected your API token (Invalid API token)')
+    expect(run.error?.message).toContain('cloud auth')
+  })
+
   it('does not follow a redirect to the web app and call it success', async () => {
     // Following a 302 turns a meaningful redirect into a 200 carrying a login page.
     const run = await runCloud(['cache:list'], {
