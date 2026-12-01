@@ -25,6 +25,9 @@ export default defineConfig({
     semi: false,
     printWidth: 100,
     trailingComma: 'all',
+    // The release workflow writes this file in GitHub's release-note style, so formatting it
+    // rewrites the latest release's bullets on the next PR.
+    ignorePatterns: ['CHANGELOG.md'],
   },
 
   lint: {
