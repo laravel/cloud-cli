@@ -23,34 +23,34 @@
 
 ### What's Changed
 
-* Project detector primitives by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/1
-* Add PKCE and state checking to `cloud auth` by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/2
-* Pilot by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/3
-* Sync environments with the current API spec by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/7
-* Sync environments with the current Cloud API spec: Model gateway key by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/8
-* Sync environments with the current API spec: read-only build token by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/9
-* Add cache:start and cache:stop by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/10
-* Add database-cluster:start and database-cluster:stop by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/11
-* Add websocket-cluster:start and websocket-cluster:stop by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/12
-* Sync environments: primary domain, dedicated cluster and AWS role by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/13
-* Read error logs in environment:logs by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/14
-* Publish an application's source control provider by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/15
-* Publish why Cloud started a deployment by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/16
-* Send an idempotency key with every POST and PATCH by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/17
-* Add Model gateway commands by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/18
-* Wait out a queued deployment in environment:start by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/19
-* Bucket keys on environment:update, a feedback command, and smaller fixes by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/20
-* Add webhook-endpoint commands by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/21
-* Homebrew tap by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/22
-* Point URLs at the renamed repositories by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/24
-* Fix CI test timeout by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/23
-* Budget for model keys by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/26
-* Use basename for file names so Windows paths work by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/27
-* Offer the laravel-go and laravel-rust starter kits in new by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/28
+- Project detector primitives by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/1
+- Add PKCE and state checking to `cloud auth` by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/2
+- Pilot by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/3
+- Sync environments with the current API spec by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/7
+- Sync environments with the current Cloud API spec: Model gateway key by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/8
+- Sync environments with the current API spec: read-only build token by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/9
+- Add cache:start and cache:stop by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/10
+- Add database-cluster:start and database-cluster:stop by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/11
+- Add websocket-cluster:start and websocket-cluster:stop by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/12
+- Sync environments: primary domain, dedicated cluster and AWS role by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/13
+- Read error logs in environment:logs by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/14
+- Publish an application's source control provider by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/15
+- Publish why Cloud started a deployment by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/16
+- Send an idempotency key with every POST and PATCH by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/17
+- Add Model gateway commands by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/18
+- Wait out a queued deployment in environment:start by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/19
+- Bucket keys on environment:update, a feedback command, and smaller fixes by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/20
+- Add webhook-endpoint commands by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/21
+- Homebrew tap by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/22
+- Point URLs at the renamed repositories by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/24
+- Fix CI test timeout by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/23
+- Budget for model keys by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/26
+- Use basename for file names so Windows paths work by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/27
+- Offer the laravel-go and laravel-rust starter kits in new by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/28
 
 ### New Contributors
 
-* [@joetannenbaum](https://github.com/joetannenbaum) made their first contribution in https://github.com/laravel/cloud-cli/pull/1
+- [@joetannenbaum](https://github.com/joetannenbaum) made their first contribution in https://github.com/laravel/cloud-cli/pull/1
 
 **Full Changelog**: https://github.com/laravel/cloud-cli/commits/v0.8.1
 

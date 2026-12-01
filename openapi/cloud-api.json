@@ -18763,7 +18763,17 @@
                 "type": "string"
               },
               "serving": {
-                "type": "string"
+                "type": "object",
+                "properties": {
+                  "mode": {
+                    "type": "string",
+                    "enum": ["process", "static"]
+                  },
+                  "root": {
+                    "type": "null"
+                  }
+                },
+                "required": ["mode", "root"]
               },
               "build_command": {
                 "type": ["string", "null"]
