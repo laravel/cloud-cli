@@ -23,10 +23,12 @@ const ENVIRONMENT = res(
     language: 'php',
     serving: { mode: 'process', root: null },
     start_command: null,
+    build_addons: ['ffmpeg'],
     timeout: 30,
     shutdown_timeout: 45,
     post_deploy_command: 'php artisan cache:clear',
     uses_http_basic_auth: true,
+    uses_purge_edge_cache_on_deploy: true,
     uses_read_only_build_token: true,
     cluster_id: 'cluster-1',
     aws_role_arn: 'arn:aws:iam::123456789012:role/laravel-cloud',
@@ -37,6 +39,13 @@ const ENVIRONMENT = res(
       hostname: 'store-production.internal',
       access_level: 'specific',
       environment_ids: ['env-2'],
+    },
+    error_monitoring: {
+      enabled: true,
+      capture_request_payload: false,
+      redact_request_payload_fields: ['password'],
+      redact_headers: ['Authorization'],
+      redact_command_input_fields: [],
     },
     environment_variables: [
       { key: 'APP_ENV', value: 'production' },
@@ -80,10 +89,12 @@ describe('environment:get', () => {
       language: 'php',
       serving: { mode: 'process', root: null },
       startCommand: null,
+      buildAddons: ['ffmpeg'],
       timeout: 30,
       shutdownTimeout: 45,
       postDeployCommand: 'php artisan cache:clear',
       usesHttpBasicAuth: true,
+      usesPurgeEdgeCacheOnDeploy: true,
       usesReadOnlyBuildToken: true,
       internalNetworking: {
         enabled: true,
@@ -95,6 +106,13 @@ describe('environment:get', () => {
       awsRoleArn: 'arn:aws:iam::123456789012:role/laravel-cloud',
       awsTrustPolicy: '{"Version":"2012-10-17","Statement":[]}',
       displayName: 'Production',
+      errorMonitoring: {
+        enabled: true,
+        captureRequestPayload: false,
+        redactRequestPayloadFields: ['password'],
+        redactHeaders: ['Authorization'],
+        redactCommandInputFields: [],
+      },
       cacheId: 'cache-1',
       databaseSchemaId: 'dbs-1',
       modelGatewayKeyId: 'mgk-1',
@@ -103,6 +121,17 @@ describe('environment:get', () => {
         { key: 'APP_KEY', value: '*****' },
       ],
     })
+  })
+
+  it('publishes error monitoring as null where the API leaves it out', async () => {
+    const run = await runCloud(['environment:get', 'env-1'], {
+      ...ORGANIZATION,
+      ...READ,
+      'GET /environments/{environment}': one(environment(), [application()]),
+    })
+
+    succeeded(run)
+    expect(run.payload).toMatchObject({ id: 'env-1', errorMonitoring: null })
   })
 
   it('asks for every relationship the model reads', async () => {
@@ -362,6 +391,18 @@ describe('environment:update', () => {
     })
   })
 
+  it('turns off purging the edge cache on deploy', async () => {
+    const run = await runCloud(
+      ['environment:update', 'env-1', '--purge-edge-cache-on-deploy=false', '--force'],
+      { ...ORGANIZATION, ...READ, 'PATCH /environments/{environment}': one(ENVIRONMENT) },
+    )
+
+    succeeded(run)
+    expect(run.to('PATCH /environments/{environment}')[0]?.body).toEqual({
+      uses_purge_edge_cache_on_deploy: false,
+    })
+  })
+
   it('sends each setting as the type the API takes', async () => {
     const run = await runCloud(
       [
@@ -544,6 +585,29 @@ describe('environment:update', () => {
     expect(run.to('PATCH /environments/{environment}')[0]?.body).toEqual({
       post_deploy_command: 'php artisan queue:restart',
     })
+  })
+
+  it('sends the build add-ons as a list of slugs, each once', async () => {
+    const run = await runCloud(
+      ['environment:update', 'env-1', '--build-addons=ffmpeg, imagemagick,ffmpeg', '--force'],
+      { ...ORGANIZATION, ...READ, 'PATCH /environments/{environment}': one(ENVIRONMENT) },
+    )
+
+    succeeded(run)
+    expect(run.to('PATCH /environments/{environment}')[0]?.body).toEqual({
+      build_addons: ['ffmpeg', 'imagemagick'],
+    })
+  })
+
+  it('removes every build add-on with an empty value', async () => {
+    const run = await runCloud(['environment:update', 'env-1', '--build-addons=', '--force'], {
+      ...ORGANIZATION,
+      ...READ,
+      'PATCH /environments/{environment}': one(ENVIRONMENT),
+    })
+
+    succeeded(run)
+    expect(run.to('PATCH /environments/{environment}')[0]?.body).toEqual({ build_addons: [] })
   })
 
   it('attaches a model gateway key by id', async () => {

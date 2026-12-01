@@ -1236,7 +1236,7 @@ export interface paths {
     put?: never
     /**
      * Stop environment
-     * @description Stop an environment and cancel any in-progress deployment.
+     * @description Stop an environment. An environment cannot be stopped while a deployment is in progress, so wait for the deployment to finish, or cancel it in the dashboard, before stopping the environment.
      */
     post: operations['public.environments.stop']
     delete?: never
@@ -4146,6 +4146,19 @@ export interface components {
      * @enum {string}
      */
     EnvironmentInternalNetworkingAccessLevel: 'all' | 'specific'
+    /** EnvironmentErrorMonitoringResource */
+    EnvironmentErrorMonitoringResource: {
+      /** @description Whether error monitoring captures the application's errors as issues. */
+      enabled: boolean
+      /** @description Whether error reports include the request payload, which can contain personal data. */
+      capture_request_payload: boolean
+      /** @description The request payload fields whose values are redacted from error reports. */
+      redact_request_payload_fields: string[]
+      /** @description The request headers whose values are redacted from error reports. */
+      redact_headers: string[]
+      /** @description The command arguments and options whose values are redacted from error reports. */
+      redact_command_input_fields: string[]
+    }
     /** EnvironmentResource */
     EnvironmentResource: {
       id: string
@@ -4176,6 +4189,8 @@ export interface components {
         /** @description The commands that run after the deployment goes live. Not returned for preview environments. */
         post_deploy_command?: string | null
         start_command: string | null
+        /** @description The slugs of the build add-ons installed on the environment, such as `ffmpeg`. */
+        build_addons?: string[]
         uses_octane: boolean
         uses_hibernation: boolean
         hibernation_wake_up_interval: number | null
@@ -4189,6 +4204,8 @@ export interface components {
         aws_trust_policy?: string
         uses_push_to_deploy: boolean
         uses_deploy_hook: boolean
+        /** @description Whether each deployment purges the environment's edge cache. Changes take effect on the next deployment. */
+        uses_purge_edge_cache_on_deploy: boolean
         /** @description Whether builds clone the repository with a read-only token. Only GitHub repositories support it. */
         uses_read_only_build_token: boolean
         /** @description The URL to send a `POST` request to in order to deploy the environment. `null` when the deploy hook is disabled or the token lacks the `environment_deploy_hook.edit` permission. */
@@ -4210,6 +4227,8 @@ export interface components {
           /** @description The IDs of the environments that can send internal traffic to this environment. Empty unless `access_level` is `specific`. */
           environment_ids: string[]
         }
+        /** @description The environment's error monitoring settings, which turn errors into issues. Only present when error monitoring is available for your organization and the environment's framework. Changes take effect on the next deployment. */
+        error_monitoring?: components['schemas']['EnvironmentErrorMonitoringResource']
         network_settings: {
           cache: {
             strategy: string
@@ -6795,6 +6814,8 @@ export interface components {
       deploy_command?: string | null
       /** @description The commands that run after the deployment goes live, one per line, such as `php artisan queue:restart`. A failure does not roll back the deployment. Not available for preview environments. */
       post_deploy_command?: string | null
+      /** @description The slugs of the build add-ons to install, such as `ffmpeg`. Replaces the environment's add-ons, so send an empty array to remove them all. Only add-ons on the organization's plan that support the environment's language are allowed. Applies on the next deployment. */
+      build_addons?: string[]
       /** @description The command that starts a dynamic application, e.g. `gunicorn myproject.wsgi`. Required for dynamic JavaScript, Python, Ruby, Go, Rust and Java apps; prohibited for PHP apps and static websites. */
       start_command?: string | null
       uses_vanity_domain?: boolean

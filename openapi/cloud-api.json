@@ -8165,7 +8165,7 @@
     "\/environments\/{environment}\/stop": {
       "post": {
         "operationId": "public.environments.stop",
-        "description": "Stop an environment and cancel any in-progress deployment.",
+        "description": "Stop an environment. An environment cannot be stopped while a deployment is in progress, so wait for the deployment to finish, or cancel it in the dashboard, before stopping the environment.",
         "summary": "Stop environment",
         "tags": ["Environments"],
         "parameters": [
@@ -18712,6 +18712,48 @@
         "enum": ["all", "specific"],
         "title": "EnvironmentInternalNetworkingAccessLevel"
       },
+      "EnvironmentErrorMonitoringResource": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Whether error monitoring captures the application's errors as issues."
+          },
+          "capture_request_payload": {
+            "type": "boolean",
+            "description": "Whether error reports include the request payload, which can contain personal data."
+          },
+          "redact_request_payload_fields": {
+            "type": "array",
+            "description": "The request payload fields whose values are redacted from error reports.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "redact_headers": {
+            "type": "array",
+            "description": "The request headers whose values are redacted from error reports.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "redact_command_input_fields": {
+            "type": "array",
+            "description": "The command arguments and options whose values are redacted from error reports.",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "enabled",
+          "capture_request_payload",
+          "redact_request_payload_fields",
+          "redact_headers",
+          "redact_command_input_fields"
+        ],
+        "title": "EnvironmentErrorMonitoringResource"
+      },
       "EnvironmentResource": {
         "type": "object",
         "properties": {
@@ -18791,6 +18833,13 @@
               "start_command": {
                 "type": ["string", "null"]
               },
+              "build_addons": {
+                "type": "array",
+                "description": "The slugs of the build add-ons installed on the environment, such as `ffmpeg`.",
+                "items": {
+                  "type": "string"
+                }
+              },
               "uses_octane": {
                 "type": "boolean"
               },
@@ -18821,6 +18870,10 @@
               },
               "uses_deploy_hook": {
                 "type": "boolean"
+              },
+              "uses_purge_edge_cache_on_deploy": {
+                "type": "boolean",
+                "description": "Whether each deployment purges the environment's edge cache. Changes take effect on the next deployment."
               },
               "uses_read_only_build_token": {
                 "type": "boolean",
@@ -18881,6 +18934,10 @@
                   }
                 },
                 "required": ["enabled", "hostname", "access_level", "environment_ids"]
+              },
+              "error_monitoring": {
+                "description": "The environment's error monitoring settings, which turn errors into issues. Only present when error monitoring is available for your organization and the environment's framework. Changes take effect on the next deployment.",
+                "$ref": "#\/components\/schemas\/EnvironmentErrorMonitoringResource"
               },
               "": {
                 "anyOf": [
@@ -19032,6 +19089,7 @@
               "shutdown_timeout",
               "uses_push_to_deploy",
               "uses_deploy_hook",
+              "uses_purge_edge_cache_on_deploy",
               "uses_read_only_build_token",
               "deploy_hook_url",
               "uses_http_basic_auth",
@@ -23127,6 +23185,14 @@
             "type": ["string", "null"],
             "description": "The commands that run after the deployment goes live, one per line, such as `php artisan queue:restart`. A failure does not roll back the deployment. Not available for preview environments.",
             "maxLength": 2000
+          },
+          "build_addons": {
+            "type": "array",
+            "description": "The slugs of the build add-ons to install, such as `ffmpeg`. Replaces the environment's add-ons, so send an empty array to remove them all. Only add-ons on the organization's plan that support the environment's language are allowed. Applies on the next deployment.",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
           },
           "start_command": {
             "type": ["string", "null"],

@@ -5,7 +5,7 @@ import { resolveEnvironment } from '../../core/resolve-environment.js'
 import { EnvironmentModel } from '../../models/environment.js'
 
 export default class EnvironmentStop extends CloudCommand {
-  static override description = 'Stop an environment, canceling any deployment in progress'
+  static override description = 'Stop an environment'
 
   static override aliases = ['env:stop']
 
@@ -27,8 +27,8 @@ export default class EnvironmentStop extends CloudCommand {
 
     const environment = await resolveEnvironment(context, args.environment)
 
-    // Destructive rather than a plain confirm: the site goes down, and a deployment in progress is
-    // canceled with it, which nothing brings back.
+    // Destructive rather than a plain confirm: the site goes down. The API refuses outright while
+    // a deployment is in progress, so nothing is canceled along with it.
     await this.confirmDestructive(ui, `Stop environment \`${environment.name}\`?`)
 
     // Re-fetched, since the response carries no relationships and the model reads several.

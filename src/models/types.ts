@@ -49,6 +49,15 @@ export type EnvironmentResend = {
   keyName: string
 }
 
+export type EnvironmentErrorMonitoring = {
+  enabled: boolean
+  /** Whether error reports carry the request payload, which can hold personal data. */
+  captureRequestPayload: boolean
+  redactRequestPayloadFields: string[]
+  redactHeaders: string[]
+  redactCommandInputFields: string[]
+}
+
 export type Application = {
   id: string
   name: string
@@ -105,6 +114,8 @@ export type Environment = {
   /** How the environment serves requests: a long-running `process`, or `static` files. */
   serving: { mode: 'process' | 'static'; root: string | null } | null
   startCommand: string | null
+  /** The slugs of the build add-ons installed, such as `ffmpeg`; empty when there are none. */
+  buildAddons: string[]
   /** Seconds to wait for the application to respond. */
   timeout: number | null
   /** Seconds the previous deployment keeps serving after a new one goes live. */
@@ -116,6 +127,8 @@ export type Environment = {
   hibernationWakeUpInterval: number | null
   usesPushToDeploy: boolean
   usesDeployHook: boolean
+  /** Every deployment purges the edge cache. Takes effect on the next deployment. */
+  usesPurgeEdgeCacheOnDeploy: boolean
   /** Builds clone the repository with a read-only token. GitHub repositories only. */
   usesReadOnlyBuildToken: boolean
   /** Runs after the deployment goes live. The API leaves it out for preview environments. */
@@ -152,6 +165,8 @@ export type Environment = {
   secrets: Secret[]
   /** Null when Resend is not attached. */
   resend: EnvironmentResend | null
+  /** Null when error monitoring is not available to the organization or the framework. */
+  errorMonitoring: EnvironmentErrorMonitoring | null
 }
 
 export type Deployment = {

@@ -192,6 +192,7 @@
       "language",
       "serving",
       "startCommand",
+      "buildAddons",
       "timeout",
       "shutdownTimeout",
       "color",
@@ -199,6 +200,7 @@
       "usesHibernation",
       "usesPushToDeploy",
       "usesDeployHook",
+      "usesPurgeEdgeCacheOnDeploy",
       "usesReadOnlyBuildToken",
       "postDeployCommand",
       "usesHttpBasicAuth",
@@ -223,7 +225,8 @@
       "modelGatewayKeyId",
       "bucketIds",
       "secrets",
-      "resend"
+      "resend",
+      "errorMonitoring"
     ],
     "environment-metrics": [
       "period",

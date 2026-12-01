@@ -124,6 +124,7 @@ export const EnvironmentModel: Model<Environment, 'environments'> = defineModel<
     'language',
     'serving',
     'startCommand',
+    'buildAddons',
     'timeout',
     'shutdownTimeout',
     'color',
@@ -132,6 +133,7 @@ export const EnvironmentModel: Model<Environment, 'environments'> = defineModel<
     'hibernationWakeUpInterval',
     'usesPushToDeploy',
     'usesDeployHook',
+    'usesPurgeEdgeCacheOnDeploy',
     'usesReadOnlyBuildToken',
     'postDeployCommand',
     'usesHttpBasicAuth',
@@ -157,6 +159,7 @@ export const EnvironmentModel: Model<Environment, 'environments'> = defineModel<
     'bucketIds',
     'secrets',
     'resend',
+    'errorMonitoring',
   ],
   mask: (environment, reveal) => ({
     ...environment,
@@ -197,6 +200,7 @@ export const EnvironmentModel: Model<Environment, 'environments'> = defineModel<
       language: attributes?.language ?? null,
       serving: attributes?.serving ?? null,
       startCommand: attributes?.start_command ?? null,
+      buildAddons: attributes?.build_addons ?? [],
       timeout: attributes?.timeout ?? null,
       shutdownTimeout: attributes?.shutdown_timeout ?? null,
       color: attributes?.color ?? null,
@@ -205,6 +209,7 @@ export const EnvironmentModel: Model<Environment, 'environments'> = defineModel<
       hibernationWakeUpInterval: attributes?.hibernation_wake_up_interval ?? null,
       usesPushToDeploy: attributes?.uses_push_to_deploy ?? false,
       usesDeployHook: attributes?.uses_deploy_hook ?? false,
+      usesPurgeEdgeCacheOnDeploy: attributes?.uses_purge_edge_cache_on_deploy ?? false,
       usesReadOnlyBuildToken: attributes?.uses_read_only_build_token ?? false,
       postDeployCommand: attributes?.post_deploy_command ?? null,
       usesHttpBasicAuth: attributes?.uses_http_basic_auth ?? false,
@@ -246,6 +251,16 @@ export const EnvironmentModel: Model<Environment, 'environments'> = defineModel<
             fromAddress: attributes.resend.from_address ?? null,
             fromName: attributes.resend.from_name ?? null,
             keyName: attributes.resend.key_name,
+          }
+        : null,
+      // Sent only where error monitoring is available, for the organization and the framework.
+      errorMonitoring: attributes?.error_monitoring
+        ? {
+            enabled: attributes.error_monitoring.enabled,
+            captureRequestPayload: attributes.error_monitoring.capture_request_payload,
+            redactRequestPayloadFields: attributes.error_monitoring.redact_request_payload_fields,
+            redactHeaders: attributes.error_monitoring.redact_headers,
+            redactCommandInputFields: attributes.error_monitoring.redact_command_input_fields,
           }
         : null,
     }

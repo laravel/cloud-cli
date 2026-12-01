@@ -333,6 +333,16 @@ const HTTP_BASIC_AUTH_PASSWORD: Field = {
     ui.password({ label: 'HTTP basic auth password', hint: 'Visitors sign in as `admin`' }),
 }
 
+/** The API wants each slug once; which slugs exist is the API's to say, by plan and language. */
+const addonSlugs = (value: string): string[] => [
+  ...new Set(
+    value
+      .split(',')
+      .map((slug) => slug.trim())
+      .filter((slug) => slug !== ''),
+  ),
+]
+
 type FilesystemKeys = NonNullable<UpdateBody['filesystem_keys']>
 
 const BUCKET_KEYS_FORMAT = 'Use KEY_ID:DISK, or KEY_ID:DISK:default for the default disk.'
@@ -497,6 +507,23 @@ const FIELDS: readonly Field[] = [
         label: 'Start command',
         defaultValue: typeof current === 'string' ? current : (environment.startCommand ?? ''),
         hint: 'Leave empty to clear',
+      }),
+  },
+  {
+    key: 'build_addons',
+    flag: 'build-addons',
+    label: 'Build add-ons',
+    // The list replaces what is installed, so empty removes every add-on.
+    write: (body, value) => {
+      body.build_addons = addonSlugs(String(value))
+    },
+    was: (environment) =>
+      environment.buildAddons.length === 0 ? null : environment.buildAddons.join(', '),
+    ask: ({ ui }, environment, current) =>
+      ui.text({
+        label: 'Build add-ons',
+        defaultValue: typeof current === 'string' ? current : environment.buildAddons.join(', '),
+        hint: 'Comma-separated slugs, such as `ffmpeg`. Leave empty to remove them all',
       }),
   },
   {
@@ -673,7 +700,7 @@ const FIELDS: readonly Field[] = [
     'purge-edge-cache-on-deploy',
     'Purge edge cache on deploy',
     'Purge the edge cache on every deploy?',
-    () => null,
+    (environment) => environment.usesPurgeEdgeCacheOnDeploy,
   ),
   choice({
     key: 'response_headers_frame',
@@ -867,6 +894,10 @@ export default class EnvironmentUpdate extends CloudCommand {
     }),
     'start-command': Flags.string({
       description: 'Start command for applications that are not PHP (empty string to clear)',
+    }),
+    'build-addons': Flags.string({
+      description:
+        'Build add-ons to install, as comma-separated slugs such as ffmpeg. Replaces the installed add-ons; empty string to remove them all',
     }),
     'uses-octane': trueOrFalse('Serve the application with Octane'),
     'sleep-timeout': Flags.string({
