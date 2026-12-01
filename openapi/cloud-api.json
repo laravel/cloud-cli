@@ -8165,7 +8165,7 @@
     "\/environments\/{environment}\/stop": {
       "post": {
         "operationId": "public.environments.stop",
-        "description": "Stop an environment and cancel any in-progress deployment.",
+        "description": "Stop an environment. An environment cannot be stopped while a deployment is in progress, so wait for the deployment to finish, or cancel it in the dashboard, before stopping the environment.",
         "summary": "Stop environment",
         "tags": ["Environments"],
         "parameters": [
@@ -18791,6 +18791,13 @@
               "start_command": {
                 "type": ["string", "null"]
               },
+              "build_addons": {
+                "type": "array",
+                "description": "The slugs of the build add-ons installed on the environment, such as `ffmpeg`.",
+                "items": {
+                  "type": "string"
+                }
+              },
               "uses_octane": {
                 "type": "boolean"
               },
@@ -23127,6 +23134,14 @@
             "type": ["string", "null"],
             "description": "The commands that run after the deployment goes live, one per line, such as `php artisan queue:restart`. A failure does not roll back the deployment. Not available for preview environments.",
             "maxLength": 2000
+          },
+          "build_addons": {
+            "type": "array",
+            "description": "The slugs of the build add-ons to install, such as `ffmpeg`. Replaces the environment's add-ons, so send an empty array to remove them all. Only add-ons on the organization's plan that support the environment's language are allowed. Applies on the next deployment.",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
           },
           "start_command": {
             "type": ["string", "null"],

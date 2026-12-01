@@ -1236,7 +1236,7 @@ export interface paths {
     put?: never
     /**
      * Stop environment
-     * @description Stop an environment and cancel any in-progress deployment.
+     * @description Stop an environment. An environment cannot be stopped while a deployment is in progress, so wait for the deployment to finish, or cancel it in the dashboard, before stopping the environment.
      */
     post: operations['public.environments.stop']
     delete?: never
@@ -4176,6 +4176,8 @@ export interface components {
         /** @description The commands that run after the deployment goes live. Not returned for preview environments. */
         post_deploy_command?: string | null
         start_command: string | null
+        /** @description The slugs of the build add-ons installed on the environment, such as `ffmpeg`. */
+        build_addons?: string[]
         uses_octane: boolean
         uses_hibernation: boolean
         hibernation_wake_up_interval: number | null
@@ -6795,6 +6797,8 @@ export interface components {
       deploy_command?: string | null
       /** @description The commands that run after the deployment goes live, one per line, such as `php artisan queue:restart`. A failure does not roll back the deployment. Not available for preview environments. */
       post_deploy_command?: string | null
+      /** @description The slugs of the build add-ons to install, such as `ffmpeg`. Replaces the environment's add-ons, so send an empty array to remove them all. Only add-ons on the organization's plan that support the environment's language are allowed. Applies on the next deployment. */
+      build_addons?: string[]
       /** @description The command that starts a dynamic application, e.g. `gunicorn myproject.wsgi`. Required for dynamic JavaScript, Python, Ruby, Go, Rust and Java apps; prohibited for PHP apps and static websites. */
       start_command?: string | null
       uses_vanity_domain?: boolean

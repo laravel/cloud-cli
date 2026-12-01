@@ -23,6 +23,7 @@ const ENVIRONMENT = res(
     language: 'php',
     serving: { mode: 'process', root: null },
     start_command: null,
+    build_addons: ['ffmpeg'],
     timeout: 30,
     shutdown_timeout: 45,
     post_deploy_command: 'php artisan cache:clear',
@@ -80,6 +81,7 @@ describe('environment:get', () => {
       language: 'php',
       serving: { mode: 'process', root: null },
       startCommand: null,
+      buildAddons: ['ffmpeg'],
       timeout: 30,
       shutdownTimeout: 45,
       postDeployCommand: 'php artisan cache:clear',
@@ -544,6 +546,29 @@ describe('environment:update', () => {
     expect(run.to('PATCH /environments/{environment}')[0]?.body).toEqual({
       post_deploy_command: 'php artisan queue:restart',
     })
+  })
+
+  it('sends the build add-ons as a list of slugs, each once', async () => {
+    const run = await runCloud(
+      ['environment:update', 'env-1', '--build-addons=ffmpeg, imagemagick,ffmpeg', '--force'],
+      { ...ORGANIZATION, ...READ, 'PATCH /environments/{environment}': one(ENVIRONMENT) },
+    )
+
+    succeeded(run)
+    expect(run.to('PATCH /environments/{environment}')[0]?.body).toEqual({
+      build_addons: ['ffmpeg', 'imagemagick'],
+    })
+  })
+
+  it('removes every build add-on with an empty value', async () => {
+    const run = await runCloud(['environment:update', 'env-1', '--build-addons=', '--force'], {
+      ...ORGANIZATION,
+      ...READ,
+      'PATCH /environments/{environment}': one(ENVIRONMENT),
+    })
+
+    succeeded(run)
+    expect(run.to('PATCH /environments/{environment}')[0]?.body).toEqual({ build_addons: [] })
   })
 
   it('attaches a model gateway key by id', async () => {

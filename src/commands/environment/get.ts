@@ -64,6 +64,10 @@ export default class EnvironmentGet extends CloudCommand {
       // `deploy`'s failure hint sends you here to check these two, and they were not on the list.
       { label: 'Build Command', value: environment.buildCommand },
       { label: 'Deploy Command', value: environment.deployCommand },
+      {
+        label: 'Build Add-ons',
+        value: environment.buildAddons.length === 0 ? null : environment.buildAddons.join(', '),
+      },
       { label: 'Instances', value: String((environment.instances ?? []).length) },
       { label: 'Resend', value: environment.resend === null ? null : sender(environment.resend) },
       // `environment:variables` can add, change and delete them; nothing could show them.

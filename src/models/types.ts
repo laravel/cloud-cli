@@ -105,6 +105,8 @@ export type Environment = {
   /** How the environment serves requests: a long-running `process`, or `static` files. */
   serving: { mode: 'process' | 'static'; root: string | null } | null
   startCommand: string | null
+  /** The slugs of the build add-ons installed, such as `ffmpeg`; empty when there are none. */
+  buildAddons: string[]
   /** Seconds to wait for the application to respond. */
   timeout: number | null
   /** Seconds the previous deployment keeps serving after a new one goes live. */
