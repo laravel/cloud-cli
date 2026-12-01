@@ -17,8 +17,10 @@ const CLUSTER = res(
   {
     name: 'primary',
     type: 'laravel_mysql',
+    version: '8.0',
     status: 'running',
     region: 'us-east-2',
+    cluster_id: null,
     config: { size: 'mysql-flex-512mb', storage: 10, retention_days: 7 },
     connection: { host: 'db.internal', username: 'forge', password: 'hunter2' },
     created_at: '2026-01-02T03:04:05.000000Z',
@@ -102,13 +104,27 @@ describe('database-cluster:get', () => {
       id: 'db-1',
       name: 'primary',
       type: 'laravel_mysql',
+      version: '8.0',
+      clusterId: null,
       // Masked by key: `username` is not one of them, and must not be — you cannot connect
       // without it.
       connection: { host: 'db.internal', username: 'forge', password: '*****' },
     })
   })
 
-  it('reads point-in-time support, which the API sends as a string', async () => {
+  it('publishes the dedicated cluster a database cluster runs on', async () => {
+    const run = await runCloud(['database-cluster:get', 'db-1'], {
+      ...ORGANIZATION,
+      'GET /databases/clusters/{database}': one(
+        res('databases', 'db-1', { ...CLUSTER.attributes, cluster_id: 'cluster-1' }),
+      ),
+    })
+
+    succeeded(run)
+    expect(run.payload).toMatchObject({ id: 'db-1', clusterId: 'cluster-1' })
+  })
+
+  it('reads point-in-time support, which the API has sent as a string', async () => {
     const neon = res('databases', 'db-1', {
       ...CLUSTER.attributes,
       supports_pitr: 'true',

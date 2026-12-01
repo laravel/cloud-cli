@@ -2992,8 +2992,12 @@ export interface components {
       attributes?: {
         name: string
         type: components['schemas']['DatabaseType']
+        /** @description The database engine version, such as `8.0` for MySQL. Takes the values create accepts as `version`. */
+        version: string | null
         status: components['schemas']['DatabaseStatus']
         region: components['schemas']['CloudRegion']
+        /** @description The identifier of the dedicated cluster the database runs on. `null` on shared infrastructure. */
+        cluster_id: string | null
         /** Format: date-time */
         created_at: string | null
         /** @description Configuration object. Fields vary based on database type. */
@@ -3099,7 +3103,8 @@ export interface components {
               /** @description The number of configured read replicas */
               read_replicas?: number | null
             }
-        supports_pitr: string
+        supports_pitr: boolean
+        /** Format: date-time */
         earliest_restore_time: string | null
         connection: {
           hostname: string
