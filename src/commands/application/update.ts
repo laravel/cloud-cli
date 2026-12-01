@@ -2,6 +2,7 @@ import { Args, Flags } from '@oclif/core'
 import type { CloudClient } from '../../api/client.js'
 import { oneOf } from '../../api/requests.js'
 import type { components } from '../../api/schema.js'
+import { validateApplicationName, validateApplicationSlug } from '../../core/application-name.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '@laravel/baton/oclif'
 import { resolveApplication } from '../../core/resolvers.js'
@@ -27,8 +28,6 @@ type Field = {
   check?: (value: string) => string | undefined
 }
 
-const NAME_PATTERN = /^[\p{Script=Latin}0-9 _.'-]+$/u
-
 const FIELDS: readonly Field[] = [
   {
     key: 'name',
@@ -42,15 +41,7 @@ const FIELDS: readonly Field[] = [
         label: 'Name',
         defaultValue: current ?? application.name,
         required: true,
-        validate: (value) => {
-          if (value.length < 3 || value.length > 40) {
-            return 'Name must be 3 to 40 characters.'
-          }
-
-          return NAME_PATTERN.test(value)
-            ? undefined
-            : "Name must contain only letters, numbers, spaces, and: _ . ' -"
-        },
+        validate: validateApplicationName,
       }),
   },
   {
@@ -65,7 +56,7 @@ const FIELDS: readonly Field[] = [
         label: 'Slug',
         defaultValue: current ?? application.slug,
         required: true,
-        validate: (value) => (value.length < 3 ? 'Slug must be at least 3 characters.' : undefined),
+        validate: validateApplicationSlug,
       }),
   },
   {
