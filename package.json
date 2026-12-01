@@ -54,7 +54,7 @@
     "audit:commands": "node scripts/audit-command-tests.mjs"
   },
   "dependencies": {
-    "@laravel/baton": "0.1.0",
+    "@laravel/baton": "0.1.1",
     "@noble/ciphers": "2.4.0",
     "@noble/curves": "2.4.0",
     "@noble/hashes": "2.4.0",
