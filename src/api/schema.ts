@@ -4306,6 +4306,14 @@ export interface components {
         buckets?: {
           data: components['schemas']['FilesystemResourceIdentifier'][]
         }
+        /** @description Each key's identifier meta holds the disk it is mounted as and whether it is the default disk. */
+        bucketKeys?: {
+          data: components['schemas']['FilesystemKeyResourceIdentifier'][]
+        }
+        /** @description Automations have no view policy, so the edit permission on the automation's source environment decides access, as it does in the MCP tools. */
+        automation?: {
+          data: components['schemas']['AutomationResourceIdentifier'] | null
+        }
         websocketApplication?: {
           data: components['schemas']['WebsocketApplicationResourceIdentifier'] | null
         }
@@ -7262,6 +7270,12 @@ export interface components {
      * @enum {string}
      */
     ModelGatewayFormat: 'openai' | 'anthropic'
+    /** AutomationResourceIdentifier */
+    AutomationResourceIdentifier: {
+      /** @enum {string} */
+      type: 'automations'
+      id: string
+    }
     /**
      * MetricPeriod
      * @enum {string}
@@ -10752,6 +10766,8 @@ export interface operations {
           | 'database'
           | 'cache'
           | 'buckets'
+          | 'bucketKeys'
+          | 'automation'
           | 'websocketApplication'
           | 'modelGatewayKey'
           | 'secrets'
@@ -10921,6 +10937,8 @@ export interface operations {
           | 'database'
           | 'cache'
           | 'buckets'
+          | 'bucketKeys'
+          | 'automation'
           | 'websocketApplication'
           | 'modelGatewayKey'
           | 'secrets'
@@ -11060,6 +11078,24 @@ export interface operations {
             included?: (
               | components['schemas']['EnvironmentResource']
               | components['schemas']['UserResource']
+            )[]
+          }
+        }
+      }
+      /** @description The deployment was queued until the environment's resources are ready. */
+      202: {
+        headers: {
+          /** @description The URL of the queued deployment. */
+          'Content-Location'?: string
+          [name: string]: unknown
+        }
+        content: {
+          'application/vnd.api+json': {
+            data: components['schemas']['QueuedDeploymentResource']
+            included?: (
+              | components['schemas']['EnvironmentResource']
+              | components['schemas']['UserResource']
+              | components['schemas']['DeploymentResource']
             )[]
           }
         }
@@ -14443,6 +14479,8 @@ export const pathsApplicationsApplicationEnvironmentsGetParametersQueryIncludeVa
   'database',
   'cache',
   'buckets',
+  'bucketKeys',
+  'automation',
   'websocketApplication',
   'modelGatewayKey',
   'secrets',
@@ -14462,6 +14500,8 @@ export const pathsEnvironmentsEnvironmentGetParametersQueryIncludeValues: Readon
   'database',
   'cache',
   'buckets',
+  'bucketKeys',
+  'automation',
   'websocketApplication',
   'modelGatewayKey',
   'secrets',
@@ -16716,6 +16756,9 @@ export const modelGatewayProviderValues: ReadonlyArray<
 export const modelGatewayFormatValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['ModelGatewayFormat']
 > = ['openai', 'anthropic']
+export const automationResourceIdentifierTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['AutomationResourceIdentifier']['type']
+> = ['automations']
 export const metricPeriodValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['MetricPeriod']
 > = ['1h', '6h', '24h', '3d', '7d', '30d']

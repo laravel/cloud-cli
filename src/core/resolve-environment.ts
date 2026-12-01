@@ -23,6 +23,7 @@ import { resolveApplication } from './resolvers.js'
 type EnvironmentInclude =
   | 'application'
   | 'branch'
+  | 'bucketKeys'
   | 'buckets'
   | 'cache'
   | 'currentDeployment'
@@ -45,12 +46,14 @@ type EnvironmentInclude =
  * `deployments` and `secrets` are includable and deliberately left out: they are unbounded lists
  * that every command resolving an environment would then pay for, and the two commands that need
  * them fetch them directly. `buckets` is a list too, but a short one, and `environment:update`
- * needs it to know whether `--bucket-keys` would replace any. `domains` is not includable at
+ * needs it to know whether `--bucket-keys` would replace any; `bucketKeys` is the same list, by
+ * key. `domains` is not includable at
  * all, so `domainIds` stays empty.
  */
 const INCLUDES: readonly EnvironmentInclude[] = [
   'application',
   'branch',
+  'bucketKeys',
   'buckets',
   'cache',
   'currentDeployment',

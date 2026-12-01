@@ -160,6 +160,7 @@ export const EnvironmentModel: Model<Environment, 'environments'> = defineModel<
     'websocketApplicationId',
     'modelGatewayKeyId',
     'bucketIds',
+    'bucketKeyIds',
     'secrets',
     'resend',
     'errorMonitoring',
@@ -247,6 +248,7 @@ export const EnvironmentModel: Model<Environment, 'environments'> = defineModel<
       websocketApplicationId: relationshipId(relationships?.websocketApplication),
       modelGatewayKeyId: relationshipId(relationships?.modelGatewayKey),
       bucketIds: relationshipIds(relationships?.buckets),
+      bucketKeyIds: relationshipIds(relationships?.bucketKeys),
       secrets: resolveIncludedCollection(included, relationships?.secrets, 'secrets').map(
         (secret) => SecretModel.fromResource(secret, included),
       ),

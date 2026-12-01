@@ -230,6 +230,7 @@
       "websocketApplicationId",
       "modelGatewayKeyId",
       "bucketIds",
+      "bucketKeyIds",
       "secrets",
       "resend",
       "errorMonitoring"
