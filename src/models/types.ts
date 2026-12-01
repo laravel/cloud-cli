@@ -218,6 +218,8 @@ export type Cache = {
   name: string
   status: string
   region: string
+  /** The dedicated cluster the cache runs on; null on shared infrastructure. */
+  clusterId: string | null
   size: string
   autoUpgradeEnabled: boolean
   isPublic: boolean

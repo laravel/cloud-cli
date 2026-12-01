@@ -10,6 +10,7 @@ const CACHE = res(
     name: 'sessions',
     status: 'running',
     region: 'us-east-2',
+    cluster_id: null,
     size: 'valkey-flex-250mb',
     auto_upgrade_enabled: true,
     is_public: false,
@@ -69,6 +70,7 @@ describe('cache:list and cache:get', () => {
       name: 'sessions',
       status: 'running',
       region: 'us-east-2',
+      clusterId: null,
       size: 'valkey-flex-250mb',
       autoUpgradeEnabled: true,
       isPublic: false,
@@ -88,6 +90,18 @@ describe('cache:list and cache:get', () => {
     })
 
     expect(run.payload).toMatchObject({ connection: { password: 'hunter2' } })
+  })
+
+  it('publishes the dedicated cluster a cache runs on', async () => {
+    const run = await runCloud(['cache:get', 'cache-1'], {
+      ...ORGANIZATION,
+      'GET /caches/{cache}': one(
+        res('caches', 'cache-1', { ...CACHE.attributes, cluster_id: 'cluster-1' }),
+      ),
+    })
+
+    succeeded(run)
+    expect(run.payload).toMatchObject({ id: 'cache-1', clusterId: 'cluster-1' })
   })
 })
 

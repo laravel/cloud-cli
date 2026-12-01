@@ -2514,6 +2514,8 @@ export interface components {
         type: components['schemas']['CacheType']
         status: components['schemas']['CacheStatus']
         region: components['schemas']['CloudRegion']
+        /** @description The identifier of the dedicated cluster the cache runs on. `null` on shared infrastructure. */
+        cluster_id: string | null
         size: components['schemas']['CacheSize']
         auto_upgrade_enabled: boolean
         is_public: boolean
