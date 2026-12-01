@@ -1,6 +1,6 @@
 # Release Notes
 
-## [Unreleased](https://github.com/laravel/cloud-cli-php/compare/v0.8.1...main)
+## [Unreleased](https://github.com/laravel/cloud-cli-php/compare/v0.8.2...main)
 
 ### Breaking
 
@@ -18,6 +18,17 @@
 - `deploy` exits 1 when the deployment is cancelled, where it used to report it deployed and exit 0. `deploy:monitor` exits 1 when the deployment it watched failed or was cancelled.
 - Headless `ship` creates a database cluster only for a Laravel app, or when `--database` or `--database-preset` names one, where it used to create one for every stack. `--database=none` skips it.
 - `database-cluster`, `deployment`, `environment` and `instance` no longer publish `updatedAt`. The API never sends it for these resources, so it was always `null`.
+
+## [v0.8.2](https://github.com/laravel/cloud-cli-php/compare/v0.8.1...v0.8.2) - 2026-12-01
+
+### What's Changed
+
+* Bump homebrew retries by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/30
+* Type an environment's serving as the object the API sends by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/31
+* Sync applications: accept every name and slug the API does by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/33
+* Sync environments: build add-ons, and environment:stop no longer cancels by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/32
+
+**Full Changelog**: https://github.com/laravel/cloud-cli/compare/v0.8.1...v0.8.2
 
 ## [v0.8.1](https://github.com/laravel/cloud-cli-php/compare/v0.6.0...v0.8.1) - 2026-11-30
 
