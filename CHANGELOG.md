@@ -23,10 +23,10 @@
 
 ### What's Changed
 
-* Bump homebrew retries by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/30
-* Type an environment's serving as the object the API sends by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/31
-* Sync applications: accept every name and slug the API does by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/33
-* Sync environments: build add-ons, and environment:stop no longer cancels by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/32
+- Bump homebrew retries by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/30
+- Type an environment's serving as the object the API sends by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/31
+- Sync applications: accept every name and slug the API does by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/33
+- Sync environments: build add-ons, and environment:stop no longer cancels by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/32
 
 **Full Changelog**: https://github.com/laravel/cloud-cli/compare/v0.8.1...v0.8.2
 
