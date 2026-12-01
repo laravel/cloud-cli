@@ -15970,6 +15970,10 @@
               "region": {
                 "$ref": "#\/components\/schemas\/CloudRegion"
               },
+              "cluster_id": {
+                "type": ["string", "null"],
+                "description": "The identifier of the dedicated cluster the cache runs on. `null` on shared infrastructure."
+              },
               "size": {
                 "$ref": "#\/components\/schemas\/CacheSize"
               },
@@ -16066,6 +16070,7 @@
               "type",
               "status",
               "region",
+              "cluster_id",
               "size",
               "auto_upgrade_enabled",
               "is_public",

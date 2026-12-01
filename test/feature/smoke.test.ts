@@ -32,6 +32,7 @@ describe('the harness', () => {
         name: 'sessions',
         status: 'running',
         region: 'us-east-2',
+        clusterId: null,
         size: 'valkey-flex-250mb',
         autoUpgradeEnabled: false,
         isPublic: false,
