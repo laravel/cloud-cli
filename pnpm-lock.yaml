@@ -186,8 +186,8 @@ importers:
   .:
     dependencies:
       '@laravel/baton':
-        specifier: 0.1.0
-        version: 0.1.0(@oclif/core@5.1.10)
+        specifier: 0.1.1
+        version: 0.1.1(@oclif/core@5.1.10)
       '@noble/ciphers':
         specifier: 2.4.0
         version: 2.4.0
@@ -689,8 +689,8 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@laravel/baton@0.1.0':
-    resolution: {integrity: sha512-Yz6Mp5XJskYeh1dbXUWRjXEss5viHMQ1bT/yBTi5KwqDPBzIkra15Flkmx8xMusw0n8MSA6wfRGbimYyD/XAZg==}
+  '@laravel/baton@0.1.1':
+    resolution: {integrity: sha512-1zPsVJyDomaCSH7TFFnZVCgyM/vULYcEFnZkEXuhIQKk16/q7L0YAH5danuKBw5sO5mp267v9mOneQe/pyIneA==, tarball: https://registry.npmjs.org/@laravel/baton/-/baton-0.1.1.tgz}
     engines: {node: '>=22'}
     peerDependencies:
       '@oclif/core': ^5.0.0
@@ -3029,7 +3029,7 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@laravel/baton@0.1.0(@oclif/core@5.1.10)':
+  '@laravel/baton@0.1.1(@oclif/core@5.1.10)':
     dependencies:
       ansis: 4.3.1
       highlight.js: 11.12.0
