@@ -4172,8 +4172,12 @@ export interface components {
         color: components['schemas']['EnvironmentColor']
         /** @description The identifier of the dedicated cluster the environment runs on. `null` on shared compute. */
         cluster_id: string | null
+        /** @description The identifier of the edge network the environment serves traffic through. `null` when it has none. */
+        edge_network_id: string | null
         created_from_automation: boolean
         pull_request: null
+        /** @description Whether the environment is served on its vanity domain. `vanity_domain` keeps its value while this is `false`. */
+        uses_vanity_domain: boolean
         vanity_domain: string
         framework: components['schemas']['Framework']
         language: components['schemas']['Language']
@@ -4206,6 +4210,8 @@ export interface components {
         uses_deploy_hook: boolean
         /** @description Whether each deployment purges the environment's edge cache. Changes take effect on the next deployment. */
         uses_purge_edge_cache_on_deploy: boolean
+        /** @description Whether Laravel Nightwatch monitoring is on. The Nightwatch token is never returned. */
+        uses_nightwatch: boolean
         /** @description Whether builds clone the repository with a read-only token. Only GitHub repositories support it. */
         uses_read_only_build_token: boolean
         /** @description The URL to send a `POST` request to in order to deploy the environment. `null` when the deploy hook is disabled or the token lacks the `environment_deploy_hook.edit` permission. */

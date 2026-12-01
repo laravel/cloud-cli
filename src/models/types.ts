@@ -106,6 +106,8 @@ export type Environment = {
   slug: string
   statusEnum: EnvironmentStatus
   createdFromAutomation: boolean
+  /** Served on its vanity domain. `vanityDomain` keeps its value while this is false. */
+  usesVanityDomain: boolean
   vanityDomain: string
   phpMajorVersion: string
   nodeVersion: string | null
@@ -135,10 +137,14 @@ export type Environment = {
   postDeployCommand: string | null
   /** The username is always `admin`; the password is never returned. */
   usesHttpBasicAuth: boolean
+  /** Nightwatch monitoring is on. The token itself is never returned. */
+  usesNightwatch: boolean
   /** Null when the API sent none. */
   internalNetworking: EnvironmentInternalNetworking | null
   /** The dedicated cluster the environment runs on; null on shared compute. */
   clusterId: string | null
+  /** The edge network the environment serves traffic through; null when it has none. */
+  edgeNetworkId: string | null
   /** The IAM role the application assumes. Sent only on a dedicated cluster with bring your own IAM role. */
   awsRoleArn: string | null
   /** The trust policy, as JSON, the role in `awsRoleArn` must have. Sent alongside it. */
