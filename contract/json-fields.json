@@ -200,6 +200,7 @@
       "usesHibernation",
       "usesPushToDeploy",
       "usesDeployHook",
+      "usesPurgeEdgeCacheOnDeploy",
       "usesReadOnlyBuildToken",
       "postDeployCommand",
       "usesHttpBasicAuth",

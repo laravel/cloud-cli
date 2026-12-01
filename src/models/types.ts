@@ -127,6 +127,8 @@ export type Environment = {
   hibernationWakeUpInterval: number | null
   usesPushToDeploy: boolean
   usesDeployHook: boolean
+  /** Every deployment purges the edge cache. Takes effect on the next deployment. */
+  usesPurgeEdgeCacheOnDeploy: boolean
   /** Builds clone the repository with a read-only token. GitHub repositories only. */
   usesReadOnlyBuildToken: boolean
   /** Runs after the deployment goes live. The API leaves it out for preview environments. */

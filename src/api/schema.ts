@@ -4204,6 +4204,8 @@ export interface components {
         aws_trust_policy?: string
         uses_push_to_deploy: boolean
         uses_deploy_hook: boolean
+        /** @description Whether each deployment purges the environment's edge cache. Changes take effect on the next deployment. */
+        uses_purge_edge_cache_on_deploy: boolean
         /** @description Whether builds clone the repository with a read-only token. Only GitHub repositories support it. */
         uses_read_only_build_token: boolean
         /** @description The URL to send a `POST` request to in order to deploy the environment. `null` when the deploy hook is disabled or the token lacks the `environment_deploy_hook.edit` permission. */

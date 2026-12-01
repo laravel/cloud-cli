@@ -28,6 +28,7 @@ const ENVIRONMENT = res(
     shutdown_timeout: 45,
     post_deploy_command: 'php artisan cache:clear',
     uses_http_basic_auth: true,
+    uses_purge_edge_cache_on_deploy: true,
     uses_read_only_build_token: true,
     cluster_id: 'cluster-1',
     aws_role_arn: 'arn:aws:iam::123456789012:role/laravel-cloud',
@@ -93,6 +94,7 @@ describe('environment:get', () => {
       shutdownTimeout: 45,
       postDeployCommand: 'php artisan cache:clear',
       usesHttpBasicAuth: true,
+      usesPurgeEdgeCacheOnDeploy: true,
       usesReadOnlyBuildToken: true,
       internalNetworking: {
         enabled: true,
@@ -386,6 +388,18 @@ describe('environment:update', () => {
     succeeded(run)
     expect(run.to('PATCH /environments/{environment}')[0]?.body).toEqual({
       build_command: 'npm run build',
+    })
+  })
+
+  it('turns off purging the edge cache on deploy', async () => {
+    const run = await runCloud(
+      ['environment:update', 'env-1', '--purge-edge-cache-on-deploy=false', '--force'],
+      { ...ORGANIZATION, ...READ, 'PATCH /environments/{environment}': one(ENVIRONMENT) },
+    )
+
+    succeeded(run)
+    expect(run.to('PATCH /environments/{environment}')[0]?.body).toEqual({
+      uses_purge_edge_cache_on_deploy: false,
     })
   })
 

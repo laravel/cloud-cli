@@ -18871,6 +18871,10 @@
               "uses_deploy_hook": {
                 "type": "boolean"
               },
+              "uses_purge_edge_cache_on_deploy": {
+                "type": "boolean",
+                "description": "Whether each deployment purges the environment's edge cache. Changes take effect on the next deployment."
+              },
               "uses_read_only_build_token": {
                 "type": "boolean",
                 "description": "Whether builds clone the repository with a read-only token. Only GitHub repositories support it."
@@ -19085,6 +19089,7 @@
               "shutdown_timeout",
               "uses_push_to_deploy",
               "uses_deploy_hook",
+              "uses_purge_edge_cache_on_deploy",
               "uses_read_only_build_token",
               "deploy_hook_url",
               "uses_http_basic_auth",

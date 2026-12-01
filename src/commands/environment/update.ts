@@ -700,7 +700,7 @@ const FIELDS: readonly Field[] = [
     'purge-edge-cache-on-deploy',
     'Purge edge cache on deploy',
     'Purge the edge cache on every deploy?',
-    () => null,
+    (environment) => environment.usesPurgeEdgeCacheOnDeploy,
   ),
   choice({
     key: 'response_headers_frame',
