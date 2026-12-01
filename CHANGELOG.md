@@ -1,6 +1,6 @@
 # Release Notes
 
-## [Unreleased](https://github.com/laravel/cloud-cli-php/compare/v0.8.2...main)
+## [Unreleased](https://github.com/laravel/cloud-cli-php/compare/v0.8.3...main)
 
 ### Breaking
 
@@ -18,6 +18,23 @@
 - `deploy` exits 1 when the deployment is cancelled, where it used to report it deployed and exit 0. `deploy:monitor` exits 1 when the deployment it watched failed or was cancelled.
 - Headless `ship` creates a database cluster only for a Laravel app, or when `--database` or `--database-preset` names one, where it used to create one for every stack. `--database=none` skips it.
 - `database-cluster`, `deployment`, `environment` and `instance` no longer publish `updatedAt`. The API never sends it for these resources, so it was always `null`.
+
+## [v0.8.3](https://github.com/laravel/cloud-cli-php/compare/v0.8.2...v0.8.3) - 2026-12-01
+
+### What's Changed
+
+* Drop the Baton checkout from CI by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/35
+* Bump cross-spawn from 7.0.6 to 7.1.2 by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/laravel/cloud-cli/pull/34
+* Sync environments: publish edge network, vanity domain and Nightwatch state by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/36
+* Sync caches: publish the dedicated cluster a cache runs on by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/37
+* Sync database clusters: publish version and dedicated cluster by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/38
+* Make the update field list searchable by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/39
+
+### New Contributors
+
+* [@dependabot](https://github.com/dependabot)[bot] made their first contribution in https://github.com/laravel/cloud-cli/pull/34
+
+**Full Changelog**: https://github.com/laravel/cloud-cli/compare/v0.8.2...v0.8.3
 
 ## [v0.8.2](https://github.com/laravel/cloud-cli-php/compare/v0.8.1...v0.8.2) - 2026-12-01
 
