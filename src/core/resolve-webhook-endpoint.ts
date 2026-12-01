@@ -1,10 +1,7 @@
 import type { Page } from '@laravel/baton/core'
 import { nullIfNotFound } from '../api/errors.js'
-import { oneOf } from '../api/requests.js'
-import {
-  webhookSubscribableEventValues,
-  type WebhookSubscribableEvent,
-} from '../api/undocumented.js'
+import { oneOf, type RequestBody } from '../api/requests.js'
+import { storeWebhookEndpointRequestEventsValues } from '../api/schema.js'
 import { pageQuery, toPage } from '../api/pages.js'
 import { WebhookDeliveryModel } from '../models/webhook-delivery.js'
 import {
@@ -87,17 +84,22 @@ export const deliveryStatus = (delivery: WebhookDelivery): string =>
 export const deliveryDuration = (delivery: WebhookDelivery): string | null =>
   delivery.durationMs === null ? null : `${delivery.durationMs}ms`
 
+type WebhookSubscribableEvent = RequestBody<
+  '/environments/{environment}/webhook-endpoints',
+  'post'
+>['events'][number]
+
 /**
  * A flag or the multiselect hands back strings; the API takes one of four. Checked here so an
  * unknown event is refused by name rather than as a 422 on `events.0`.
  */
 export function subscribableEvents(events: readonly string[]): WebhookSubscribableEvent[] {
   return events.map((event) => {
-    const known = oneOf(webhookSubscribableEventValues, event)
+    const known = oneOf(storeWebhookEndpointRequestEventsValues, event)
 
     if (known === undefined) {
       throw new CloudError(
-        `Unknown event [${event}]. Use one of: ${webhookSubscribableEventValues.join(', ')}.`,
+        `Unknown event [${event}]. Use one of: ${storeWebhookEndpointRequestEventsValues.join(', ')}.`,
         { code: 'invalid_usage' },
       )
     }

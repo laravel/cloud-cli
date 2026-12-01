@@ -2344,6 +2344,118 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/environments/{environment}/webhook-endpoints': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List webhook endpoints
+     * @description List the webhook endpoints of the given environment. The response does not include signing secrets: an endpoint's secret is returned only when the endpoint is created and when its secret is rotated.
+     */
+    get: operations['public.environments.webhook-endpoints.index']
+    put?: never
+    /**
+     * Create webhook endpoint
+     * @description Create a webhook endpoint. Cloud sends a signed `POST` request to the URL for each selected deployment event and retries failed deliveries. Each request has the `X-Cloud-Event`, `X-Cloud-Event-Id`, `X-Cloud-Delivery`, `X-Cloud-Timestamp` and `X-Cloud-Signature` headers. The signature is `sha256=` followed by the hex HMAC-SHA256 of `{timestamp}.{body}`, keyed with the endpoint's signing secret. The secret is returned only in this response and when you rotate it. An environment can have up to 5 webhook endpoints.
+     */
+    post: operations['public.environments.webhook-endpoints.store']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/webhook-endpoints/{webhookEndpoint}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Get webhook endpoint
+     * @description Get a specific webhook endpoint. The response does not include the signing secret, which is returned only when the endpoint is created and when its secret is rotated.
+     */
+    get: operations['public.webhook-endpoints.show']
+    put?: never
+    post?: never
+    /**
+     * Delete webhook endpoint
+     * @description Delete a webhook endpoint. Cloud stops sending it events.
+     */
+    delete: operations['public.webhook-endpoints.destroy']
+    options?: never
+    head?: never
+    /**
+     * Update webhook endpoint
+     * @description Update the URL, events or enabled state of a webhook endpoint. The response does not include the signing secret, which is returned only when the endpoint is created and when its secret is rotated.
+     */
+    patch: operations['public.webhook-endpoints.update']
+    trace?: never
+  }
+  '/webhook-endpoints/{webhookEndpoint}/test': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Send test webhook delivery
+     * @description Send a `ping` event to the webhook endpoint right away and return the delivery. Cloud does not retry test deliveries.
+     */
+    post: operations['public.webhook-endpoints.test']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/webhook-endpoints/{webhookEndpoint}/deliveries': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List webhook deliveries
+     * @description List the last 50 delivery attempts of a webhook endpoint, newest first, with the full request and response of each.
+     */
+    get: operations['public.webhook-endpoints.deliveries.index']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/webhook-endpoints/{webhookEndpoint}/secret': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Rotate webhook endpoint secret
+     * @description Generate a new signing secret for the webhook endpoint. The previous secret stops working right away. The new secret is returned only in this response.
+     */
+    post: operations['public.webhook-endpoints.secret.store']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
 }
 export type webhooks = Record<string, never>
 export interface components {
@@ -7275,6 +7387,116 @@ export interface components {
       /** @enum {string} */
       type: 'automations'
       id: string
+    }
+    /** WebhookEndpointResource */
+    WebhookEndpointResource: {
+      id: string
+      /** @enum {string} */
+      type: 'webhook_endpoints'
+      attributes?: {
+        url: string
+        /** @description The signing secret. Returned only when the webhook is created and when its secret is rotated. */
+        secret?: string
+        events: components['schemas']['WebhookEventType'][]
+        /** @description Cloud disables a webhook when its endpoint responds with `410 Gone`. */
+        enabled: boolean
+        /** Format: date-time */
+        last_delivery_at: string | null
+        last_outcome: components['schemas']['WebhookDeliveryOutcome'] | null
+        /** Format: date-time */
+        created_at: string | null
+      }
+      relationships?: {
+        subscribables?: {
+          data: components['schemas']['JsonApiResourceIdentifier'][]
+        }
+      }
+    }
+    /**
+     * WebhookEventType
+     * @enum {string}
+     */
+    WebhookEventType:
+      | 'deployment.live'
+      | 'deployment.succeeded'
+      | 'deployment.failed'
+      | 'deployment.post_deploy_failed'
+      | 'ping'
+    /**
+     * WebhookDeliveryOutcome
+     * @enum {string}
+     */
+    WebhookDeliveryOutcome: 'pending' | 'succeeded' | 'failed' | 'blocked'
+    /** JsonApiResourceIdentifier */
+    JsonApiResourceIdentifier: {
+      type: string
+      id: string
+    }
+    /** JsonApiResource */
+    JsonApiResource: {
+      id: string
+      type: string
+    }
+    /** StoreWebhookEndpointRequest */
+    StoreWebhookEndpointRequest: {
+      /** @description The HTTPS endpoint that receives the events. It must resolve to a public address. */
+      url: string
+      /** @description The deployment events to send. */
+      events: (
+        | 'deployment.live'
+        | 'deployment.succeeded'
+        | 'deployment.failed'
+        | 'deployment.post_deploy_failed'
+      )[]
+      /** @description Whether Cloud sends events to the webhook. Defaults to `true`. */
+      enabled?: boolean
+    }
+    /** UpdateWebhookEndpointRequest */
+    UpdateWebhookEndpointRequest: {
+      /** @description The HTTPS endpoint that receives the events. It must resolve to a public address. */
+      url?: string
+      /** @description The deployment events to send. */
+      events?: (
+        | 'deployment.live'
+        | 'deployment.succeeded'
+        | 'deployment.failed'
+        | 'deployment.post_deploy_failed'
+      )[]
+      /** @description Whether Cloud sends events to the webhook. */
+      enabled?: boolean
+    }
+    /** WebhookDeliveryResource */
+    WebhookDeliveryResource: {
+      id: string
+      /** @enum {string} */
+      type: 'webhook_deliveries'
+      attributes?: {
+        /** @description The `X-Cloud-Event-Id` header. Every attempt at delivering the same event shares it, while the delivery's own ID, sent as `X-Cloud-Delivery`, is new on each attempt. */
+        event_id: string
+        event: components['schemas']['WebhookEventType']
+        attempt: number
+        outcome: components['schemas']['WebhookDeliveryOutcome']
+        request: {
+          url: string
+          headers: {
+            [key: string]: string
+          }
+          body: string
+        }
+        /** @description Null when the endpoint did not respond or the URL was blocked. See `error`. The body is cut off at 64 KB. */
+        response: {
+          status_code: number
+          headers: {
+            [key: string]: string
+          }
+          body: string | null
+        } | null
+        /** @description Why the endpoint did not respond, such as a timeout or a URL that resolves to a private address. */
+        error: string | null
+        duration_ms: number | null
+        /** Format: date-time */
+        created_at: string | null
+      }
     }
     /**
      * MetricPeriod
@@ -14365,6 +14587,640 @@ export interface operations {
       422: components['responses']['ValidationException']
     }
   }
+  'public.environments.webhook-endpoints.index': {
+    parameters: {
+      query?: {
+        include?: 'subscribables'[]
+        page?: number
+        per_page?: number
+      }
+      header?: never
+      path: {
+        /** @description The environment identifier */
+        environment: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Paginated set of `WebhookEndpointResource` */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/vnd.api+json': {
+            data: components['schemas']['WebhookEndpointResource'][]
+            links: {
+              first?: string
+              last?: string
+              prev?: string
+              next?: string
+            }
+            meta: {
+              current_page: number
+              from: number | null
+              last_page: number
+              /** @description Generated paginator links. */
+              links: {
+                url: string | null
+                label: string
+                active: boolean
+              }[]
+              /** @description Base path for paginator generated URLs. */
+              path: string | null
+              /** @description Number of items shown per page. */
+              per_page: number
+              /** @description Number of the last item in the slice. */
+              to: number | null
+              /** @description Total number of items being paginated. */
+              total: number
+            }
+            included?: (
+              | components['schemas']['JsonApiResource']
+              | components['schemas']['WebhookEndpointResource']
+              | components['schemas']['EnvironmentResource']
+            )[]
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
+    }
+  }
+  'public.environments.webhook-endpoints.store': {
+    parameters: {
+      query?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
+      path: {
+        /** @description The environment identifier */
+        environment: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['StoreWebhookEndpointRequest']
+      }
+    }
+    responses: {
+      /** @description `WebhookEndpointResource` */
+      201: {
+        headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
+          [name: string]: unknown
+        }
+        content: {
+          'application/vnd.api+json': {
+            data: components['schemas']['WebhookEndpointResource']
+            included?: (
+              | components['schemas']['JsonApiResource']
+              | components['schemas']['WebhookEndpointResource']
+              | components['schemas']['EnvironmentResource']
+            )[]
+          }
+        }
+      }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
+    }
+  }
+  'public.webhook-endpoints.show': {
+    parameters: {
+      query?: {
+        include?: 'subscribables'[]
+      }
+      header?: never
+      path: {
+        /** @description The webhook endpoint identifier */
+        webhookEndpoint: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description `WebhookEndpointResource` */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/vnd.api+json': {
+            data: components['schemas']['WebhookEndpointResource']
+            included?: (
+              | components['schemas']['JsonApiResource']
+              | components['schemas']['WebhookEndpointResource']
+              | components['schemas']['EnvironmentResource']
+            )[]
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
+    }
+  }
+  'public.webhook-endpoints.destroy': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description The webhook endpoint identifier */
+        webhookEndpoint: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
+    }
+  }
+  'public.webhook-endpoints.update': {
+    parameters: {
+      query?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
+      path: {
+        /** @description The webhook endpoint identifier */
+        webhookEndpoint: string
+      }
+      cookie?: never
+    }
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['UpdateWebhookEndpointRequest']
+      }
+    }
+    responses: {
+      /** @description `WebhookEndpointResource` */
+      200: {
+        headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
+          [name: string]: unknown
+        }
+        content: {
+          'application/vnd.api+json': {
+            data: components['schemas']['WebhookEndpointResource']
+            included?: (
+              | components['schemas']['JsonApiResource']
+              | components['schemas']['WebhookEndpointResource']
+              | components['schemas']['EnvironmentResource']
+            )[]
+          }
+        }
+      }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
+    }
+  }
+  'public.webhook-endpoints.test': {
+    parameters: {
+      query?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
+      path: {
+        /** @description The webhook endpoint identifier */
+        webhookEndpoint: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description `WebhookDeliveryResource` */
+      201: {
+        headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
+          [name: string]: unknown
+        }
+        content: {
+          'application/vnd.api+json': {
+            data: components['schemas']['WebhookDeliveryResource']
+          }
+        }
+      }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /** @description You already used this `Idempotency-Key` for a request with a different method, path, query string, or body. */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_reused'
+          }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
+    }
+  }
+  'public.webhook-endpoints.deliveries.index': {
+    parameters: {
+      query?: {
+        page?: number
+        per_page?: number
+      }
+      header?: never
+      path: {
+        /** @description The webhook endpoint identifier */
+        webhookEndpoint: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Paginated set of `WebhookDeliveryResource` */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/vnd.api+json': {
+            data: components['schemas']['WebhookDeliveryResource'][]
+            links: {
+              first?: string
+              last?: string
+              prev?: string
+              next?: string
+            }
+            meta: {
+              current_page: number
+              from: number | null
+              last_page: number
+              /** @description Generated paginator links. */
+              links: {
+                url: string | null
+                label: string
+                active: boolean
+              }[]
+              /** @description Base path for paginator generated URLs. */
+              path: string | null
+              /** @description Number of items shown per page. */
+              per_page: number
+              /** @description Number of the last item in the slice. */
+              to: number | null
+              /** @description Total number of items being paginated. */
+              total: number
+            }
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
+    }
+  }
+  'public.webhook-endpoints.secret.store': {
+    parameters: {
+      query?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
+      path: {
+        /** @description The webhook endpoint identifier */
+        webhookEndpoint: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description `WebhookEndpointResource` */
+      200: {
+        headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
+          [name: string]: unknown
+        }
+        content: {
+          'application/vnd.api+json': {
+            data: components['schemas']['WebhookEndpointResource']
+            included?: (
+              | components['schemas']['JsonApiResource']
+              | components['schemas']['WebhookEndpointResource']
+              | components['schemas']['EnvironmentResource']
+            )[]
+          }
+        }
+      }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /** @description You already used this `Idempotency-Key` for a request with a different method, path, query string, or body. */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_reused'
+          }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
+    }
+  }
 }
 type FlattenedDeepRequired<T> = {
   [K in keyof T]-?: FlattenedDeepRequired<
@@ -14554,6 +15410,70 @@ export const pathsWebsocketServersGetParametersQueryIncludeValues: ReadonlyArray
 export const pathsWebsocketServersWebsocketServerGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/websocket-servers/{websocketServer}']['get']['parameters']['query']['include']
 > = ['applications']
+export const pathsEnvironmentsEnvironmentWebhookEndpointsGetParametersQueryIncludeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/webhook-endpoints']['get']['parameters']['query']['include']
+> = ['subscribables']
+export const pathsEnvironmentsEnvironmentWebhookEndpointsPostResponses201HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/webhook-endpoints']['post']['responses']['201']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsEnvironmentsEnvironmentWebhookEndpointsPostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/webhook-endpoints']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsEnvironmentsEnvironmentWebhookEndpointsPostResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/webhook-endpoints']['post']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsEnvironmentsEnvironmentWebhookEndpointsPostResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/environments/{environment}/webhook-endpoints']['post']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
+export const pathsWebhookEndpointsWebhookEndpointGetParametersQueryIncludeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/webhook-endpoints/{webhookEndpoint}']['get']['parameters']['query']['include']
+> = ['subscribables']
+export const pathsWebhookEndpointsWebhookEndpointPatchResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/webhook-endpoints/{webhookEndpoint}']['patch']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsWebhookEndpointsWebhookEndpointPatchResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/webhook-endpoints/{webhookEndpoint}']['patch']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsWebhookEndpointsWebhookEndpointPatchResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/webhook-endpoints/{webhookEndpoint}']['patch']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsWebhookEndpointsWebhookEndpointPatchResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/webhook-endpoints/{webhookEndpoint}']['patch']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
+export const pathsWebhookEndpointsWebhookEndpointTestPostResponses201HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/webhook-endpoints/{webhookEndpoint}/test']['post']['responses']['201']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsWebhookEndpointsWebhookEndpointTestPostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/webhook-endpoints/{webhookEndpoint}/test']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsWebhookEndpointsWebhookEndpointTestPostResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/webhook-endpoints/{webhookEndpoint}/test']['post']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsWebhookEndpointsWebhookEndpointTestPostResponses422ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/webhook-endpoints/{webhookEndpoint}/test']['post']['responses']['422']['content']['application/json']['code']
+> = ['idempotency_key_reused']
+export const pathsWebhookEndpointsWebhookEndpointSecretPostResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/webhook-endpoints/{webhookEndpoint}/secret']['post']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsWebhookEndpointsWebhookEndpointSecretPostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/webhook-endpoints/{webhookEndpoint}/secret']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsWebhookEndpointsWebhookEndpointSecretPostResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/webhook-endpoints/{webhookEndpoint}/secret']['post']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsWebhookEndpointsWebhookEndpointSecretPostResponses422ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/webhook-endpoints/{webhookEndpoint}/secret']['post']['responses']['422']['content']['application/json']['code']
+> = ['idempotency_key_reused']
 export const agentFeedbackTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['AgentFeedbackType']
 > = ['feedback', 'question']
@@ -16759,6 +17679,40 @@ export const modelGatewayFormatValues: ReadonlyArray<
 export const automationResourceIdentifierTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['AutomationResourceIdentifier']['type']
 > = ['automations']
+export const webhookEndpointResourceTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['WebhookEndpointResource']['type']
+> = ['webhook_endpoints']
+export const webhookEventTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['WebhookEventType']
+> = [
+  'deployment.live',
+  'deployment.succeeded',
+  'deployment.failed',
+  'deployment.post_deploy_failed',
+  'ping',
+]
+export const webhookDeliveryOutcomeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['WebhookDeliveryOutcome']
+> = ['pending', 'succeeded', 'failed', 'blocked']
+export const storeWebhookEndpointRequestEventsValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['StoreWebhookEndpointRequest']['events']
+> = [
+  'deployment.live',
+  'deployment.succeeded',
+  'deployment.failed',
+  'deployment.post_deploy_failed',
+]
+export const updateWebhookEndpointRequestEventsValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['UpdateWebhookEndpointRequest']['events']
+> = [
+  'deployment.live',
+  'deployment.succeeded',
+  'deployment.failed',
+  'deployment.post_deploy_failed',
+]
+export const webhookDeliveryResourceTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['WebhookDeliveryResource']['type']
+> = ['webhook_deliveries']
 export const metricPeriodValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['MetricPeriod']
 > = ['1h', '6h', '24h', '3d', '7d', '30d']

@@ -90,6 +90,9 @@
     },
     {
       "name": "Databases (Legacy)"
+    },
+    {
+      "name": "Webhooks"
     }
   ],
   "security": [
@@ -15564,6 +15567,1196 @@
           "content": "<Callout>\n**Required permission:** `websocket_cluster.view`\n<\/Callout>"
         }
       }
+    },
+    "\/environments\/{environment}\/webhook-endpoints": {
+      "get": {
+        "operationId": "public.environments.webhook-endpoints.index",
+        "description": "List the webhook endpoints of the given environment. The response does not include signing secrets: an endpoint's secret is returned only when the endpoint is created and when its secret is rotated.",
+        "summary": "List webhook endpoints",
+        "tags": ["Webhooks"],
+        "parameters": [
+          {
+            "name": "environment",
+            "in": "path",
+            "required": true,
+            "description": "The environment identifier",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "include",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": ["subscribables"]
+              }
+            },
+            "explode": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated set of `WebhookEndpointResource`",
+            "content": {
+              "application\/vnd.api+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#\/components\/schemas\/WebhookEndpointResource"
+                      }
+                    },
+                    "links": {
+                      "type": "object",
+                      "properties": {
+                        "first": {
+                          "type": "string"
+                        },
+                        "last": {
+                          "type": "string"
+                        },
+                        "prev": {
+                          "type": "string"
+                        },
+                        "next": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "current_page": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "from": {
+                          "type": ["integer", "null"],
+                          "minimum": 1
+                        },
+                        "last_page": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "links": {
+                          "type": "array",
+                          "description": "Generated paginator links.",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "url": {
+                                "type": ["string", "null"]
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "active": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": ["url", "label", "active"]
+                          }
+                        },
+                        "path": {
+                          "type": ["string", "null"],
+                          "description": "Base path for paginator generated URLs."
+                        },
+                        "per_page": {
+                          "type": "integer",
+                          "description": "Number of items shown per page.",
+                          "minimum": 0
+                        },
+                        "to": {
+                          "type": ["integer", "null"],
+                          "description": "Number of the last item in the slice.",
+                          "minimum": 1
+                        },
+                        "total": {
+                          "type": "integer",
+                          "description": "Total number of items being paginated.",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "current_page",
+                        "from",
+                        "last_page",
+                        "links",
+                        "path",
+                        "per_page",
+                        "to",
+                        "total"
+                      ]
+                    },
+                    "included": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "$ref": "#\/components\/schemas\/JsonApiResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/WebhookEndpointResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/EnvironmentResource"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "required": ["data", "links", "meta"]
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#\/components\/responses\/AuthorizationException"
+          },
+          "404": {
+            "$ref": "#\/components\/responses\/ModelNotFoundException"
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application\/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "Error overview."
+                    }
+                  },
+                  "required": ["message"]
+                }
+              }
+            }
+          }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment.view`\n<\/Callout>"
+        }
+      },
+      "post": {
+        "operationId": "public.environments.webhook-endpoints.store",
+        "description": "Create a webhook endpoint. Cloud sends a signed `POST` request to the URL for each selected deployment event and retries failed deliveries. Each request has the `X-Cloud-Event`, `X-Cloud-Event-Id`, `X-Cloud-Delivery`, `X-Cloud-Timestamp` and `X-Cloud-Signature` headers. The signature is `sha256=` followed by the hex HMAC-SHA256 of `{timestamp}.{body}`, keyed with the endpoint's signing secret. The secret is returned only in this response and when you rotate it. An environment can have up to 5 webhook endpoints.",
+        "summary": "Create webhook endpoint",
+        "tags": ["Webhooks"],
+        "parameters": [
+          {
+            "name": "environment",
+            "in": "path",
+            "required": true,
+            "description": "The environment identifier",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https:\/\/laravel.com\/cloud\/docs\/api\/idempotency).",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "example": "3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application\/json": {
+              "schema": {
+                "$ref": "#\/components\/schemas\/StoreWebhookEndpointRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "`WebhookEndpointResource`",
+            "content": {
+              "application\/vnd.api+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#\/components\/schemas\/WebhookEndpointResource"
+                    },
+                    "included": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "$ref": "#\/components\/schemas\/JsonApiResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/WebhookEndpointResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/EnvironmentResource"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "required": ["data"]
+                }
+              }
+            },
+            "headers": {
+              "Idempotent-Replayed": {
+                "description": "Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`.",
+                "schema": {
+                  "type": "string",
+                  "enum": ["true"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The `Idempotency-Key` header is empty or longer than 255 characters.",
+            "content": {
+              "application\/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "A description of the error."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": ["idempotency_key_invalid"]
+                    }
+                  },
+                  "required": ["message", "code"]
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#\/components\/responses\/AuthorizationException"
+          },
+          "404": {
+            "$ref": "#\/components\/responses\/ModelNotFoundException"
+          },
+          "409": {
+            "description": "A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response.",
+            "content": {
+              "application\/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "A description of the error."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": ["idempotency_key_in_use", "idempotency_key_response_unavailable"]
+                    }
+                  },
+                  "required": ["message", "code"]
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error\n\nYou already used this `Idempotency-Key` for a request with a different method, path, query string, or body.",
+            "content": {
+              "application\/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "type": "string",
+                          "description": "Errors overview."
+                        },
+                        "errors": {
+                          "type": "object",
+                          "description": "A detailed description of each field that failed validation.",
+                          "additionalProperties": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      },
+                      "required": ["message", "errors"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "type": "string",
+                          "description": "A description of the error."
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": ["idempotency_key_reused"]
+                        }
+                      },
+                      "required": ["message", "code"]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application\/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "Error overview."
+                    }
+                  },
+                  "required": ["message"]
+                }
+              }
+            }
+          }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment.edit`\n<\/Callout>"
+        }
+      }
+    },
+    "\/webhook-endpoints\/{webhookEndpoint}": {
+      "get": {
+        "operationId": "public.webhook-endpoints.show",
+        "description": "Get a specific webhook endpoint. The response does not include the signing secret, which is returned only when the endpoint is created and when its secret is rotated.",
+        "summary": "Get webhook endpoint",
+        "tags": ["Webhooks"],
+        "parameters": [
+          {
+            "name": "webhookEndpoint",
+            "in": "path",
+            "required": true,
+            "description": "The webhook endpoint identifier",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "include",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": ["subscribables"]
+              }
+            },
+            "explode": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`WebhookEndpointResource`",
+            "content": {
+              "application\/vnd.api+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#\/components\/schemas\/WebhookEndpointResource"
+                    },
+                    "included": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "$ref": "#\/components\/schemas\/JsonApiResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/WebhookEndpointResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/EnvironmentResource"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "required": ["data"]
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#\/components\/responses\/AuthorizationException"
+          },
+          "404": {
+            "$ref": "#\/components\/responses\/ModelNotFoundException"
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application\/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "Error overview."
+                    }
+                  },
+                  "required": ["message"]
+                }
+              }
+            }
+          }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment.view`\n<\/Callout>"
+        }
+      },
+      "patch": {
+        "operationId": "public.webhook-endpoints.update",
+        "description": "Update the URL, events or enabled state of a webhook endpoint. The response does not include the signing secret, which is returned only when the endpoint is created and when its secret is rotated.",
+        "summary": "Update webhook endpoint",
+        "tags": ["Webhooks"],
+        "parameters": [
+          {
+            "name": "webhookEndpoint",
+            "in": "path",
+            "required": true,
+            "description": "The webhook endpoint identifier",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https:\/\/laravel.com\/cloud\/docs\/api\/idempotency).",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "example": "3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application\/json": {
+              "schema": {
+                "$ref": "#\/components\/schemas\/UpdateWebhookEndpointRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "`WebhookEndpointResource`",
+            "content": {
+              "application\/vnd.api+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#\/components\/schemas\/WebhookEndpointResource"
+                    },
+                    "included": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "$ref": "#\/components\/schemas\/JsonApiResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/WebhookEndpointResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/EnvironmentResource"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "required": ["data"]
+                }
+              }
+            },
+            "headers": {
+              "Idempotent-Replayed": {
+                "description": "Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`.",
+                "schema": {
+                  "type": "string",
+                  "enum": ["true"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The `Idempotency-Key` header is empty or longer than 255 characters.",
+            "content": {
+              "application\/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "A description of the error."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": ["idempotency_key_invalid"]
+                    }
+                  },
+                  "required": ["message", "code"]
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#\/components\/responses\/AuthorizationException"
+          },
+          "404": {
+            "$ref": "#\/components\/responses\/ModelNotFoundException"
+          },
+          "409": {
+            "description": "A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response.",
+            "content": {
+              "application\/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "A description of the error."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": ["idempotency_key_in_use", "idempotency_key_response_unavailable"]
+                    }
+                  },
+                  "required": ["message", "code"]
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error\n\nYou already used this `Idempotency-Key` for a request with a different method, path, query string, or body.",
+            "content": {
+              "application\/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "type": "string",
+                          "description": "Errors overview."
+                        },
+                        "errors": {
+                          "type": "object",
+                          "description": "A detailed description of each field that failed validation.",
+                          "additionalProperties": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      },
+                      "required": ["message", "errors"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "type": "string",
+                          "description": "A description of the error."
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": ["idempotency_key_reused"]
+                        }
+                      },
+                      "required": ["message", "code"]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application\/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "Error overview."
+                    }
+                  },
+                  "required": ["message"]
+                }
+              }
+            }
+          }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment.edit`\n<\/Callout>"
+        }
+      },
+      "delete": {
+        "operationId": "public.webhook-endpoints.destroy",
+        "description": "Delete a webhook endpoint. Cloud stops sending it events.",
+        "summary": "Delete webhook endpoint",
+        "tags": ["Webhooks"],
+        "parameters": [
+          {
+            "name": "webhookEndpoint",
+            "in": "path",
+            "required": true,
+            "description": "The webhook endpoint identifier",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No content"
+          },
+          "403": {
+            "$ref": "#\/components\/responses\/AuthorizationException"
+          },
+          "404": {
+            "$ref": "#\/components\/responses\/ModelNotFoundException"
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application\/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "Error overview."
+                    }
+                  },
+                  "required": ["message"]
+                }
+              }
+            }
+          }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment.edit`\n<\/Callout>"
+        }
+      }
+    },
+    "\/webhook-endpoints\/{webhookEndpoint}\/test": {
+      "post": {
+        "operationId": "public.webhook-endpoints.test",
+        "description": "Send a `ping` event to the webhook endpoint right away and return the delivery. Cloud does not retry test deliveries.",
+        "summary": "Send test webhook delivery",
+        "tags": ["Webhooks"],
+        "parameters": [
+          {
+            "name": "webhookEndpoint",
+            "in": "path",
+            "required": true,
+            "description": "The webhook endpoint identifier",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https:\/\/laravel.com\/cloud\/docs\/api\/idempotency).",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "example": "3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "`WebhookDeliveryResource`",
+            "content": {
+              "application\/vnd.api+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#\/components\/schemas\/WebhookDeliveryResource"
+                    }
+                  },
+                  "required": ["data"]
+                }
+              }
+            },
+            "headers": {
+              "Idempotent-Replayed": {
+                "description": "Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`.",
+                "schema": {
+                  "type": "string",
+                  "enum": ["true"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The `Idempotency-Key` header is empty or longer than 255 characters.",
+            "content": {
+              "application\/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "A description of the error."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": ["idempotency_key_invalid"]
+                    }
+                  },
+                  "required": ["message", "code"]
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#\/components\/responses\/AuthorizationException"
+          },
+          "404": {
+            "$ref": "#\/components\/responses\/ModelNotFoundException"
+          },
+          "409": {
+            "description": "A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response.",
+            "content": {
+              "application\/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "A description of the error."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": ["idempotency_key_in_use", "idempotency_key_response_unavailable"]
+                    }
+                  },
+                  "required": ["message", "code"]
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.",
+            "content": {
+              "application\/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "A description of the error."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": ["idempotency_key_reused"]
+                    }
+                  },
+                  "required": ["message", "code"]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application\/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "Error overview."
+                    }
+                  },
+                  "required": ["message"]
+                }
+              }
+            }
+          }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment.edit`\n<\/Callout>"
+        }
+      }
+    },
+    "\/webhook-endpoints\/{webhookEndpoint}\/deliveries": {
+      "get": {
+        "operationId": "public.webhook-endpoints.deliveries.index",
+        "description": "List the last 50 delivery attempts of a webhook endpoint, newest first, with the full request and response of each.",
+        "summary": "List webhook deliveries",
+        "tags": ["Webhooks"],
+        "parameters": [
+          {
+            "name": "webhookEndpoint",
+            "in": "path",
+            "required": true,
+            "description": "The webhook endpoint identifier",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated set of `WebhookDeliveryResource`",
+            "content": {
+              "application\/vnd.api+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#\/components\/schemas\/WebhookDeliveryResource"
+                      }
+                    },
+                    "links": {
+                      "type": "object",
+                      "properties": {
+                        "first": {
+                          "type": "string"
+                        },
+                        "last": {
+                          "type": "string"
+                        },
+                        "prev": {
+                          "type": "string"
+                        },
+                        "next": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "current_page": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "from": {
+                          "type": ["integer", "null"],
+                          "minimum": 1
+                        },
+                        "last_page": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "links": {
+                          "type": "array",
+                          "description": "Generated paginator links.",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "url": {
+                                "type": ["string", "null"]
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "active": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": ["url", "label", "active"]
+                          }
+                        },
+                        "path": {
+                          "type": ["string", "null"],
+                          "description": "Base path for paginator generated URLs."
+                        },
+                        "per_page": {
+                          "type": "integer",
+                          "description": "Number of items shown per page.",
+                          "minimum": 0
+                        },
+                        "to": {
+                          "type": ["integer", "null"],
+                          "description": "Number of the last item in the slice.",
+                          "minimum": 1
+                        },
+                        "total": {
+                          "type": "integer",
+                          "description": "Total number of items being paginated.",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "current_page",
+                        "from",
+                        "last_page",
+                        "links",
+                        "path",
+                        "per_page",
+                        "to",
+                        "total"
+                      ]
+                    }
+                  },
+                  "required": ["data", "links", "meta"]
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#\/components\/responses\/AuthorizationException"
+          },
+          "404": {
+            "$ref": "#\/components\/responses\/ModelNotFoundException"
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application\/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "Error overview."
+                    }
+                  },
+                  "required": ["message"]
+                }
+              }
+            }
+          }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment.view`\n<\/Callout>"
+        }
+      }
+    },
+    "\/webhook-endpoints\/{webhookEndpoint}\/secret": {
+      "post": {
+        "operationId": "public.webhook-endpoints.secret.store",
+        "description": "Generate a new signing secret for the webhook endpoint. The previous secret stops working right away. The new secret is returned only in this response.",
+        "summary": "Rotate webhook endpoint secret",
+        "tags": ["Webhooks"],
+        "parameters": [
+          {
+            "name": "webhookEndpoint",
+            "in": "path",
+            "required": true,
+            "description": "The webhook endpoint identifier",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https:\/\/laravel.com\/cloud\/docs\/api\/idempotency).",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "example": "3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`WebhookEndpointResource`",
+            "content": {
+              "application\/vnd.api+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#\/components\/schemas\/WebhookEndpointResource"
+                    },
+                    "included": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "$ref": "#\/components\/schemas\/JsonApiResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/WebhookEndpointResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/EnvironmentResource"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "required": ["data"]
+                }
+              }
+            },
+            "headers": {
+              "Idempotent-Replayed": {
+                "description": "Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`.",
+                "schema": {
+                  "type": "string",
+                  "enum": ["true"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The `Idempotency-Key` header is empty or longer than 255 characters.",
+            "content": {
+              "application\/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "A description of the error."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": ["idempotency_key_invalid"]
+                    }
+                  },
+                  "required": ["message", "code"]
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#\/components\/responses\/AuthorizationException"
+          },
+          "404": {
+            "$ref": "#\/components\/responses\/ModelNotFoundException"
+          },
+          "409": {
+            "description": "A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response.",
+            "content": {
+              "application\/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "A description of the error."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": ["idempotency_key_in_use", "idempotency_key_response_unavailable"]
+                    }
+                  },
+                  "required": ["message", "code"]
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.",
+            "content": {
+              "application\/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "A description of the error."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": ["idempotency_key_reused"]
+                    }
+                  },
+                  "required": ["message", "code"]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application\/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "Error overview."
+                    }
+                  },
+                  "required": ["message"]
+                }
+              }
+            }
+          }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `environment.edit`\n<\/Callout>"
+        }
+      }
     }
   },
   "components": {
@@ -24322,6 +25515,280 @@
         },
         "required": ["type", "id"],
         "title": "AutomationResourceIdentifier"
+      },
+      "WebhookEndpointResource": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": ["webhook_endpoints"]
+          },
+          "attributes": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string"
+              },
+              "secret": {
+                "type": "string",
+                "description": "The signing secret. Returned only when the webhook is created and when its secret is rotated."
+              },
+              "events": {
+                "type": "array",
+                "items": {
+                  "$ref": "#\/components\/schemas\/WebhookEventType"
+                }
+              },
+              "enabled": {
+                "type": "boolean",
+                "description": "Cloud disables a webhook when its endpoint responds with `410 Gone`."
+              },
+              "last_delivery_at": {
+                "type": ["string", "null"],
+                "format": "date-time"
+              },
+              "last_outcome": {
+                "anyOf": [
+                  {
+                    "description": "The outcome of the last delivery, or null when nothing has been delivered yet.",
+                    "$ref": "#\/components\/schemas\/WebhookDeliveryOutcome"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "created_at": {
+                "type": ["string", "null"],
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "url",
+              "events",
+              "enabled",
+              "last_delivery_at",
+              "last_outcome",
+              "created_at"
+            ]
+          },
+          "relationships": {
+            "type": "object",
+            "properties": {
+              "subscribables": {
+                "type": "object",
+                "properties": {
+                  "data": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#\/components\/schemas\/JsonApiResourceIdentifier"
+                    }
+                  }
+                },
+                "required": ["data"]
+              }
+            }
+          }
+        },
+        "required": ["id", "type"],
+        "title": "WebhookEndpointResource"
+      },
+      "WebhookEventType": {
+        "type": "string",
+        "enum": [
+          "deployment.live",
+          "deployment.succeeded",
+          "deployment.failed",
+          "deployment.post_deploy_failed",
+          "ping"
+        ],
+        "title": "WebhookEventType"
+      },
+      "WebhookDeliveryOutcome": {
+        "type": "string",
+        "enum": ["pending", "succeeded", "failed", "blocked"],
+        "title": "WebhookDeliveryOutcome"
+      },
+      "JsonApiResourceIdentifier": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": ["type", "id"],
+        "title": "JsonApiResourceIdentifier"
+      },
+      "JsonApiResource": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "type"],
+        "title": "JsonApiResource"
+      },
+      "StoreWebhookEndpointRequest": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "The HTTPS endpoint that receives the events. It must resolve to a public address.",
+            "maxLength": 2048
+          },
+          "events": {
+            "type": "array",
+            "description": "The deployment events to send.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "deployment.live",
+                "deployment.succeeded",
+                "deployment.failed",
+                "deployment.post_deploy_failed"
+              ]
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Whether Cloud sends events to the webhook. Defaults to `true`."
+          }
+        },
+        "required": ["url", "events"],
+        "title": "StoreWebhookEndpointRequest"
+      },
+      "UpdateWebhookEndpointRequest": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "The HTTPS endpoint that receives the events. It must resolve to a public address.",
+            "maxLength": 2048
+          },
+          "events": {
+            "type": "array",
+            "description": "The deployment events to send.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "deployment.live",
+                "deployment.succeeded",
+                "deployment.failed",
+                "deployment.post_deploy_failed"
+              ]
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Whether Cloud sends events to the webhook."
+          }
+        },
+        "title": "UpdateWebhookEndpointRequest"
+      },
+      "WebhookDeliveryResource": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": ["webhook_deliveries"]
+          },
+          "attributes": {
+            "type": "object",
+            "properties": {
+              "event_id": {
+                "type": "string",
+                "description": "The `X-Cloud-Event-Id` header. Every attempt at delivering the same event shares it, while the delivery's own ID, sent as `X-Cloud-Delivery`, is new on each attempt."
+              },
+              "event": {
+                "$ref": "#\/components\/schemas\/WebhookEventType"
+              },
+              "attempt": {
+                "type": "integer"
+              },
+              "outcome": {
+                "$ref": "#\/components\/schemas\/WebhookDeliveryOutcome"
+              },
+              "request": {
+                "type": "object",
+                "properties": {
+                  "url": {
+                    "type": "string"
+                  },
+                  "headers": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  },
+                  "body": {
+                    "type": "string"
+                  }
+                },
+                "required": ["url", "headers", "body"]
+              },
+              "response": {
+                "type": ["object", "null"],
+                "description": "Null when the endpoint did not respond or the URL was blocked. See `error`. The body is cut off at 64 KB.",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "headers": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  },
+                  "body": {
+                    "type": ["string", "null"]
+                  }
+                },
+                "required": ["status_code", "headers", "body"]
+              },
+              "error": {
+                "type": ["string", "null"],
+                "description": "Why the endpoint did not respond, such as a timeout or a URL that resolves to a private address."
+              },
+              "duration_ms": {
+                "type": ["integer", "null"]
+              },
+              "created_at": {
+                "type": ["string", "null"],
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "event_id",
+              "event",
+              "attempt",
+              "outcome",
+              "request",
+              "response",
+              "error",
+              "duration_ms",
+              "created_at"
+            ]
+          }
+        },
+        "required": ["id", "type"],
+        "title": "WebhookDeliveryResource"
       }
     },
     "responses": {
