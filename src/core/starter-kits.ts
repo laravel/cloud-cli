@@ -4,33 +4,31 @@ export type StarterKit = components['schemas']['StarterKit']
 
 export const STARTER_KITS = starterKitValues
 
-/** Keyed by the API's enum, so a kit the spec adds fails the type check until it has a label. */
-const LABELS: Record<StarterKit, string> = {
-  laravel: 'Laravel',
-  'laravel-react': 'Laravel + React',
-  'laravel-vue': 'Laravel + Vue',
-  'laravel-livewire': 'Laravel + Livewire',
-  'laravel-svelte': 'Laravel + Svelte',
-  'laravel-rust': 'Laravel Rust',
-  'laravel-go': 'Laravel Go',
-  nextjs: 'Next.js',
-  nuxt: 'Nuxt',
-  express: 'Express',
-  go: 'Go',
-  django: 'Django',
-  fastapi: 'FastAPI',
-  rails: 'Rails',
-  astro: 'Astro',
+/**
+ * Keyed by the API's enum, so a kit the spec adds fails the type check until someone decides its
+ * label and whether it is Laravel. The name doesn't say: `laravel-go` and `laravel-rust` run on Go
+ * and Rust and the API reports them as frameworks of their own, while `agent-kit` is Laravel.
+ */
+const KITS: Record<StarterKit, { label: string; laravel: boolean }> = {
+  laravel: { label: 'Laravel', laravel: true },
+  'laravel-react': { label: 'Laravel + React', laravel: true },
+  'laravel-vue': { label: 'Laravel + Vue', laravel: true },
+  'laravel-livewire': { label: 'Laravel + Livewire', laravel: true },
+  'laravel-svelte': { label: 'Laravel + Svelte', laravel: true },
+  'laravel-rust': { label: 'Laravel Rust', laravel: false },
+  'laravel-go': { label: 'Laravel Go', laravel: false },
+  'agent-kit': { label: 'Agent Kit', laravel: true },
+  nextjs: { label: 'Next.js', laravel: false },
+  nuxt: { label: 'Nuxt', laravel: false },
+  express: { label: 'Express', laravel: false },
+  go: { label: 'Go', laravel: false },
+  django: { label: 'Django', laravel: false },
+  fastapi: { label: 'FastAPI', laravel: false },
+  rails: { label: 'Rails', laravel: false },
+  astro: { label: 'Astro', laravel: false },
 }
 
 export const starterKitOptions = (): { value: StarterKit; label: string }[] =>
-  STARTER_KITS.map((kit) => ({ value: kit, label: LABELS[kit] }))
+  STARTER_KITS.map((kit) => ({ value: kit, label: KITS[kit].label }))
 
-/**
- * Not Laravel by prefix: the API reports `laravel-go` and `laravel-rust` as frameworks of their own,
- * on the Go and Rust runtimes, so they get no database unless one is named, like any other stack.
- */
-const NOT_LARAVEL: readonly StarterKit[] = ['laravel-go', 'laravel-rust']
-
-export const isLaravelKit = (kit: StarterKit): boolean =>
-  kit.startsWith('laravel') && !NOT_LARAVEL.includes(kit)
+export const isLaravelKit = (kit: StarterKit): boolean => KITS[kit].laravel

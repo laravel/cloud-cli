@@ -270,6 +270,14 @@ describe('new --no-interaction', () => {
     })
   })
 
+  it('attaches a database to the agent kit, which is Laravel without the prefix', async () => {
+    const run = await runCloud(newWith({ 'starter-kit': 'agent-kit' }), ROUTES)
+
+    succeeded(run)
+    expect(run.to('POST /applications')[0]?.body).toMatchObject({ starter_kit: 'agent-kit' })
+    expect(writes(run.requests)).toContain('POST /databases/clusters')
+  })
+
   it('skips the database for a kit outside Laravel', async () => {
     const run = await runCloud(newWith({ 'starter-kit': 'astro' }), ROUTES)
 

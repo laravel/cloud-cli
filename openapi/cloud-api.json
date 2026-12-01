@@ -20940,7 +20940,8 @@
           "django",
           "fastapi",
           "rails",
-          "astro"
+          "astro",
+          "agent-kit"
         ],
         "title": "StarterKit"
       },
