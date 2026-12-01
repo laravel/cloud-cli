@@ -1,27 +1,21 @@
-import type { WebhookDeliveryResource } from '../api/undocumented.js'
-import type { FieldPath } from './define-model.js'
+import { defineModel } from './define-model.js'
 import type { WebhookDelivery } from './types.js'
 
-/** Hand-rolled for the same reason as `webhook-endpoint.ts`: the schema does not know the type. */
-
-const FIELDS = [
-  'id',
-  'eventId',
-  'event',
-  'attempt',
-  'outcome',
-  'request',
-  'response',
-  'error',
-  'durationMs',
-  'createdAt',
-] as const satisfies readonly FieldPath<WebhookDelivery>[]
-
-export const WebhookDeliveryModel = {
-  fields: FIELDS,
-  defaultIncludes: [],
-  mask: (delivery: WebhookDelivery): WebhookDelivery => delivery,
-  fromResource: (resource: WebhookDeliveryResource): WebhookDelivery => {
+export const WebhookDeliveryModel = defineModel<WebhookDelivery>()({
+  resourceType: 'webhook_deliveries',
+  fields: [
+    'id',
+    'eventId',
+    'event',
+    'attempt',
+    'outcome',
+    'request',
+    'response',
+    'error',
+    'durationMs',
+    'createdAt',
+  ],
+  fromResource: (resource) => {
     const attributes = resource.attributes
     const response = attributes?.response ?? null
 
@@ -45,7 +39,7 @@ export const WebhookDeliveryModel = {
       createdAt: attributes?.created_at ?? null,
     }
   },
-}
+})
 
 export const deliverySucceeded = (delivery: WebhookDelivery): boolean =>
   delivery.outcome === 'succeeded'

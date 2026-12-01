@@ -1,37 +1,24 @@
 import { mask } from '@laravel/baton/core'
-import {
-  webhookSubscribableEventValues,
-  type WebhookEndpointResource,
-  type WebhookEventType,
-} from '../api/undocumented.js'
-import type { FieldPath } from './define-model.js'
+import { storeWebhookEndpointRequestEventsValues, type components } from '../api/schema.js'
+import { defineModel } from './define-model.js'
 import type { WebhookEndpoint } from './types.js'
 
-/**
- * Hand-rolled rather than a `defineModel`: the webhook routes are declared in `undocumented.ts`,
- * so `webhook_endpoints` is not a type the generated schema knows and `ResourceOfType` has nothing
- * to resolve.
- */
+type WebhookEventType = components['schemas']['WebhookEventType']
 
-const FIELDS = [
-  'id',
-  'url',
-  'events',
-  'enabled',
-  'lastDeliveryAt',
-  'lastOutcome',
-  'createdAt',
-  'secret',
-] as const satisfies readonly FieldPath<WebhookEndpoint>[]
-
-export const WebhookEndpointModel = {
-  fields: FIELDS,
-  defaultIncludes: [],
-  mask: (endpoint: WebhookEndpoint, reveal: boolean): WebhookEndpoint => ({
-    ...endpoint,
-    secret: mask(endpoint.secret, reveal),
-  }),
-  fromResource: (resource: WebhookEndpointResource): WebhookEndpoint => ({
+export const WebhookEndpointModel = defineModel<WebhookEndpoint>()({
+  resourceType: 'webhook_endpoints',
+  fields: [
+    'id',
+    'url',
+    'events',
+    'enabled',
+    'lastDeliveryAt',
+    'lastOutcome',
+    'createdAt',
+    'secret',
+  ],
+  mask: (endpoint, reveal) => ({ ...endpoint, secret: mask(endpoint.secret, reveal) }),
+  fromResource: (resource) => ({
     id: resource.id,
     url: resource.attributes?.url ?? '',
     events: resource.attributes?.events ?? [],
@@ -41,7 +28,7 @@ export const WebhookEndpointModel = {
     createdAt: resource.attributes?.created_at ?? null,
     secret: resource.attributes?.secret ?? null,
   }),
-}
+})
 
 const EVENT_LABELS: Record<WebhookEventType, string> = {
   'deployment.live': 'Deployment live',
@@ -51,8 +38,11 @@ const EVENT_LABELS: Record<WebhookEventType, string> = {
   ping: 'Ping',
 }
 
-/** What an endpoint can subscribe to, in the order the API lists them. */
-export const WEBHOOK_EVENTS = webhookSubscribableEventValues.map((value) => ({
+/**
+ * What an endpoint can subscribe to, in the order the API lists them: `WebhookEventType` less
+ * `ping`, which only a test sends.
+ */
+export const WEBHOOK_EVENTS = storeWebhookEndpointRequestEventsValues.map((value) => ({
   value,
   label: EVENT_LABELS[value],
 }))

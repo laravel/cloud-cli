@@ -995,10 +995,9 @@ handing off to `deploy`.
   removes it; leaving the field out keeps the current one. The budget fields were added to the
   vendored spec by hand from Cloud's `ModelGatewayKeyResource`, since no export carries
   `/model-gateway/*`.
-- **Webhook endpoints live in `src/api/undocumented.ts`** until the vendored spec is refreshed;
-  the live spec has them but drops the `/model-gateway/*` operations. Their id prefix is not
-  documented, so `resolveWebhookEndpoint` tries anything that isn't a URL as an id and otherwise
-  matches the environment's endpoints by `url`, the human handle.
+- **Webhook endpoints' id prefix is not documented**, so `resolveWebhookEndpoint` tries anything
+  that isn't a URL as an id and otherwise matches the environment's endpoints by `url`, the human
+  handle. Their routes were patched into the vendored spec from the live one.
 - **`webhook-endpoint:create` and `:rotate-secret` print the signing secret to a person whatever
   `--show-sensitive` says**, as `database-user:create` does its password: the API sends it only
   then. A JSON run masks it unless asked, and warns. A rotation is destructive (`--force`
