@@ -5072,6 +5072,7 @@ export interface components {
       | 'fastapi'
       | 'rails'
       | 'astro'
+      | 'agent-kit'
     /** StoreApplicationAvatarRequest */
     StoreApplicationAvatarRequest: {
       /**
@@ -15647,6 +15648,7 @@ export const starterKitValues: ReadonlyArray<
   'fastapi',
   'rails',
   'astro',
+  'agent-kit',
 ]
 export const storeDatabaseRequestConfigOneOf0Cu_minValues: ReadonlyArray<
   Extract<
