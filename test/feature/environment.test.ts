@@ -39,6 +39,13 @@ const ENVIRONMENT = res(
       access_level: 'specific',
       environment_ids: ['env-2'],
     },
+    error_monitoring: {
+      enabled: true,
+      capture_request_payload: false,
+      redact_request_payload_fields: ['password'],
+      redact_headers: ['Authorization'],
+      redact_command_input_fields: [],
+    },
     environment_variables: [
       { key: 'APP_ENV', value: 'production' },
       { key: 'APP_KEY', value: 'base64:secret' },
@@ -97,6 +104,13 @@ describe('environment:get', () => {
       awsRoleArn: 'arn:aws:iam::123456789012:role/laravel-cloud',
       awsTrustPolicy: '{"Version":"2012-10-17","Statement":[]}',
       displayName: 'Production',
+      errorMonitoring: {
+        enabled: true,
+        captureRequestPayload: false,
+        redactRequestPayloadFields: ['password'],
+        redactHeaders: ['Authorization'],
+        redactCommandInputFields: [],
+      },
       cacheId: 'cache-1',
       databaseSchemaId: 'dbs-1',
       modelGatewayKeyId: 'mgk-1',
@@ -105,6 +119,17 @@ describe('environment:get', () => {
         { key: 'APP_KEY', value: '*****' },
       ],
     })
+  })
+
+  it('publishes error monitoring as null where the API leaves it out', async () => {
+    const run = await runCloud(['environment:get', 'env-1'], {
+      ...ORGANIZATION,
+      ...READ,
+      'GET /environments/{environment}': one(environment(), [application()]),
+    })
+
+    succeeded(run)
+    expect(run.payload).toMatchObject({ id: 'env-1', errorMonitoring: null })
   })
 
   it('asks for every relationship the model reads', async () => {

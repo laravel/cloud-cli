@@ -158,6 +158,7 @@ export const EnvironmentModel: Model<Environment, 'environments'> = defineModel<
     'bucketIds',
     'secrets',
     'resend',
+    'errorMonitoring',
   ],
   mask: (environment, reveal) => ({
     ...environment,
@@ -248,6 +249,16 @@ export const EnvironmentModel: Model<Environment, 'environments'> = defineModel<
             fromAddress: attributes.resend.from_address ?? null,
             fromName: attributes.resend.from_name ?? null,
             keyName: attributes.resend.key_name,
+          }
+        : null,
+      // Sent only where error monitoring is available, for the organization and the framework.
+      errorMonitoring: attributes?.error_monitoring
+        ? {
+            enabled: attributes.error_monitoring.enabled,
+            captureRequestPayload: attributes.error_monitoring.capture_request_payload,
+            redactRequestPayloadFields: attributes.error_monitoring.redact_request_payload_fields,
+            redactHeaders: attributes.error_monitoring.redact_headers,
+            redactCommandInputFields: attributes.error_monitoring.redact_command_input_fields,
           }
         : null,
     }

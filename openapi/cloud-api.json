@@ -18712,6 +18712,48 @@
         "enum": ["all", "specific"],
         "title": "EnvironmentInternalNetworkingAccessLevel"
       },
+      "EnvironmentErrorMonitoringResource": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Whether error monitoring captures the application's errors as issues."
+          },
+          "capture_request_payload": {
+            "type": "boolean",
+            "description": "Whether error reports include the request payload, which can contain personal data."
+          },
+          "redact_request_payload_fields": {
+            "type": "array",
+            "description": "The request payload fields whose values are redacted from error reports.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "redact_headers": {
+            "type": "array",
+            "description": "The request headers whose values are redacted from error reports.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "redact_command_input_fields": {
+            "type": "array",
+            "description": "The command arguments and options whose values are redacted from error reports.",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "enabled",
+          "capture_request_payload",
+          "redact_request_payload_fields",
+          "redact_headers",
+          "redact_command_input_fields"
+        ],
+        "title": "EnvironmentErrorMonitoringResource"
+      },
       "EnvironmentResource": {
         "type": "object",
         "properties": {
@@ -18888,6 +18930,10 @@
                   }
                 },
                 "required": ["enabled", "hostname", "access_level", "environment_ids"]
+              },
+              "error_monitoring": {
+                "description": "The environment's error monitoring settings, which turn errors into issues. Only present when error monitoring is available for your organization and the environment's framework. Changes take effect on the next deployment.",
+                "$ref": "#\/components\/schemas\/EnvironmentErrorMonitoringResource"
               },
               "": {
                 "anyOf": [

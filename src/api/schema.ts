@@ -4146,6 +4146,19 @@ export interface components {
      * @enum {string}
      */
     EnvironmentInternalNetworkingAccessLevel: 'all' | 'specific'
+    /** EnvironmentErrorMonitoringResource */
+    EnvironmentErrorMonitoringResource: {
+      /** @description Whether error monitoring captures the application's errors as issues. */
+      enabled: boolean
+      /** @description Whether error reports include the request payload, which can contain personal data. */
+      capture_request_payload: boolean
+      /** @description The request payload fields whose values are redacted from error reports. */
+      redact_request_payload_fields: string[]
+      /** @description The request headers whose values are redacted from error reports. */
+      redact_headers: string[]
+      /** @description The command arguments and options whose values are redacted from error reports. */
+      redact_command_input_fields: string[]
+    }
     /** EnvironmentResource */
     EnvironmentResource: {
       id: string
@@ -4212,6 +4225,8 @@ export interface components {
           /** @description The IDs of the environments that can send internal traffic to this environment. Empty unless `access_level` is `specific`. */
           environment_ids: string[]
         }
+        /** @description The environment's error monitoring settings, which turn errors into issues. Only present when error monitoring is available for your organization and the environment's framework. Changes take effect on the next deployment. */
+        error_monitoring?: components['schemas']['EnvironmentErrorMonitoringResource']
         network_settings: {
           cache: {
             strategy: string

@@ -224,7 +224,8 @@
       "modelGatewayKeyId",
       "bucketIds",
       "secrets",
-      "resend"
+      "resend",
+      "errorMonitoring"
     ],
     "environment-metrics": [
       "period",

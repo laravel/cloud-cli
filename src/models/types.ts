@@ -49,6 +49,15 @@ export type EnvironmentResend = {
   keyName: string
 }
 
+export type EnvironmentErrorMonitoring = {
+  enabled: boolean
+  /** Whether error reports carry the request payload, which can hold personal data. */
+  captureRequestPayload: boolean
+  redactRequestPayloadFields: string[]
+  redactHeaders: string[]
+  redactCommandInputFields: string[]
+}
+
 export type Application = {
   id: string
   name: string
@@ -154,6 +163,8 @@ export type Environment = {
   secrets: Secret[]
   /** Null when Resend is not attached. */
   resend: EnvironmentResend | null
+  /** Null when error monitoring is not available to the organization or the framework. */
+  errorMonitoring: EnvironmentErrorMonitoring | null
 }
 
 export type Deployment = {
