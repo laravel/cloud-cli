@@ -147,7 +147,7 @@ describe('environment:get', () => {
     const run = await runCloud(['environment:get', 'env-1'], { ...ORGANIZATION, ...READ })
 
     expect(run.to('GET /environments/{environment}')[0]?.query.get('include')).toBe(
-      'application,branch,buckets,cache,currentDeployment,database,instances,modelGatewayKey,primaryDomain,websocketApplication',
+      'application,branch,bucketKeys,buckets,cache,currentDeployment,database,instances,modelGatewayKey,primaryDomain,websocketApplication',
     )
   })
 })
@@ -1416,6 +1416,7 @@ describe('environment:update --bucket-keys', () => {
   const withBuckets = res('environments', 'env-1', ENVIRONMENT.attributes, {
     ...ENVIRONMENT.relationships,
     buckets: rels('buckets', ['fls-1']),
+    bucketKeys: rels('filesystemKeys', ['flsk-1']),
   })
   const ATTACHED = {
     ...ORGANIZATION,
@@ -1448,7 +1449,7 @@ describe('environment:update --bucket-keys', () => {
     })
 
     succeeded(run)
-    expect(run.payload).toMatchObject({ bucketIds: ['fls-1'] })
+    expect(run.payload).toMatchObject({ bucketIds: ['fls-1'], bucketKeyIds: ['flsk-1'] })
   })
 
   it('needs --force to replace buckets already attached', async () => {

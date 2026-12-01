@@ -166,8 +166,10 @@ export type Environment = {
   cacheId: string | null
   websocketApplicationId: string | null
   modelGatewayKeyId: string | null
-  /** The attached buckets. The API does not say which key or disk each one uses. */
+  /** The attached buckets. */
   bucketIds: string[]
+  /** The bucket keys the attached buckets are mounted with, one per bucket. */
+  bucketKeyIds: string[]
   secrets: Secret[]
   /** Null when Resend is not attached. */
   resend: EnvironmentResend | null

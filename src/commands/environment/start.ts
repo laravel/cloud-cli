@@ -52,10 +52,7 @@ export default class EnvironmentStart extends CloudCommand {
         return null
       }
 
-      // The vendored spec predates the 202, so its type names only a deployment.
-      const type: string = data.data.type
-
-      return type === 'queuedDeployments'
+      return data.data.type === 'queuedDeployments'
         ? { queued: true as const, id: data.data.id }
         : { queued: false as const, deployment: await fetchDeployment(context, data.data.id) }
     })

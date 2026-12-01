@@ -7486,6 +7486,8 @@
                   "database",
                   "cache",
                   "buckets",
+                  "bucketKeys",
+                  "automation",
                   "websocketApplication",
                   "modelGatewayKey",
                   "secrets"
@@ -7876,6 +7878,8 @@
                   "database",
                   "cache",
                   "buckets",
+                  "bucketKeys",
+                  "automation",
                   "websocketApplication",
                   "modelGatewayKey",
                   "secrets"
@@ -8143,6 +8147,46 @@
                     }
                   },
                   "required": ["data"]
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "The deployment was queued until the environment's resources are ready.",
+            "content": {
+              "application\/vnd.api+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#\/components\/schemas\/QueuedDeploymentResource"
+                    },
+                    "included": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "$ref": "#\/components\/schemas\/EnvironmentResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/UserResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/DeploymentResource"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "required": ["data"]
+                }
+              }
+            },
+            "headers": {
+              "Content-Location": {
+                "description": "The URL of the queued deployment.",
+                "schema": {
+                  "type": "string"
                 }
               }
             }
@@ -19278,6 +19322,36 @@
                 },
                 "required": ["data"]
               },
+              "bucketKeys": {
+                "type": "object",
+                "description": "Each key's identifier meta holds the disk it is mounted as and whether it is the default disk.",
+                "properties": {
+                  "data": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#\/components\/schemas\/FilesystemKeyResourceIdentifier"
+                    }
+                  }
+                },
+                "required": ["data"]
+              },
+              "automation": {
+                "type": "object",
+                "description": "Automations have no view policy, so the edit permission on the automation's source environment decides access, as it does in the MCP tools.",
+                "properties": {
+                  "data": {
+                    "anyOf": [
+                      {
+                        "$ref": "#\/components\/schemas\/AutomationResourceIdentifier"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": ["data"]
+              },
               "websocketApplication": {
                 "type": "object",
                 "properties": {
@@ -24234,6 +24308,20 @@
         "type": "string",
         "enum": ["openai", "anthropic"],
         "title": "ModelGatewayFormat"
+      },
+      "AutomationResourceIdentifier": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["automations"]
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": ["type", "id"],
+        "title": "AutomationResourceIdentifier"
       }
     },
     "responses": {
