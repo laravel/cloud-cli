@@ -117,6 +117,7 @@ export const EnvironmentModel: Model<Environment, 'environments'> = defineModel<
     'slug',
     'statusEnum',
     'createdFromAutomation',
+    'usesVanityDomain',
     'vanityDomain',
     'phpMajorVersion',
     'nodeVersion',
@@ -137,8 +138,10 @@ export const EnvironmentModel: Model<Environment, 'environments'> = defineModel<
     'usesReadOnlyBuildToken',
     'postDeployCommand',
     'usesHttpBasicAuth',
+    'usesNightwatch',
     'internalNetworking',
     'clusterId',
+    'edgeNetworkId',
     'awsRoleArn',
     'awsTrustPolicy',
     'displayName',
@@ -193,6 +196,7 @@ export const EnvironmentModel: Model<Environment, 'environments'> = defineModel<
       slug: attributes?.slug ?? '',
       statusEnum: (attributes?.status ?? 'stopped') as EnvironmentStatus,
       createdFromAutomation: attributes?.created_from_automation ?? false,
+      usesVanityDomain: attributes?.uses_vanity_domain ?? false,
       vanityDomain,
       phpMajorVersion: attributes?.php_major_version ?? '',
       nodeVersion: attributes?.node_version ?? null,
@@ -213,6 +217,7 @@ export const EnvironmentModel: Model<Environment, 'environments'> = defineModel<
       usesReadOnlyBuildToken: attributes?.uses_read_only_build_token ?? false,
       postDeployCommand: attributes?.post_deploy_command ?? null,
       usesHttpBasicAuth: attributes?.uses_http_basic_auth ?? false,
+      usesNightwatch: attributes?.uses_nightwatch ?? false,
       internalNetworking: attributes?.internal_networking
         ? {
             enabled: attributes.internal_networking.enabled,
@@ -222,6 +227,7 @@ export const EnvironmentModel: Model<Environment, 'environments'> = defineModel<
           }
         : null,
       clusterId: attributes?.cluster_id ?? null,
+      edgeNetworkId: attributes?.edge_network_id ?? null,
       awsRoleArn: attributes?.aws_role_arn ?? null,
       awsTrustPolicy: attributes?.aws_trust_policy ?? null,
       displayName: attributes?.display_name ?? null,

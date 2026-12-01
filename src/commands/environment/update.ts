@@ -664,13 +664,12 @@ const FIELDS: readonly Field[] = [
     (environment) => environment.usesHttpBasicAuth,
   ),
   HTTP_BASIC_AUTH_PASSWORD,
-  // The resource carries the domain whether or not it is in use, so its presence says nothing.
   toggle(
     'uses_vanity_domain',
     'vanity-domain',
     'Vanity domain',
     'Use a vanity domain?',
-    () => null,
+    (environment) => environment.usesVanityDomain,
   ),
   {
     key: 'nightwatch_token',

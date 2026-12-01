@@ -18786,11 +18786,19 @@
                 "type": ["string", "null"],
                 "description": "The identifier of the dedicated cluster the environment runs on. `null` on shared compute."
               },
+              "edge_network_id": {
+                "type": ["string", "null"],
+                "description": "The identifier of the edge network the environment serves traffic through. `null` when it has none."
+              },
               "created_from_automation": {
                 "type": "boolean"
               },
               "pull_request": {
                 "type": "null"
+              },
+              "uses_vanity_domain": {
+                "type": "boolean",
+                "description": "Whether the environment is served on its vanity domain. `vanity_domain` keeps its value while this is `false`."
               },
               "vanity_domain": {
                 "type": "string"
@@ -18874,6 +18882,10 @@
               "uses_purge_edge_cache_on_deploy": {
                 "type": "boolean",
                 "description": "Whether each deployment purges the environment's edge cache. Changes take effect on the next deployment."
+              },
+              "uses_nightwatch": {
+                "type": "boolean",
+                "description": "Whether Laravel Nightwatch monitoring is on. The Nightwatch token is never returned."
               },
               "uses_read_only_build_token": {
                 "type": "boolean",
@@ -19071,8 +19083,10 @@
               "status",
               "color",
               "cluster_id",
+              "edge_network_id",
               "created_from_automation",
               "pull_request",
+              "uses_vanity_domain",
               "vanity_domain",
               "framework",
               "language",
@@ -19093,6 +19107,7 @@
               "uses_read_only_build_token",
               "deploy_hook_url",
               "uses_http_basic_auth",
+              "uses_nightwatch",
               "resend",
               "internal_networking",
               null,
