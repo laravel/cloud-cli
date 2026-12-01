@@ -258,8 +258,12 @@ export type DatabaseCluster = {
   id: string
   name: string
   type: string
+  /** The engine version, such as `8.0` for MySQL; one of the values create accepts. */
+  version: string | null
   status: string
   region: string
+  /** The dedicated cluster the database runs on; null on shared infrastructure. */
+  clusterId: string | null
   config: Record<string, unknown>
   connection: Record<string, unknown>
   createdAt: string | null

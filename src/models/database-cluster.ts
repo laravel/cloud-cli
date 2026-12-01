@@ -17,8 +17,10 @@ export const DatabaseClusterModel = defineModel<DatabaseCluster>()({
     'id',
     'name',
     'type',
+    'version',
     'status',
     'region',
+    'clusterId',
     'config',
     'connection',
     'createdAt',
@@ -35,8 +37,10 @@ export const DatabaseClusterModel = defineModel<DatabaseCluster>()({
     id: resource.id,
     name: resource.attributes?.name ?? '',
     type: resource.attributes?.type ?? '',
+    version: resource.attributes?.version ?? null,
     status: resource.attributes?.status ?? '',
     region: resource.attributes?.region ?? '',
+    clusterId: resource.attributes?.cluster_id ?? null,
     config: undeclaredRecord(resource.attributes, 'config'),
     connection: undeclaredRecord(resource.attributes, 'connection'),
     createdAt: resource.attributes?.created_at ?? null,
@@ -50,7 +54,7 @@ export const DatabaseClusterModel = defineModel<DatabaseCluster>()({
   }),
 })
 
-/** The spec types it a string; a boolean or `"1"` arrives as often as `"true"`. */
+/** The spec types it a boolean, but the API has sent `"true"` and `"1"` as well; read all three. */
 function readSupportsPitr(value: unknown): boolean | null {
   if (typeof value === 'boolean') {
     return value

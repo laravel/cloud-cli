@@ -16873,11 +16873,19 @@
               "type": {
                 "$ref": "#\/components\/schemas\/DatabaseType"
               },
+              "version": {
+                "type": ["string", "null"],
+                "description": "The database engine version, such as `8.0` for MySQL. Takes the values create accepts as `version`."
+              },
               "status": {
                 "$ref": "#\/components\/schemas\/DatabaseStatus"
               },
               "region": {
                 "$ref": "#\/components\/schemas\/CloudRegion"
+              },
+              "cluster_id": {
+                "type": ["string", "null"],
+                "description": "The identifier of the dedicated cluster the database runs on. `null` on shared infrastructure."
               },
               "created_at": {
                 "type": ["string", "null"],
@@ -17065,10 +17073,11 @@
                 }
               },
               "supports_pitr": {
-                "type": "string"
+                "type": "boolean"
               },
               "earliest_restore_time": {
-                "type": ["string", "null"]
+                "type": ["string", "null"],
+                "format": "date-time"
               },
               "connection": {
                 "type": "object",
@@ -17139,8 +17148,10 @@
             "required": [
               "name",
               "type",
+              "version",
               "status",
               "region",
+              "cluster_id",
               "created_at",
               "config",
               "supports_pitr",
