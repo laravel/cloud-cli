@@ -8,6 +8,7 @@ import { resolver } from './resolve.js'
 import type { ResolverContext } from './resolvers.js'
 
 export type DatabaseClusterFilters = {
+  name?: string | undefined
   type?: string | undefined
   region?: string | undefined
   status?: string | undefined
@@ -22,6 +23,7 @@ export const fetchDatabaseClusters = async (
     params: {
       query: {
         include: ['databases'],
+        ...(filters.name === undefined ? {} : { 'filter[name]': filters.name }),
         ...(filters.type === undefined ? {} : { 'filter[type]': filters.type }),
         ...(filters.region === undefined ? {} : { 'filter[region]': filters.region }),
         ...(filters.status === undefined ? {} : { 'filter[status]': filters.status }),
@@ -67,6 +69,7 @@ export const resolveDatabaseCluster = resolver<DatabaseCluster>({
   id: (cluster) => cluster.id,
   name: (cluster) => cluster.name,
   fetchOne,
-  fetchPage: (context, page) => fetchDatabaseClusters(context, page),
+  fetchPage: (context, page, name) => fetchDatabaseClusters(context, page, { name }),
+  filtersByName: true,
   columns: DATABASE_CLUSTER_COLUMNS,
 })

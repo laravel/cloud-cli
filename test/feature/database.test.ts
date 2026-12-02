@@ -484,6 +484,24 @@ describe('database-cluster:list', () => {
     expect(blank.to('GET /databases/clusters')[0]?.query.has('filter[status]')).toBe(false)
   })
 
+  it('sends a name filter', async () => {
+    const run = await runCloud(['database-cluster:list', '--name=prim'], {
+      ...ORGANIZATION,
+      ...READ,
+    })
+
+    succeeded(run)
+    expect(run.to('GET /databases/clusters')[0]?.query.get('filter[name]')).toBe('prim')
+  })
+
+  it('finds a cluster by name through the filter', async () => {
+    const run = await runCloud(['database-cluster:get', 'primary'], { ...ORGANIZATION, ...READ })
+
+    succeeded(run)
+    expect(run.payload).toMatchObject({ id: 'db-1', name: 'primary' })
+    expect(run.to('GET /databases/clusters')[0]?.query.get('filter[name]')).toBe('primary')
+  })
+
   it('refuses a status the API does not have, before any request', async () => {
     const run = await runCloud(['database-cluster:list', '--status=sleeping'], {
       ...ORGANIZATION,
