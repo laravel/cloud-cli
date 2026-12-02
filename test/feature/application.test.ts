@@ -177,6 +177,29 @@ describe('application:create', () => {
     })
   })
 
+  it('takes every provider the API names, GitHub Enterprise included', async () => {
+    const run = await runCloud(
+      [
+        'application:create',
+        '--name=Store',
+        '--repository=laravel/store',
+        '--region=us-east-2',
+        '--source-provider=github_enterprise',
+      ],
+      {
+        ...ORGANIZATION,
+        'GET /meta/regions': { data: [{ name: 'us-east-2', label: 'Ohio' }] },
+        'POST /applications': one(WITH_RELATIONS, [organization()]),
+        ...READ,
+      },
+    )
+
+    succeeded(run)
+    expect(run.to('POST /applications')[0]?.body).toMatchObject({
+      source_control_provider_type: 'github_enterprise',
+    })
+  })
+
   it('omits root_directory rather than sending an empty one', async () => {
     const run = await runCloud(
       [
@@ -234,6 +257,22 @@ describe('application:update', () => {
 
     succeeded(run)
     expect(run.to('PATCH /applications/{application}')[0]?.body).toEqual({ name: 'Shop' })
+  })
+
+  it('sends a GitHub Enterprise source provider', async () => {
+    const run = await runCloud(
+      ['application:update', 'app-1', '--source-provider=github_enterprise', '--force'],
+      {
+        ...ORGANIZATION,
+        ...READ,
+        'PATCH /applications/{application}': one(WITH_RELATIONS, [organization()]),
+      },
+    )
+
+    succeeded(run)
+    expect(run.to('PATCH /applications/{application}')[0]?.body).toEqual({
+      source_control_provider_type: 'github_enterprise',
+    })
   })
 
   it('uploads the avatar as multipart form data, not JSON:API', async () => {

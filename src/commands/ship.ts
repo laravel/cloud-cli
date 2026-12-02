@@ -102,7 +102,7 @@ export default class Ship extends CloudCommand {
     }),
     'source-provider': Flags.string({
       description:
-        'Source provider (github, gitlab, gitlab_self_hosted, bitbucket). Default: detected from the origin remote',
+        'Source provider (github, github_enterprise, gitlab, gitlab_self_hosted, bitbucket). Default: detected from the origin remote',
     }),
   }
 

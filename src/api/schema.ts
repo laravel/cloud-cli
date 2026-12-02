@@ -5155,7 +5155,12 @@ export interface components {
      * SourceControlProviderType
      * @enum {string}
      */
-    SourceControlProviderType: 'github' | 'gitlab' | 'gitlab_self_hosted' | 'bitbucket'
+    SourceControlProviderType:
+      | 'github'
+      | 'github_enterprise'
+      | 'gitlab'
+      | 'gitlab_self_hosted'
+      | 'bitbucket'
     /**
      * SqsQueueStatus
      * @enum {string}
@@ -16583,7 +16588,7 @@ export const simplifiedDomainResourceTypeValues: ReadonlyArray<
 > = ['domains']
 export const sourceControlProviderTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['SourceControlProviderType']
-> = ['github', 'gitlab', 'gitlab_self_hosted', 'bitbucket']
+> = ['github', 'github_enterprise', 'gitlab', 'gitlab_self_hosted', 'bitbucket']
 export const sqsQueueStatusValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['SqsQueueStatus']
 > = ['creating', 'updating', 'available', 'deleting', 'deleted', 'unknown']

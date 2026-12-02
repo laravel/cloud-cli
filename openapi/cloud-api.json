@@ -22166,7 +22166,7 @@
       },
       "SourceControlProviderType": {
         "type": "string",
-        "enum": ["github", "gitlab", "gitlab_self_hosted", "bitbucket"],
+        "enum": ["github", "github_enterprise", "gitlab", "gitlab_self_hosted", "bitbucket"],
         "title": "SourceControlProviderType"
       },
       "SqsQueueStatus": {
