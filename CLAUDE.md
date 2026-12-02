@@ -645,6 +645,10 @@ A form field marked `sensitive` is reported as `*****` in the headless error pay
 in CI logs. `secret:create`, `secret:update` and `environment:variables` mark their values.
 `test/unit/masking.test.ts` covers all of this.
 
+**A model that nests a masked model calls that model's `mask`.** A model with no `mask` prints
+what it nests in the clear, which is how `instance:get` printed its environment's variables.
+`test/unit/nested-masks.test.ts` fails a model that builds a masked model and never masks it.
+
 ## Views
 
 A view is Baton's `View`: a state, a `render(state, columns)` returning `Lines`, a `keypress` and a
