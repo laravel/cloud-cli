@@ -20,6 +20,7 @@ const fixes = {
   pagination: [],
   responses: [],
   namedEnums: [],
+  includes: [],
 }
 
 const resolveRef = (ref) => {
@@ -272,6 +273,38 @@ const restoreResourceResponses = () => {
 }
 
 /**
+ * The Model gateway key routes stopped declaring `include` when they joined the export, though
+ * the list's own description still says to include `environments`, both answers still declare
+ * `included` environments, and the resource keeps its `environments` relationship. Without it the
+ * typed client refuses the one way to learn which environments a key is attached to.
+ */
+const KEY_INCLUDES = ['/model-gateway/keys', '/model-gateway/keys/{modelGatewayKey}']
+
+const restoreKeyIncludes = () => {
+  for (const path of KEY_INCLUDES) {
+    const operation = spec.paths?.[path]?.get
+
+    if (operation === undefined) {
+      continue
+    }
+
+    const parameters = (operation.parameters ??= [])
+
+    if (parameters.some((parameter) => parameter.in === 'query' && parameter.name === 'include')) {
+      continue
+    }
+
+    parameters.push({
+      name: 'include',
+      in: 'query',
+      schema: { type: 'array', items: { type: 'string', enum: ['environments'] } },
+      explode: false,
+    })
+    fixes.includes.push(`GET ${path}: restored include=environments`)
+  }
+}
+
+/**
  * Every list endpoint answers with a Laravel paginator — `links`, `meta.current_page`,
  * `meta.last_page` — and not one declares the `page` that moves it. Without it the typed client
  * refuses the only way to reach anything past the first 100. `per_page` is declared too: the API
@@ -362,6 +395,7 @@ fixRequestSchemas()
 addPageParameters()
 restoreResourceResponses()
 restoreTopUpResponse()
+restoreKeyIncludes()
 nameParameterEnums()
 
 writeFileSync(OUT, `${JSON.stringify(spec, null, 2)}\n`)

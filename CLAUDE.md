@@ -720,6 +720,8 @@ so it goes quiet when upstream fixes them:
    narrower one into `ModelGatewayPeriod`.
 6. The Model gateway top-up answers `202` with the credits, not a bare `200` object, and its
    `threshold_cents` is required only with `auto_top_up`.
+7. The Model gateway key `GET`s lost `include`, though the list still says to include
+   `environments` and both answers still carry them; `include=environments` is restored.
 
 **Correct a schema; don't relax it.** Making `version` optional once hid a bug where every
 `database-cluster:create` failed.

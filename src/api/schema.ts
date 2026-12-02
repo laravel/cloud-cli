@@ -517,7 +517,7 @@ export interface paths {
      * Get database cluster metrics
      * @description Get metrics for a specific database cluster.
      *
-     *     `replica_lag` is always empty on this endpoint, and `connections` is only populated for AWS RDS clusters.
+     *     `replica_lag` is always empty on this endpoint. `connections` is only populated for AWS RDS and Laravel MySQL clusters, and is empty while live connection data is unavailable.
      */
     get: operations['public.databases.clusters.metrics']
     put?: never
@@ -1177,6 +1177,46 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/environments/{environment}/open-pull-requests': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List open pull requests
+     * @description Get a list of all open pull requests for the given environment, with the preview status of each one. Pull requests from forks are not included. The list is cached for one minute, and `meta.truncated` is `true` when it does not include every open pull request. Returns `503` when the source control provider is unavailable or rate limited.
+     */
+    get: operations['public.environments.open-pull-requests.index']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/environments/{environment}/open-pull-requests/{number}/preview': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Create pull request preview
+     * @description Create a preview environment for an open pull request of the given environment. The preview uses the settings of the given automation, or of the environment's default pull request automation when none is given. A pull request that doesn't match the automation's branch filter is added to it as an exception. The preview is created in the background, and its progress is shown in the `preview_status` of the list open pull requests endpoint.
+     */
+    post: operations['public.environments.open-pull-requests.preview']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/environments/{environment}': {
     parameters: {
       query?: never
@@ -1216,7 +1256,9 @@ export interface paths {
     put?: never
     /**
      * Start environment
-     * @description Start an environment and trigger a deployment.
+     * @description Start an environment and trigger a deployment. While the environment's resources are still
+     *     provisioning, the deployment is queued instead and a queued deployment is returned with a 202
+     *     status and a `Content-Location` header pointing to it.
      */
     post: operations['public.environments.start']
     delete?: never
@@ -1453,6 +1495,37 @@ export interface paths {
     patch: operations['public.environments.internal-networking.update']
     trace?: never
   }
+  '/environments/{environment}/error-monitoring': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Enable environment error monitoring
+     * @description Turn on error monitoring for an environment so its application's errors are captured as issues. Optionally send
+     *     the request payload and redaction settings to change at the same time. Changes take effect on the next deployment.
+     */
+    post: operations['public.environments.error-monitoring.store']
+    /**
+     * Disable environment error monitoring
+     * @description Turn off error monitoring for an environment so its errors are no longer captured as issues. Its request payload
+     *     and redaction settings are kept for when you enable it again. Changes take effect on the next deployment.
+     */
+    delete: operations['public.environments.error-monitoring.destroy']
+    options?: never
+    head?: never
+    /**
+     * Update environment error monitoring
+     * @description Change whether error reports include the request payload and which request fields, headers and command input are
+     *     redacted. Only the fields you send change. Error monitoring must be enabled. Changes take effect on the next deployment.
+     */
+    patch: operations['public.environments.error-monitoring.update']
+    trace?: never
+  }
   '/environments/{environment}/instances': {
     parameters: {
       query?: never
@@ -1677,7 +1750,7 @@ export interface paths {
     put?: never
     /**
      * Submit agent feedback
-     * @description Tell the Laravel Cloud team what got in an agent's way: a wrong result, a confusing error, a documentation gap or a missing endpoint, or a question the documentation could not answer. The feedback is sent with the organization and the user who created the API token, so the team can follow up.
+     * @description Tell the Laravel Cloud team what an agent working on its own found missing or unclear in the API: a missing endpoint, a wrong result, a confusing error, a documentation gap, or a question the documentation could not answer. Nobody replies, so this is not a support channel. For help with an application, deployment, billing or account, contact Laravel Cloud support. The feedback is sent with the organization and the user who created the API token.
      *
      *     An organization and a user may each submit 20 per day.
      */
@@ -1752,6 +1825,58 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/model-gateway/keys': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List Model gateway keys
+     * @description List the organization's Model gateway keys, newest first. Revoked keys are listed for 14 days after they were revoked. Include `environments` to get the environments each key is attached to. The response never includes the keys themselves. A key is returned only when it is created.
+     */
+    get: operations['public.model-gateway.keys.index']
+    put?: never
+    /**
+     * Create Model gateway key
+     * @description Create a key to call the Model gateway with. Send it as a bearer token. Set `budget_cents` to cap what the key can spend each billing period. The key is returned only in this response and cannot be retrieved again. To give an environment the key as `LARAVEL_CLOUD_MODEL_GATEWAY_API_KEY`, attach it with `model_gateway_key_id` when you update the environment.
+     */
+    post: operations['public.model-gateway.keys.store']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/model-gateway/keys/{modelGatewayKey}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Get Model gateway key
+     * @description Get a specific Model gateway key. Keys revoked more than 14 days ago are not found. The response does not include the key itself, which is returned only when the key is created.
+     */
+    get: operations['public.model-gateway.keys.show']
+    put?: never
+    post?: never
+    /**
+     * Revoke Model gateway key
+     * @description Revoke a key. The gateway rejects the key from then on, and Laravel Cloud detaches it from every environment. Those environments stop receiving `LARAVEL_CLOUD_MODEL_GATEWAY_API_KEY` from their next deployment. Revoking cannot be undone.
+     */
+    delete: operations['public.model-gateway.keys.destroy']
+    options?: never
+    head?: never
+    /**
+     * Update Model gateway key
+     * @description Rename a key, change its access level or change its budget. A revoked key cannot be updated.
+     */
+    patch: operations['public.model-gateway.keys.update']
+    trace?: never
+  }
   '/model-gateway/credits': {
     parameters: {
       query?: never
@@ -1783,7 +1908,7 @@ export interface paths {
     put?: never
     /**
      * Top up Model Gateway credits
-     * @description Buy Model Gateway credits with the organization's card, and set or turn off the automatic top-up. The payment completes in the background. The credits are added once it succeeds, so `balance_cents` in the response does not include them yet. Returns `409` while an earlier top-up is still waiting on its payment. Until the organization builds up its payment history, top-ups are limited per billing period and the automatic top-up can't be turned on; both return `422`. If the request fails with `503`, the card may still have been charged, so check the balance before you try again.
+     * @description Buy Model Gateway credits with the organization's card, and set or turn off the automatic top-up. The payment completes in the background. The credits are added once it succeeds, so `balance_cents` in the response does not include them yet. Returns `409` while an earlier top-up is still waiting on its payment. The first top-up has to be made in the Laravel Cloud dashboard, where the organization accepts the Model Gateway terms; until then this returns `422`. Until the organization builds up its payment history, top-ups are limited per billing period and the automatic top-up can't be turned on; both return `422`. If the request fails with `503`, the card may still have been charged, so check the balance before you try again.
      */
     post: operations['public.model-gateway.credits.top-ups.store']
     delete?: never
@@ -1872,58 +1997,6 @@ export interface paths {
     patch?: never
     trace?: never
   }
-  '/model-gateway/keys': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * List Model gateway keys
-     * @description List the organization's Model gateway keys, newest first. Revoked keys are listed for 14 days after they were revoked. Include `environments` to get the environments each key is attached to. The response never includes the keys themselves. A key is returned only when it is created.
-     */
-    get: operations['public.model-gateway.keys.index']
-    put?: never
-    /**
-     * Create Model gateway key
-     * @description Create a key to call the Model gateway with. Send it as a bearer token. The key is returned only in this response and cannot be retrieved again. To give an environment the key as `LARAVEL_CLOUD_MODEL_GATEWAY_API_KEY`, attach it with `model_gateway_key_id` when you update the environment.
-     */
-    post: operations['public.model-gateway.keys.store']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/model-gateway/keys/{modelGatewayKey}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Get Model gateway key
-     * @description Get a specific Model gateway key. Keys revoked more than 14 days ago are not found. The response does not include the key itself, which is returned only when the key is created.
-     */
-    get: operations['public.model-gateway.keys.show']
-    put?: never
-    post?: never
-    /**
-     * Revoke Model gateway key
-     * @description Revoke a key. The gateway rejects the key from then on, and Laravel Cloud detaches it from every environment. Those environments stop receiving `LARAVEL_CLOUD_MODEL_GATEWAY_API_KEY` from their next deployment. Revoking cannot be undone.
-     */
-    delete: operations['public.model-gateway.keys.destroy']
-    options?: never
-    head?: never
-    /**
-     * Update Model gateway key
-     * @description Rename a key or change its access level. A revoked key cannot be updated.
-     */
-    patch: operations['public.model-gateway.keys.update']
-    trace?: never
-  }
   '/buckets': {
     parameters: {
       query?: never
@@ -1974,6 +2047,98 @@ export interface paths {
      * @description Update an object storage bucket.
      */
     patch: operations['public.buckets.update']
+    trace?: never
+  }
+  '/organization-domains': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List organization domains
+     * @description List the domains the organization owns, whether bought through Laravel Cloud or registered elsewhere, sorted by name. Include `dnsRecords` to get the DNS records added to each domain.
+     */
+    get: operations['public.organization-domains.index']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/organization-domains/{organizationDomain}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Get an organization domain
+     * @description Get a specific domain the organization owns. Include `dnsRecords` to get the DNS records added to it.
+     */
+    get: operations['public.organization-domains.show']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/organization-domains/{organizationDomain}/dns-records': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List DNS records
+     * @description List the DNS records added to a domain, sorted by name and type. Records Laravel Cloud publishes for the environment hostnames connected to the domain are not included.
+     */
+    get: operations['public.organization-domains.dns-records.index']
+    put?: never
+    /**
+     * Create a DNS record
+     * @description Add a DNS record to a domain. Laravel Cloud publishes it to the domain's zone in the background. A record cannot replace or clash with the records Laravel Cloud publishes for connected environment hostnames, and a CNAME record cannot share its name with another record.
+     */
+    post: operations['public.organization-domains.dns-records.store']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/organization-domains/{organizationDomain}/dns-records/{dnsRecord}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Get a DNS record
+     * @description Get a specific DNS record added to a domain.
+     */
+    get: operations['public.organization-domains.dns-records.show']
+    /**
+     * Update a DNS record
+     * @description Replace a DNS record on a domain with the given one. Fields left out are cleared. Laravel Cloud publishes the change to the domain's zone in the background.
+     */
+    put: operations['public.organization-domains.dns-records.update']
+    post?: never
+    /**
+     * Delete a DNS record
+     * @description Delete a DNS record from a domain. Laravel Cloud removes it from the domain's zone in the background.
+     */
+    delete: operations['public.organization-domains.dns-records.destroy']
+    options?: never
+    head?: never
+    patch?: never
     trace?: never
   }
   '/instances/{instance}/scheduled-commands': {
@@ -2489,15 +2654,15 @@ export interface components {
         region: components['schemas']['CloudRegion']
         root_directory: string | null
         slack_channel: string | null
-        avatar_url: string
+        avatar_url: string | null
         notes?: string | null
-        framework: components['schemas']['Framework']
-        language: components['schemas']['Language']
+        framework: components['schemas']['Framework'] | null
+        language: components['schemas']['Language'] | null
         /** Format: date-time */
         created_at: string | null
         repository: {
           full_name: string
-          default_branch: string
+          default_branch: string | null
         } | null
         /** @description The source control provider of the application's repository: `github`, `gitlab`, `gitlab_self_hosted` or `bitbucket`. `null` without a connected repository. */
         source_control_provider_type: string | null
@@ -2535,6 +2700,74 @@ export interface components {
       key_name?: string | null
       reuse_key_id?: string | null
     }
+    /**
+     * AutomationDeployStrategy
+     * @enum {string}
+     */
+    AutomationDeployStrategy: 'none' | 'auto'
+    /**
+     * AutomationExceptionTracking
+     * @enum {string}
+     */
+    AutomationExceptionTracking: 'inherit' | 'enabled' | 'disabled'
+    /**
+     * AutomationFilterType
+     * @enum {string}
+     */
+    AutomationFilterType:
+      | 'none'
+      | 'starts_with'
+      | 'doesnt_start_with'
+      | 'ends_with'
+      | 'doesnt_end_with'
+      | 'contains'
+      | 'doesnt_contain'
+      | 'regex'
+      | 'doesnt_match_regex'
+    /** AutomationResource */
+    AutomationResource: {
+      id: string
+      /** @enum {string} */
+      type: 'automations'
+      attributes?: {
+        name: string
+        filter_type: components['schemas']['AutomationFilterType']
+        filter_pattern: string | null
+        compute: components['schemas']['ReplicationOption'] | null
+        database: components['schemas']['ReplicationOption'] | null
+        cache: components['schemas']['ReplicationOption'] | null
+        filesystem: components['schemas']['ReplicationOption'] | null
+        websockets: components['schemas']['ReplicationOption'] | null
+        email: components['schemas']['ReplicationOption'] | null
+        variable_strategy: components['schemas']['AutomationVariableStrategy']
+        deploy_strategy: components['schemas']['AutomationDeployStrategy']
+        deploy_command: string | null
+        destroy_strategy: components['schemas']['DestroyStrategy']
+        exception_tracking: components['schemas']['AutomationExceptionTracking']
+        uses_http_basic_auth: boolean
+        /** Format: date-time */
+        created_at: string | null
+      }
+      relationships?: {
+        environment?: {
+          data: components['schemas']['EnvironmentResourceIdentifier'] | null
+        }
+        secrets?: {
+          data: components['schemas']['SecretResourceIdentifier'][]
+        }
+      }
+    }
+    /** AutomationResourceIdentifier */
+    AutomationResourceIdentifier: {
+      /** @enum {string} */
+      type: 'automations'
+      id: string
+    }
+    /**
+     * AutomationVariableStrategy
+     * @enum {string}
+     */
+    AutomationVariableStrategy: 'inherit' | 'override'
     /** BackgroundProcessResource */
     BackgroundProcessResource: {
       id: string
@@ -2642,6 +2875,7 @@ export interface components {
           /** @constant */
           protocol: 'redis'
           username?: string | null
+          password?: string | null
         }
       }
       relationships?: {
@@ -2860,7 +3094,7 @@ export interface components {
     CreateApplicationRequest: {
       serving?: {
         mode: components['schemas']['ServingMode']
-        root: string | null
+        root?: string | null
       }
       starter_kit?: components['schemas']['StarterKit'] | null
       /** @description Optional build command. Omit it or send null to skip the build command for a static website. */
@@ -2951,7 +3185,7 @@ export interface components {
     CreateEnvironmentRequest: {
       serving?: {
         mode: components['schemas']['ServingMode']
-        root: string | null
+        root?: string | null
       }
       /** @description Optional build command. Omit it or send null to skip the build command for a static website. */
       build_command?: string | null
@@ -3001,13 +3235,15 @@ export interface components {
       scaling_memory_threshold_percentage?: number | null
       /**
        * @description How long a message stays hidden from other workers while one is processing it. Only available when the
-       *     organization has the advanced managed queues entitlement; ignored otherwise, and the platform manages it.
+       *     organization has the advanced managed queues entitlement. Without it, the platform manages the value (180),
+       *     and any other value is rejected.
        * @example 180
        */
       visibility_timeout?: number | null
       /**
        * @description The time a worker has to finish its current job before being forcefully shut down. Only available when the
-       *     organization has the advanced managed queues entitlement; ignored otherwise, and the platform manages it.
+       *     organization has the advanced managed queues entitlement. Without it, the platform manages the value (the
+       *     size's default), and any other value is rejected.
        * @example 90
        */
       shutdown_timeout?: number | null
@@ -3042,6 +3278,7 @@ export interface components {
           backoff?: number
           /**
            * @description Number of seconds to sleep when no jobs are available. Only applicable for 'worker' type background processes.
+           *     Managed queue workers never sleep, so they only accept 0.
            * @example 3
            */
           sleep?: number
@@ -3065,16 +3302,21 @@ export interface components {
       /** @description How often, in seconds (1–60), the queue is polled for new jobs. Null for non-queue instances. */
       polling_interval?: number | null
     }
+    /** CreatePullRequestPreviewRequest */
+    CreatePullRequestPreviewRequest: {
+      /** @description The identifier of the pull request automation whose settings the preview uses. Defaults to the automation whose branch filter the pull request matches, or the first automation by name when none matches. */
+      automation_id?: string | null
+    }
     /** CreateScheduledCommandRequest */
     CreateScheduledCommandRequest: {
       /**
        * @description A friendly name for the scheduled command.
-       * @example Prune stale models
+       * @example Clear expired sessions
        */
       name?: string | null
       /**
        * @description The command to run. Each command can only be scheduled once per instance.
-       * @example php artisan model:prune
+       * @example python manage.py clearsessions
        */
       command: string
       /**
@@ -3229,6 +3471,7 @@ export interface components {
           /** @enum {string} */
           driver: 'mysql' | 'pgsql'
           username?: string
+          password?: string
         }
       }
       relationships?: {
@@ -3250,7 +3493,8 @@ export interface components {
       type: 'databaseSchemas'
       attributes?: {
         name: string
-        status: string
+        /** @enum {string} */
+        status: 'creating' | 'available'
         /** Format: date-time */
         created_at: string | null
       }
@@ -3450,6 +3694,16 @@ export interface components {
      */
     DeploymentTrigger: 'patch'
     /**
+     * DestroyStrategy
+     * @enum {string}
+     */
+    DestroyStrategy: 'none' | 'all'
+    /**
+     * DnsRecordType
+     * @enum {string}
+     */
+    DnsRecordType: 'A' | 'AAAA' | 'CNAME' | 'TXT' | 'MX' | 'SRV' | 'CAA' | 'NS' | 'SOA'
+    /**
      * DomainActionRequired
      * @enum {string}
      */
@@ -3464,6 +3718,11 @@ export interface components {
      * @enum {string}
      */
     DomainRedirect: 'root_to_www' | 'www_to_root'
+    /**
+     * DomainRegistrationStatus
+     * @enum {string}
+     */
+    DomainRegistrationStatus: 'pending' | 'registered' | 'failed' | 'expired' | 'transferred'
     /** DomainResource */
     DomainResource: {
       id: string
@@ -3487,10 +3746,30 @@ export interface components {
             name: string | null
             value: string | null
           }[]
-          pre_verification: string
-          origin: string
-          origin_cname: string
-          dcv: string
+          pre_verification: {
+            /** @constant */
+            type: 'TXT'
+            name: string
+            value: string
+          } | null
+          origin: {
+            /** @constant */
+            type: 'A'
+            name: string
+            value: string
+          } | null
+          origin_cname: {
+            /** @constant */
+            type: 'CNAME'
+            name: string
+            value: string
+          } | null
+          dcv: {
+            /** @constant */
+            type: 'CNAME'
+            name: string
+            value: string
+          } | null
         }
         wildcard: {
           hostname_status: components['schemas']['DomainStatus']
@@ -3503,10 +3782,30 @@ export interface components {
               name: string | null
               value: string | null
             }[]
-            pre_verification: string
-            origin: string
-            origin_cname: string
-            dcv: string
+            pre_verification: {
+              /** @constant */
+              type: 'TXT'
+              name: string
+              value: string
+            } | null
+            origin: {
+              /** @constant */
+              type: 'A'
+              name: string
+              value: string
+            } | null
+            origin_cname: {
+              /** @constant */
+              type: 'CNAME'
+              name: string
+              value: string
+            } | null
+            dcv: {
+              /** @constant */
+              type: 'CNAME'
+              name: string
+              value: string
+            } | null
           }
         } | null
         www: {
@@ -3520,10 +3819,30 @@ export interface components {
               name: string | null
               value: string | null
             }[]
-            pre_verification: string
-            origin: string
-            origin_cname: string
-            dcv: string
+            pre_verification: {
+              /** @constant */
+              type: 'TXT'
+              name: string
+              value: string
+            } | null
+            origin: {
+              /** @constant */
+              type: 'A'
+              name: string
+              value: string
+            } | null
+            origin_cname: {
+              /** @constant */
+              type: 'CNAME'
+              name: string
+              value: string
+            } | null
+            dcv: {
+              /** @constant */
+              type: 'CNAME'
+              name: string
+              value: string
+            } | null
           }
         } | null
         action_required: components['schemas']['DomainActionRequired'] | null
@@ -3932,6 +4251,8 @@ export interface components {
                    *
                    *     | Field | Matches | Operators |
                    *     |---|---|---|
+                   *     | `as_num` | AS num | `equals`, `not_equals`, `greater_than`, `less_than`, `greater_than_or_equal`, `less_than_or_equal`, `in`, `not_in` |
+                   *     | `bot_score` | Bot score | `equals`, `not_equals`, `greater_than`, `less_than`, `greater_than_or_equal`, `less_than_or_equal`, `in`, `not_in` |
                    *     | `cookie` | Cookie | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |
                    *     | `cookie_value` | Cookie value of | `exists`, `not_exists`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |
                    *     | `file_extension` | File extension | `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |
@@ -3944,10 +4265,13 @@ export interface components {
                    *     | `uri_path` | URI path | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |
                    *     | `uri_query_string` | URI query string | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |
                    *     | `user_agent` | User agent | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |
+                   *     | `verified_bot` | Bot verification | `none` |
                    *     | `x_forwarded_for` | X-Forwarded-For | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |
                    * @enum {string}
                    */
                   field:
+                    | 'as_num'
+                    | 'bot_score'
                     | 'cookie'
                     | 'cookie_value'
                     | 'file_extension'
@@ -3960,14 +4284,21 @@ export interface components {
                     | 'uri_path'
                     | 'uri_query_string'
                     | 'user_agent'
+                    | 'verified_bot'
                     | 'x_forwarded_for'
                   /**
                    * @description How to compare the field.
                    *
-                   *     - `wildcard`: wildcard
-                   *     - `strict_wildcard`: strict wildcard
                    *     - `equals`: equals
                    *     - `not_equals`: not equals
+                   *     - `greater_than`: greater than
+                   *     - `less_than`: less than
+                   *     - `greater_than_or_equal`: greater than or equal
+                   *     - `less_than_or_equal`: less than or equal
+                   *     - `in`: in
+                   *     - `not_in`: not in
+                   *     - `wildcard`: wildcard
+                   *     - `strict_wildcard`: strict wildcard
                    *     - `contains`: contains
                    *     - `not_contains`: not contains
                    *     - `matches`: matches
@@ -3978,16 +4309,20 @@ export interface components {
                    *     - `not_end_with`: not end with
                    *     - `exists`: exists
                    *     - `not_exists`: not exists
-                   *     - `in`: in
-                   *     - `not_in`: not in
                    *     - `none`: none
                    * @enum {string}
                    */
                   operator:
-                    | 'wildcard'
-                    | 'strict_wildcard'
                     | 'equals'
                     | 'not_equals'
+                    | 'greater_than'
+                    | 'less_than'
+                    | 'greater_than_or_equal'
+                    | 'less_than_or_equal'
+                    | 'in'
+                    | 'not_in'
+                    | 'wildcard'
+                    | 'strict_wildcard'
                     | 'contains'
                     | 'not_contains'
                     | 'matches'
@@ -3998,8 +4333,6 @@ export interface components {
                     | 'not_end_with'
                     | 'exists'
                     | 'not_exists'
-                    | 'in'
-                    | 'not_in'
                     | 'none'
                   /** @description The entry to match for `key_value` and `key_array` conditions, such as a header name. Header names must be lowercase. */
                   key?: string
@@ -4248,6 +4581,17 @@ export interface components {
         [key: string]: unknown
       }
     }
+    /** EnableEnvironmentErrorMonitoringRequest */
+    EnableEnvironmentErrorMonitoringRequest: {
+      /** @description Whether error reports include the request payload, which can contain personal data. */
+      capture_request_payload?: boolean
+      /** @description The request payload fields whose values are redacted from error reports, in addition to the default fields, which are always redacted. Replaces the fields you added before. */
+      redact_request_payload_fields?: string[]
+      /** @description The request headers whose values are redacted from error reports, in addition to the default headers, which are always redacted. Replaces the headers you added before. */
+      redact_headers?: string[]
+      /** @description The command arguments and options whose values are redacted from error reports, in addition to the default ones, which are always redacted. Replaces the ones you added before. */
+      redact_command_input_fields?: string[]
+    }
     /** EnableEnvironmentInternalNetworkingRequest */
     EnableEnvironmentInternalNetworkingRequest: {
       /** @description Which environments can send internal traffic to this environment: `all` environments on the same cluster, or only the `specific` environments in `environment_ids`. */
@@ -4260,11 +4604,6 @@ export interface components {
      * @enum {string}
      */
     EnvironmentColor: 'blue' | 'green' | 'orange' | 'purple' | 'red' | 'yellow' | 'cyan' | 'gray'
-    /**
-     * EnvironmentInternalNetworkingAccessLevel
-     * @enum {string}
-     */
-    EnvironmentInternalNetworkingAccessLevel: 'all' | 'specific'
     /** EnvironmentErrorMonitoringResource */
     EnvironmentErrorMonitoringResource: {
       /** @description Whether error monitoring captures the application's errors as issues. */
@@ -4278,6 +4617,11 @@ export interface components {
       /** @description The command arguments and options whose values are redacted from error reports. */
       redact_command_input_fields: string[]
     }
+    /**
+     * EnvironmentInternalNetworkingAccessLevel
+     * @enum {string}
+     */
+    EnvironmentInternalNetworkingAccessLevel: 'all' | 'specific'
     /** EnvironmentResource */
     EnvironmentResource: {
       id: string
@@ -4309,7 +4653,7 @@ export interface components {
         build_command: string | null
         node_version: components['schemas']['NodeVersion']
         deploy_command: string | null
-        /** @description The commands that run after the deployment goes live. Not returned for preview environments. */
+        /** @description The commands that run after the deployment goes live. */
         post_deploy_command?: string | null
         start_command: string | null
         /** @description The slugs of the build add-ons installed on the environment, such as `ffmpeg`. */
@@ -4329,17 +4673,17 @@ export interface components {
         uses_deploy_hook: boolean
         /** @description Whether each deployment purges the environment's edge cache. Changes take effect on the next deployment. */
         uses_purge_edge_cache_on_deploy: boolean
-        /** @description Whether Laravel Nightwatch monitoring is on. The Nightwatch token is never returned. */
-        uses_nightwatch: boolean
         /** @description Whether builds clone the repository with a read-only token. Only GitHub repositories support it. */
         uses_read_only_build_token: boolean
         /** @description The URL to send a `POST` request to in order to deploy the environment. `null` when the deploy hook is disabled or the token lacks the `environment_deploy_hook.edit` permission. */
         deploy_hook_url: string | null
         /** @description Whether visitors must sign in with HTTP basic authentication, using the username `admin`. The password is never returned. */
         uses_http_basic_auth: boolean
+        /** @description Whether Laravel Nightwatch monitoring is on. The Nightwatch token is never returned. */
+        uses_nightwatch: boolean
         resend: {
-          from_address: string
-          from_name: string
+          from_address: string | null
+          from_name: string | null
           key_name: string
         } | null
         /** @description The environment's internal networking settings. */
@@ -4354,6 +4698,10 @@ export interface components {
         }
         /** @description The environment's error monitoring settings, which turn errors into issues. Only present when error monitoring is available for your organization and the environment's framework. Changes take effect on the next deployment. */
         error_monitoring?: components['schemas']['EnvironmentErrorMonitoringResource']
+        environment_variables?: {
+          key: string
+          value: string
+        }[]
         network_settings: {
           cache: {
             strategy: string
@@ -4375,17 +4723,13 @@ export interface components {
               per_minute: components['schemas']['RateLimitPerMinute']
               '4xx': boolean
             }
-            under_attack_mode_started_at: string
+            under_attack_mode_started_at: number | null
             block_path: boolean
           }
           content_converter: boolean
         }
         /** Format: date-time */
         created_at: string | null
-        environment_variables?: {
-          key: string
-          value: string
-        }[]
       }
       relationships?: {
         application?: {
@@ -4415,9 +4759,6 @@ export interface components {
         cache?: {
           data: components['schemas']['CacheResourceIdentifier'] | null
         }
-        buckets?: {
-          data: components['schemas']['FilesystemResourceIdentifier'][]
-        }
         /** @description Each key's identifier meta holds the disk it is mounted as and whether it is the default disk. */
         bucketKeys?: {
           data: components['schemas']['FilesystemKeyResourceIdentifier'][]
@@ -4425,6 +4766,9 @@ export interface components {
         /** @description Automations have no view policy, so the edit permission on the automation's source environment decides access, as it does in the MCP tools. */
         automation?: {
           data: components['schemas']['AutomationResourceIdentifier'] | null
+        }
+        buckets?: {
+          data: components['schemas']['FilesystemResourceIdentifier'][]
         }
         websocketApplication?: {
           data: components['schemas']['WebsocketApplicationResourceIdentifier'] | null
@@ -4516,8 +4860,14 @@ export interface components {
         location_hint: components['schemas']['FilesystemLocationHint'] | null
         endpoint: string | null
         url: string | null
-        allowed_origins: null
-        cors_settings: null
+        allowed_origins: unknown[] | null
+        cors_settings: {
+          allowed_origins: unknown[]
+          allowed_methods: unknown[]
+          allowed_headers: unknown[]
+          expose_headers: unknown[]
+          max_age_seconds: number | null
+        } | null
         /** Format: date-time */
         created_at: string | null
       }
@@ -4592,6 +4942,32 @@ export interface components {
       | 'actix'
       | 'warp'
       | 'laravel-rust'
+    /** GatewayModelResource */
+    GatewayModelResource: {
+      /**
+       * @description The model ID to send in requests to the gateway.
+       * @example openai/gpt-oss-120b
+       */
+      id: string
+      name: string
+      provider: components['schemas']['ModelGatewayProvider']
+      provider_label: string
+      /** @description The API format the model is called with: `openai` for Chat Completions, `anthropic` for Messages. */
+      format: components['schemas']['ModelGatewayFormat']
+      /** @description The gateway URL to send requests for this model to. */
+      endpoint: string
+      /** @description Other IDs the gateway accepts for this model. */
+      aliases: string[]
+      /** @description The maximum number of input tokens, or null when unknown. */
+      context_window: number | null
+      /** @description The maximum number of output tokens, or null when unknown. */
+      max_output_tokens: number | null
+      description: string | null
+      /** @description A link to the provider's page about the model, or null. */
+      info_url: string | null
+      /** @description A link to the provider's terms for the model, or null. */
+      terms_url: string | null
+    }
     /** InstanceResource */
     InstanceResource: {
       id: string
@@ -4770,6 +5146,16 @@ export interface components {
      * @enum {string}
      */
     InstanceType: 'app' | 'service' | 'queue' | 'managed_queue'
+    /** JsonApiResource */
+    JsonApiResource: {
+      id: string
+      type: string
+    }
+    /** JsonApiResourceIdentifier */
+    JsonApiResourceIdentifier: {
+      type: string
+      id: string
+    }
     /**
      * Language
      * @enum {string}
@@ -4791,7 +5177,7 @@ export interface components {
       id: string
       type: string
       attributes?: {
-        /** @description The job's display name (typically its class), or null when it cannot be determined from the payload. */
+        /** @description The job's name, such as its class, or null when it is unknown. */
         name: string | null
         queue: string
         /** Format: date-time */
@@ -4806,6 +5192,25 @@ export interface components {
         retry_reserved_until: string | null
       }
     }
+    /** ModelGatewayCreditsResource */
+    ModelGatewayCreditsResource: {
+      /** @description The credits left, in cents, after the usage so far. */
+      balance_cents: number
+      /** @description The automatic top-up, or null when it is off. Laravel Cloud buys `amount_cents` of credits whenever the balance drops below `threshold_cents`. */
+      auto_top_up: {
+        threshold_cents: number
+        amount_cents: number
+      } | null
+      /** @description The smallest top-up you can buy, in cents. */
+      minimum_top_up_cents: number
+      /** @description The lowest threshold an automatic top-up can have, in cents. */
+      minimum_threshold_cents: number
+    }
+    /**
+     * ModelGatewayFormat
+     * @enum {string}
+     */
+    ModelGatewayFormat: 'openai' | 'anthropic'
     /**
      * ModelGatewayKeyAccessLevel
      * @enum {string}
@@ -4858,6 +5263,27 @@ export interface components {
       type: 'model_gateway_keys'
       id: string
     }
+    /**
+     * ModelGatewayProvider
+     * @enum {string}
+     */
+    ModelGatewayProvider:
+      | 'ai21'
+      | 'amazon'
+      | 'anthropic'
+      | 'cohere'
+      | 'deepseek'
+      | 'google'
+      | 'meta'
+      | 'minimax'
+      | 'mistral'
+      | 'moonshotai'
+      | 'nvidia'
+      | 'openai'
+      | 'qwen'
+      | 'writer'
+      | 'xai'
+      | 'zai'
     /**
      * NodeVersion
      * @enum {string}
@@ -4919,6 +5345,142 @@ export interface components {
           }
         | null
     }
+    /** OpenPullRequestResource */
+    OpenPullRequestResource: {
+      number: number
+      title: string | null
+      url: string | null
+      draft: boolean
+      source_branch: string | null
+      /** @description The branch the pull request merges into. Differs from the environment's branch only when `all_target_branches` is `true`. */
+      target_branch: string | null
+      author: {
+        username: string | null
+        name: string | null
+        avatar_url: string | null
+      }
+      updated_at: string | null
+      /** @description Whether the pull request matches the branch filter of the automation in `automation_id`. A preview for a pull request that doesn't match is added to that automation as an exception. */
+      matches: boolean
+      /** @description The identifier of the automation a preview uses by default. `null` when the environment has no pull request automation. */
+      automation_id: string | null
+      /** @description The pull request automations of the environment. `matches` is whether the pull request matches the automation's branch filter, and `can_create_preview` is whether the token can create a preview with the automation. */
+      automations: {
+        id: string
+        name: string
+        matches: boolean
+        can_create_preview: boolean
+      }[]
+      /**
+       * @description The status of the pull request's preview: `none`, `creating` while it is queued, or `created` once its environment exists.
+       * @enum {string}
+       */
+      preview_status: 'none' | 'creating' | 'created'
+      /** @description The identifier of the pull request's preview environment. `null` until the preview is created, or when the token cannot view it. */
+      preview_environment_id: string | null
+    }
+    /** OrganizationDomainDnsRecordRequest */
+    OrganizationDomainDnsRecordRequest: {
+      /**
+       * @description The record type. NS and SOA records are managed by Laravel Cloud.
+       * @enum {string}
+       */
+      type: 'A' | 'AAAA' | 'CNAME' | 'TXT' | 'MX' | 'SRV' | 'CAA'
+      /** @description The record name: `@` for the domain itself, a label relative to the domain such as `www`, or a fully qualified name. A trailing dot marks a name as fully qualified. */
+      name: string
+      /** @description The record value. For SRV records, the target host; for CAA records, the value without quotes. */
+      value: string
+      /** @description The time to live in seconds. Defaults to 300 when omitted. */
+      ttl?: number | null
+      /** @description The priority of an MX or SRV record. */
+      priority?: number | null
+      /** @description The weight of an SRV record. Required for SRV records. */
+      weight?: number | null
+      /** @description The port of an SRV record. Required for SRV records. */
+      port?: number | null
+      /**
+       * @description The tag of a CAA record. Required for CAA records.
+       * @enum {string|null}
+       */
+      tag?: 'issue' | 'issuewild' | 'iodef' | null
+      /**
+       * @description The flags of a CAA record: `0`, or `128` to mark the record critical. Defaults to `0`.
+       * @enum {string|null}
+       */
+      flags?: '0' | '128' | null
+    }
+    /** OrganizationDomainDnsRecordResource */
+    OrganizationDomainDnsRecordResource: {
+      id: string
+      /** @enum {string} */
+      type: 'dns_records'
+      attributes?: {
+        type: components['schemas']['DnsRecordType']
+        /** @description The fully qualified name, lowercase and without a trailing dot. */
+        name: string
+        /** @description The record's value as served. SRV values are `weight port target` and CAA values are `flags tag "value"`. */
+        value: string
+        /** @description The time to live in seconds, or null when the record uses the default of 300. */
+        ttl: number | null
+        /** @description The priority of an MX or SRV record, or null for other types. */
+        priority: number | null
+        /** Format: date-time */
+        created_at: string | null
+        /** Format: date-time */
+        updated_at: string | null
+      }
+      relationships?: {
+        domain?: {
+          data: components['schemas']['OrganizationDomainResourceIdentifier'] | null
+        }
+      }
+    }
+    /** OrganizationDomainDnsRecordResourceIdentifier */
+    OrganizationDomainDnsRecordResourceIdentifier: {
+      /** @enum {string} */
+      type: 'dns_records'
+      id: string
+    }
+    /** OrganizationDomainResource */
+    OrganizationDomainResource: {
+      id: string
+      /** @enum {string} */
+      type: 'organization_domains'
+      attributes?: {
+        name: string
+        /** @description `registered` when the domain was bought through Laravel Cloud, or `external` when it is registered elsewhere. */
+        source: components['schemas']['OrganizationDomainSource']
+        /**
+         * Format: date-time
+         * @description When the domain was confirmed to point at Laravel Cloud's nameservers, or null if it has not been.
+         */
+        nameservers_verified_at: string | null
+        /** @description The registration of a domain bought through Laravel Cloud, or null for an external domain. */
+        registration: {
+          status: components['schemas']['DomainRegistrationStatus']
+          autorenew_enabled: boolean
+          expires_at: string | null
+        } | null
+        /** Format: date-time */
+        created_at: string | null
+      }
+      relationships?: {
+        dnsRecords?: {
+          data: components['schemas']['OrganizationDomainDnsRecordResourceIdentifier'][]
+        }
+      }
+    }
+    /** OrganizationDomainResourceIdentifier */
+    OrganizationDomainResourceIdentifier: {
+      /** @enum {string} */
+      type: 'organization_domains'
+      id: string
+    }
+    /**
+     * OrganizationDomainSource
+     * @enum {string}
+     */
+    OrganizationDomainSource: 'registered' | 'external' | 'subdomain'
     /** OrganizationKeyPairResource */
     OrganizationKeyPairResource: {
       id: string
@@ -5012,6 +5574,17 @@ export interface components {
      * @enum {integer}
      */
     RateLimitPerMinute: 100 | 300 | 500 | 750 | 1000
+    /**
+     * ReplicationOption
+     * @enum {string}
+     */
+    ReplicationOption:
+      | 'same'
+      | 'same_with_prefix'
+      | 'same_downsized'
+      | 'new'
+      | 'new_downsized'
+      | 'new_scale_to_zero'
     /** RepositoryResource */
     RepositoryResource: {
       id: string
@@ -5709,6 +6282,8 @@ export interface components {
                  *
                  *     | Field | Matches | Operators |
                  *     |---|---|---|
+                 *     | `as_num` | AS num | `equals`, `not_equals`, `greater_than`, `less_than`, `greater_than_or_equal`, `less_than_or_equal`, `in`, `not_in` |
+                 *     | `bot_score` | Bot score | `equals`, `not_equals`, `greater_than`, `less_than`, `greater_than_or_equal`, `less_than_or_equal`, `in`, `not_in` |
                  *     | `cookie` | Cookie | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |
                  *     | `cookie_value` | Cookie value of | `exists`, `not_exists`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |
                  *     | `file_extension` | File extension | `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |
@@ -5721,10 +6296,13 @@ export interface components {
                  *     | `uri_path` | URI path | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |
                  *     | `uri_query_string` | URI query string | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |
                  *     | `user_agent` | User agent | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |
+                 *     | `verified_bot` | Bot verification | `none` |
                  *     | `x_forwarded_for` | X-Forwarded-For | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |
                  * @enum {string}
                  */
                 field:
+                  | 'as_num'
+                  | 'bot_score'
                   | 'cookie'
                   | 'cookie_value'
                   | 'file_extension'
@@ -5737,14 +6315,21 @@ export interface components {
                   | 'uri_path'
                   | 'uri_query_string'
                   | 'user_agent'
+                  | 'verified_bot'
                   | 'x_forwarded_for'
                 /**
                  * @description How to compare the field.
                  *
-                 *     - `wildcard`: wildcard
-                 *     - `strict_wildcard`: strict wildcard
                  *     - `equals`: equals
                  *     - `not_equals`: not equals
+                 *     - `greater_than`: greater than
+                 *     - `less_than`: less than
+                 *     - `greater_than_or_equal`: greater than or equal
+                 *     - `less_than_or_equal`: less than or equal
+                 *     - `in`: in
+                 *     - `not_in`: not in
+                 *     - `wildcard`: wildcard
+                 *     - `strict_wildcard`: strict wildcard
                  *     - `contains`: contains
                  *     - `not_contains`: not contains
                  *     - `matches`: matches
@@ -5755,16 +6340,20 @@ export interface components {
                  *     - `not_end_with`: not end with
                  *     - `exists`: exists
                  *     - `not_exists`: not exists
-                 *     - `in`: in
-                 *     - `not_in`: not in
                  *     - `none`: none
                  * @enum {string}
                  */
                 operator:
-                  | 'wildcard'
-                  | 'strict_wildcard'
                   | 'equals'
                   | 'not_equals'
+                  | 'greater_than'
+                  | 'less_than'
+                  | 'greater_than_or_equal'
+                  | 'less_than_or_equal'
+                  | 'in'
+                  | 'not_in'
+                  | 'wildcard'
+                  | 'strict_wildcard'
                   | 'contains'
                   | 'not_contains'
                   | 'matches'
@@ -5775,8 +6364,6 @@ export interface components {
                   | 'not_end_with'
                   | 'exists'
                   | 'not_exists'
-                  | 'in'
-                  | 'not_in'
                   | 'none'
                 /** @description The entry to match for `key_value` and `key_array` conditions, such as a header name. Header names must be lowercase. */
                 key?: string
@@ -6040,9 +6627,24 @@ export interface components {
         allowed_headers?: string[] | null
         expose_headers?: string[] | null
         max_age_seconds?: number | null
-      }
+      } | null
       key_name: string
       key_permission: components['schemas']['FilesystemKeyPermission']
+    }
+    /** StoreModelGatewayKeyRequest */
+    StoreModelGatewayKeyRequest: {
+      /**
+       * @description A name to tell the key apart. It must be unique among the organization's active keys.
+       * @example Production
+       */
+      name: string
+      /** @description `internal` restricts the key to environments on Laravel Cloud. `external` accepts it from anywhere. Defaults to `external`. */
+      access_level?: components['schemas']['ModelGatewayKeyAccessLevel']
+      /**
+       * @description The most the key can spend each billing period, in cents. From 100 ($1) to 10000000 ($100,000). Once the key reaches it, the gateway rejects the key until the next billing period. Omit it or send `null` for no budget.
+       * @example 5000
+       */
+      budget_cents?: number | null
     }
     /** StoreSecretRequest */
     StoreSecretRequest: {
@@ -6050,6 +6652,20 @@ export interface components {
       key: string
       value: string
       notes?: string | null
+    }
+    /** StoreWebhookEndpointRequest */
+    StoreWebhookEndpointRequest: {
+      /** @description The HTTPS endpoint that receives the events. It must resolve to a public address. */
+      url: string
+      /** @description The deployment events to send. */
+      events: (
+        | 'deployment.live'
+        | 'deployment.succeeded'
+        | 'deployment.failed'
+        | 'deployment.post_deploy_failed'
+      )[]
+      /** @description Whether Cloud sends events to the webhook. Defaults to `true`. */
+      enabled?: boolean
     }
     /** StoreWebsocketApplicationRequest */
     StoreWebsocketApplicationRequest: {
@@ -6067,10 +6683,10 @@ export interface components {
     }
     /** SubmitAgentFeedbackRequest */
     SubmitAgentFeedbackRequest: {
-      /** @description `feedback` reports a problem, such as a wrong result, a confusing error, a documentation gap or a missing tool. `question` records a question the documentation and tools could not answer. */
+      /** @description `feedback` reports a gap in the API, such as a missing endpoint, a wrong result, a confusing error or a documentation gap. `question` records a question about how Laravel Cloud or the API works that the documentation could not answer. */
       type: components['schemas']['AgentFeedbackType']
       /**
-       * @description A short note on what got in the way, or the question.
+       * @description A short note on what was missing or unclear in the API or its documentation, or the question.
        * @example The deployment logs endpoint returned an empty list while the deployment was still building.
        */
       message: string
@@ -6087,6 +6703,21 @@ export interface components {
      * @enum {string}
      */
     TenancyType: 'shared' | 'dedicated'
+    /** TopUpModelGatewayCreditsRequest */
+    TopUpModelGatewayCreditsRequest: {
+      /**
+       * @description The amount to add, in cents. From 1000 ($10) to 1000000 ($10,000).
+       * @example 2500
+       */
+      amount_cents: number
+      /** @description Whether to top up automatically by `amount_cents` whenever the balance falls to `threshold_cents`. Sending `false` turns off an existing automatic top-up. */
+      auto_top_up: boolean
+      /**
+       * @description The balance, in cents, that triggers an automatic top-up. Required when `auto_top_up` is `true`. At least 1000 ($10).
+       * @example 1000
+       */
+      threshold_cents?: number
+    }
     /** UpdateApplicationRequest */
     UpdateApplicationRequest: {
       /** @description The source control provider. This parameter will be required starting March 9, 2026. */
@@ -6621,6 +7252,8 @@ export interface components {
                  *
                  *     | Field | Matches | Operators |
                  *     |---|---|---|
+                 *     | `as_num` | AS num | `equals`, `not_equals`, `greater_than`, `less_than`, `greater_than_or_equal`, `less_than_or_equal`, `in`, `not_in` |
+                 *     | `bot_score` | Bot score | `equals`, `not_equals`, `greater_than`, `less_than`, `greater_than_or_equal`, `less_than_or_equal`, `in`, `not_in` |
                  *     | `cookie` | Cookie | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |
                  *     | `cookie_value` | Cookie value of | `exists`, `not_exists`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |
                  *     | `file_extension` | File extension | `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |
@@ -6633,10 +7266,13 @@ export interface components {
                  *     | `uri_path` | URI path | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with`, `in`, `not_in` |
                  *     | `uri_query_string` | URI query string | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |
                  *     | `user_agent` | User agent | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |
+                 *     | `verified_bot` | Bot verification | `none` |
                  *     | `x_forwarded_for` | X-Forwarded-For | `wildcard`, `strict_wildcard`, `equals`, `not_equals`, `contains`, `not_contains`, `matches`, `not_matches`, `start_with`, `not_start_with`, `end_with`, `not_end_with` |
                  * @enum {string}
                  */
                 field:
+                  | 'as_num'
+                  | 'bot_score'
                   | 'cookie'
                   | 'cookie_value'
                   | 'file_extension'
@@ -6649,14 +7285,21 @@ export interface components {
                   | 'uri_path'
                   | 'uri_query_string'
                   | 'user_agent'
+                  | 'verified_bot'
                   | 'x_forwarded_for'
                 /**
                  * @description How to compare the field.
                  *
-                 *     - `wildcard`: wildcard
-                 *     - `strict_wildcard`: strict wildcard
                  *     - `equals`: equals
                  *     - `not_equals`: not equals
+                 *     - `greater_than`: greater than
+                 *     - `less_than`: less than
+                 *     - `greater_than_or_equal`: greater than or equal
+                 *     - `less_than_or_equal`: less than or equal
+                 *     - `in`: in
+                 *     - `not_in`: not in
+                 *     - `wildcard`: wildcard
+                 *     - `strict_wildcard`: strict wildcard
                  *     - `contains`: contains
                  *     - `not_contains`: not contains
                  *     - `matches`: matches
@@ -6667,16 +7310,20 @@ export interface components {
                  *     - `not_end_with`: not end with
                  *     - `exists`: exists
                  *     - `not_exists`: not exists
-                 *     - `in`: in
-                 *     - `not_in`: not in
                  *     - `none`: none
                  * @enum {string}
                  */
                 operator:
-                  | 'wildcard'
-                  | 'strict_wildcard'
                   | 'equals'
                   | 'not_equals'
+                  | 'greater_than'
+                  | 'less_than'
+                  | 'greater_than_or_equal'
+                  | 'less_than_or_equal'
+                  | 'in'
+                  | 'not_in'
+                  | 'wildcard'
+                  | 'strict_wildcard'
                   | 'contains'
                   | 'not_contains'
                   | 'matches'
@@ -6687,8 +7334,6 @@ export interface components {
                   | 'not_end_with'
                   | 'exists'
                   | 'not_exists'
-                  | 'in'
-                  | 'not_in'
                   | 'none'
                 /** @description The entry to match for `key_value` and `key_array` conditions, such as a header name. Header names must be lowercase. */
                 key?: string
@@ -6917,6 +7562,17 @@ export interface components {
         index?: number
       }
     }
+    /** UpdateEnvironmentErrorMonitoringRequest */
+    UpdateEnvironmentErrorMonitoringRequest: {
+      /** @description Whether error reports include the request payload, which can contain personal data. */
+      capture_request_payload?: boolean
+      /** @description The request payload fields whose values are redacted from error reports, in addition to the default fields, which are always redacted. Replaces the fields you added before. */
+      redact_request_payload_fields?: string[]
+      /** @description The request headers whose values are redacted from error reports, in addition to the default headers, which are always redacted. Replaces the headers you added before. */
+      redact_headers?: string[]
+      /** @description The command arguments and options whose values are redacted from error reports, in addition to the default ones, which are always redacted. Replaces the ones you added before. */
+      redact_command_input_fields?: string[]
+    }
     /** UpdateEnvironmentInternalNetworkingRequest */
     UpdateEnvironmentInternalNetworkingRequest: {
       /** @description Which environments can send internal traffic to this environment: `all` environments on the same cluster, or only the `specific` environments in `environment_ids`. */
@@ -6933,8 +7589,8 @@ export interface components {
     UpdateEnvironmentRequest: {
       serving?: {
         /** @enum {string} */
-        mode: 'process'
-        root: string | null
+        mode?: 'process'
+        root?: string | null
       }
       name?: string
       slug?: string
@@ -6951,7 +7607,7 @@ export interface components {
       build_command?: string | null
       node_version?: components['schemas']['NodeVersion']
       deploy_command?: string | null
-      /** @description The commands that run after the deployment goes live, one per line, such as `php artisan queue:restart`. A failure does not roll back the deployment. Not available for preview environments. */
+      /** @description The commands that run after the deployment goes live, one per line, such as `php artisan queue:restart`. A failure does not roll back the deployment. */
       post_deploy_command?: string | null
       /** @description The slugs of the build add-ons to install, such as `ffmpeg`. Replaces the environment's add-ons, so send an empty array to remove them all. Only add-ons on the organization's plan that support the environment's language are allowed. Applies on the next deployment. */
       build_addons?: string[]
@@ -7019,7 +7675,7 @@ export interface components {
         allowed_headers?: string[] | null
         expose_headers?: string[] | null
         max_age_seconds?: number | null
-      }
+      } | null
     }
     /** UpdateInstanceRequest */
     UpdateInstanceRequest: {
@@ -7065,14 +7721,16 @@ export interface components {
       scaling_cpu_threshold_percentage?: number | null
       scaling_memory_threshold_percentage?: number | null
       /**
-       * @description How long a message stays hidden from other workers while one is processing it. Only available when the
-       *     organization has the advanced managed queues entitlement; ignored otherwise, and the platform manages it.
+       * @description How long a message stays hidden from other workers while one is processing it. For a current-generation queue,
+       *     only available when the organization has the advanced managed queues entitlement. Without it, the platform
+       *     manages the value (180), and any other value is rejected.
        * @example 180
        */
       visibility_timeout?: number | null
       /**
-       * @description The time a worker has to finish its current job before being forcefully shut down. Only available when the
-       *     organization has the advanced managed queues entitlement; ignored otherwise, and the platform manages it.
+       * @description The time a worker has to finish its current job before being forcefully shut down. For a current-generation
+       *     queue, only available when the organization has the advanced managed queues entitlement. Without it, the
+       *     platform manages the value (the size's default), and any other value is rejected.
        * @example 90
        */
       shutdown_timeout?: number | null
@@ -7080,7 +7738,8 @@ export interface components {
        * @description Custom health checks for the app's web process, keyed by `startup`, `readiness`, and `liveness`. Each check and each of its
        *     fields (`path`, `port`, `delay`, `interval`, `timeout`, `tries`) is optional and falls back to the platform default. A path selects HTTP and a port alone selects TCP.
        *     Timing overrides without a path or port keep the default handler. Only applicable to app instances; ignored otherwise. Replaces all existing checks, set to null to
-       *     remove them, or omit it to keep the current checks. The startup check may take at most 600 seconds (delay + interval × tries).
+       *     remove them, or omit it to keep the current checks. The startup check may take at most 600 seconds (delay + interval × tries), and the liveness check at most 295 seconds
+       *     (delay + interval × tries + timeout).
        * @example {
        *       "startup": {
        *         "path": "/up",
@@ -7120,6 +7779,21 @@ export interface components {
       /** @description How often, in seconds (1–60), the queue is polled for new jobs. Null for non-queue instances. */
       polling_interval?: number | null
     }
+    /** UpdateModelGatewayKeyRequest */
+    UpdateModelGatewayKeyRequest: {
+      /**
+       * @description A name to tell the key apart. It must be unique among the organization's active keys.
+       * @example Production
+       */
+      name?: string
+      /** @description `internal` restricts the key to environments on Laravel Cloud. `external` accepts it from anywhere. */
+      access_level?: components['schemas']['ModelGatewayKeyAccessLevel']
+      /**
+       * @description The most the key can spend each billing period, in cents. From 100 ($1) to 10000000 ($100,000). Once the key reaches it, the gateway rejects the key until the next billing period. Send `null` to remove the budget.
+       * @example 5000
+       */
+      budget_cents?: number | null
+    }
     /** UpdateResendRequest */
     UpdateResendRequest: {
       /** Format: email */
@@ -7130,12 +7804,12 @@ export interface components {
     UpdateScheduledCommandRequest: {
       /**
        * @description A friendly name for the scheduled command.
-       * @example Prune stale models
+       * @example Clear expired sessions
        */
       name?: string | null
       /**
        * @description The command to run. Each command can only be scheduled once per instance.
-       * @example php artisan model:prune
+       * @example python manage.py clearsessions
        */
       command?: string
       /**
@@ -7154,6 +7828,20 @@ export interface components {
     /** UpdateVanityDomainRequest */
     UpdateVanityDomainRequest: {
       name: string
+    }
+    /** UpdateWebhookEndpointRequest */
+    UpdateWebhookEndpointRequest: {
+      /** @description The HTTPS endpoint that receives the events. It must resolve to a public address. */
+      url?: string
+      /** @description The deployment events to send. */
+      events?: (
+        | 'deployment.live'
+        | 'deployment.succeeded'
+        | 'deployment.failed'
+        | 'deployment.post_deploy_failed'
+      )[]
+      /** @description Whether Cloud sends events to the webhook. */
+      enabled?: boolean
     }
     /** UpdateWebsocketApplicationRequest */
     UpdateWebsocketApplicationRequest: {
@@ -7176,7 +7864,7 @@ export interface components {
       attributes?: {
         name: string
         email: string
-        avatar_url: string
+        avatar_url: string | null
         /** Format: date-time */
         created_at: string | null
       }
@@ -7187,6 +7875,78 @@ export interface components {
       type: 'users'
       id: string
     }
+    /**
+     * WebhookDeliveryOutcome
+     * @enum {string}
+     */
+    WebhookDeliveryOutcome: 'pending' | 'succeeded' | 'failed' | 'blocked'
+    /** WebhookDeliveryResource */
+    WebhookDeliveryResource: {
+      id: string
+      /** @enum {string} */
+      type: 'webhook_deliveries'
+      attributes?: {
+        /** @description The `X-Cloud-Event-Id` header. Every attempt at delivering the same event shares it, while the delivery's own ID, sent as `X-Cloud-Delivery`, is new on each attempt. */
+        event_id: string
+        event: components['schemas']['WebhookEventType']
+        attempt: number
+        outcome: components['schemas']['WebhookDeliveryOutcome']
+        request: {
+          url: string
+          headers: {
+            [key: string]: string
+          }
+          body: string
+        }
+        /** @description Null when the endpoint did not respond or the URL was blocked. See `error`. The body is cut off at 64 KB. */
+        response: {
+          status_code: number
+          headers: {
+            [key: string]: string
+          }
+          body: string | null
+        } | null
+        /** @description Why the endpoint did not respond, such as a timeout or a URL that resolves to a private address. */
+        error: string | null
+        duration_ms: number | null
+        /** Format: date-time */
+        created_at: string | null
+      }
+    }
+    /** WebhookEndpointResource */
+    WebhookEndpointResource: {
+      id: string
+      /** @enum {string} */
+      type: 'webhook_endpoints'
+      attributes?: {
+        url: string
+        /** @description The signing secret. Returned only when the webhook is created and when its secret is rotated. */
+        secret?: string
+        events: components['schemas']['WebhookEventType'][]
+        /** @description Cloud disables a webhook when its endpoint responds with `410 Gone`. */
+        enabled: boolean
+        /** Format: date-time */
+        last_delivery_at: string | null
+        last_outcome: components['schemas']['WebhookDeliveryOutcome'] | null
+        /** Format: date-time */
+        created_at: string | null
+      }
+      relationships?: {
+        subscribables?: {
+          data: components['schemas']['JsonApiResourceIdentifier'][]
+        }
+      }
+    }
+    /**
+     * WebhookEventType
+     * @enum {string}
+     */
+    WebhookEventType:
+      | 'deployment.live'
+      | 'deployment.succeeded'
+      | 'deployment.failed'
+      | 'deployment.post_deploy_failed'
+      | 'ping'
     /** WebsocketApplicationResource */
     WebsocketApplicationResource: {
       id: string
@@ -7203,6 +7963,7 @@ export interface components {
         /** Format: date-time */
         created_at: string | null
         key?: string
+        secret?: string
       }
       relationships?: {
         server?: {
@@ -7276,233 +8037,6 @@ export interface components {
      * @enum {string}
      */
     ZoneStatus: 'requesting' | 'creating' | 'available' | 'deleting' | 'deleted' | 'unknown'
-    /** ModelGatewayCreditsResource */
-    ModelGatewayCreditsResource: {
-      /** @description The credits left, in cents, after the usage so far. */
-      balance_cents: number
-      /** @description The automatic top-up, or null when it is off. Laravel Cloud buys `amount_cents` of credits whenever the balance drops below `threshold_cents`. */
-      auto_top_up: {
-        threshold_cents: number
-        amount_cents: number
-      } | null
-      /** @description The smallest top-up you can buy, in cents. */
-      minimum_top_up_cents: number
-      /** @description The lowest threshold an automatic top-up can have, in cents. */
-      minimum_threshold_cents: number
-    }
-    /** TopUpModelGatewayCreditsRequest */
-    TopUpModelGatewayCreditsRequest: {
-      /**
-       * @description The amount to add, in cents. From 1000 ($10) to 1000000 ($10,000).
-       * @example 2500
-       */
-      amount_cents: number
-      /** @description Whether to top up automatically by `amount_cents` whenever the balance falls to `threshold_cents`. Sending `false` turns off an existing automatic top-up. */
-      auto_top_up: boolean
-      /**
-       * @description The balance, in cents, that triggers an automatic top-up. Required when `auto_top_up` is `true`. At least 1000 ($10).
-       * @example 1000
-       */
-      threshold_cents?: number
-    }
-    /** GatewayModelResource */
-    GatewayModelResource: {
-      /**
-       * @description The model ID to send in requests to the gateway.
-       * @example openai/gpt-oss-120b
-       */
-      id: string
-      name: string
-      provider: components['schemas']['ModelGatewayProvider']
-      provider_label: string
-      /** @description The API format the model is called with: `openai` for Chat Completions, `anthropic` for Messages. */
-      format: components['schemas']['ModelGatewayFormat']
-      /** @description The gateway URL to send requests for this model to. */
-      endpoint: string
-      /** @description Other IDs the gateway accepts for this model. */
-      aliases: string[]
-      /** @description The maximum number of input tokens, or null when unknown. */
-      context_window: number | null
-      /** @description The maximum number of output tokens, or null when unknown. */
-      max_output_tokens: number | null
-      description: string | null
-      /** @description A link to the provider's page about the model, or null. */
-      info_url: string | null
-      /** @description A link to the provider's terms for the model, or null. */
-      terms_url: string | null
-    }
-    /** StoreModelGatewayKeyRequest */
-    StoreModelGatewayKeyRequest: {
-      /**
-       * @description A name to tell the key apart. It must be unique among the organization's active keys.
-       * @example Production
-       */
-      name: string
-      /** @description `internal` restricts the key to environments on Laravel Cloud. `external` accepts it from anywhere. Defaults to `external`. */
-      access_level?: components['schemas']['ModelGatewayKeyAccessLevel']
-      /**
-       * @description The most the key can spend each billing period, in cents. From 100 ($1) to 10000000 ($100,000). Once the key reaches it, the gateway rejects the key until the next billing period. Omit it or send `null` for no budget.
-       * @example 5000
-       */
-      budget_cents?: number | null
-    }
-    /** UpdateModelGatewayKeyRequest */
-    UpdateModelGatewayKeyRequest: {
-      /**
-       * @description A name to tell the key apart. It must be unique among the organization's active keys.
-       * @example Production
-       */
-      name?: string
-      /** @description `internal` restricts the key to environments on Laravel Cloud. `external` accepts it from anywhere. */
-      access_level?: components['schemas']['ModelGatewayKeyAccessLevel']
-      /**
-       * @description The most the key can spend each billing period, in cents. From 100 ($1) to 10000000 ($100,000). Once the key reaches it, the gateway rejects the key until the next billing period. Send `null` to remove the budget.
-       * @example 5000
-       */
-      budget_cents?: number | null
-    }
-    /**
-     * ModelGatewayProvider
-     * @enum {string}
-     */
-    ModelGatewayProvider:
-      | 'ai21'
-      | 'amazon'
-      | 'anthropic'
-      | 'cohere'
-      | 'deepseek'
-      | 'google'
-      | 'meta'
-      | 'minimax'
-      | 'mistral'
-      | 'moonshotai'
-      | 'nvidia'
-      | 'openai'
-      | 'qwen'
-      | 'writer'
-      | 'xai'
-      | 'zai'
-    /**
-     * ModelGatewayFormat
-     * @enum {string}
-     */
-    ModelGatewayFormat: 'openai' | 'anthropic'
-    /** AutomationResourceIdentifier */
-    AutomationResourceIdentifier: {
-      /** @enum {string} */
-      type: 'automations'
-      id: string
-    }
-    /** WebhookEndpointResource */
-    WebhookEndpointResource: {
-      id: string
-      /** @enum {string} */
-      type: 'webhook_endpoints'
-      attributes?: {
-        url: string
-        /** @description The signing secret. Returned only when the webhook is created and when its secret is rotated. */
-        secret?: string
-        events: components['schemas']['WebhookEventType'][]
-        /** @description Cloud disables a webhook when its endpoint responds with `410 Gone`. */
-        enabled: boolean
-        /** Format: date-time */
-        last_delivery_at: string | null
-        last_outcome: components['schemas']['WebhookDeliveryOutcome'] | null
-        /** Format: date-time */
-        created_at: string | null
-      }
-      relationships?: {
-        subscribables?: {
-          data: components['schemas']['JsonApiResourceIdentifier'][]
-        }
-      }
-    }
-    /**
-     * WebhookEventType
-     * @enum {string}
-     */
-    WebhookEventType:
-      | 'deployment.live'
-      | 'deployment.succeeded'
-      | 'deployment.failed'
-      | 'deployment.post_deploy_failed'
-      | 'ping'
-    /**
-     * WebhookDeliveryOutcome
-     * @enum {string}
-     */
-    WebhookDeliveryOutcome: 'pending' | 'succeeded' | 'failed' | 'blocked'
-    /** JsonApiResourceIdentifier */
-    JsonApiResourceIdentifier: {
-      type: string
-      id: string
-    }
-    /** JsonApiResource */
-    JsonApiResource: {
-      id: string
-      type: string
-    }
-    /** StoreWebhookEndpointRequest */
-    StoreWebhookEndpointRequest: {
-      /** @description The HTTPS endpoint that receives the events. It must resolve to a public address. */
-      url: string
-      /** @description The deployment events to send. */
-      events: (
-        | 'deployment.live'
-        | 'deployment.succeeded'
-        | 'deployment.failed'
-        | 'deployment.post_deploy_failed'
-      )[]
-      /** @description Whether Cloud sends events to the webhook. Defaults to `true`. */
-      enabled?: boolean
-    }
-    /** UpdateWebhookEndpointRequest */
-    UpdateWebhookEndpointRequest: {
-      /** @description The HTTPS endpoint that receives the events. It must resolve to a public address. */
-      url?: string
-      /** @description The deployment events to send. */
-      events?: (
-        | 'deployment.live'
-        | 'deployment.succeeded'
-        | 'deployment.failed'
-        | 'deployment.post_deploy_failed'
-      )[]
-      /** @description Whether Cloud sends events to the webhook. */
-      enabled?: boolean
-    }
-    /** WebhookDeliveryResource */
-    WebhookDeliveryResource: {
-      id: string
-      /** @enum {string} */
-      type: 'webhook_deliveries'
-      attributes?: {
-        /** @description The `X-Cloud-Event-Id` header. Every attempt at delivering the same event shares it, while the delivery's own ID, sent as `X-Cloud-Delivery`, is new on each attempt. */
-        event_id: string
-        event: components['schemas']['WebhookEventType']
-        attempt: number
-        outcome: components['schemas']['WebhookDeliveryOutcome']
-        request: {
-          url: string
-          headers: {
-            [key: string]: string
-          }
-          body: string
-        }
-        /** @description Null when the endpoint did not respond or the URL was blocked. See `error`. The body is cut off at 64 KB. */
-        response: {
-          status_code: number
-          headers: {
-            [key: string]: string
-          }
-          body: string | null
-        } | null
-        /** @description Why the endpoint did not respond, such as a timeout or a URL that resolves to a private address. */
-        error: string | null
-        duration_ms: number | null
-        /** Format: date-time */
-        created_at: string | null
-      }
-    }
     /**
      * MetricPeriod
      * @enum {string}
@@ -7637,12 +8171,30 @@ export interface operations {
         }
       }
       403: components['responses']['AuthorizationException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.applications.store': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path?: never
       cookie?: never
     }
@@ -7655,6 +8207,8 @@ export interface operations {
       /** @description `ApplicationResource` */
       201: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -7666,6 +8220,20 @@ export interface operations {
               | components['schemas']['EnvironmentResource']
               | components['schemas']['DeploymentResource']
             )[]
+          }
+        }
+      }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
           }
         }
       }
@@ -7685,7 +8253,61 @@ export interface operations {
         }
       }
       403: components['responses']['AuthorizationException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.applications.show': {
@@ -7721,6 +8343,18 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.applications.destroy': {
@@ -7744,12 +8378,30 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.applications.update': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path: {
         /** @description The application identifier */
         application: string
@@ -7765,6 +8417,8 @@ export interface operations {
       /** @description `ApplicationResource` */
       200: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -7776,6 +8430,20 @@ export interface operations {
               | components['schemas']['EnvironmentResource']
               | components['schemas']['DeploymentResource']
             )[]
+          }
+        }
+      }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
           }
         }
       }
@@ -7796,13 +8464,73 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.applications.avatar.store': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path: {
         /** @description The application identifier */
         application: string
@@ -7818,6 +8546,8 @@ export interface operations {
       /** @description `ApplicationResource` */
       200: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -7832,9 +8562,77 @@ export interface operations {
           }
         }
       }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.applications.avatar.destroy': {
@@ -7858,6 +8656,18 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.instances.background-processes.index': {
@@ -7915,12 +8725,30 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.instances.background-processes.store': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path: {
         /** @description The instance identifier */
         instance: string
@@ -7936,6 +8764,8 @@ export interface operations {
       /** @description `BackgroundProcessResource` */
       201: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -7945,9 +8775,77 @@ export interface operations {
           }
         }
       }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.background-processes.show': {
@@ -7978,6 +8876,18 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.background-processes.destroy': {
@@ -8002,12 +8912,30 @@ export interface operations {
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
       422: components['responses']['ValidationException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.background-processes.update': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path: {
         /** @description The background process identifier */
         backgroundProcess: string | null
@@ -8023,6 +8951,8 @@ export interface operations {
       /** @description `BackgroundProcessResource` */
       200: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -8032,9 +8962,77 @@ export interface operations {
           }
         }
       }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.buckets.keys.index': {
@@ -8092,12 +9090,30 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.buckets.keys.store': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path: {
         /** @description The filesystem identifier */
         filesystem: string
@@ -8112,6 +9128,8 @@ export interface operations {
     responses: {
       200: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -8121,9 +9139,77 @@ export interface operations {
           }
         }
       }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.bucket-keys.show': {
@@ -8154,6 +9240,18 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.bucket-keys.destroy': {
@@ -8178,12 +9276,30 @@ export interface operations {
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
       422: components['responses']['ValidationException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.bucket-keys.update': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path: {
         /** @description The filesystem key identifier */
         filesystemKey: string
@@ -8199,6 +9315,8 @@ export interface operations {
       /** @description `FilesystemKeyResource` */
       200: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -8208,9 +9326,77 @@ export interface operations {
           }
         }
       }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.caches.types': {
@@ -8241,6 +9427,18 @@ export interface operations {
               supports_eviction_policy: boolean
               supports_hibernation: boolean
             }[]
+          }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
           }
         }
       }
@@ -8315,12 +9513,30 @@ export interface operations {
         }
       }
       403: components['responses']['AuthorizationException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.caches.store': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path?: never
       cookie?: never
     }
@@ -8333,12 +9549,28 @@ export interface operations {
       /** @description `CacheResource` */
       201: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
           'application/vnd.api+json': {
             data: components['schemas']['CacheResource']
             included?: components['schemas']['EnvironmentResource'][]
+          }
+        }
+      }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
           }
         }
       }
@@ -8358,7 +9590,61 @@ export interface operations {
         }
       }
       403: components['responses']['AuthorizationException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.caches.show': {
@@ -8387,6 +9673,18 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.caches.destroy': {
@@ -8411,12 +9709,30 @@ export interface operations {
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
       422: components['responses']['ValidationException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.caches.update': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path: {
         /** @description The cache identifier */
         cache: string
@@ -8432,6 +9748,8 @@ export interface operations {
       /** @description `CacheResource` */
       200: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -8441,15 +9759,89 @@ export interface operations {
           }
         }
       }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.caches.start': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path: {
         /** @description The cache identifier */
         cache: string
@@ -8461,6 +9853,8 @@ export interface operations {
       /** @description `CacheResource` */
       200: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -8470,15 +9864,89 @@ export interface operations {
           }
         }
       }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.caches.stop': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path: {
         /** @description The cache identifier */
         cache: string
@@ -8490,6 +9958,8 @@ export interface operations {
       /** @description `CacheResource` */
       200: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -8499,9 +9969,77 @@ export interface operations {
           }
         }
       }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.caches.metrics': {
@@ -8566,6 +10104,18 @@ export interface operations {
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
       422: components['responses']['ValidationException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.environments.commands.index': {
@@ -8629,12 +10179,30 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.environments.commands.store': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path: {
         /** @description The environment identifier */
         environment: string
@@ -8650,6 +10218,8 @@ export interface operations {
       /** @description `CommandResource` */
       200: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -8663,9 +10233,77 @@ export interface operations {
           }
         }
       }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.commands.show': {
@@ -8700,6 +10338,18 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.databases.types': {
@@ -8734,6 +10384,18 @@ export interface operations {
                 example?: string
               }[]
             }[]
+          }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
           }
         }
       }
@@ -8791,11 +10453,24 @@ export interface operations {
         }
       }
       422: components['responses']['ValidationException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.databases.clusters.index': {
     parameters: {
       query?: {
+        'filter[name]'?: string
         'filter[type]'?: string
         'filter[region]'?: string
         'filter[status]'?: string
@@ -8862,12 +10537,30 @@ export interface operations {
         }
       }
       403: components['responses']['AuthorizationException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.databases.clusters.store': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path?: never
       cookie?: never
     }
@@ -8880,12 +10573,28 @@ export interface operations {
       /** @description `DatabaseResource` */
       201: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
           'application/vnd.api+json': {
             data: components['schemas']['DatabaseResource']
             included?: components['schemas']['DatabaseSchemaResource'][]
+          }
+        }
+      }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
           }
         }
       }
@@ -8905,7 +10614,61 @@ export interface operations {
         }
       }
       403: components['responses']['AuthorizationException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.databases.clusters.show': {
@@ -8936,6 +10699,18 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.databases.clusters.destroy': {
@@ -8960,12 +10735,30 @@ export interface operations {
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
       422: components['responses']['ValidationException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.databases.clusters.update': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path: {
         /** @description The database identifier */
         database: string | null
@@ -8981,6 +10774,8 @@ export interface operations {
       /** @description `DatabaseResource` */
       200: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -8990,15 +10785,89 @@ export interface operations {
           }
         }
       }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.databases.clusters.start': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path: {
         /** @description The database identifier */
         database: string | null
@@ -9010,6 +10879,8 @@ export interface operations {
       /** @description `DatabaseResource` */
       200: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -9019,15 +10890,89 @@ export interface operations {
           }
         }
       }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.databases.clusters.stop': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path: {
         /** @description The database identifier */
         database: string | null
@@ -9039,6 +10984,8 @@ export interface operations {
       /** @description `DatabaseResource` */
       200: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -9048,9 +10995,77 @@ export interface operations {
           }
         }
       }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.databases.clusters.metrics': {
@@ -9134,12 +11149,30 @@ export interface operations {
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
       422: components['responses']['ValidationException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.databases.clusters.restore': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path: {
         /** @description The database identifier */
         database: string | null
@@ -9154,6 +11187,8 @@ export interface operations {
     responses: {
       200: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -9163,9 +11198,77 @@ export interface operations {
           }
         }
       }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.databases.clusters.snapshots.index': {
@@ -9223,12 +11326,30 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.databases.clusters.snapshots.store': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path: {
         /** @description The database identifier */
         database: string | null
@@ -9244,6 +11365,8 @@ export interface operations {
       /** @description `DatabaseSnapshotResource` */
       201: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -9253,9 +11376,77 @@ export interface operations {
           }
         }
       }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.database-snapshots.show': {
@@ -9286,6 +11477,18 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.database-snapshots.destroy': {
@@ -9310,6 +11513,18 @@ export interface operations {
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
       422: components['responses']['ValidationException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.databases.clusters.users.index': {
@@ -9370,12 +11585,30 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.databases.clusters.users.store': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path: {
         /** @description The database identifier */
         database: string | null
@@ -9391,6 +11624,8 @@ export interface operations {
       /** @description `DatabaseUserResource` */
       201: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -9403,9 +11638,77 @@ export interface operations {
           }
         }
       }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.databases.clusters.users.show': {
@@ -9441,6 +11744,18 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.databases.clusters.users.destroy': {
@@ -9467,12 +11782,30 @@ export interface operations {
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
       422: components['responses']['ValidationException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.databases.clusters.users.update': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path: {
         /** @description The database identifier */
         database: string | null
@@ -9490,6 +11823,8 @@ export interface operations {
       /** @description `DatabaseUserResource` */
       200: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -9502,9 +11837,77 @@ export interface operations {
           }
         }
       }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.databases.clusters.databases.index': {
@@ -9565,12 +11968,30 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.databases.clusters.databases.store': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path: {
         /** @description The database identifier */
         database: string | null
@@ -9586,6 +12007,8 @@ export interface operations {
       /** @description `DatabaseSchemaResource` */
       201: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -9598,9 +12021,77 @@ export interface operations {
           }
         }
       }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.databases.clusters.databases.show': {
@@ -9636,6 +12127,18 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.databases.clusters.databases.destroy': {
@@ -9662,6 +12165,18 @@ export interface operations {
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
       422: components['responses']['ValidationException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.databases.deprecated.index': {
@@ -9733,12 +12248,30 @@ export interface operations {
         }
       }
       403: components['responses']['AuthorizationException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.databases.deprecated.store': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path?: never
       cookie?: never
     }
@@ -9751,12 +12284,28 @@ export interface operations {
       /** @description `DatabaseResource` */
       201: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
           'application/vnd.api+json': {
             data: components['schemas']['DatabaseResource']
             included?: components['schemas']['DatabaseSchemaResource'][]
+          }
+        }
+      }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
           }
         }
       }
@@ -9776,7 +12325,61 @@ export interface operations {
         }
       }
       403: components['responses']['AuthorizationException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.databases.deprecated.show': {
@@ -9807,6 +12410,18 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.databases.deprecated.destroy': {
@@ -9831,12 +12446,30 @@ export interface operations {
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
       422: components['responses']['ValidationException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.databases.deprecated.update': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path: {
         /** @description The database identifier */
         database: string | null
@@ -9852,6 +12485,8 @@ export interface operations {
       /** @description `DatabaseResource` */
       200: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -9861,9 +12496,77 @@ export interface operations {
           }
         }
       }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.dedicated-clusters.index': {
@@ -9932,6 +12635,18 @@ export interface operations {
           }
         }
       }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.environments.deployments.index': {
@@ -9995,12 +12710,30 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.environments.deployments.store': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path: {
         /** @description The environment identifier */
         environment: string
@@ -10012,6 +12745,8 @@ export interface operations {
       /** @description `DeploymentResource` */
       200: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -10029,6 +12764,8 @@ export interface operations {
         headers: {
           /** @description The URL of the queued deployment. */
           'Content-Location'?: string
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -10042,9 +12779,77 @@ export interface operations {
           }
         }
       }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.environments.queued-deployments.index': {
@@ -10108,6 +12913,18 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.deployments.show': {
@@ -10141,6 +12958,18 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.deployments.logs': {
@@ -10208,6 +13037,18 @@ export interface operations {
           }
         }
       }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.queued-deployments.show': {
@@ -10242,6 +13083,18 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.environments.domains.index': {
@@ -10303,12 +13156,30 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.environments.domains.store': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path: {
         /** @description The environment identifier */
         environment: string
@@ -10324,6 +13195,8 @@ export interface operations {
       /** @description `DomainResource` */
       200: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -10333,15 +13206,83 @@ export interface operations {
           }
         }
       }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.domains.show': {
     parameters: {
       query?: {
-        /** @description Whether the domain's DNS records should be verified and validated. */
+        /** @description Whether the domain's DNS records should be verified and validated. Ignored unless the token has the `environment_domain.edit` permission. */
         verify?: boolean
         include?: 'environment'[]
       }
@@ -10368,6 +13309,18 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.domains.destroy': {
@@ -10392,12 +13345,30 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.domains.update': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path: {
         /** @description The domain identifier */
         domain: string | null
@@ -10413,6 +13384,8 @@ export interface operations {
       /** @description `DomainResource` */
       200: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -10422,15 +13395,89 @@ export interface operations {
           }
         }
       }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.domains.verify': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path: {
         /** @description The domain identifier */
         domain: string | null
@@ -10442,6 +13489,8 @@ export interface operations {
       /** @description `DomainResource` */
       200: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -10451,8 +13500,64 @@ export interface operations {
           }
         }
       }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /** @description You already used this `Idempotency-Key` for a request with a different method, path, query string, or body. */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_reused'
+          }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.edge-networks.index': {
@@ -10522,6 +13627,18 @@ export interface operations {
         }
       }
       403: components['responses']['AuthorizationException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.edge-networks.rulesets.index': {
@@ -10536,19 +13653,31 @@ export interface operations {
     }
     requestBody?: never
     responses: {
-      /** @description Array of `EdgeNetworkRulesetResource` */
+      /** @description Array of items */
       200: {
         headers: {
           [name: string]: unknown
         }
         content: {
           'application/json': {
-            data: components['schemas']['EdgeNetworkRulesetResource'][]
+            data: string[]
           }
         }
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.edge-networks.rulesets.show': {
@@ -10578,11 +13707,26 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.edge-networks.rulesets.rules.index': {
     parameters: {
-      query?: never
+      query?: {
+        page?: number
+        per_page?: number
+      }
       header?: never
       path: {
         /** @description The edge network identifier */
@@ -10594,7 +13738,7 @@ export interface operations {
     }
     requestBody?: never
     responses: {
-      /** @description Array of `EdgeNetworkRuleResource` */
+      /** @description Paginated set of `EdgeNetworkRuleResource` */
       200: {
         headers: {
           [name: string]: unknown
@@ -10602,17 +13746,60 @@ export interface operations {
         content: {
           'application/vnd.api+json': {
             data: components['schemas']['EdgeNetworkRuleResource'][]
+            links: {
+              first?: string
+              last?: string
+              prev?: string
+              next?: string
+            }
+            meta: {
+              current_page: number
+              from: number | null
+              last_page: number
+              /** @description Generated paginator links. */
+              links: {
+                url: string | null
+                label: string
+                active: boolean
+              }[]
+              /** @description Base path for paginator generated URLs. */
+              path: string | null
+              /** @description Number of items shown per page. */
+              per_page: number
+              /** @description Number of the last item in the slice. */
+              to: number | null
+              /** @description Total number of items being paginated. */
+              total: number
+            }
           }
         }
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.edge-networks.rulesets.rules.store': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path: {
         /** @description The edge network identifier */
         edgeNetwork: string
@@ -10630,6 +13817,8 @@ export interface operations {
       /** @description `EdgeNetworkRuleResource` */
       201: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -10638,18 +13827,83 @@ export interface operations {
           }
         }
       }
-      403: components['responses']['AuthorizationException']
-      404: components['responses']['ModelNotFoundException']
-      /** @description Another change to the ruleset is in progress. Try again once it finishes. */
-      409: {
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
         headers: {
           [name: string]: unknown
         }
         content: {
-          'application/json': string
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
         }
       }
-      422: components['responses']['ValidationException']
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+      /**
+       * @description Another change to the ruleset is in progress. Try again once it finishes.
+       *
+       *     A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response.
+       */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | string
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+              }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.edge-networks.rulesets.rules.show': {
@@ -10682,6 +13936,18 @@ export interface operations {
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
       422: components['responses']['ValidationException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.edge-networks.rulesets.rules.destroy': {
@@ -10719,12 +13985,30 @@ export interface operations {
         }
       }
       422: components['responses']['ValidationException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.edge-networks.rulesets.rules.update': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path: {
         /** @description The edge network identifier */
         edgeNetwork: string
@@ -10744,6 +14028,8 @@ export interface operations {
       /** @description `EdgeNetworkRuleResource` */
       200: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -10752,24 +14038,95 @@ export interface operations {
           }
         }
       }
-      403: components['responses']['AuthorizationException']
-      404: components['responses']['ModelNotFoundException']
-      /** @description Another change to the ruleset is in progress. Try again once it finishes. */
-      409: {
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
         headers: {
           [name: string]: unknown
         }
         content: {
-          'application/json': string
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
         }
       }
-      422: components['responses']['ValidationException']
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+      /**
+       * @description Another change to the ruleset is in progress. Try again once it finishes.
+       *
+       *     A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response.
+       */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | string
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+              }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.environments.resend.store': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path: {
         /** @description The environment identifier */
         environment: string
@@ -10785,6 +14142,8 @@ export interface operations {
       /** @description `EnvironmentResource` */
       200: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -10798,6 +14157,8 @@ export interface operations {
               | components['schemas']['InstanceResource']
               | components['schemas']['DatabaseSchemaResource']
               | components['schemas']['CacheResource']
+              | components['schemas']['FilesystemKeyResource']
+              | components['schemas']['AutomationResource']
               | components['schemas']['FilesystemResource']
               | components['schemas']['WebsocketApplicationResource']
               | components['schemas']['SecretResource']
@@ -10806,9 +14167,77 @@ export interface operations {
           }
         }
       }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.environments.resend.destroy': {
@@ -10832,12 +14261,30 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.environments.resend.update': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path: {
         /** @description The environment identifier */
         environment: string
@@ -10853,6 +14300,8 @@ export interface operations {
       /** @description `EnvironmentResource` */
       200: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -10866,6 +14315,8 @@ export interface operations {
               | components['schemas']['InstanceResource']
               | components['schemas']['DatabaseSchemaResource']
               | components['schemas']['CacheResource']
+              | components['schemas']['FilesystemKeyResource']
+              | components['schemas']['AutomationResource']
               | components['schemas']['FilesystemResource']
               | components['schemas']['WebsocketApplicationResource']
               | components['schemas']['SecretResource']
@@ -10874,9 +14325,77 @@ export interface operations {
           }
         }
       }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.environments.resend.keys': {
@@ -10907,6 +14426,18 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.resend.domains.index': {
@@ -10975,6 +14506,18 @@ export interface operations {
         }
       }
       403: components['responses']['AuthorizationException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.applications.environments.index': {
@@ -11052,6 +14595,8 @@ export interface operations {
               | components['schemas']['InstanceResource']
               | components['schemas']['DatabaseSchemaResource']
               | components['schemas']['CacheResource']
+              | components['schemas']['FilesystemKeyResource']
+              | components['schemas']['AutomationResource']
               | components['schemas']['FilesystemResource']
               | components['schemas']['WebsocketApplicationResource']
               | components['schemas']['SecretResource']
@@ -11062,12 +14607,30 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.applications.environments.store': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path: {
         /** @description The application identifier */
         application: string
@@ -11082,6 +14645,8 @@ export interface operations {
     responses: {
       200: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -11102,9 +14667,77 @@ export interface operations {
           }
         }
       }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.environments.logs.index': {
@@ -11114,7 +14747,7 @@ export interface operations {
         type?: 'all' | 'application' | 'access' | null
         case_sensitive?: boolean | null
         whole_word?: boolean | null
-        'instances[]'?: string[]
+        'instances[]'?: string[] | null
         /** @description Pagination cursor from a previous response. Pass this to fetch the next page of logs. */
         cursor?: string | null
         from: string
@@ -11149,6 +14782,187 @@ export interface operations {
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
       422: components['responses']['ValidationException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
+    }
+  }
+  'public.environments.open-pull-requests.index': {
+    parameters: {
+      query?: {
+        /** @description Whether to include pull requests that target other branches than the environment's branch. Defaults to `false`. */
+        all_target_branches?: boolean
+      }
+      header?: never
+      path: {
+        /** @description The environment identifier */
+        environment: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Array of `OpenPullRequestResource` */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            data: components['schemas']['OpenPullRequestResource'][]
+            meta: {
+              truncated: boolean
+              target_branch: string | null
+            }
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+      422: components['responses']['ValidationException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
+      /** @description The source control provider is unavailable or rate limited. Try again later. */
+      503: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': string
+        }
+      }
+    }
+  }
+  'public.environments.open-pull-requests.preview': {
+    parameters: {
+      query?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
+      path: {
+        /** @description The environment identifier */
+        environment: string
+        number: string
+      }
+      cookie?: never
+    }
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['CreatePullRequestPreviewRequest']
+      }
+    }
+    responses: {
+      202: {
+        headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            data: {
+              number: number
+              automation_id: string
+              /** @constant */
+              preview_status: 'creating'
+            }
+          }
+        }
+      }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.environments.show': {
@@ -11196,6 +15010,8 @@ export interface operations {
               | components['schemas']['InstanceResource']
               | components['schemas']['DatabaseSchemaResource']
               | components['schemas']['CacheResource']
+              | components['schemas']['FilesystemKeyResource']
+              | components['schemas']['AutomationResource']
               | components['schemas']['FilesystemResource']
               | components['schemas']['WebsocketApplicationResource']
               | components['schemas']['SecretResource']
@@ -11206,6 +15022,18 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.environments.destroy': {
@@ -11231,12 +15059,30 @@ export interface operations {
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
       422: components['responses']['ValidationException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.environments.update': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path: {
         /** @description The environment identifier */
         environment: string
@@ -11252,6 +15098,8 @@ export interface operations {
       /** @description `EnvironmentResource` */
       200: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -11265,6 +15113,8 @@ export interface operations {
               | components['schemas']['InstanceResource']
               | components['schemas']['DatabaseSchemaResource']
               | components['schemas']['CacheResource']
+              | components['schemas']['FilesystemKeyResource']
+              | components['schemas']['AutomationResource']
               | components['schemas']['FilesystemResource']
               | components['schemas']['WebsocketApplicationResource']
               | components['schemas']['SecretResource']
@@ -11273,15 +15123,89 @@ export interface operations {
           }
         }
       }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.environments.start': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path: {
         /** @description The environment identifier */
         environment: string
@@ -11297,6 +15221,8 @@ export interface operations {
       /** @description `DeploymentResource` */
       200: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -11314,6 +15240,8 @@ export interface operations {
         headers: {
           /** @description The URL of the queued deployment. */
           'Content-Location'?: string
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -11327,15 +15255,89 @@ export interface operations {
           }
         }
       }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.environments.stop': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path: {
         /** @description The environment identifier */
         environment: string
@@ -11347,6 +15349,8 @@ export interface operations {
       /** @description `EnvironmentResource` */
       200: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -11360,6 +15364,8 @@ export interface operations {
               | components['schemas']['InstanceResource']
               | components['schemas']['DatabaseSchemaResource']
               | components['schemas']['CacheResource']
+              | components['schemas']['FilesystemKeyResource']
+              | components['schemas']['AutomationResource']
               | components['schemas']['FilesystemResource']
               | components['schemas']['WebsocketApplicationResource']
               | components['schemas']['SecretResource']
@@ -11368,15 +15374,89 @@ export interface operations {
           }
         }
       }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.environments.purge-edge-cache': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path: {
         /** @description The environment identifier */
         environment: string
@@ -11392,6 +15472,8 @@ export interface operations {
       /** @description `EnvironmentResource` */
       200: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -11405,6 +15487,8 @@ export interface operations {
               | components['schemas']['InstanceResource']
               | components['schemas']['DatabaseSchemaResource']
               | components['schemas']['CacheResource']
+              | components['schemas']['FilesystemKeyResource']
+              | components['schemas']['AutomationResource']
               | components['schemas']['FilesystemResource']
               | components['schemas']['WebsocketApplicationResource']
               | components['schemas']['SecretResource']
@@ -11413,9 +15497,77 @@ export interface operations {
           }
         }
       }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.environments.vanity-domain.update': {
@@ -11450,6 +15602,8 @@ export interface operations {
               | components['schemas']['InstanceResource']
               | components['schemas']['DatabaseSchemaResource']
               | components['schemas']['CacheResource']
+              | components['schemas']['FilesystemKeyResource']
+              | components['schemas']['AutomationResource']
               | components['schemas']['FilesystemResource']
               | components['schemas']['WebsocketApplicationResource']
               | components['schemas']['SecretResource']
@@ -11461,19 +15615,28 @@ export interface operations {
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
       422: components['responses']['ValidationException']
-      /** @description An error */
+      /**
+       * @description An error
+       *
+       *     Too many requests
+       */
       429: {
         headers: {
           [name: string]: unknown
         }
         content: {
-          'application/json': {
-            /**
-             * @description Error overview.
-             * @example The vanity domain may only be updated once every 30 minutes.
-             */
-            message: string
-          }
+          'application/json':
+            | {
+                /**
+                 * @description Error overview.
+                 * @example The vanity domain may only be updated once every 30 minutes.
+                 */
+                message: string
+              }
+            | {
+                /** @description Error overview. */
+                message: string
+              }
         }
       }
     }
@@ -11510,6 +15673,8 @@ export interface operations {
               | components['schemas']['InstanceResource']
               | components['schemas']['DatabaseSchemaResource']
               | components['schemas']['CacheResource']
+              | components['schemas']['FilesystemKeyResource']
+              | components['schemas']['AutomationResource']
               | components['schemas']['FilesystemResource']
               | components['schemas']['WebsocketApplicationResource']
               | components['schemas']['SecretResource']
@@ -11521,6 +15686,18 @@ export interface operations {
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
       422: components['responses']['ValidationException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.environments.primary-domain.destroy': {
@@ -11544,12 +15721,30 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.environments.variables.store': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path: {
         /** @description The environment identifier */
         environment: string
@@ -11565,6 +15760,8 @@ export interface operations {
       /** @description `EnvironmentResource` */
       200: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -11578,6 +15775,8 @@ export interface operations {
               | components['schemas']['InstanceResource']
               | components['schemas']['DatabaseSchemaResource']
               | components['schemas']['CacheResource']
+              | components['schemas']['FilesystemKeyResource']
+              | components['schemas']['AutomationResource']
               | components['schemas']['FilesystemResource']
               | components['schemas']['WebsocketApplicationResource']
               | components['schemas']['SecretResource']
@@ -11586,15 +15785,89 @@ export interface operations {
           }
         }
       }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.environments.variables.destroy': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path: {
         /** @description The environment identifier */
         environment: string
@@ -11610,6 +15883,8 @@ export interface operations {
       /** @description `EnvironmentResource` */
       200: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -11623,6 +15898,8 @@ export interface operations {
               | components['schemas']['InstanceResource']
               | components['schemas']['DatabaseSchemaResource']
               | components['schemas']['CacheResource']
+              | components['schemas']['FilesystemKeyResource']
+              | components['schemas']['AutomationResource']
               | components['schemas']['FilesystemResource']
               | components['schemas']['WebsocketApplicationResource']
               | components['schemas']['SecretResource']
@@ -11631,9 +15908,77 @@ export interface operations {
           }
         }
       }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.environments.metrics': {
@@ -11739,12 +16084,30 @@ export interface operations {
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
       422: components['responses']['ValidationException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.environments.secrets.store': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path: {
         /** @description The environment identifier */
         environment: string
@@ -11760,6 +16123,8 @@ export interface operations {
       /** @description `EnvironmentResource` */
       200: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -11773,6 +16138,8 @@ export interface operations {
               | components['schemas']['InstanceResource']
               | components['schemas']['DatabaseSchemaResource']
               | components['schemas']['CacheResource']
+              | components['schemas']['FilesystemKeyResource']
+              | components['schemas']['AutomationResource']
               | components['schemas']['FilesystemResource']
               | components['schemas']['WebsocketApplicationResource']
               | components['schemas']['SecretResource']
@@ -11781,9 +16148,77 @@ export interface operations {
           }
         }
       }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.environments.secrets.destroy': {
@@ -11816,6 +16251,8 @@ export interface operations {
               | components['schemas']['InstanceResource']
               | components['schemas']['DatabaseSchemaResource']
               | components['schemas']['CacheResource']
+              | components['schemas']['FilesystemKeyResource']
+              | components['schemas']['AutomationResource']
               | components['schemas']['FilesystemResource']
               | components['schemas']['WebsocketApplicationResource']
               | components['schemas']['SecretResource']
@@ -11826,12 +16263,30 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.environments.internal-networking.store': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path: {
         /** @description The environment identifier */
         environment: string
@@ -11847,6 +16302,8 @@ export interface operations {
       /** @description `EnvironmentResource` */
       200: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -11860,6 +16317,8 @@ export interface operations {
               | components['schemas']['InstanceResource']
               | components['schemas']['DatabaseSchemaResource']
               | components['schemas']['CacheResource']
+              | components['schemas']['FilesystemKeyResource']
+              | components['schemas']['AutomationResource']
               | components['schemas']['FilesystemResource']
               | components['schemas']['WebsocketApplicationResource']
               | components['schemas']['SecretResource']
@@ -11868,9 +16327,77 @@ export interface operations {
           }
         }
       }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.environments.internal-networking.destroy': {
@@ -11895,12 +16422,30 @@ export interface operations {
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
       422: components['responses']['ValidationException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.environments.internal-networking.update': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path: {
         /** @description The environment identifier */
         environment: string
@@ -11916,6 +16461,8 @@ export interface operations {
       /** @description `EnvironmentResource` */
       200: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -11929,6 +16476,8 @@ export interface operations {
               | components['schemas']['InstanceResource']
               | components['schemas']['DatabaseSchemaResource']
               | components['schemas']['CacheResource']
+              | components['schemas']['FilesystemKeyResource']
+              | components['schemas']['AutomationResource']
               | components['schemas']['FilesystemResource']
               | components['schemas']['WebsocketApplicationResource']
               | components['schemas']['SecretResource']
@@ -11937,9 +16486,329 @@ export interface operations {
           }
         }
       }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
+    }
+  }
+  'public.environments.error-monitoring.store': {
+    parameters: {
+      query?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
+      path: {
+        /** @description The environment identifier */
+        environment: string
+      }
+      cookie?: never
+    }
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['EnableEnvironmentErrorMonitoringRequest']
+      }
+    }
+    responses: {
+      /** @description `EnvironmentErrorMonitoringResource` */
+      200: {
+        headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            data: components['schemas']['EnvironmentErrorMonitoringResource']
+          }
+        }
+      }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
+    }
+  }
+  'public.environments.error-monitoring.destroy': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description The environment identifier */
+        environment: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
       422: components['responses']['ValidationException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
+    }
+  }
+  'public.environments.error-monitoring.update': {
+    parameters: {
+      query?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
+      path: {
+        /** @description The environment identifier */
+        environment: string
+      }
+      cookie?: never
+    }
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['UpdateEnvironmentErrorMonitoringRequest']
+      }
+    }
+    responses: {
+      /** @description `EnvironmentErrorMonitoringResource` */
+      200: {
+        headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            data: components['schemas']['EnvironmentErrorMonitoringResource']
+          }
+        }
+      }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.environments.instances.index': {
@@ -12005,12 +16874,30 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.environments.instances.store': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path: {
         /** @description The environment identifier */
         environment: string
@@ -12026,6 +16913,8 @@ export interface operations {
       /** @description `InstanceResource` */
       201: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -12039,9 +16928,77 @@ export interface operations {
           }
         }
       }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.instances.sizes': {
@@ -12082,6 +17039,18 @@ export interface operations {
           }
         }
       }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.instances.show': {
@@ -12116,6 +17085,18 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.instances.destroy': {
@@ -12140,12 +17121,30 @@ export interface operations {
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
       422: components['responses']['ValidationException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.instances.update': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path: {
         /** @description The instance identifier */
         instance: string
@@ -12161,6 +17160,8 @@ export interface operations {
       /** @description `InstanceResource` */
       200: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -12174,15 +17175,89 @@ export interface operations {
           }
         }
       }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.instances.pause': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path: {
         /** @description The instance identifier */
         instance: string
@@ -12194,6 +17269,8 @@ export interface operations {
       /** @description `InstanceResource` */
       200: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -12208,15 +17285,89 @@ export interface operations {
           'application/json': string
         }
       }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.instances.resume': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path: {
         /** @description The instance identifier */
         instance: string
@@ -12228,6 +17379,8 @@ export interface operations {
       /** @description `InstanceResource` */
       200: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -12242,15 +17395,89 @@ export interface operations {
           'application/json': string
         }
       }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.instances.purge': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path: {
         /** @description The instance identifier */
         instance: string
@@ -12262,6 +17489,8 @@ export interface operations {
       /** @description `InstanceResource` */
       200: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -12276,15 +17505,89 @@ export interface operations {
           'application/json': string
         }
       }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.instances.default': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path: {
         /** @description The instance identifier */
         instance: string
@@ -12296,6 +17599,8 @@ export interface operations {
       /** @description `InstanceResource` */
       200: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -12310,9 +17615,77 @@ export interface operations {
           'application/json': string
         }
       }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.instances.failed-jobs.index': {
@@ -12368,6 +17741,18 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.instances.failed-jobs.destroy-many': {
@@ -12397,12 +17782,30 @@ export interface operations {
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
       422: components['responses']['ValidationException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.instances.failed-jobs.retry': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path: {
         /** @description The instance identifier */
         instance: string
@@ -12415,6 +17818,8 @@ export interface operations {
     responses: {
       200: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -12424,14 +17829,72 @@ export interface operations {
       /** @description The job is being retried. */
       202: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
           'application/json': string
         }
       }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /** @description You already used this `Idempotency-Key` for a request with a different method, path, query string, or body. */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_reused'
+          }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.instances.failed-jobs.destroy': {
@@ -12459,12 +17922,30 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.feedback.store': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path?: never
       cookie?: never
     }
@@ -12476,13 +17957,83 @@ export interface operations {
     responses: {
       200: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
           'application/json': Record<string, never>
         }
       }
-      422: components['responses']['ValidationException']
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.meta.organization': {
@@ -12520,6 +18071,18 @@ export interface operations {
           }
         }
       }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.meta.regions': {
@@ -12542,6 +18105,18 @@ export interface operations {
               label: string
               flag: string
             }[]
+          }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
           }
         }
       }
@@ -12582,6 +18157,18 @@ export interface operations {
           }
         }
       }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.meta.token.destroy': {
@@ -12615,6 +18202,406 @@ export interface operations {
           }
         }
       }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
+    }
+  }
+  'public.model-gateway.keys.index': {
+    parameters: {
+      query?: {
+        'filter[name]'?: string
+        sort?: ('name' | '-name' | 'created_at' | '-created_at')[]
+        page?: number
+        per_page?: number
+        include?: 'environments'[]
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Paginated set of `ModelGatewayKeyResource` */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/vnd.api+json': {
+            data: components['schemas']['ModelGatewayKeyResource'][]
+            links: {
+              first?: string
+              last?: string
+              prev?: string
+              next?: string
+            }
+            meta: {
+              current_page: number
+              from: number | null
+              last_page: number
+              /** @description Generated paginator links. */
+              links: {
+                url: string | null
+                label: string
+                active: boolean
+              }[]
+              /** @description Base path for paginator generated URLs. */
+              path: string | null
+              /** @description Number of items shown per page. */
+              per_page: number
+              /** @description Number of the last item in the slice. */
+              to: number | null
+              /** @description Total number of items being paginated. */
+              total: number
+            }
+            included?: components['schemas']['EnvironmentResource'][]
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
+    }
+  }
+  'public.model-gateway.keys.store': {
+    parameters: {
+      query?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['StoreModelGatewayKeyRequest']
+      }
+    }
+    responses: {
+      /** @description `ModelGatewayKeyResource` */
+      201: {
+        headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
+          [name: string]: unknown
+        }
+        content: {
+          'application/vnd.api+json': {
+            data: components['schemas']['ModelGatewayKeyResource']
+            included?: components['schemas']['EnvironmentResource'][]
+          }
+        }
+      }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
+      /** @description An error */
+      503: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /**
+             * @description Error overview.
+             * @example Could not create the key. Try again.
+             */
+            message: string
+          }
+        }
+      }
+    }
+  }
+  'public.model-gateway.keys.show': {
+    parameters: {
+      query?: {
+        include?: 'environments'[]
+      }
+      header?: never
+      path: {
+        /** @description The model gateway key identifier */
+        modelGatewayKey: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description `ModelGatewayKeyResource` */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/vnd.api+json': {
+            data: components['schemas']['ModelGatewayKeyResource']
+            included?: components['schemas']['EnvironmentResource'][]
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
+    }
+  }
+  'public.model-gateway.keys.destroy': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description The model gateway key identifier */
+        modelGatewayKey: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
+    }
+  }
+  'public.model-gateway.keys.update': {
+    parameters: {
+      query?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
+      path: {
+        /** @description The model gateway key identifier */
+        modelGatewayKey: string
+      }
+      cookie?: never
+    }
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['UpdateModelGatewayKeyRequest']
+      }
+    }
+    responses: {
+      /** @description `ModelGatewayKeyResource` */
+      200: {
+        headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
+          [name: string]: unknown
+        }
+        content: {
+          'application/vnd.api+json': {
+            data: components['schemas']['ModelGatewayKeyResource']
+            included?: components['schemas']['EnvironmentResource'][]
+          }
+        }
+      }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
+      /** @description An error */
+      503: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /**
+             * @description Error overview.
+             * @example Could not update the key. Try again.
+             */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.model-gateway.credits.show': {
@@ -12638,12 +18625,30 @@ export interface operations {
         }
       }
       403: components['responses']['AuthorizationException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.model-gateway.credits.top-ups.store': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path?: never
       cookie?: never
     }
@@ -12663,8 +18668,76 @@ export interface operations {
           }
         }
       }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
       403: components['responses']['AuthorizationException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
       /** @description An error */
       503: {
         headers: {
@@ -12749,6 +18822,18 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       422: components['responses']['ValidationException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
       /** @description An error */
       503: {
         headers: {
@@ -12816,6 +18901,18 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       422: components['responses']['ValidationException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.model-gateway.models.index': {
@@ -12888,6 +18985,18 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       422: components['responses']['ValidationException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.model-gateway.models.show': {
@@ -12914,202 +19023,14 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
-    }
-  }
-  'public.model-gateway.keys.index': {
-    parameters: {
-      query?: {
-        'filter[name]'?: string
-        sort?: ('name' | '-name' | 'created_at' | '-created_at')[]
-        include?: 'environments'[]
-        page?: number
-        per_page?: number
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Paginated set of `ModelGatewayKeyResource` */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/vnd.api+json': {
-            data: components['schemas']['ModelGatewayKeyResource'][]
-            links: {
-              first?: string
-              last?: string
-              prev?: string
-              next?: string
-            }
-            meta: {
-              current_page: number
-              from: number | null
-              last_page: number
-              /** @description Generated paginator links. */
-              links: {
-                url: string | null
-                label: string
-                active: boolean
-              }[]
-              /** @description Base path for paginator generated URLs. */
-              path: string | null
-              /** @description Number of items shown per page. */
-              per_page: number
-              /** @description Number of the last item in the slice. */
-              to: number | null
-              /** @description Total number of items being paginated. */
-              total: number
-            }
-            included?: components['schemas']['EnvironmentResource'][]
-          }
-        }
-      }
-      403: components['responses']['AuthorizationException']
-    }
-  }
-  'public.model-gateway.keys.store': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['StoreModelGatewayKeyRequest']
-      }
-    }
-    responses: {
-      /** @description `ModelGatewayKeyResource` */
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/vnd.api+json': {
-            data: components['schemas']['ModelGatewayKeyResource']
-            included?: components['schemas']['EnvironmentResource'][]
-          }
-        }
-      }
-      403: components['responses']['AuthorizationException']
-      422: components['responses']['ValidationException']
-      /** @description An error */
-      503: {
+      /** @description Too many requests */
+      429: {
         headers: {
           [name: string]: unknown
         }
         content: {
           'application/json': {
-            /**
-             * @description Error overview.
-             * @example Could not create the key. Try again.
-             */
-            message: string
-          }
-        }
-      }
-    }
-  }
-  'public.model-gateway.keys.show': {
-    parameters: {
-      query?: {
-        include?: 'environments'[]
-      }
-      header?: never
-      path: {
-        /** @description The model gateway key identifier */
-        modelGatewayKey: string
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description `ModelGatewayKeyResource` */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/vnd.api+json': {
-            data: components['schemas']['ModelGatewayKeyResource']
-            included?: components['schemas']['EnvironmentResource'][]
-          }
-        }
-      }
-      403: components['responses']['AuthorizationException']
-      404: components['responses']['ModelNotFoundException']
-    }
-  }
-  'public.model-gateway.keys.destroy': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        /** @description The model gateway key identifier */
-        modelGatewayKey: string
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description No content */
-      204: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: components['responses']['AuthorizationException']
-      404: components['responses']['ModelNotFoundException']
-    }
-  }
-  'public.model-gateway.keys.update': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        /** @description The model gateway key identifier */
-        modelGatewayKey: string
-      }
-      cookie?: never
-    }
-    requestBody?: {
-      content: {
-        'application/json': components['schemas']['UpdateModelGatewayKeyRequest']
-      }
-    }
-    responses: {
-      /** @description `ModelGatewayKeyResource` */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/vnd.api+json': {
-            data: components['schemas']['ModelGatewayKeyResource']
-            included?: components['schemas']['EnvironmentResource'][]
-          }
-        }
-      }
-      403: components['responses']['AuthorizationException']
-      404: components['responses']['ModelNotFoundException']
-      422: components['responses']['ValidationException']
-      /** @description An error */
-      503: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            /**
-             * @description Error overview.
-             * @example Could not update the key. Try again.
-             */
+            /** @description Error overview. */
             message: string
           }
         }
@@ -13185,12 +19106,30 @@ export interface operations {
         }
       }
       403: components['responses']['AuthorizationException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.buckets.store': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path?: never
       cookie?: never
     }
@@ -13203,12 +19142,28 @@ export interface operations {
       /** @description `FilesystemResource` */
       201: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
           'application/vnd.api+json': {
             data: components['schemas']['FilesystemResource']
             included?: components['schemas']['FilesystemKeyResource'][]
+          }
+        }
+      }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
           }
         }
       }
@@ -13228,7 +19183,61 @@ export interface operations {
         }
       }
       403: components['responses']['AuthorizationException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.buckets.show': {
@@ -13259,6 +19268,18 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.buckets.destroy': {
@@ -13283,12 +19304,30 @@ export interface operations {
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
       422: components['responses']['ValidationException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.buckets.update': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path: {
         /** @description The filesystem identifier */
         filesystem: string
@@ -13304,6 +19343,8 @@ export interface operations {
       /** @description `FilesystemResource` */
       200: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -13313,9 +19354,489 @@ export interface operations {
           }
         }
       }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
+    }
+  }
+  'public.organization-domains.index': {
+    parameters: {
+      query?: {
+        'filter[name]'?: string
+        include?: 'dnsRecords'[]
+        page?: number
+        per_page?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Paginated set of `OrganizationDomainResource` */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/vnd.api+json': {
+            data: components['schemas']['OrganizationDomainResource'][]
+            links: {
+              first?: string
+              last?: string
+              prev?: string
+              next?: string
+            }
+            meta: {
+              current_page: number
+              from: number | null
+              last_page: number
+              /** @description Generated paginator links. */
+              links: {
+                url: string | null
+                label: string
+                active: boolean
+              }[]
+              /** @description Base path for paginator generated URLs. */
+              path: string | null
+              /** @description Number of items shown per page. */
+              per_page: number
+              /** @description Number of the last item in the slice. */
+              to: number | null
+              /** @description Total number of items being paginated. */
+              total: number
+            }
+            included?: components['schemas']['OrganizationDomainDnsRecordResource'][]
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
+    }
+  }
+  'public.organization-domains.show': {
+    parameters: {
+      query?: {
+        include?: 'dnsRecords'[]
+      }
+      header?: never
+      path: {
+        /** @description The organization domain identifier */
+        organizationDomain: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description `OrganizationDomainResource` */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/vnd.api+json': {
+            data: components['schemas']['OrganizationDomainResource']
+            included?: components['schemas']['OrganizationDomainDnsRecordResource'][]
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
+    }
+  }
+  'public.organization-domains.dns-records.index': {
+    parameters: {
+      query?: {
+        'filter[name]'?: string
+        'filter[type]'?: string
+        include?: 'domain'[]
+        page?: number
+        per_page?: number
+      }
+      header?: never
+      path: {
+        /** @description The organization domain identifier */
+        organizationDomain: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Paginated set of `OrganizationDomainDnsRecordResource` */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/vnd.api+json': {
+            data: components['schemas']['OrganizationDomainDnsRecordResource'][]
+            links: {
+              first?: string
+              last?: string
+              prev?: string
+              next?: string
+            }
+            meta: {
+              current_page: number
+              from: number | null
+              last_page: number
+              /** @description Generated paginator links. */
+              links: {
+                url: string | null
+                label: string
+                active: boolean
+              }[]
+              /** @description Base path for paginator generated URLs. */
+              path: string | null
+              /** @description Number of items shown per page. */
+              per_page: number
+              /** @description Number of the last item in the slice. */
+              to: number | null
+              /** @description Total number of items being paginated. */
+              total: number
+            }
+            included?: components['schemas']['OrganizationDomainResource'][]
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
+    }
+  }
+  'public.organization-domains.dns-records.store': {
+    parameters: {
+      query?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
+      path: {
+        /** @description The organization domain identifier */
+        organizationDomain: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['OrganizationDomainDnsRecordRequest']
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': Record<string, never>
+        }
+      }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
+    }
+  }
+  'public.organization-domains.dns-records.show': {
+    parameters: {
+      query?: {
+        include?: 'domain'[]
+      }
+      header?: never
+      path: {
+        /** @description The organization domain identifier */
+        organizationDomain: string
+        /** @description The dns record identifier */
+        dnsRecord: string | null
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description `OrganizationDomainDnsRecordResource` */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/vnd.api+json': {
+            data: components['schemas']['OrganizationDomainDnsRecordResource']
+            included?: components['schemas']['OrganizationDomainResource'][]
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
+    }
+  }
+  'public.organization-domains.dns-records.update': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description The organization domain identifier */
+        organizationDomain: string
+        /** @description The dns record identifier */
+        dnsRecord: string | null
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['OrganizationDomainDnsRecordRequest']
+      }
+    }
+    responses: {
+      /** @description `OrganizationDomainDnsRecordResource` */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/vnd.api+json': {
+            data: components['schemas']['OrganizationDomainDnsRecordResource']
+            included?: components['schemas']['OrganizationDomainResource'][]
+          }
+        }
+      }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
       422: components['responses']['ValidationException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
+    }
+  }
+  'public.organization-domains.dns-records.destroy': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description The organization domain identifier */
+        organizationDomain: string
+        /** @description The dns record identifier */
+        dnsRecord: string | null
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.instances.scheduled-commands.index': {
@@ -13373,12 +19894,30 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.instances.scheduled-commands.store': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path: {
         /** @description The instance identifier */
         instance: string
@@ -13394,6 +19933,8 @@ export interface operations {
       /** @description `ScheduledCommandResource` */
       201: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -13403,9 +19944,77 @@ export interface operations {
           }
         }
       }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.scheduled-commands.show': {
@@ -13436,6 +20045,18 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.scheduled-commands.destroy': {
@@ -13459,12 +20080,30 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.scheduled-commands.update': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path: {
         /** @description The scheduled command identifier */
         scheduledCommand: string
@@ -13480,6 +20119,8 @@ export interface operations {
       /** @description `ScheduledCommandResource` */
       200: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -13489,9 +20130,77 @@ export interface operations {
           }
         }
       }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.secrets.public-key': {
@@ -13503,13 +20212,7 @@ export interface operations {
     }
     requestBody?: never
     responses: {
-      /**
-       * @description Generating the key pair on the fly must not turn this read into a 201.
-       *
-       *
-       *
-       *     `OrganizationKeyPairResource`
-       */
+      /** @description `OrganizationKeyPairResource` */
       200: {
         headers: {
           [name: string]: unknown
@@ -13536,6 +20239,18 @@ export interface operations {
         }
       }
       403: components['responses']['AuthorizationException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.secrets.index': {
@@ -13606,12 +20321,30 @@ export interface operations {
         }
       }
       403: components['responses']['AuthorizationException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.secrets.store': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path?: never
       cookie?: never
     }
@@ -13624,12 +20357,28 @@ export interface operations {
       /** @description `SecretResource` */
       201: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
           'application/vnd.api+json': {
             data: components['schemas']['SecretResource']
             included?: components['schemas']['EnvironmentResource'][]
+          }
+        }
+      }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
           }
         }
       }
@@ -13649,7 +20398,61 @@ export interface operations {
         }
       }
       403: components['responses']['AuthorizationException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.secrets.destroy': {
@@ -13673,12 +20476,30 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.secrets.update': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path: {
         /** @description The secret identifier */
         secret: string
@@ -13694,6 +20515,8 @@ export interface operations {
       /** @description `SecretResource` */
       200: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -13703,9 +20526,77 @@ export interface operations {
           }
         }
       }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.usage': {
@@ -14020,6 +20911,18 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       422: components['responses']['ValidationException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.websocket-servers.applications.index': {
@@ -14077,12 +20980,30 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.websocket-servers.applications.store': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path: {
         /** @description The websocket server identifier */
         websocketServer: string
@@ -14098,6 +21019,8 @@ export interface operations {
       /** @description `WebsocketApplicationResource` */
       201: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -14107,9 +21030,77 @@ export interface operations {
           }
         }
       }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.websocket-applications.show': {
@@ -14140,6 +21131,18 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.websocket-applications.destroy': {
@@ -14164,12 +21167,30 @@ export interface operations {
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
       422: components['responses']['ValidationException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.websocket-applications.update': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path: {
         /** @description The websocket application identifier */
         websocketApplication: string
@@ -14185,6 +21206,8 @@ export interface operations {
       /** @description `WebsocketApplicationResource` */
       200: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -14194,9 +21217,77 @@ export interface operations {
           }
         }
       }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.websocket-applications.metrics': {
@@ -14248,6 +21339,18 @@ export interface operations {
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
       422: components['responses']['ValidationException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.websocket-servers.types': {
@@ -14276,6 +21379,18 @@ export interface operations {
                 available: boolean
               }[]
             }[]
+          }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
           }
         }
       }
@@ -14350,12 +21465,30 @@ export interface operations {
         }
       }
       403: components['responses']['AuthorizationException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.websocket-servers.store': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path?: never
       cookie?: never
     }
@@ -14368,12 +21501,28 @@ export interface operations {
       /** @description `WebsocketServerResource` */
       201: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
           'application/vnd.api+json': {
             data: components['schemas']['WebsocketServerResource']
             included?: components['schemas']['WebsocketApplicationResource'][]
+          }
+        }
+      }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
           }
         }
       }
@@ -14393,7 +21542,61 @@ export interface operations {
         }
       }
       403: components['responses']['AuthorizationException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.websocket-servers.show': {
@@ -14424,6 +21627,18 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.websocket-servers.destroy': {
@@ -14448,12 +21663,30 @@ export interface operations {
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
       422: components['responses']['ValidationException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.websocket-servers.update': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path: {
         /** @description The websocket server identifier */
         websocketServer: string
@@ -14469,6 +21702,8 @@ export interface operations {
       /** @description `WebsocketServerResource` */
       200: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -14478,15 +21713,89 @@ export interface operations {
           }
         }
       }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.websocket-servers.start': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path: {
         /** @description The websocket server identifier */
         websocketServer: string
@@ -14498,6 +21807,8 @@ export interface operations {
       /** @description `WebsocketServerResource` */
       200: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -14507,15 +21818,89 @@ export interface operations {
           }
         }
       }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.websocket-servers.stop': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
       path: {
         /** @description The websocket server identifier */
         websocketServer: string
@@ -14527,6 +21912,8 @@ export interface operations {
       /** @description `WebsocketServerResource` */
       200: {
         headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
           [name: string]: unknown
         }
         content: {
@@ -14536,9 +21923,77 @@ export interface operations {
           }
         }
       }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
-      422: components['responses']['ValidationException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.websocket-servers.metrics': {
@@ -14590,6 +22045,18 @@ export interface operations {
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
       422: components['responses']['ValidationException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
     }
   }
   'public.environments.webhook-endpoints.index': {
@@ -15238,63 +22705,474 @@ type ReadonlyArray<T> = [Exclude<T, undefined>] extends [unknown[]]
 export const pathsApplicationsGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/applications']['get']['parameters']['query']['include']
 > = ['organization', 'environments', 'defaultEnvironment']
+export const pathsApplicationsPostResponses201HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/applications']['post']['responses']['201']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsApplicationsPostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/applications']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsApplicationsPostResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/applications']['post']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsApplicationsPostResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/applications']['post']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
 export const pathsApplicationsApplicationGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/applications/{application}']['get']['parameters']['query']['include']
 > = ['organization', 'environments', 'defaultEnvironment']
+export const pathsApplicationsApplicationPatchResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/applications/{application}']['patch']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsApplicationsApplicationPatchResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/applications/{application}']['patch']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsApplicationsApplicationPatchResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/applications/{application}']['patch']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsApplicationsApplicationPatchResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/applications/{application}']['patch']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
+export const pathsApplicationsApplicationAvatarPostResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/applications/{application}/avatar']['post']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsApplicationsApplicationAvatarPostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/applications/{application}/avatar']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsApplicationsApplicationAvatarPostResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/applications/{application}/avatar']['post']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsApplicationsApplicationAvatarPostResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/applications/{application}/avatar']['post']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
 export const pathsInstancesInstanceBackgroundProcessesGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/instances/{instance}/background-processes']['get']['parameters']['query']['include']
 > = ['instance']
+export const pathsInstancesInstanceBackgroundProcessesPostResponses201HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/instances/{instance}/background-processes']['post']['responses']['201']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsInstancesInstanceBackgroundProcessesPostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/instances/{instance}/background-processes']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsInstancesInstanceBackgroundProcessesPostResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/instances/{instance}/background-processes']['post']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsInstancesInstanceBackgroundProcessesPostResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/instances/{instance}/background-processes']['post']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
 export const pathsBackgroundProcessesBackgroundProcessGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/background-processes/{backgroundProcess}']['get']['parameters']['query']['include']
 > = ['instance']
+export const pathsBackgroundProcessesBackgroundProcessPatchResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/background-processes/{backgroundProcess}']['patch']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsBackgroundProcessesBackgroundProcessPatchResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/background-processes/{backgroundProcess}']['patch']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsBackgroundProcessesBackgroundProcessPatchResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/background-processes/{backgroundProcess}']['patch']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsBackgroundProcessesBackgroundProcessPatchResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/background-processes/{backgroundProcess}']['patch']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
 export const pathsBucketsFilesystemKeysGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/buckets/{filesystem}/keys']['get']['parameters']['query']['include']
 > = ['filesystem']
+export const pathsBucketsFilesystemKeysPostResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/buckets/{filesystem}/keys']['post']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsBucketsFilesystemKeysPostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/buckets/{filesystem}/keys']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsBucketsFilesystemKeysPostResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/buckets/{filesystem}/keys']['post']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsBucketsFilesystemKeysPostResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/buckets/{filesystem}/keys']['post']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
 export const pathsBucketKeysFilesystemKeyGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/bucket-keys/{filesystemKey}']['get']['parameters']['query']['include']
 > = ['filesystem']
+export const pathsBucketKeysFilesystemKeyPatchResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/bucket-keys/{filesystemKey}']['patch']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsBucketKeysFilesystemKeyPatchResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/bucket-keys/{filesystemKey}']['patch']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsBucketKeysFilesystemKeyPatchResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/bucket-keys/{filesystemKey}']['patch']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsBucketKeysFilesystemKeyPatchResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/bucket-keys/{filesystemKey}']['patch']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
 export const pathsCachesGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/caches']['get']['parameters']['query']['include']
 > = ['environments']
+export const pathsCachesPostResponses201HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/caches']['post']['responses']['201']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsCachesPostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/caches']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsCachesPostResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/caches']['post']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsCachesPostResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/caches']['post']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
+export const pathsCachesCachePatchResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/caches/{cache}']['patch']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsCachesCachePatchResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/caches/{cache}']['patch']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsCachesCachePatchResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/caches/{cache}']['patch']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsCachesCachePatchResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/caches/{cache}']['patch']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
+export const pathsCachesCacheStartPostResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/caches/{cache}/start']['post']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsCachesCacheStartPostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/caches/{cache}/start']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsCachesCacheStartPostResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/caches/{cache}/start']['post']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsCachesCacheStartPostResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/caches/{cache}/start']['post']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
+export const pathsCachesCacheStopPostResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/caches/{cache}/stop']['post']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsCachesCacheStopPostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/caches/{cache}/stop']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsCachesCacheStopPostResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/caches/{cache}/stop']['post']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsCachesCacheStopPostResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/caches/{cache}/stop']['post']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
 export const pathsEnvironmentsEnvironmentCommandsGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/environments/{environment}/commands']['get']['parameters']['query']['include']
 > = ['environment', 'deployment', 'initiator']
+export const pathsEnvironmentsEnvironmentCommandsPostResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/commands']['post']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsEnvironmentsEnvironmentCommandsPostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/commands']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsEnvironmentsEnvironmentCommandsPostResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/commands']['post']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsEnvironmentsEnvironmentCommandsPostResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/environments/{environment}/commands']['post']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
 export const pathsCommandsCommandGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/commands/{command}']['get']['parameters']['query']['include']
 > = ['environment', 'deployment', 'initiator']
 export const pathsDatabasesClustersGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/databases/clusters']['get']['parameters']['query']['include']
 > = ['databases']
+export const pathsDatabasesClustersPostResponses201HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/databases/clusters']['post']['responses']['201']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsDatabasesClustersPostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/databases/clusters']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsDatabasesClustersPostResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/databases/clusters']['post']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsDatabasesClustersPostResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/databases/clusters']['post']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
 export const pathsDatabasesClustersDatabaseGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/databases/clusters/{database}']['get']['parameters']['query']['include']
 > = ['databases']
+export const pathsDatabasesClustersDatabasePatchResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/databases/clusters/{database}']['patch']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsDatabasesClustersDatabasePatchResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/databases/clusters/{database}']['patch']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsDatabasesClustersDatabasePatchResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/databases/clusters/{database}']['patch']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsDatabasesClustersDatabasePatchResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/databases/clusters/{database}']['patch']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
+export const pathsDatabasesClustersDatabaseStartPostResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/databases/clusters/{database}/start']['post']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsDatabasesClustersDatabaseStartPostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/databases/clusters/{database}/start']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsDatabasesClustersDatabaseStartPostResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/databases/clusters/{database}/start']['post']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsDatabasesClustersDatabaseStartPostResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/databases/clusters/{database}/start']['post']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
+export const pathsDatabasesClustersDatabaseStopPostResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/databases/clusters/{database}/stop']['post']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsDatabasesClustersDatabaseStopPostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/databases/clusters/{database}/stop']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsDatabasesClustersDatabaseStopPostResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/databases/clusters/{database}/stop']['post']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsDatabasesClustersDatabaseStopPostResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/databases/clusters/{database}/stop']['post']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
+export const pathsDatabasesClustersDatabaseRestorePostResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/databases/clusters/{database}/restore']['post']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsDatabasesClustersDatabaseRestorePostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/databases/clusters/{database}/restore']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsDatabasesClustersDatabaseRestorePostResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/databases/clusters/{database}/restore']['post']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsDatabasesClustersDatabaseRestorePostResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/databases/clusters/{database}/restore']['post']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
 export const pathsDatabasesClustersDatabaseSnapshotsGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/databases/clusters/{database}/snapshots']['get']['parameters']['query']['include']
 > = ['database']
+export const pathsDatabasesClustersDatabaseSnapshotsPostResponses201HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/databases/clusters/{database}/snapshots']['post']['responses']['201']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsDatabasesClustersDatabaseSnapshotsPostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/databases/clusters/{database}/snapshots']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsDatabasesClustersDatabaseSnapshotsPostResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/databases/clusters/{database}/snapshots']['post']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsDatabasesClustersDatabaseSnapshotsPostResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/databases/clusters/{database}/snapshots']['post']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
 export const pathsDatabaseSnapshotsDatabaseSnapshotGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/database-snapshots/{databaseSnapshot}']['get']['parameters']['query']['include']
 > = ['database']
 export const pathsDatabasesClustersDatabaseUsersGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/databases/clusters/{database}/users']['get']['parameters']['query']['include']
 > = ['database', 'databases']
+export const pathsDatabasesClustersDatabaseUsersPostResponses201HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/databases/clusters/{database}/users']['post']['responses']['201']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsDatabasesClustersDatabaseUsersPostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/databases/clusters/{database}/users']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsDatabasesClustersDatabaseUsersPostResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/databases/clusters/{database}/users']['post']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsDatabasesClustersDatabaseUsersPostResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/databases/clusters/{database}/users']['post']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
 export const pathsDatabasesClustersDatabaseUsersDatabaseUserGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/databases/clusters/{database}/users/{databaseUser}']['get']['parameters']['query']['include']
 > = ['database', 'databases']
+export const pathsDatabasesClustersDatabaseUsersDatabaseUserPatchResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/databases/clusters/{database}/users/{databaseUser}']['patch']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsDatabasesClustersDatabaseUsersDatabaseUserPatchResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/databases/clusters/{database}/users/{databaseUser}']['patch']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsDatabasesClustersDatabaseUsersDatabaseUserPatchResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/databases/clusters/{database}/users/{databaseUser}']['patch']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsDatabasesClustersDatabaseUsersDatabaseUserPatchResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/databases/clusters/{database}/users/{databaseUser}']['patch']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
 export const pathsDatabasesClustersDatabaseDatabasesGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/databases/clusters/{database}/databases']['get']['parameters']['query']['include']
 > = ['database', 'environments']
+export const pathsDatabasesClustersDatabaseDatabasesPostResponses201HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/databases/clusters/{database}/databases']['post']['responses']['201']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsDatabasesClustersDatabaseDatabasesPostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/databases/clusters/{database}/databases']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsDatabasesClustersDatabaseDatabasesPostResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/databases/clusters/{database}/databases']['post']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsDatabasesClustersDatabaseDatabasesPostResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/databases/clusters/{database}/databases']['post']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
 export const pathsDatabasesClustersDatabaseDatabasesSchemaGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/databases/clusters/{database}/databases/{schema}']['get']['parameters']['query']['include']
 > = ['database', 'environments']
 export const pathsDatabasesGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/databases']['get']['parameters']['query']['include']
 > = ['databases']
+export const pathsDatabasesPostResponses201HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/databases']['post']['responses']['201']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsDatabasesPostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/databases']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsDatabasesPostResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/databases']['post']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsDatabasesPostResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/databases']['post']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
 export const pathsDatabasesDatabaseGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/databases/{database}']['get']['parameters']['query']['include']
 > = ['databases']
+export const pathsDatabasesDatabasePatchResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/databases/{database}']['patch']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsDatabasesDatabasePatchResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/databases/{database}']['patch']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsDatabasesDatabasePatchResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/databases/{database}']['patch']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsDatabasesDatabasePatchResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/databases/{database}']['patch']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
 export const pathsEnvironmentsEnvironmentDeploymentsGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/environments/{environment}/deployments']['get']['parameters']['query']['include']
 > = ['environment', 'initiator']
+export const pathsEnvironmentsEnvironmentDeploymentsPostResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/deployments']['post']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsEnvironmentsEnvironmentDeploymentsPostResponses202HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/deployments']['post']['responses']['202']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsEnvironmentsEnvironmentDeploymentsPostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/deployments']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsEnvironmentsEnvironmentDeploymentsPostResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/deployments']['post']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsEnvironmentsEnvironmentDeploymentsPostResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/environments/{environment}/deployments']['post']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
 export const pathsEnvironmentsEnvironmentQueuedDeploymentsGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/environments/{environment}/queued-deployments']['get']['parameters']['query']['include']
 > = ['environment', 'initiator', 'deployment']
@@ -15307,9 +23185,55 @@ export const pathsQueuedDeploymentsQueuedDeploymentGetParametersQueryIncludeValu
 export const pathsEnvironmentsEnvironmentDomainsGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/environments/{environment}/domains']['get']['parameters']['query']['include']
 > = ['environment']
+export const pathsEnvironmentsEnvironmentDomainsPostResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/domains']['post']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsEnvironmentsEnvironmentDomainsPostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/domains']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsEnvironmentsEnvironmentDomainsPostResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/domains']['post']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsEnvironmentsEnvironmentDomainsPostResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/environments/{environment}/domains']['post']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
 export const pathsDomainsDomainGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/domains/{domain}']['get']['parameters']['query']['include']
 > = ['environment']
+export const pathsDomainsDomainPatchResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/domains/{domain}']['patch']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsDomainsDomainPatchResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/domains/{domain}']['patch']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsDomainsDomainPatchResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/domains/{domain}']['patch']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsDomainsDomainPatchResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/domains/{domain}']['patch']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
+export const pathsDomainsDomainVerifyPostResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/domains/{domain}/verify']['post']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsDomainsDomainVerifyPostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/domains/{domain}/verify']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsDomainsDomainVerifyPostResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/domains/{domain}/verify']['post']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsDomainsDomainVerifyPostResponses422ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/domains/{domain}/verify']['post']['responses']['422']['content']['application/json']['code']
+> = ['idempotency_key_reused']
 export const pathsEdgeNetworksEdgeNetworkRulesetsRulesetGetParametersPathRulesetValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/edge-networks/{edgeNetwork}/rulesets/{ruleset}']['get']['parameters']['path']['ruleset']
 > = ['rate-limit', 'cache', 'firewall']
@@ -15319,6 +23243,28 @@ export const pathsEdgeNetworksEdgeNetworkRulesetsRulesetRulesGetParametersPathRu
 export const pathsEdgeNetworksEdgeNetworkRulesetsRulesetRulesPostParametersPathRulesetValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/edge-networks/{edgeNetwork}/rulesets/{ruleset}/rules']['post']['parameters']['path']['ruleset']
 > = ['rate-limit', 'cache', 'firewall']
+export const pathsEdgeNetworksEdgeNetworkRulesetsRulesetRulesPostResponses201HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/edge-networks/{edgeNetwork}/rulesets/{ruleset}/rules']['post']['responses']['201']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsEdgeNetworksEdgeNetworkRulesetsRulesetRulesPostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/edge-networks/{edgeNetwork}/rulesets/{ruleset}/rules']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsEdgeNetworksEdgeNetworkRulesetsRulesetRulesPostResponses409ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/edge-networks/{edgeNetwork}/rulesets/{ruleset}/rules']['post']['responses']['409']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsEdgeNetworksEdgeNetworkRulesetsRulesetRulesPostResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/edge-networks/{edgeNetwork}/rulesets/{ruleset}/rules']['post']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
 export const pathsEdgeNetworksEdgeNetworkRulesetsRulesetRulesRuleGetParametersPathRulesetValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/edge-networks/{edgeNetwork}/rulesets/{ruleset}/rules/{rule}']['get']['parameters']['path']['ruleset']
 > = ['rate-limit', 'cache', 'firewall']
@@ -15328,6 +23274,62 @@ export const pathsEdgeNetworksEdgeNetworkRulesetsRulesetRulesRuleDeleteParameter
 export const pathsEdgeNetworksEdgeNetworkRulesetsRulesetRulesRulePatchParametersPathRulesetValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/edge-networks/{edgeNetwork}/rulesets/{ruleset}/rules/{rule}']['patch']['parameters']['path']['ruleset']
 > = ['rate-limit', 'cache', 'firewall']
+export const pathsEdgeNetworksEdgeNetworkRulesetsRulesetRulesRulePatchResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/edge-networks/{edgeNetwork}/rulesets/{ruleset}/rules/{rule}']['patch']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsEdgeNetworksEdgeNetworkRulesetsRulesetRulesRulePatchResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/edge-networks/{edgeNetwork}/rulesets/{ruleset}/rules/{rule}']['patch']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsEdgeNetworksEdgeNetworkRulesetsRulesetRulesRulePatchResponses409ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/edge-networks/{edgeNetwork}/rulesets/{ruleset}/rules/{rule}']['patch']['responses']['409']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsEdgeNetworksEdgeNetworkRulesetsRulesetRulesRulePatchResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/edge-networks/{edgeNetwork}/rulesets/{ruleset}/rules/{rule}']['patch']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
+export const pathsEnvironmentsEnvironmentResendPostResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/resend']['post']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsEnvironmentsEnvironmentResendPostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/resend']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsEnvironmentsEnvironmentResendPostResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/resend']['post']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsEnvironmentsEnvironmentResendPostResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/environments/{environment}/resend']['post']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
+export const pathsEnvironmentsEnvironmentResendPatchResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/resend']['patch']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsEnvironmentsEnvironmentResendPatchResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/resend']['patch']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsEnvironmentsEnvironmentResendPatchResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/resend']['patch']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsEnvironmentsEnvironmentResendPatchResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/environments/{environment}/resend']['patch']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
 export const pathsApplicationsApplicationEnvironmentsGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/applications/{application}/environments']['get']['parameters']['query']['include']
 > = [
@@ -15346,9 +23348,43 @@ export const pathsApplicationsApplicationEnvironmentsGetParametersQueryIncludeVa
   'modelGatewayKey',
   'secrets',
 ]
+export const pathsApplicationsApplicationEnvironmentsPostResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/applications/{application}/environments']['post']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsApplicationsApplicationEnvironmentsPostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/applications/{application}/environments']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsApplicationsApplicationEnvironmentsPostResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/applications/{application}/environments']['post']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsApplicationsApplicationEnvironmentsPostResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/applications/{application}/environments']['post']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
 export const pathsEnvironmentsEnvironmentLogsGetResponses200ContentApplicationJsonMetaTypeAnyOf1Values: ReadonlyArray<
   FlattenedDeepRequired<paths>['/environments/{environment}/logs']['get']['responses']['200']['content']['application/json']['meta']['type']
 > = ['all']
+export const pathsEnvironmentsEnvironmentOpenPullRequestsNumberPreviewPostResponses202HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/open-pull-requests/{number}/preview']['post']['responses']['202']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsEnvironmentsEnvironmentOpenPullRequestsNumberPreviewPostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/open-pull-requests/{number}/preview']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsEnvironmentsEnvironmentOpenPullRequestsNumberPreviewPostResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/open-pull-requests/{number}/preview']['post']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsEnvironmentsEnvironmentOpenPullRequestsNumberPreviewPostResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/environments/{environment}/open-pull-requests/{number}/preview']['post']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
 export const pathsEnvironmentsEnvironmentGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/environments/{environment}']['get']['parameters']['query']['include']
 > = [
@@ -15367,54 +23403,659 @@ export const pathsEnvironmentsEnvironmentGetParametersQueryIncludeValues: Readon
   'modelGatewayKey',
   'secrets',
 ]
+export const pathsEnvironmentsEnvironmentPatchResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}']['patch']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsEnvironmentsEnvironmentPatchResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}']['patch']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsEnvironmentsEnvironmentPatchResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}']['patch']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsEnvironmentsEnvironmentPatchResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/environments/{environment}']['patch']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
+export const pathsEnvironmentsEnvironmentStartPostResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/start']['post']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsEnvironmentsEnvironmentStartPostResponses202HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/start']['post']['responses']['202']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsEnvironmentsEnvironmentStartPostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/start']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsEnvironmentsEnvironmentStartPostResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/start']['post']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsEnvironmentsEnvironmentStartPostResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/environments/{environment}/start']['post']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
+export const pathsEnvironmentsEnvironmentStopPostResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/stop']['post']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsEnvironmentsEnvironmentStopPostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/stop']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsEnvironmentsEnvironmentStopPostResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/stop']['post']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsEnvironmentsEnvironmentStopPostResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/environments/{environment}/stop']['post']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
+export const pathsEnvironmentsEnvironmentPurgeEdgeCachePostResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/purge-edge-cache']['post']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsEnvironmentsEnvironmentPurgeEdgeCachePostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/purge-edge-cache']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsEnvironmentsEnvironmentPurgeEdgeCachePostResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/purge-edge-cache']['post']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsEnvironmentsEnvironmentPurgeEdgeCachePostResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/environments/{environment}/purge-edge-cache']['post']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
+export const pathsEnvironmentsEnvironmentVariablesPostResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/variables']['post']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsEnvironmentsEnvironmentVariablesPostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/variables']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsEnvironmentsEnvironmentVariablesPostResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/variables']['post']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsEnvironmentsEnvironmentVariablesPostResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/environments/{environment}/variables']['post']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
+export const pathsEnvironmentsEnvironmentVariablesDeletePostResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/variables/delete']['post']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsEnvironmentsEnvironmentVariablesDeletePostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/variables/delete']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsEnvironmentsEnvironmentVariablesDeletePostResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/variables/delete']['post']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsEnvironmentsEnvironmentVariablesDeletePostResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/environments/{environment}/variables/delete']['post']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
+export const pathsEnvironmentsEnvironmentSecretsPostResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/secrets']['post']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsEnvironmentsEnvironmentSecretsPostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/secrets']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsEnvironmentsEnvironmentSecretsPostResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/secrets']['post']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsEnvironmentsEnvironmentSecretsPostResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/environments/{environment}/secrets']['post']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
+export const pathsEnvironmentsEnvironmentInternalNetworkingPostResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/internal-networking']['post']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsEnvironmentsEnvironmentInternalNetworkingPostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/internal-networking']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsEnvironmentsEnvironmentInternalNetworkingPostResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/internal-networking']['post']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsEnvironmentsEnvironmentInternalNetworkingPostResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/environments/{environment}/internal-networking']['post']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
+export const pathsEnvironmentsEnvironmentInternalNetworkingPatchResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/internal-networking']['patch']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsEnvironmentsEnvironmentInternalNetworkingPatchResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/internal-networking']['patch']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsEnvironmentsEnvironmentInternalNetworkingPatchResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/internal-networking']['patch']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsEnvironmentsEnvironmentInternalNetworkingPatchResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/environments/{environment}/internal-networking']['patch']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
+export const pathsEnvironmentsEnvironmentErrorMonitoringPostResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/error-monitoring']['post']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsEnvironmentsEnvironmentErrorMonitoringPostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/error-monitoring']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsEnvironmentsEnvironmentErrorMonitoringPostResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/error-monitoring']['post']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsEnvironmentsEnvironmentErrorMonitoringPostResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/environments/{environment}/error-monitoring']['post']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
+export const pathsEnvironmentsEnvironmentErrorMonitoringPatchResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/error-monitoring']['patch']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsEnvironmentsEnvironmentErrorMonitoringPatchResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/error-monitoring']['patch']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsEnvironmentsEnvironmentErrorMonitoringPatchResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/error-monitoring']['patch']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsEnvironmentsEnvironmentErrorMonitoringPatchResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/environments/{environment}/error-monitoring']['patch']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
 export const pathsEnvironmentsEnvironmentInstancesGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/environments/{environment}/instances']['get']['parameters']['query']['include']
 > = ['environment', 'backgroundProcesses', 'scheduledCommands']
+export const pathsEnvironmentsEnvironmentInstancesPostResponses201HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/instances']['post']['responses']['201']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsEnvironmentsEnvironmentInstancesPostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/instances']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsEnvironmentsEnvironmentInstancesPostResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/environments/{environment}/instances']['post']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsEnvironmentsEnvironmentInstancesPostResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/environments/{environment}/instances']['post']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
 export const pathsInstancesInstanceGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/instances/{instance}']['get']['parameters']['query']['include']
 > = ['environment', 'backgroundProcesses', 'scheduledCommands']
-export const pathsModelGatewayLogsGetParametersQuerySortValues: ReadonlyArray<
-  FlattenedDeepRequired<paths>['/model-gateway/logs']['get']['parameters']['query']['sort']
-> = ['created_at', '-created_at', 'model', '-model']
+export const pathsInstancesInstancePatchResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/instances/{instance}']['patch']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsInstancesInstancePatchResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/instances/{instance}']['patch']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsInstancesInstancePatchResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/instances/{instance}']['patch']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsInstancesInstancePatchResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/instances/{instance}']['patch']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
+export const pathsInstancesInstancePausePostResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/instances/{instance}/pause']['post']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsInstancesInstancePausePostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/instances/{instance}/pause']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsInstancesInstancePausePostResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/instances/{instance}/pause']['post']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsInstancesInstancePausePostResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/instances/{instance}/pause']['post']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
+export const pathsInstancesInstanceResumePostResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/instances/{instance}/resume']['post']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsInstancesInstanceResumePostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/instances/{instance}/resume']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsInstancesInstanceResumePostResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/instances/{instance}/resume']['post']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsInstancesInstanceResumePostResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/instances/{instance}/resume']['post']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
+export const pathsInstancesInstancePurgePostResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/instances/{instance}/purge']['post']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsInstancesInstancePurgePostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/instances/{instance}/purge']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsInstancesInstancePurgePostResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/instances/{instance}/purge']['post']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsInstancesInstancePurgePostResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/instances/{instance}/purge']['post']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
+export const pathsInstancesInstanceDefaultPostResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/instances/{instance}/default']['post']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsInstancesInstanceDefaultPostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/instances/{instance}/default']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsInstancesInstanceDefaultPostResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/instances/{instance}/default']['post']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsInstancesInstanceDefaultPostResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/instances/{instance}/default']['post']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
+export const pathsInstancesInstanceFailedJobsJobIdRetryPostResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/instances/{instance}/failed-jobs/{jobId}/retry']['post']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsInstancesInstanceFailedJobsJobIdRetryPostResponses202HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/instances/{instance}/failed-jobs/{jobId}/retry']['post']['responses']['202']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsInstancesInstanceFailedJobsJobIdRetryPostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/instances/{instance}/failed-jobs/{jobId}/retry']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsInstancesInstanceFailedJobsJobIdRetryPostResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/instances/{instance}/failed-jobs/{jobId}/retry']['post']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsInstancesInstanceFailedJobsJobIdRetryPostResponses422ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/instances/{instance}/failed-jobs/{jobId}/retry']['post']['responses']['422']['content']['application/json']['code']
+> = ['idempotency_key_reused']
+export const pathsFeedbackPostResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/feedback']['post']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsFeedbackPostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/feedback']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsFeedbackPostResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/feedback']['post']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsFeedbackPostResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/feedback']['post']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
 export const pathsModelGatewayKeysGetParametersQuerySortValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/model-gateway/keys']['get']['parameters']['query']['sort']
 > = ['name', '-name', 'created_at', '-created_at']
 export const pathsModelGatewayKeysGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/model-gateway/keys']['get']['parameters']['query']['include']
 > = ['environments']
+export const pathsModelGatewayKeysPostResponses201HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/model-gateway/keys']['post']['responses']['201']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsModelGatewayKeysPostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/model-gateway/keys']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsModelGatewayKeysPostResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/model-gateway/keys']['post']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsModelGatewayKeysPostResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/model-gateway/keys']['post']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
 export const pathsModelGatewayKeysModelGatewayKeyGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/model-gateway/keys/{modelGatewayKey}']['get']['parameters']['query']['include']
 > = ['environments']
+export const pathsModelGatewayKeysModelGatewayKeyPatchResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/model-gateway/keys/{modelGatewayKey}']['patch']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsModelGatewayKeysModelGatewayKeyPatchResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/model-gateway/keys/{modelGatewayKey}']['patch']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsModelGatewayKeysModelGatewayKeyPatchResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/model-gateway/keys/{modelGatewayKey}']['patch']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsModelGatewayKeysModelGatewayKeyPatchResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/model-gateway/keys/{modelGatewayKey}']['patch']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
+export const pathsModelGatewayCreditsTopUpsPostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/model-gateway/credits/top-ups']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsModelGatewayCreditsTopUpsPostResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/model-gateway/credits/top-ups']['post']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsModelGatewayCreditsTopUpsPostResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/model-gateway/credits/top-ups']['post']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
+export const pathsModelGatewayLogsGetParametersQuerySortValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/model-gateway/logs']['get']['parameters']['query']['sort']
+> = ['created_at', '-created_at', 'model', '-model']
 export const pathsBucketsGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/buckets']['get']['parameters']['query']['include']
 > = ['keys']
+export const pathsBucketsPostResponses201HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/buckets']['post']['responses']['201']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsBucketsPostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/buckets']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsBucketsPostResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/buckets']['post']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsBucketsPostResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/buckets']['post']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
 export const pathsBucketsFilesystemGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/buckets/{filesystem}']['get']['parameters']['query']['include']
 > = ['keys']
+export const pathsBucketsFilesystemPatchResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/buckets/{filesystem}']['patch']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsBucketsFilesystemPatchResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/buckets/{filesystem}']['patch']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsBucketsFilesystemPatchResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/buckets/{filesystem}']['patch']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsBucketsFilesystemPatchResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/buckets/{filesystem}']['patch']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
+export const pathsOrganizationDomainsGetParametersQueryIncludeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/organization-domains']['get']['parameters']['query']['include']
+> = ['dnsRecords']
+export const pathsOrganizationDomainsOrganizationDomainGetParametersQueryIncludeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/organization-domains/{organizationDomain}']['get']['parameters']['query']['include']
+> = ['dnsRecords']
+export const pathsOrganizationDomainsOrganizationDomainDnsRecordsGetParametersQueryIncludeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/organization-domains/{organizationDomain}/dns-records']['get']['parameters']['query']['include']
+> = ['domain']
+export const pathsOrganizationDomainsOrganizationDomainDnsRecordsPostResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/organization-domains/{organizationDomain}/dns-records']['post']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsOrganizationDomainsOrganizationDomainDnsRecordsPostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/organization-domains/{organizationDomain}/dns-records']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsOrganizationDomainsOrganizationDomainDnsRecordsPostResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/organization-domains/{organizationDomain}/dns-records']['post']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsOrganizationDomainsOrganizationDomainDnsRecordsPostResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/organization-domains/{organizationDomain}/dns-records']['post']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
+export const pathsOrganizationDomainsOrganizationDomainDnsRecordsDnsRecordGetParametersQueryIncludeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/organization-domains/{organizationDomain}/dns-records/{dnsRecord}']['get']['parameters']['query']['include']
+> = ['domain']
 export const pathsInstancesInstanceScheduledCommandsGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/instances/{instance}/scheduled-commands']['get']['parameters']['query']['include']
 > = ['instance']
+export const pathsInstancesInstanceScheduledCommandsPostResponses201HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/instances/{instance}/scheduled-commands']['post']['responses']['201']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsInstancesInstanceScheduledCommandsPostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/instances/{instance}/scheduled-commands']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsInstancesInstanceScheduledCommandsPostResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/instances/{instance}/scheduled-commands']['post']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsInstancesInstanceScheduledCommandsPostResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/instances/{instance}/scheduled-commands']['post']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
 export const pathsScheduledCommandsScheduledCommandGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/scheduled-commands/{scheduledCommand}']['get']['parameters']['query']['include']
 > = ['instance']
+export const pathsScheduledCommandsScheduledCommandPatchResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/scheduled-commands/{scheduledCommand}']['patch']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsScheduledCommandsScheduledCommandPatchResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/scheduled-commands/{scheduledCommand}']['patch']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsScheduledCommandsScheduledCommandPatchResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/scheduled-commands/{scheduledCommand}']['patch']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsScheduledCommandsScheduledCommandPatchResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/scheduled-commands/{scheduledCommand}']['patch']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
 export const pathsSecretsGetParametersQuerySortValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/secrets']['get']['parameters']['query']['sort']
 > = ['key', '-key', 'created_at', '-created_at']
 export const pathsSecretsGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/secrets']['get']['parameters']['query']['include']
 > = ['environments']
+export const pathsSecretsPostResponses201HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/secrets']['post']['responses']['201']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsSecretsPostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/secrets']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsSecretsPostResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/secrets']['post']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsSecretsPostResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/secrets']['post']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
+export const pathsSecretsSecretPatchResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/secrets/{secret}']['patch']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsSecretsSecretPatchResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/secrets/{secret}']['patch']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsSecretsSecretPatchResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/secrets/{secret}']['patch']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsSecretsSecretPatchResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/secrets/{secret}']['patch']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
 export const pathsWebsocketServersWebsocketServerApplicationsGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/websocket-servers/{websocketServer}/applications']['get']['parameters']['query']['include']
 > = ['server']
+export const pathsWebsocketServersWebsocketServerApplicationsPostResponses201HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/websocket-servers/{websocketServer}/applications']['post']['responses']['201']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsWebsocketServersWebsocketServerApplicationsPostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/websocket-servers/{websocketServer}/applications']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsWebsocketServersWebsocketServerApplicationsPostResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/websocket-servers/{websocketServer}/applications']['post']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsWebsocketServersWebsocketServerApplicationsPostResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/websocket-servers/{websocketServer}/applications']['post']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
 export const pathsWebsocketApplicationsWebsocketApplicationGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/websocket-applications/{websocketApplication}']['get']['parameters']['query']['include']
 > = ['server']
+export const pathsWebsocketApplicationsWebsocketApplicationPatchResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/websocket-applications/{websocketApplication}']['patch']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsWebsocketApplicationsWebsocketApplicationPatchResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/websocket-applications/{websocketApplication}']['patch']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsWebsocketApplicationsWebsocketApplicationPatchResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/websocket-applications/{websocketApplication}']['patch']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsWebsocketApplicationsWebsocketApplicationPatchResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/websocket-applications/{websocketApplication}']['patch']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
 export const pathsWebsocketServersGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/websocket-servers']['get']['parameters']['query']['include']
 > = ['applications']
+export const pathsWebsocketServersPostResponses201HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/websocket-servers']['post']['responses']['201']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsWebsocketServersPostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/websocket-servers']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsWebsocketServersPostResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/websocket-servers']['post']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsWebsocketServersPostResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/websocket-servers']['post']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
 export const pathsWebsocketServersWebsocketServerGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/websocket-servers/{websocketServer}']['get']['parameters']['query']['include']
 > = ['applications']
+export const pathsWebsocketServersWebsocketServerPatchResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/websocket-servers/{websocketServer}']['patch']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsWebsocketServersWebsocketServerPatchResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/websocket-servers/{websocketServer}']['patch']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsWebsocketServersWebsocketServerPatchResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/websocket-servers/{websocketServer}']['patch']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsWebsocketServersWebsocketServerPatchResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/websocket-servers/{websocketServer}']['patch']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
+export const pathsWebsocketServersWebsocketServerStartPostResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/websocket-servers/{websocketServer}/start']['post']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsWebsocketServersWebsocketServerStartPostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/websocket-servers/{websocketServer}/start']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsWebsocketServersWebsocketServerStartPostResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/websocket-servers/{websocketServer}/start']['post']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsWebsocketServersWebsocketServerStartPostResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/websocket-servers/{websocketServer}/start']['post']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
+export const pathsWebsocketServersWebsocketServerStopPostResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/websocket-servers/{websocketServer}/stop']['post']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsWebsocketServersWebsocketServerStopPostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/websocket-servers/{websocketServer}/stop']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsWebsocketServersWebsocketServerStopPostResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/websocket-servers/{websocketServer}/stop']['post']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsWebsocketServersWebsocketServerStopPostResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/websocket-servers/{websocketServer}/stop']['post']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
 export const pathsEnvironmentsEnvironmentWebhookEndpointsGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/environments/{environment}/webhook-endpoints']['get']['parameters']['query']['include']
 > = ['subscribables']
@@ -15488,6 +24129,34 @@ export const applicationResourceTypeValues: ReadonlyArray<
 export const applicationResourceIdentifierTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['ApplicationResourceIdentifier']['type']
 > = ['applications']
+export const automationDeployStrategyValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['AutomationDeployStrategy']
+> = ['none', 'auto']
+export const automationExceptionTrackingValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['AutomationExceptionTracking']
+> = ['inherit', 'enabled', 'disabled']
+export const automationFilterTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['AutomationFilterType']
+> = [
+  'none',
+  'starts_with',
+  'doesnt_start_with',
+  'ends_with',
+  'doesnt_end_with',
+  'contains',
+  'doesnt_contain',
+  'regex',
+  'doesnt_match_regex',
+]
+export const automationResourceTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['AutomationResource']['type']
+> = ['automations']
+export const automationResourceIdentifierTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['AutomationResourceIdentifier']['type']
+> = ['automations']
+export const automationVariableStrategyValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['AutomationVariableStrategy']
+> = ['inherit', 'override']
 export const backgroundProcessResourceTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['BackgroundProcessResource']['type']
 > = ['background_processes']
@@ -15763,6 +24432,9 @@ export const databaseResourceIdentifierTypeValues: ReadonlyArray<
 export const databaseSchemaResourceTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['DatabaseSchemaResource']['type']
 > = ['databaseSchemas']
+export const databaseSchemaResourceAttributesStatusValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['DatabaseSchemaResource']['attributes']['status']
+> = ['creating', 'available']
 export const databaseSchemaResourceIdentifierTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['DatabaseSchemaResourceIdentifier']['type']
 > = ['databaseSchemas']
@@ -15835,6 +24507,12 @@ export const deploymentStatusValues: ReadonlyArray<
 export const deploymentTriggerValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['DeploymentTrigger']
 > = ['patch']
+export const destroyStrategyValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['DestroyStrategy']
+> = ['none', 'all']
+export const dnsRecordTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['DnsRecordType']
+> = ['A', 'AAAA', 'CNAME', 'TXT', 'MX', 'SRV', 'CAA', 'NS', 'SOA']
 export const domainActionRequiredValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['DomainActionRequired']
 > = ['add_txt_records', 'add_dns_records', 'failed']
@@ -15844,6 +24522,9 @@ export const domainCloudflareStrategyValues: ReadonlyArray<
 export const domainRedirectValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['DomainRedirect']
 > = ['root_to_www', 'www_to_root']
+export const domainRegistrationStatusValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['DomainRegistrationStatus']
+> = ['pending', 'registered', 'failed', 'expired', 'transferred']
 export const domainResourceTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['DomainResource']['type']
 > = ['domains']
@@ -16089,6 +24770,8 @@ export const edgeNetworkRuleResourceAttributesSettingsOneOf1Criteria_groupsCrite
     }
   >['field']
 > = [
+  'as_num',
+  'bot_score',
   'cookie',
   'cookie_value',
   'file_extension',
@@ -16101,6 +24784,7 @@ export const edgeNetworkRuleResourceAttributesSettingsOneOf1Criteria_groupsCrite
   'uri_path',
   'uri_query_string',
   'user_agent',
+  'verified_bot',
   'x_forwarded_for',
 ]
 export const edgeNetworkRuleResourceAttributesSettingsOneOf1Criteria_groupsCriteriasOperatorValues: ReadonlyArray<
@@ -16121,10 +24805,16 @@ export const edgeNetworkRuleResourceAttributesSettingsOneOf1Criteria_groupsCrite
     }
   >['operator']
 > = [
-  'wildcard',
-  'strict_wildcard',
   'equals',
   'not_equals',
+  'greater_than',
+  'less_than',
+  'greater_than_or_equal',
+  'less_than_or_equal',
+  'in',
+  'not_in',
+  'wildcard',
+  'strict_wildcard',
   'contains',
   'not_contains',
   'matches',
@@ -16135,8 +24825,6 @@ export const edgeNetworkRuleResourceAttributesSettingsOneOf1Criteria_groupsCrite
   'not_end_with',
   'exists',
   'not_exists',
-  'in',
-  'not_in',
   'none',
 ]
 export const edgeNetworkRuleResourceAttributesSettingsOneOf2ActionValues: ReadonlyArray<
@@ -16497,6 +25185,9 @@ export const instanceTypeValues: ReadonlyArray<
 export const languageValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['Language']
 > = ['html', 'php', 'javascript', 'python', 'go', 'ruby', 'java', 'rust']
+export const modelGatewayFormatValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['ModelGatewayFormat']
+> = ['openai', 'anthropic']
 export const modelGatewayKeyAccessLevelValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['ModelGatewayKeyAccessLevel']
 > = ['internal', 'external']
@@ -16506,6 +25197,26 @@ export const modelGatewayKeyResourceTypeValues: ReadonlyArray<
 export const modelGatewayKeyResourceIdentifierTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['ModelGatewayKeyResourceIdentifier']['type']
 > = ['model_gateway_keys']
+export const modelGatewayProviderValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['ModelGatewayProvider']
+> = [
+  'ai21',
+  'amazon',
+  'anthropic',
+  'cohere',
+  'deepseek',
+  'google',
+  'meta',
+  'minimax',
+  'mistral',
+  'moonshotai',
+  'nvidia',
+  'openai',
+  'qwen',
+  'writer',
+  'xai',
+  'zai',
+]
 export const nodeVersionValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['NodeVersion']
 > = ['20', '22', '24', '26']
@@ -16515,6 +25226,27 @@ export const normalizedLogResourceLevelValues: ReadonlyArray<
 export const normalizedLogResourceTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['NormalizedLogResource']['type']
 > = ['access', 'application', 'exception', 'error', 'system']
+export const openPullRequestResourcePreview_statusValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['OpenPullRequestResource']['preview_status']
+> = ['none', 'creating', 'created']
+export const organizationDomainDnsRecordRequestTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['OrganizationDomainDnsRecordRequest']['type']
+> = ['A', 'AAAA', 'CNAME', 'TXT', 'MX', 'SRV', 'CAA']
+export const organizationDomainDnsRecordResourceTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['OrganizationDomainDnsRecordResource']['type']
+> = ['dns_records']
+export const organizationDomainDnsRecordResourceIdentifierTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['OrganizationDomainDnsRecordResourceIdentifier']['type']
+> = ['dns_records']
+export const organizationDomainResourceTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['OrganizationDomainResource']['type']
+> = ['organization_domains']
+export const organizationDomainResourceIdentifierTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['OrganizationDomainResourceIdentifier']['type']
+> = ['organization_domains']
+export const organizationDomainSourceValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['OrganizationDomainSource']
+> = ['registered', 'external', 'subdomain']
 export const organizationKeyPairResourceTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['OrganizationKeyPairResource']['type']
 > = ['organizationKeyPairs']
@@ -16539,6 +25271,9 @@ export const rateLimitLevelValues: ReadonlyArray<
 export const rateLimitPerMinuteValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['RateLimitPerMinute']
 > = [100, 300, 500, 750, 1000]
+export const replicationOptionValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['ReplicationOption']
+> = ['same', 'same_with_prefix', 'same_downsized', 'new', 'new_downsized', 'new_scale_to_zero']
 export const repositoryResourceTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['RepositoryResource']['type']
 > = ['repositories']
@@ -16903,6 +25638,8 @@ export const storeEdgeNetworkRuleRequestSettingsOneOf1Criteria_groupsCriteriasFi
     }
   >['field']
 > = [
+  'as_num',
+  'bot_score',
   'cookie',
   'cookie_value',
   'file_extension',
@@ -16915,6 +25652,7 @@ export const storeEdgeNetworkRuleRequestSettingsOneOf1Criteria_groupsCriteriasFi
   'uri_path',
   'uri_query_string',
   'user_agent',
+  'verified_bot',
   'x_forwarded_for',
 ]
 export const storeEdgeNetworkRuleRequestSettingsOneOf1Criteria_groupsCriteriasOperatorValues: ReadonlyArray<
@@ -16935,10 +25673,16 @@ export const storeEdgeNetworkRuleRequestSettingsOneOf1Criteria_groupsCriteriasOp
     }
   >['operator']
 > = [
-  'wildcard',
-  'strict_wildcard',
   'equals',
   'not_equals',
+  'greater_than',
+  'less_than',
+  'greater_than_or_equal',
+  'less_than_or_equal',
+  'in',
+  'not_in',
+  'wildcard',
+  'strict_wildcard',
   'contains',
   'not_contains',
   'matches',
@@ -16949,8 +25693,6 @@ export const storeEdgeNetworkRuleRequestSettingsOneOf1Criteria_groupsCriteriasOp
   'not_end_with',
   'exists',
   'not_exists',
-  'in',
-  'not_in',
   'none',
 ]
 export const storeEdgeNetworkRuleRequestSettingsOneOf2ActionValues: ReadonlyArray<
@@ -17116,6 +25858,14 @@ export const storeEdgeNetworkRuleRequestSettingsOneOf2Criteria_groupsCriteriasOp
   'strict_wildcard',
   'exists',
   'not_exists',
+]
+export const storeWebhookEndpointRequestEventsValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['StoreWebhookEndpointRequest']['events']
+> = [
+  'deployment.live',
+  'deployment.succeeded',
+  'deployment.failed',
+  'deployment.post_deploy_failed',
 ]
 export const tenancyTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['TenancyType']
@@ -17408,6 +26158,8 @@ export const updateEdgeNetworkRuleRequestSettingsOneOf1Criteria_groupsCriteriasF
     }
   >['field']
 > = [
+  'as_num',
+  'bot_score',
   'cookie',
   'cookie_value',
   'file_extension',
@@ -17420,6 +26172,7 @@ export const updateEdgeNetworkRuleRequestSettingsOneOf1Criteria_groupsCriteriasF
   'uri_path',
   'uri_query_string',
   'user_agent',
+  'verified_bot',
   'x_forwarded_for',
 ]
 export const updateEdgeNetworkRuleRequestSettingsOneOf1Criteria_groupsCriteriasOperatorValues: ReadonlyArray<
@@ -17440,10 +26193,16 @@ export const updateEdgeNetworkRuleRequestSettingsOneOf1Criteria_groupsCriteriasO
     }
   >['operator']
 > = [
-  'wildcard',
-  'strict_wildcard',
   'equals',
   'not_equals',
+  'greater_than',
+  'less_than',
+  'greater_than_or_equal',
+  'less_than_or_equal',
+  'in',
+  'not_in',
+  'wildcard',
+  'strict_wildcard',
   'contains',
   'not_contains',
   'matches',
@@ -17454,8 +26213,6 @@ export const updateEdgeNetworkRuleRequestSettingsOneOf1Criteria_groupsCriteriasO
   'not_end_with',
   'exists',
   'not_exists',
-  'in',
-  'not_in',
   'none',
 ]
 export const updateEdgeNetworkRuleRequestSettingsOneOf2ActionValues: ReadonlyArray<
@@ -17625,12 +26382,38 @@ export const updateEdgeNetworkRuleRequestSettingsOneOf2Criteria_groupsCriteriasO
 export const updateEnvironmentRequestServingModeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['UpdateEnvironmentRequest']['serving']['mode']
 > = ['process']
+export const updateWebhookEndpointRequestEventsValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['UpdateWebhookEndpointRequest']['events']
+> = [
+  'deployment.live',
+  'deployment.succeeded',
+  'deployment.failed',
+  'deployment.post_deploy_failed',
+]
 export const userResourceTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['UserResource']['type']
 > = ['users']
 export const userResourceIdentifierTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['UserResourceIdentifier']['type']
 > = ['users']
+export const webhookDeliveryOutcomeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['WebhookDeliveryOutcome']
+> = ['pending', 'succeeded', 'failed', 'blocked']
+export const webhookDeliveryResourceTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['WebhookDeliveryResource']['type']
+> = ['webhook_deliveries']
+export const webhookEndpointResourceTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['WebhookEndpointResource']['type']
+> = ['webhook_endpoints']
+export const webhookEventTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['WebhookEventType']
+> = [
+  'deployment.live',
+  'deployment.succeeded',
+  'deployment.failed',
+  'deployment.post_deploy_failed',
+  'ping',
+]
 export const websocketApplicationResourceTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['WebsocketApplicationResource']['type']
 > = ['websocketApplications']
@@ -17658,66 +26441,6 @@ export const websocketServerTypeValues: ReadonlyArray<
 export const zoneStatusValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['ZoneStatus']
 > = ['requesting', 'creating', 'available', 'deleting', 'deleted', 'unknown']
-export const modelGatewayProviderValues: ReadonlyArray<
-  FlattenedDeepRequired<components>['schemas']['ModelGatewayProvider']
-> = [
-  'ai21',
-  'amazon',
-  'anthropic',
-  'cohere',
-  'deepseek',
-  'google',
-  'meta',
-  'minimax',
-  'mistral',
-  'moonshotai',
-  'nvidia',
-  'openai',
-  'qwen',
-  'writer',
-  'xai',
-  'zai',
-]
-export const modelGatewayFormatValues: ReadonlyArray<
-  FlattenedDeepRequired<components>['schemas']['ModelGatewayFormat']
-> = ['openai', 'anthropic']
-export const automationResourceIdentifierTypeValues: ReadonlyArray<
-  FlattenedDeepRequired<components>['schemas']['AutomationResourceIdentifier']['type']
-> = ['automations']
-export const webhookEndpointResourceTypeValues: ReadonlyArray<
-  FlattenedDeepRequired<components>['schemas']['WebhookEndpointResource']['type']
-> = ['webhook_endpoints']
-export const webhookEventTypeValues: ReadonlyArray<
-  FlattenedDeepRequired<components>['schemas']['WebhookEventType']
-> = [
-  'deployment.live',
-  'deployment.succeeded',
-  'deployment.failed',
-  'deployment.post_deploy_failed',
-  'ping',
-]
-export const webhookDeliveryOutcomeValues: ReadonlyArray<
-  FlattenedDeepRequired<components>['schemas']['WebhookDeliveryOutcome']
-> = ['pending', 'succeeded', 'failed', 'blocked']
-export const storeWebhookEndpointRequestEventsValues: ReadonlyArray<
-  FlattenedDeepRequired<components>['schemas']['StoreWebhookEndpointRequest']['events']
-> = [
-  'deployment.live',
-  'deployment.succeeded',
-  'deployment.failed',
-  'deployment.post_deploy_failed',
-]
-export const updateWebhookEndpointRequestEventsValues: ReadonlyArray<
-  FlattenedDeepRequired<components>['schemas']['UpdateWebhookEndpointRequest']['events']
-> = [
-  'deployment.live',
-  'deployment.succeeded',
-  'deployment.failed',
-  'deployment.post_deploy_failed',
-]
-export const webhookDeliveryResourceTypeValues: ReadonlyArray<
-  FlattenedDeepRequired<components>['schemas']['WebhookDeliveryResource']['type']
-> = ['webhook_deliveries']
 export const metricPeriodValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['MetricPeriod']
 > = ['1h', '6h', '24h', '3d', '7d', '30d']

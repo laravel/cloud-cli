@@ -20,6 +20,7 @@ export default class DatabaseClusterList extends CloudCommand {
 
   static override flags = {
     ...listFlags,
+    name: filterFlag('name'),
     type: filterFlag('type', databaseTypeValues),
     region: filterFlag('region'),
     status: filterFlag('status', databaseStatusValues),
@@ -30,6 +31,7 @@ export default class DatabaseClusterList extends CloudCommand {
   async run(): Promise<void> {
     const { flags } = await this.parse(DatabaseClusterList)
     const filters = {
+      name: filterValue('name', flags.name),
       type: filterValue('type', flags.type, databaseTypeValues),
       region: filterValue('region', flags.region),
       status: filterValue('status', flags.status, databaseStatusValues),
@@ -37,9 +39,13 @@ export default class DatabaseClusterList extends CloudCommand {
 
     const { ui, context } = await this.begin('Database Clusters', flags)
 
-    await this.browse(ui, (page) => fetchDatabaseClusters(context, page, filters), {
+    const fetchPage = (page: number, name?: string) =>
+      fetchDatabaseClusters(context, page, { ...filters, name: name ?? filters.name })
+
+    await this.browse(ui, fetchPage, {
       label: 'Database cluster',
       fetching: 'Fetching databases...',
+      filtersByName: true,
       empty: 'No databases found.',
       id: (cluster) => cluster.id,
       columns: DATABASE_CLUSTER_COLUMNS,
