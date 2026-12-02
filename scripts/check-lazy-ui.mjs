@@ -12,18 +12,21 @@
  * entry. Dynamic imports are where the walk stops, which is the whole point of them.
  *
  * What costs startup is Node resolving and evaluating a module, which is exactly what a static
- * import causes; the build externalizes dependencies, so Baton's own code is never inlined.
+ * import causes. The build inlines Baton, so its entry points show up as the `// <path>` comment
+ * Rolldown writes above each module, not as import specifiers.
  */
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 
 const ENTRY = 'dist/index.js'
 
 const FORBIDDEN = new Map([
-  ['@laravel/baton', "Baton's surface: every prompt and view"],
-  ['@laravel/baton/components', "Baton's view pieces, which load the same"],
-  ['@laravel/baton/testing', 'a test-only entry'],
+  ['index.js', "Baton's surface: every prompt and view"],
+  ['components.js', "Baton's view pieces, which load the same"],
+  ['testing.js', 'a test-only entry'],
 ])
+
+const BATON_MODULE = /^\/\/ \S*\/@laravel\/baton\/dist\/(\S+)$/gm
 
 if (!existsSync(ENTRY)) {
   console.error(`${ENTRY} not found — run \`pnpm run build\` first.`)
@@ -38,6 +41,9 @@ const importsOf = (file) =>
     ),
   ].map((match) => match[1])
 
+const batonModulesIn = (file) =>
+  [...readFileSync(file, 'utf8').matchAll(BATON_MODULE)].map((match) => match[1])
+
 /** Every file the entry reaches statically, with the chain that reached it. */
 const chains = new Map([[ENTRY, [ENTRY]]])
 const violations = []
@@ -46,9 +52,15 @@ const queue = [ENTRY]
 while (queue.length > 0) {
   const file = queue.shift()
 
+  for (const module of batonModulesIn(file)) {
+    if (FORBIDDEN.has(module)) {
+      violations.push({ chain: chains.get(file), module })
+    }
+  }
+
   for (const specifier of importsOf(file)) {
-    if (FORBIDDEN.has(specifier)) {
-      violations.push({ chain: chains.get(file), specifier })
+    if (specifier.startsWith('@laravel/baton')) {
+      violations.push({ chain: chains.get(file), module: specifier, external: true })
 
       continue
     }
@@ -66,11 +78,25 @@ while (queue.length > 0) {
   }
 }
 
+// Without Rolldown's module comments the walk sees nothing and would pass every build.
+const anyBatonEntry = readdirSync('dist')
+  .filter((name) => name.endsWith('.js'))
+  .some((name) => batonModulesIn(join('dist', name)).includes('index.js'))
+
+if (!anyBatonEntry) {
+  console.error("No chunk in dist names Baton's entry module, so this check can't see Baton.")
+  process.exit(1)
+}
+
 if (violations.length > 0) {
   console.error(`${ENTRY} statically reaches the terminal UI stack:\n`)
 
-  for (const { chain, specifier } of violations) {
-    console.error(`  ${specifier} — ${FORBIDDEN.get(specifier)}`)
+  for (const { chain, module, external } of violations) {
+    const reason = external
+      ? 'Baton left external; the build should inline it'
+      : FORBIDDEN.get(module)
+
+    console.error(`  ${external ? module : `@laravel/baton/dist/${module}`} — ${reason}`)
     console.error(`    via ${chain.map((file) => relative('dist', file)).join(' → ')}\n`)
   }
 

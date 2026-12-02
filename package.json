@@ -46,7 +46,8 @@
     "format": "vp fmt",
     "lint": "vp lint",
     "check:lazy-ui": "node scripts/check-lazy-ui.mjs",
-    "verify": "pnpm run build && pnpm run check:lazy-ui && vp check && pnpm run test",
+    "check:bundled-deps": "node scripts/check-bundled-deps.mjs",
+    "verify": "pnpm run build && pnpm run check:lazy-ui && pnpm run check:bundled-deps && vp check && pnpm run test",
     "fix": "vp lint --fix && vp fmt",
     "audit:models": "node scripts/audit-models.mjs",
     "audit": "pnpm run audit:models && pnpm run audit:commands",
@@ -54,7 +55,6 @@
     "audit:commands": "node scripts/audit-command-tests.mjs"
   },
   "dependencies": {
-    "@laravel/baton": "0.1.1",
     "@noble/ciphers": "2.4.0",
     "@noble/curves": "2.4.0",
     "@noble/hashes": "2.4.0",
@@ -69,9 +69,11 @@
     "smol-toml": "1.9.0",
     "string-width": "8.2.2",
     "supports-hyperlinks": "4.5.0",
+    "wrap-ansi": "10.0.2",
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@laravel/baton": "0.1.1",
     "@oclif/test": "5.0.0",
     "@types/node": "22.20.2",
     "oclif": "5.0.1",

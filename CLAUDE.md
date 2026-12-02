@@ -140,7 +140,7 @@ expect eof
   `src/index.ts` is generated from both shapes.
 - **Generated types stay behind `src/api/`.** `schema.ts` is the wire format; `src/models/` maps it
   to what we print.
-- **The framework is `@laravel/baton`**, a separate package in `../nib` (the checkout kept nib's old name, and `airlift` links it there too), linked with `link:`. Its
+- **The framework is `@laravel/baton`**, a separate package in `../nib` (the checkout kept nib's old name), published to npm. Its
   entries: `@laravel/baton` (the surface) and `/components` (pieces for views) load the timeline; `/core`
   (`wantsJson`, `--fields`, masking, exit codes, JSON writers, errors, `form`, `listing`),
   `/oclif` (`BaseCommand`, list flags), `/headless`, `/callout`, `/highlight` and `/utils` never
@@ -148,9 +148,10 @@ expect eof
   `src/ui/views/` (deploy monitor, logs, watchtower), and `help.ts`, which is Baton's `BaseHelp` retitled
   "Laravel Cloud CLI". Baton supplies help's colors, so `package.json` has no `oclif.theme`; adding
   one overrides Baton's key by key.
-- **A linked Baton must share Cloud's oclif.** It resolves it from `../nib/node_modules`, so
-  `pnpm-workspace.yaml` overrides `@oclif/core` to that copy. Two copies of oclif run commands on a
-  different copy from the `BaseCommand` they extend. Remove the override when Baton is published.
+- **Baton is a dev dependency, inlined into `dist`** (`deps.alwaysBundle` in `vite.config.ts`).
+  Homebrew installs with npm's `--min-release-age`, so a Baton published alongside a release can't
+  be resolved for a day. Its own dependencies stay external, so each must also be in Cloud's
+  `dependencies`; check Baton's `package.json` when bumping it.
 - **Ink is still installed, and is not ours.** `@oclif/plugin-commands` draws `cloud commands` with
   `@oclif/table`, which brings Ink 5 and React 18. Nothing in `src` may import either.
 - **`CloudCommand` is Baton's `BaseCommand`** (`@laravel/baton/oclif`, the one Baton entry that imports
@@ -170,8 +171,9 @@ expect eof
   someone is watching, and `ui()` returns `headlessUi`, a no-op surface, otherwise, so commands call
   `ui.intro(...)` unconditionally. `Ui` is derived from `src/ui/output.ts`'s exports (Baton's surface
   plus Cloud's views), never restated. `pnpm run check:lazy-ui` fails the build when anything
-  statically reachable from `dist/index.js` — every chunk, not just the entry — imports
-  `@laravel/baton` or `@laravel/baton/components`. Loading them costs about 35ms.
+  statically reachable from `dist/index.js` — every chunk, not just the entry — holds Baton's
+  `index.js` or `components.js`, found by the module comments Rolldown writes. Loading them costs
+  about 35ms.
 
 ## The contract
 

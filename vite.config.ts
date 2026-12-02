@@ -15,6 +15,9 @@ export default defineConfig({
     // package.json is `type: module`, so .js is already ESM — and oclif's `commands.target`
     // points at dist/index.js.
     outExtensions: () => ({ js: '.js' }),
+    // Homebrew installs with npm's `--min-release-age`, so a Baton published alongside a CLI
+    // release can't be resolved for a day. Inlining it means npm never has to.
+    deps: { alwaysBundle: [/^@laravel\/baton(\/|$)/] },
     // Sent to the API as `X-Cloud-Cli-Version`. Read from package.json here rather than imported,
     // which would bundle the whole oclif block into the CLI.
     define: { 'process.env.CLOUD_CLI_VERSION': JSON.stringify(version) },
