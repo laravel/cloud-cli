@@ -33,6 +33,8 @@ export type Model<T, Type extends ResourceType> = {
    * function rather than a list of paths. Must delegate to nested models.
    */
   mask(value: T, reveal: boolean): T
+  /** False when the definition left `mask` out, so the identity default stands in for it. */
+  readonly masks: boolean
   readonly defaultIncludes: readonly string[]
   fromResource: (resource: ResourceOfType<Type>, included?: readonly IncludedResource[]) => T
 }
@@ -55,6 +57,7 @@ export function defineModel<T>() {
     resourceType: definition.resourceType,
     fields: definition.fields,
     mask: definition.mask ?? ((value) => value),
+    masks: definition.mask !== undefined,
     defaultIncludes: definition.defaultIncludes ?? [],
     fromResource: definition.fromResource,
   })
