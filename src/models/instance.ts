@@ -35,6 +35,10 @@ export const InstanceModel = defineModel<Instance>()({
     'backgroundProcessIds',
     'environment',
   ],
+  mask: (instance, reveal) => ({
+    ...instance,
+    environment: instance.environment ? EnvironmentModel.mask(instance.environment, reveal) : null,
+  }),
   fromResource: (resource, included) => ({
     id: resource.id,
     name: resource.attributes?.name ?? '',
