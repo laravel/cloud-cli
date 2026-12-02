@@ -8,6 +8,7 @@ import { remoteHost, remoteRepo } from './git.js'
 
 export const SOURCE_PROVIDERS = {
   github: 'github',
+  githubEnterprise: 'github_enterprise',
   gitlab: 'gitlab',
   gitlabSelfHosted: 'gitlab_self_hosted',
   bitbucket: 'bitbucket',
@@ -18,6 +19,7 @@ export type SourceProvider = (typeof SOURCE_PROVIDERS)[keyof typeof SOURCE_PROVI
 /** How the provider reads when it has to be asked for. */
 export const SOURCE_PROVIDER_LABELS: Record<SourceProvider, string> = {
   [SOURCE_PROVIDERS.github]: 'GitHub',
+  [SOURCE_PROVIDERS.githubEnterprise]: 'GitHub Enterprise',
   [SOURCE_PROVIDERS.gitlab]: 'GitLab',
   [SOURCE_PROVIDERS.gitlabSelfHosted]: 'GitLab (self-hosted)',
   [SOURCE_PROVIDERS.bitbucket]: 'Bitbucket',
@@ -34,7 +36,8 @@ const BASE_URLS: Record<SourceProvider, string> = {
   [SOURCE_PROVIDERS.gitlab]: 'https://gitlab.com',
   [SOURCE_PROVIDERS.bitbucket]: 'https://bitbucket.org',
   // Resolved from the remote host at call time; never reached via host detection, since
-  // self-hosted GitLab has no fixed host to match on.
+  // GitHub Enterprise and self-hosted GitLab have no fixed host to match on.
+  [SOURCE_PROVIDERS.githubEnterprise]: '',
   [SOURCE_PROVIDERS.gitlabSelfHosted]: '',
 }
 
@@ -47,6 +50,7 @@ export async function detectProvider(): Promise<SourceProvider | null> {
 /** A commit's page. The path differs per provider, which is the only reason these exist. */
 const COMMIT_PATH: Record<SourceProvider, string> = {
   [SOURCE_PROVIDERS.github]: 'commit',
+  [SOURCE_PROVIDERS.githubEnterprise]: 'commit',
   [SOURCE_PROVIDERS.gitlab]: '-/commit',
   [SOURCE_PROVIDERS.gitlabSelfHosted]: '-/commit',
   [SOURCE_PROVIDERS.bitbucket]: 'commits',
@@ -54,6 +58,7 @@ const COMMIT_PATH: Record<SourceProvider, string> = {
 
 const BRANCH_PATH: Record<SourceProvider, string> = {
   [SOURCE_PROVIDERS.github]: 'tree',
+  [SOURCE_PROVIDERS.githubEnterprise]: 'tree',
   [SOURCE_PROVIDERS.gitlab]: '-/tree',
   [SOURCE_PROVIDERS.gitlabSelfHosted]: '-/tree',
   [SOURCE_PROVIDERS.bitbucket]: 'branch',

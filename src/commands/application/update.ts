@@ -160,7 +160,8 @@ export default class ApplicationUpdate extends CloudCommand {
     'slack-channel': Flags.string({ description: 'Slack channel for notifications' }),
     'default-environment': Flags.string({ description: 'Default environment ID or name' }),
     'source-provider': Flags.string({
-      description: 'Source provider (github, gitlab, gitlab_self_hosted, bitbucket)',
+      description:
+        'Source provider (github, github_enterprise, gitlab, gitlab_self_hosted, bitbucket)',
     }),
     avatar: Flags.string({ description: 'Avatar URL or full path to a file' }),
     force: Flags.boolean({ description: 'Skip confirmation' }),

@@ -640,6 +640,19 @@ describe('ship --source-provider', () => {
     expect(run.to('POST /applications')).toHaveLength(0)
   })
 
+  it('takes GitHub Enterprise, which the API accepts', async () => {
+    const run = await runCloud(
+      ['ship', '--name=My Store', '--region=us-east-2', '--source-provider=github_enterprise'],
+      ROUTES,
+      { repo: 'laravel/store' },
+    )
+
+    succeeded(run)
+    expect(run.to('POST /applications')[0]?.body).toMatchObject({
+      source_control_provider_type: 'github_enterprise',
+    })
+  })
+
   // A field of the form, so a rejection of it names the value that was sent, like any other.
   it('is reported with what was sent when the API rejects it', async () => {
     const run = await runCloud(
