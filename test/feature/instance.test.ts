@@ -112,6 +112,28 @@ describe('instance:get and :list', () => {
     })
   })
 
+  it('masks the nested environment’s variables unless asked to show them', async () => {
+    const routes = {
+      ...ORGANIZATION,
+      ...READ,
+      'GET /instances/{instance}': one(INSTANCE, [
+        environment({ environment_variables: [{ key: 'APP_KEY', value: 'base64:secret' }] }),
+      ]),
+    }
+
+    const masked = await runCloud(['instance:get', 'inst-1'], routes)
+    const shown = await runCloud(['instance:get', 'inst-1', '--show-sensitive'], routes)
+
+    succeeded(masked)
+    succeeded(shown)
+    expect(masked.payload).toMatchObject({
+      environment: { environmentVariables: [{ key: 'APP_KEY', value: '*****' }] },
+    })
+    expect(shown.payload).toMatchObject({
+      environment: { environmentVariables: [{ key: 'APP_KEY', value: 'base64:secret' }] },
+    })
+  })
+
   it('publishes Octane and Inertia SSR from the instance, and a queue’s type', async () => {
     const octane = res(
       'instances',
