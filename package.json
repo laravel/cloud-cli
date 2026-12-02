@@ -1,6 +1,6 @@
 {
   "name": "@laravel/cloud-cli",
-  "version": "0.8.3",
+  "version": "0.8.4",
   "description": "CLI to interact with Laravel Cloud",
   "keywords": [
     "cli",
