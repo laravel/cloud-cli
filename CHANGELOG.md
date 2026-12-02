@@ -1,6 +1,6 @@
 # Release Notes
 
-## [Unreleased](https://github.com/laravel/cloud-cli-php/compare/v0.8.3...main)
+## [Unreleased](https://github.com/laravel/cloud-cli-php/compare/v0.8.4...main)
 
 ### Breaking
 
@@ -18,6 +18,20 @@
 - `deploy` exits 1 when the deployment is cancelled, where it used to report it deployed and exit 0. `deploy:monitor` exits 1 when the deployment it watched failed or was cancelled.
 - Headless `ship` creates a database cluster only for a Laravel app, or when `--database` or `--database-preset` names one, where it used to create one for every stack. `--database=none` skips it.
 - `database-cluster`, `deployment`, `environment` and `instance` no longer publish `updatedAt`. The API never sends it for these resources, so it was always `null`.
+
+## [v0.8.4](https://github.com/laravel/cloud-cli-php/compare/v0.8.3...v0.8.4) - 2026-12-02
+
+### What's Changed
+
+* Agent kit starter by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/40
+* Sync environments: publish attached bucket keys by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/41
+* Sync webhook endpoints: read them from the vendored spec by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/42
+* Bundle Baton by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/43
+* Mask the nested environment's variables in instance JSON by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/44
+* Bump ws from 8.22.2 to 8.23.1 by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/laravel/cloud-cli/pull/45
+* Fail the build when a model forgets to mask a nested model by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/46
+
+**Full Changelog**: https://github.com/laravel/cloud-cli/compare/v0.8.3...v0.8.4
 
 ## [v0.8.3](https://github.com/laravel/cloud-cli-php/compare/v0.8.2...v0.8.3) - 2026-12-01
 
