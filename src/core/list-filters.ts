@@ -13,7 +13,17 @@ export const filterFlag = (thing: string, values?: readonly string[]) =>
       values === undefined ? `Filter by ${thing}` : `Filter by ${thing} (${values.join(', ')})`,
   })
 
-/** Blank comes back `undefined`, because the API filters on an empty value and returns nothing. */
+/**
+ * Blank comes back `undefined`, because the API filters on an empty value and returns nothing.
+ * Given the closed set, the answer is narrowed to it, so a query parameter the spec types as an
+ * enum takes it without a cast.
+ */
+export function filterValue<T extends string>(
+  flag: string,
+  value: string | undefined,
+  values: readonly T[],
+): T | undefined
+export function filterValue(flag: string, value: string | undefined): string | undefined
 export function filterValue(
   flag: string,
   value: string | undefined,
@@ -23,11 +33,17 @@ export function filterValue(
     return undefined
   }
 
-  if (values !== undefined && !values.includes(value)) {
+  if (values === undefined) {
+    return value
+  }
+
+  const match = values.find((candidate) => candidate === value)
+
+  if (match === undefined) {
     throw new CloudError(`Unknown --${flag} [${value}]. Use one of: ${values.join(', ')}.`, {
       code: 'invalid_usage',
     })
   }
 
-  return value
+  return match
 }
