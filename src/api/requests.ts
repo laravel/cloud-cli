@@ -31,6 +31,7 @@ export type RequestBody<
   : never
 
 export type Region = Schemas['CloudRegion']
+export type CommandStatus = Schemas['CommandStatus']
 export type BucketKeyPermission = Schemas['FilesystemKeyPermission']
 export type BucketVisibility = Schemas['FilesystemVisibility']
 export type BucketJurisdiction = Schemas['FilesystemJurisdiction']

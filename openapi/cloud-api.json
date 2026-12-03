@@ -3885,13 +3885,15 @@
           {
             "name": "filter[status]",
             "in": "query",
+            "description": "Only commands with this status.",
             "schema": {
-              "type": "string"
+              "$ref": "#\/components\/schemas\/CommandStatus"
             }
           },
           {
             "name": "filter[command]",
             "in": "query",
+            "description": "Only commands whose command line contains this text.",
             "schema": {
               "type": "string"
             }
@@ -4049,6 +4051,9 @@
           },
           "403": {
             "$ref": "#\/components\/responses\/AuthorizationException"
+          },
+          "422": {
+            "$ref": "#\/components\/responses\/ValidationException"
           }
         },
         "x-mint": {

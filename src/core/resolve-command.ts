@@ -1,4 +1,5 @@
 import { nullIfNotFound } from '../api/errors.js'
+import type { CommandStatus } from '../api/requests.js'
 import type { Page } from '@laravel/baton/core'
 import { pageQuery, toPage } from '../api/pages.js'
 import { CommandModel } from '../models/command.js'
@@ -9,7 +10,7 @@ import { resolver } from './resolve.js'
 import type { ResolverContext } from './resolvers.js'
 import { memoize } from './memoize.js'
 
-export type CommandFilters = { command?: string | undefined; status?: string | undefined }
+export type CommandFilters = { command?: string | undefined; status?: CommandStatus | undefined }
 
 export const fetchCommands = async (
   context: ResolverContext,

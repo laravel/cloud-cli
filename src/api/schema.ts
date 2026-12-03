@@ -10121,7 +10121,9 @@ export interface operations {
   'public.environments.commands.index': {
     parameters: {
       query?: {
-        'filter[status]'?: string
+        /** @description Only commands with this status. */
+        'filter[status]'?: components['schemas']['CommandStatus']
+        /** @description Only commands whose command line contains this text. */
         'filter[command]'?: string
         include?: ('environment' | 'deployment' | 'initiator')[]
         page?: number
@@ -10179,6 +10181,7 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
+      422: components['responses']['ValidationException']
       /** @description Too many requests */
       429: {
         headers: {
