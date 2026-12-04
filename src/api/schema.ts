@@ -3418,6 +3418,8 @@ export interface components {
                 | 'db.m8g.8xlarge'
                 | 'db.m8g.12xlarge'
                 | 'db.m8g.16xlarge'
+                | 'db.m8g.24xlarge'
+                | 'db.m8g.48xlarge'
                 | 'db.m7g.large'
                 | 'db.m7g.xlarge'
                 | 'db.m7g.2xlarge'
@@ -3438,6 +3440,8 @@ export interface components {
                 | 'db.r8g.8xlarge'
                 | 'db.r8g.12xlarge'
                 | 'db.r8g.16xlarge'
+                | 'db.r8g.24xlarge'
+                | 'db.r8g.48xlarge'
               /** @description Storage allocation in GiB (min: 20, max: 65536) */
               storage: number
               /** @description Whether the database is publicly accessible */
@@ -5860,6 +5864,8 @@ export interface components {
               | 'db.m8g.8xlarge'
               | 'db.m8g.12xlarge'
               | 'db.m8g.16xlarge'
+              | 'db.m8g.24xlarge'
+              | 'db.m8g.48xlarge'
               | 'db.m7g.large'
               | 'db.m7g.xlarge'
               | 'db.m7g.2xlarge'
@@ -5880,6 +5886,8 @@ export interface components {
               | 'db.r8g.8xlarge'
               | 'db.r8g.12xlarge'
               | 'db.r8g.16xlarge'
+              | 'db.r8g.24xlarge'
+              | 'db.r8g.48xlarge'
             /** @description Storage allocation in GiB (min: 20, max: 65536) */
             storage: number
             /** @description Whether the database is publicly accessible */
@@ -6854,6 +6862,8 @@ export interface components {
               | 'db.m8g.8xlarge'
               | 'db.m8g.12xlarge'
               | 'db.m8g.16xlarge'
+              | 'db.m8g.24xlarge'
+              | 'db.m8g.48xlarge'
               | 'db.m7g.large'
               | 'db.m7g.xlarge'
               | 'db.m7g.2xlarge'
@@ -6874,6 +6884,8 @@ export interface components {
               | 'db.r8g.8xlarge'
               | 'db.r8g.12xlarge'
               | 'db.r8g.16xlarge'
+              | 'db.r8g.24xlarge'
+              | 'db.r8g.48xlarge'
             /** @description Storage allocation in GiB (min: 20, max: 65536) */
             storage: number
             /** @description Whether the database is publicly accessible */
@@ -24391,6 +24403,8 @@ export const databaseResourceAttributesConfigOneOf2SizeValues: ReadonlyArray<
   'db.m8g.8xlarge',
   'db.m8g.12xlarge',
   'db.m8g.16xlarge',
+  'db.m8g.24xlarge',
+  'db.m8g.48xlarge',
   'db.m7g.large',
   'db.m7g.xlarge',
   'db.m7g.2xlarge',
@@ -24411,6 +24425,8 @@ export const databaseResourceAttributesConfigOneOf2SizeValues: ReadonlyArray<
   'db.r8g.8xlarge',
   'db.r8g.12xlarge',
   'db.r8g.16xlarge',
+  'db.r8g.24xlarge',
+  'db.r8g.48xlarge',
 ]
 export const databaseResourceAttributesConfigOneOf2Deployment_optionValues: ReadonlyArray<
   Extract<
@@ -25400,6 +25416,8 @@ export const storeDatabaseRequestConfigOneOf2SizeValues: ReadonlyArray<
   'db.m8g.8xlarge',
   'db.m8g.12xlarge',
   'db.m8g.16xlarge',
+  'db.m8g.24xlarge',
+  'db.m8g.48xlarge',
   'db.m7g.large',
   'db.m7g.xlarge',
   'db.m7g.2xlarge',
@@ -25420,6 +25438,8 @@ export const storeDatabaseRequestConfigOneOf2SizeValues: ReadonlyArray<
   'db.r8g.8xlarge',
   'db.r8g.12xlarge',
   'db.r8g.16xlarge',
+  'db.r8g.24xlarge',
+  'db.r8g.48xlarge',
 ]
 export const storeDatabaseRequestConfigOneOf2Deployment_optionValues: ReadonlyArray<
   Extract<
@@ -25920,6 +25940,8 @@ export const updateDatabaseRequestConfigOneOf2SizeValues: ReadonlyArray<
   'db.m8g.8xlarge',
   'db.m8g.12xlarge',
   'db.m8g.16xlarge',
+  'db.m8g.24xlarge',
+  'db.m8g.48xlarge',
   'db.m7g.large',
   'db.m7g.xlarge',
   'db.m7g.2xlarge',
@@ -25940,6 +25962,8 @@ export const updateDatabaseRequestConfigOneOf2SizeValues: ReadonlyArray<
   'db.r8g.8xlarge',
   'db.r8g.12xlarge',
   'db.r8g.16xlarge',
+  'db.r8g.24xlarge',
+  'db.r8g.48xlarge',
 ]
 export const updateDatabaseRequestConfigOneOf2Deployment_optionValues: ReadonlyArray<
   Extract<

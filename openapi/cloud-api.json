@@ -30122,6 +30122,8 @@
                           "db.m8g.8xlarge",
                           "db.m8g.12xlarge",
                           "db.m8g.16xlarge",
+                          "db.m8g.24xlarge",
+                          "db.m8g.48xlarge",
                           "db.m7g.large",
                           "db.m7g.xlarge",
                           "db.m7g.2xlarge",
@@ -30141,7 +30143,9 @@
                           "db.r8g.4xlarge",
                           "db.r8g.8xlarge",
                           "db.r8g.12xlarge",
-                          "db.r8g.16xlarge"
+                          "db.r8g.16xlarge",
+                          "db.r8g.24xlarge",
+                          "db.r8g.48xlarge"
                         ]
                       },
                       "storage": {
@@ -34972,6 +34976,8 @@
                       "db.m8g.8xlarge",
                       "db.m8g.12xlarge",
                       "db.m8g.16xlarge",
+                      "db.m8g.24xlarge",
+                      "db.m8g.48xlarge",
                       "db.m7g.large",
                       "db.m7g.xlarge",
                       "db.m7g.2xlarge",
@@ -34991,7 +34997,9 @@
                       "db.r8g.4xlarge",
                       "db.r8g.8xlarge",
                       "db.r8g.12xlarge",
-                      "db.r8g.16xlarge"
+                      "db.r8g.16xlarge",
+                      "db.r8g.24xlarge",
+                      "db.r8g.48xlarge"
                     ]
                   },
                   "storage": {
@@ -36326,6 +36334,8 @@
                       "db.m8g.8xlarge",
                       "db.m8g.12xlarge",
                       "db.m8g.16xlarge",
+                      "db.m8g.24xlarge",
+                      "db.m8g.48xlarge",
                       "db.m7g.large",
                       "db.m7g.xlarge",
                       "db.m7g.2xlarge",
@@ -36345,7 +36355,9 @@
                       "db.r8g.4xlarge",
                       "db.r8g.8xlarge",
                       "db.r8g.12xlarge",
-                      "db.r8g.16xlarge"
+                      "db.r8g.16xlarge",
+                      "db.r8g.24xlarge",
+                      "db.r8g.48xlarge"
                     ]
                   },
                   "storage": {
