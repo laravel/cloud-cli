@@ -36080,7 +36080,8 @@
           },
           "slug": {
             "type": "string",
-            "minLength": 2
+            "minLength": 2,
+            "maxLength": 63
           },
           "default_environment_id": {
             "type": "string"
