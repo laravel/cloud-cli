@@ -16,4 +16,4 @@ export function validateApplicationName(value: string): string | undefined {
 }
 
 export const validateApplicationSlug = (value: string): string | undefined =>
-  value.length < 2 ? 'Slug must be at least 2 characters.' : undefined
+  value.length < 2 || value.length > 63 ? 'Slug must be 2 to 63 characters.' : undefined

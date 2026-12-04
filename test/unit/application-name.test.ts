@@ -11,7 +11,7 @@ const spec = JSON.parse(readFileSync('openapi/cloud-api.json', 'utf8')) as {
       UpdateApplicationRequest: {
         properties: {
           name: { pattern: string; minLength: number; maxLength: number }
-          slug: { minLength: number }
+          slug: { minLength: number; maxLength: number }
         }
       }
     }
@@ -57,5 +57,10 @@ describe('validateApplicationSlug', () => {
   it('takes the shortest slug the API does', () => {
     expect(validateApplicationSlug('x'.repeat(slug.minLength))).toBeUndefined()
     expect(validateApplicationSlug('x'.repeat(slug.minLength - 1))).toBeTypeOf('string')
+  })
+
+  it('takes the longest slug the API does', () => {
+    expect(validateApplicationSlug('x'.repeat(slug.maxLength))).toBeUndefined()
+    expect(validateApplicationSlug('x'.repeat(slug.maxLength + 1))).toBeTypeOf('string')
   })
 })
