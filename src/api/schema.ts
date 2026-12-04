@@ -5515,7 +5515,7 @@ export interface components {
      * PhpVersion
      * @enum {string}
      */
-    PhpVersion: '8.2:1' | '8.3:1' | '8.4:1' | '8.5:1'
+    PhpVersion: '8.2:1' | '8.3:1' | '8.4:1' | '8.5:1' | '8.6:1'
     /** PurgeEnvironmentEdgeCacheRequest */
     PurgeEnvironmentEdgeCacheRequest: {
       /**
@@ -25277,7 +25277,7 @@ export const organizationResourceIdentifierTypeValues: ReadonlyArray<
 > = ['organizations']
 export const phpVersionValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['PhpVersion']
-> = ['8.2:1', '8.3:1', '8.4:1', '8.5:1']
+> = ['8.2:1', '8.3:1', '8.4:1', '8.5:1', '8.6:1']
 export const queuedDeploymentResourceTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['QueuedDeploymentResource']['type']
 > = ['queuedDeployments']
