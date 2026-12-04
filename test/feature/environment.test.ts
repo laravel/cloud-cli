@@ -409,6 +409,19 @@ describe('environment:update', () => {
     })
   })
 
+  it('accepts PHP 8.6', async () => {
+    const run = await runCloud(['environment:update', 'env-1', '--php-version=8.6', '--force'], {
+      ...ORGANIZATION,
+      ...READ,
+      'PATCH /environments/{environment}': one(ENVIRONMENT),
+    })
+
+    succeeded(run)
+    expect(run.to('PATCH /environments/{environment}')[0]?.body).toEqual({
+      php_version: '8.6:1',
+    })
+  })
+
   it('sends each setting as the type the API takes', async () => {
     const run = await runCloud(
       [
