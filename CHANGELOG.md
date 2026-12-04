@@ -1,6 +1,6 @@
 # Release Notes
 
-## [Unreleased](https://github.com/laravel/cloud-cli-php/compare/v0.8.4...main)
+## [Unreleased](https://github.com/laravel/cloud-cli-php/compare/v0.8.5...main)
 
 ### Breaking
 
@@ -18,6 +18,20 @@
 - `deploy` exits 1 when the deployment is cancelled, where it used to report it deployed and exit 0. `deploy:monitor` exits 1 when the deployment it watched failed or was cancelled.
 - Headless `ship` creates a database cluster only for a Laravel app, or when `--database` or `--database-preset` names one, where it used to create one for every stack. `--database=none` skips it.
 - `database-cluster`, `deployment`, `environment` and `instance` no longer publish `updatedAt`. The API never sends it for these resources, so it was always `null`.
+
+## [v0.8.5](https://github.com/laravel/cloud-cli-php/compare/v0.8.4...v0.8.5) - 2026-12-04
+
+### What's Changed
+
+* Sync applications: accept the GitHub Enterprise source provider by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/47
+* Sync databases: find clusters by name through filter[name] by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/48
+* Sync commands: type command:list's status filter as CommandStatus by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/49
+* Sync environments: record the slug's 63-character cap by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/51
+* Sync applications: cap the slug at 63 characters by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/50
+* Sync databases: accept the new 24xlarge and 48xlarge RDS sizes by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/52
+* Sync environments: offer PHP 8.6 by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/53
+
+**Full Changelog**: https://github.com/laravel/cloud-cli/compare/v0.8.4...v0.8.5
 
 ## [v0.8.4](https://github.com/laravel/cloud-cli-php/compare/v0.8.3...v0.8.4) - 2026-12-02
 
