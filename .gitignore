@@ -7,3 +7,5 @@ coverage
 oclif.manifest.json
 cloud-api.normalized.json
 spec-drift-report.md
+.stryker-tmp
+reports

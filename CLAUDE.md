@@ -57,6 +57,7 @@ pnpm run verify         # build + bundle checks + run the built CLI + vp check +
 pnpm run fix            # vp lint --fix && vp fmt — order matters
 pnpm run audit          # the --json shape and every command's test coverage
 pnpm run api:generate   # normalize spec, regenerate src/api/schema.ts
+pnpm run mutate:area cache  # mutation-test one area; --list for areas
 ```
 
 - **`pnpm dev` and the tests load `src` directly**, never through oclif's mapping of
@@ -695,6 +696,10 @@ costly bugs have been.
 - `audit:commands` exempts six commands, with reasons: the three that open a browser, `auth`,
   `completions` and `skills:install`.
 - **Human output has no tests, deliberately.** The contract is pinned; the look still moves.
+- **Mutation testing runs weekly, not in `verify`.** A scheduled agent runs `mutate:area`, fixes
+  tests that pass whatever the code does, and proposes rules in a draft PR; incremental reports
+  live on the orphan branch `mutation-reports`. `tools/stryker-ignore-output.mjs` skips human
+  output, for the same reason as above.
 
 **Fixtures must come from reality.** Hand-written fixtures have agreed with the code and not the
 API four times.

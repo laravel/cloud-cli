@@ -48,6 +48,8 @@
     "check:lazy-ui": "node scripts/check-lazy-ui.mjs",
     "check:bundled-deps": "node scripts/check-bundled-deps.mjs",
     "check:dist": "node scripts/check-dist.mjs",
+    "mutate": "stryker run",
+    "mutate:area": "node scripts/mutate-area.mjs",
     "verify": "pnpm run build && pnpm run check:lazy-ui && pnpm run check:bundled-deps && pnpm run check:dist && vp check && pnpm run test",
     "fix": "vp lint --fix && vp fmt",
     "audit:models": "node scripts/audit-models.mjs",
@@ -76,6 +78,9 @@
   "devDependencies": {
     "@laravel/baton": "0.1.1",
     "@oclif/test": "5.0.3",
+    "@stryker-mutator/api": "10.1.1",
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/vitest-runner": "10.1.1",
     "@types/node": "22.20.2",
     "oclif": "6.0.19",
     "openapi-typescript": "7.13.0",
