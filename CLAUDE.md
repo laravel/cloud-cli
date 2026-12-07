@@ -59,19 +59,20 @@ pnpm run audit          # the --json shape and every command's test coverage
 pnpm run api:generate   # normalize spec, regenerate src/api/schema.ts
 ```
 
-- `pnpm dev` works because `tsconfig.json` sets **both** `outDir` and `rootDirs`; oclif maps
-  `commands.target` (`dist/index.js`) back to source through them. `rootDirs`, not `rootDir`,
-  because we include `test` and `bin`.
+- **`pnpm dev` and the tests load `src` directly**, never through oclif's mapping of
+  `dist/index.js` back to source, which falls back to `dist` without a word whenever it can't
+  register tsx (tsx 4.23.15 broke that). `bin/dev.ts` points every `package.json` target at
+  `src/index.ts`; `runCloud` hands oclif the commands Vite imported (`sourceConfig`). Neither needs
+  a build or reads `oclif.manifest.json`.
 - `fix` runs lint first: the blank-line fixer inserts newlines at column 0 and oxfmt re-indents.
 
 ### Traps
 
 - **`node bin/run.js` runs `dist`**, so it tests the last build. Use `pnpm dev`. If a change "does
   nothing", check this first.
-- **`oclif.manifest.json` outranks the `COMMANDS` map.** It is gitignored and written by
-  `pnpm run build`; once it exists oclif reads command ids from it, even under `pnpm dev`. A new
-  command is "not a cloud command" until the next build. Never register a command conditionally —
-  hide it instead.
+- **`oclif.manifest.json` outranks the `COMMANDS` map** for `node bin/run.js`. It is gitignored
+  and written by `pnpm run build`; a new command is "not a cloud command" there until the next
+  build. Never register a command conditionally — hide it instead.
 - **A pty capture is not the screen.** It holds every frame ever written, erased ones included.
   It cannot tell you whether there is a blank line. Assert on `renderView` frames, or ask the
   user to look. Don't build a screen emulator; that was tried and was worse than useless.
@@ -679,10 +680,6 @@ through oclif headless, and returns the JSON it emitted **and every request it s
 mocked. Assert on request bodies — `run.to('POST /caches')[0].body` — since that is where the
 costly bugs have been.
 
-- **The harness loads commands from `src` through Vite**, never through oclif's lookup
-  (`sourceConfig`), which falls back to `dist` without a word when tsx won't register. The tests
-  need no build and ignore `oclif.manifest.json`. `test/unit/source-mapping.test.ts` still guards
-  the lookup, since `pnpm dev` depends on it.
 - Routes are written as the spec writes them; the harness strips `/api`. A literal route beats a
   parameterized one, as in the API: `/websocket-servers/types` is not a cluster called `types`.
 - **Use real id prefixes** from `src/core/id-prefixes.ts`. A wrong one still passes by falling

@@ -195,10 +195,10 @@ export async function runCloud(
 }
 
 /**
- * oclif loads `commands.target` with a native `import()`, which reaches `src` only when it manages
- * to register tsx and otherwise falls back to `dist` without a word, so tests checked the last
- * build. Handing the root plugin the commands Vite imported from `src` skips that lookup, and
- * building its manifest from them means a stale `oclif.manifest.json` can't disagree either.
+ * oclif maps `commands.target` back to `src` only when it manages to register tsx, and otherwise
+ * falls back to `dist` without a word, so tests checked the last build. Handing the root plugin
+ * the commands Vite imported from `src` skips that lookup, and building its manifest from them
+ * means a stale `oclif.manifest.json` can't disagree either.
  */
 async function sourceConfig(): Promise<Config> {
   const root = new Plugin({ root: ROOT, isRoot: true, ignoreManifest: true })
