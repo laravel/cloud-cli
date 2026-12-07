@@ -48,3 +48,25 @@ jobs:
 
       # The `--json` shape against the fields each command publishes; reads a committed file.
       - run: pnpm run audit
+
+  # Here rather than through GitHub's auto-merge, which would need required checks on `main`, and
+  # those would refuse the commits releases push there with the workflow token.
+  dependabot:
+    needs: verify
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]' && github.repository == 'laravel/cloud-cli'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - id: metadata
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+
+      # Named rather than "not major": an update Dependabot can't classify comes back empty, and
+      # that should wait for a person too. The head SHA pins the merge to the commit CI passed.
+      - if: contains(fromJSON('["version-update:semver-patch", "version-update:semver-minor"]'), steps.metadata.outputs.update-type)
+        run: gh pr merge --squash --match-head-commit "$HEAD_SHA" "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

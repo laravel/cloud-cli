@@ -1,0 +1,24 @@
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: daily
+    # Homebrew installs with npm's `--min-release-age`, so a version younger than that can't be
+    # resolved there. Waiting also gives a bad release time to be pulled before it merges itself.
+    cooldown:
+      default-days: 3
+    groups:
+      npm:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: daily
+    cooldown:
+      default-days: 3
+    groups:
+      actions:
+        update-types: [minor, patch]
