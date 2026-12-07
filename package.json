@@ -78,7 +78,7 @@
     "@types/node": "22.20.2",
     "oclif": "6.0.19",
     "openapi-typescript": "7.13.0",
-    "tsx": "4.23.15",
+    "tsx": "4.23.13",
     "type-fest": "5.9.0",
     "typescript": "5.9.3",
     "vite": "catalog:",
