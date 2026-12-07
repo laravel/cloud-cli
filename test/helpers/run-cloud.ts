@@ -200,7 +200,7 @@ export async function runCloud(
  * the commands Vite imported from `src` skips that lookup, and building its manifest from them
  * means a stale `oclif.manifest.json` can't disagree either.
  */
-async function sourceConfig(): Promise<Config> {
+export async function sourceConfig(): Promise<Config> {
   const root = new Plugin({ root: ROOT, isRoot: true, ignoreManifest: true })
 
   // Private in oclif's types; `loadCommandsFromTarget` returns it as-is once it is set.

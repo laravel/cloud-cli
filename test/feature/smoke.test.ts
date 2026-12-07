@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { many, ORGANIZATION, res } from '../helpers/fixtures.js'
-import { runCloud, succeeded } from '../helpers/run-cloud.js'
+import { COMMANDS } from '../../src/index.js'
+import { runCloud, sourceConfig, succeeded } from '../helpers/run-cloud.js'
 
 /**
  * That the harness reaches a command at all, and reaches it in `src`.
  *
- * `oclif.manifest.json` points `commands.target` at `dist/index.js`, and oclif maps that back
- * through `rootDirs`/`outDir` when it believes it is running from source — the same mapping
- * `pnpm dev` relies on. If this ever starts testing the last build instead, the failure is silent
- * and every other test in here is worthless, so it is asserted before anything else.
+ * `package.json` points oclif at `dist/index.js`, and `sourceConfig` swaps in the commands Vite
+ * imported from `src` through a field oclif keeps private. If oclif ever stops reading it, the
+ * harness tests the last build without a word and every other test is worthless, so it is
+ * asserted before anything else.
  */
 
 const CACHE = res('caches', 'cache-1', {
@@ -20,6 +21,13 @@ const CACHE = res('caches', 'cache-1', {
 })
 
 describe('the harness', () => {
+  it('loads commands from src, not the last build', async () => {
+    const config = await sourceConfig()
+
+    // The same object, not an equal one: `dist` holds a class of the same name and shape.
+    expect(await config.findCommand('cache:list')?.load()).toBe(COMMANDS['cache:list'])
+  })
+
   it('runs a command against the stub and gets the mapped model back', async () => {
     const run = await runCloud(['cache:list'], { ...ORGANIZATION, 'GET /caches': many([CACHE]) })
 
