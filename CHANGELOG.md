@@ -1,6 +1,6 @@
 # Release Notes
 
-## [Unreleased](https://github.com/laravel/cloud-cli-php/compare/v0.8.5...main)
+## [Unreleased](https://github.com/laravel/cloud-cli-php/compare/v0.8.6...main)
 
 ### Breaking
 
@@ -18,6 +18,26 @@
 - `deploy` exits 1 when the deployment is cancelled, where it used to report it deployed and exit 0. `deploy:monitor` exits 1 when the deployment it watched failed or was cancelled.
 - Headless `ship` creates a database cluster only for a Laravel app, or when `--database` or `--database-preset` names one, where it used to create one for every stack. `--database=none` skips it.
 - `database-cluster`, `deployment`, `environment` and `instance` no longer publish `updatedAt`. The API never sends it for these resources, so it was always `null`.
+
+## [v0.8.6](https://github.com/laravel/cloud-cli-php/compare/v0.8.5...v0.8.6) - 2026-12-07
+
+### What's Changed
+
+* Bump minimatch from 11.0.9 to 11.0.10 by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/laravel/cloud-cli/pull/54
+* Wait out a database cluster that is still being updated by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/55
+* Merge Dependabot's patch and minor updates once CI passes by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/56
+* Fix daydream test by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/62
+* Bump actions/upload-artifact from 4 to 7 by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/laravel/cloud-cli/pull/57
+* Bump peter-evans/create-pull-request from 7 to 8 by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/laravel/cloud-cli/pull/58
+* Bump actions/setup-node from 4 to 7 by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/laravel/cloud-cli/pull/59
+* Bump actions/checkout from 4 to 7 by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/laravel/cloud-cli/pull/60
+* Bump actions/download-artifact from 4 to 8 by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/laravel/cloud-cli/pull/61
+* Bump supports-hyperlinks from 4.5.0 to 5.0.0 by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/laravel/cloud-cli/pull/66
+* Bump oclif from 5.0.1 to 6.0.19 by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/laravel/cloud-cli/pull/67
+* Bump the npm group with 10 updates by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/laravel/cloud-cli/pull/63
+* Bump string-width from 8.2.2 to 9.0.0 by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/laravel/cloud-cli/pull/64
+
+**Full Changelog**: https://github.com/laravel/cloud-cli/compare/v0.8.5...v0.8.6
 
 ## [v0.8.5](https://github.com/laravel/cloud-cli-php/compare/v0.8.4...v0.8.5) - 2026-12-04
 
