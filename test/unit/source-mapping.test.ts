@@ -4,10 +4,10 @@ import { Config } from '@oclif/core'
 import { describe, expect, it } from 'vite-plus/test'
 
 /**
- * Feature tests and `pnpm dev` run `src` only because oclif maps `commands.target` back through
- * `tsconfig.json`. When registering tsx fails, oclif falls back to `dist` without a word, and every
- * test then checks the last build: tsx 4.23.15 did exactly that, and a thrown error in a command
- * still passed its tests.
+ * `pnpm dev` runs `src` only because oclif maps `commands.target` back through `tsconfig.json`.
+ * When registering tsx fails, oclif falls back to `dist` without a word: tsx 4.23.15 did exactly
+ * that. The feature tests no longer go through this lookup (`sourceConfig` in `run-cloud.ts`), so
+ * this is what still notices.
  */
 describe('oclif source mapping', () => {
   it('resolves the command target to src, not dist', async () => {

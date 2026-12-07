@@ -679,6 +679,10 @@ through oclif headless, and returns the JSON it emitted **and every request it s
 mocked. Assert on request bodies — `run.to('POST /caches')[0].body` — since that is where the
 costly bugs have been.
 
+- **The harness loads commands from `src` through Vite**, never through oclif's lookup
+  (`sourceConfig`), which falls back to `dist` without a word when tsx won't register. The tests
+  need no build and ignore `oclif.manifest.json`. `test/unit/source-mapping.test.ts` still guards
+  the lookup, since `pnpm dev` depends on it.
 - Routes are written as the spec writes them; the harness strips `/api`. A literal route beats a
   parameterized one, as in the API: `/websocket-servers/types` is not a cluster called `types`.
 - **Use real id prefixes** from `src/core/id-prefixes.ts`. A wrong one still passes by falling
