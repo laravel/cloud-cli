@@ -14,8 +14,8 @@ minimumReleaseAgeExclude:
   - '@laravel/baton@0.1.1'
 catalog:
   vite: npm:@voidzero-dev/vite-plus-core@1.6.0
-  vitest: 5.1.0
-  vite-plus: 1.6.0
+  vitest: 5.1.2
+  vite-plus: 1.9.0
 overrides:
   '@vitest/mocker@>=2.1.0-beta.7 <4.1.12': ^4.1.12
   minimatch@>=7.0.0 <11.0.1: ^11.0.1
