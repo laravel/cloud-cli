@@ -19,6 +19,7 @@ catalog:
 overrides:
   '@vitest/mocker@>=2.1.0-beta.7 <4.1.12': ^4.1.12
   minimatch@>=7.0.0 <11.0.1: ^11.0.1
+  qs@<6.17.1: ^6.17.1
   tinypool@<2.1.2: ^2.1.2
   vite@*: 'catalog:'
   vitest@*: 'catalog:'
