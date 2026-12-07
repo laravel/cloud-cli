@@ -397,7 +397,7 @@ form.declare('root_directory') // never asked for, but a 422 can still name it
   prompted.
 - **A flag-driven update confirms first** unless `--force`. `fieldsToChange` returns `fromFlags`
   for `confirmUpdate`, which takes the resource name spelled out (`database cluster`).
-- **A single-field update just prompts** (`bucket-key:update`, `domain:update`).
+- **A single-field update just prompts** (`bucket-key:update`).
 - **Send what you asked for.** A prompt whose answer never reaches the body reports a change that
   didn't happen.
 - **A boolean previous value reads `true`/`false`**, never `1` or blank.
