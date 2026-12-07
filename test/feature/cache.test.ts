@@ -132,6 +132,11 @@ describe('cache:create', () => {
       is_public: false,
       eviction_policy: 'allkeys-lru',
     })
+    expect(run.payload).toMatchObject({
+      id: 'cache-1',
+      name: 'sessions',
+      connection: { password: '*****' },
+    })
   })
 
   it('leaves scale to zero to Cloud and defaults the eviction policy when nobody says', async () => {
@@ -355,6 +360,11 @@ describe('cache:update', () => {
     succeeded(run)
     expect(run.to('GET /caches/types')).toHaveLength(1)
     expect(run.to('PATCH /caches/{cache}')[0]?.body).toEqual({ size: 'valkey-flex-1gb' })
+    expect(run.payload).toMatchObject({
+      id: 'cache-1',
+      name: 'sessions',
+      connection: { password: '*****' },
+    })
   })
 
   it('sends false when the flag says false, rather than taking it as not passed', async () => {
