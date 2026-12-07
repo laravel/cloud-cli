@@ -521,7 +521,14 @@ export default class Ship extends CloudCommand {
       }
     }
 
-    await this.applySettings(ui, context.client, environment, instance, environmentBody)
+    await this.applySettings(
+      ui,
+      context.client,
+      application,
+      environment,
+      instance,
+      environmentBody,
+    )
 
     if (queue !== null) {
       await provisionQueue(context, queue, environment, project)
@@ -598,7 +605,14 @@ export default class Ship extends CloudCommand {
       environmentBody.websocket_application_id = websocketApplication.id
     }
 
-    await this.applySettings(ui, context.client, environment, instance, environmentBody)
+    await this.applySettings(
+      ui,
+      context.client,
+      application,
+      environment,
+      instance,
+      environmentBody,
+    )
   }
 
   protected async provisionDatabase(
@@ -679,6 +693,7 @@ export default class Ship extends CloudCommand {
   protected async applySettings(
     ui: Ui,
     client: CloudClient,
+    application: Application,
     environment: Environment,
     instance: UpdateInstance,
     body: UpdateEnvironment,
@@ -694,7 +709,7 @@ export default class Ship extends CloudCommand {
       })
     }
 
-    await attachToEnvironment(ui, client, environment.id, body)
+    await attachToEnvironment(ui, client, { applicationId: application.id, environment }, body)
   }
 }
 

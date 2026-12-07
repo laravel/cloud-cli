@@ -166,6 +166,57 @@ describe('ship --no-interaction', () => {
     })
   })
 
+  it('waits out a database cluster that is still being updated', async () => {
+    let patches = 0
+
+    const run = await runCloud(
+      SHIP,
+      {
+        ...ROUTES,
+        'PATCH /environments/{environment}': () => {
+          patches += 1
+
+          return patches === 1
+            ? {
+                status: 422,
+                body: {
+                  message: 'This database cluster is already being updated. Try again shortly.',
+                },
+              }
+            : ROUTES['PATCH /environments/{environment}']
+        },
+      },
+      { repo: 'laravel/store', files: LARAVEL },
+    )
+
+    succeeded(run)
+    expect(run.to('PATCH /environments/{environment}')).toHaveLength(2)
+    expect(run.to('POST /environments/{environment}/deployments')).toHaveLength(1)
+  })
+
+  // Everything else exists by then, and a second `ship` would create all of it again.
+  it('says how to finish by hand when the database cannot be attached', async () => {
+    const run = await runCloud(
+      SHIP,
+      {
+        ...ROUTES,
+        'PATCH /environments/{environment}': {
+          status: 422,
+          body: { message: 'The database is in another region.' },
+        },
+      },
+      { repo: 'laravel/store', files: LARAVEL },
+    )
+
+    expect(run.exitCode).toBe(5)
+    expect(run.to('PATCH /environments/{environment}')).toHaveLength(1)
+    expect(run.error).toMatchObject({
+      code: 'validation_failed',
+      message:
+        'Could not attach to environment production: The database is in another region. Everything else was created. Finish with cloud environment:update env-1 --database-id=dbs-1 --force, then cloud deploy app-1 production.',
+    })
+  })
+
   it('switches the scheduler on and leaves Octane alone without the package', async () => {
     const run = await runCloud(SHIP, ROUTES, {
       repo: 'laravel/store',
