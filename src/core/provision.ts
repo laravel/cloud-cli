@@ -290,30 +290,39 @@ export const derivedName = (from: string | null, fallback: string): string => {
 
 type UpdateEnvironment = RequestBody<'/environments/{environment}', 'patch'>
 
-/** Cloud settles the attachment asynchronously and says so; this is how long to wait it out. */
+/**
+ * A new cluster can stay busy for minutes (a serverless Postgres one has been seen to), and Cloud
+ * refuses every attachment until it is done.
+ */
 const SETTLE_MS = 5000
-const SETTLE_TRIES = 6
+const SETTLE_TRIES = 36
 
 /**
  * Attaching a database that was created moments ago can come back with "please wait a few
- * seconds", which is a real answer rather than a rejection — the cluster is still settling. It
- * is retried rather than reported, because there is nothing for anyone to do about it.
+ * seconds" or "already being updated", which is a real answer rather than a rejection — the
+ * cluster is still settling. It is retried rather than reported, because there is nothing for
+ * anyone to do about it.
+ *
+ * Everything else has been created by the time this runs, so a failure says how to finish by
+ * hand: running the same command again would create all of it a second time.
  */
 export async function attachToEnvironment(
   ui: Ui,
   client: CloudClient,
-  environmentId: string,
+  target: { applicationId: string; environment: { id: string; name: string } },
   body: UpdateEnvironment,
 ): Promise<void> {
   if (Object.keys(body).length === 0) {
     return
   }
 
-  for (let attempt = 1; attempt <= SETTLE_TRIES; attempt += 1) {
+  const { environment } = target
+
+  for (let attempt = 1; ; attempt += 1) {
     try {
       await ui.spin('Updating environment...', async () => {
         await client.PATCH('/environments/{environment}', {
-          params: { path: { environment: environmentId } },
+          params: { path: { environment: environment.id } },
           body,
         })
       })
@@ -321,15 +330,46 @@ export async function attachToEnvironment(
       return
     } catch (error) {
       if (attempt === SETTLE_TRIES || !isStillSettling(error)) {
-        throw error
+        throw unattached(error, target, body)
       }
 
-      ui.info('The database is still settling. Waiting a few seconds...')
+      if (attempt === 1) {
+        ui.info('The database is still settling. Waiting for it to finish...')
+      }
 
-      await sleep(SETTLE_MS)
+      await ui.spin('Waiting for the database...', () => sleep(SETTLE_MS))
     }
   }
 }
 
 const isStillSettling = (error: unknown): boolean =>
-  error instanceof Error && /wait a few seconds|please wait/i.test(error.message)
+  error instanceof Error &&
+  /wait a few seconds|please wait|already being updated|try again shortly/i.test(error.message)
+
+function unattached(
+  error: unknown,
+  target: { applicationId: string; environment: { id: string; name: string } },
+  body: UpdateEnvironment,
+): unknown {
+  if (!(error instanceof CloudError)) {
+    return error
+  }
+
+  const flags = [
+    body.database_schema_id ? `--database-id=${body.database_schema_id}` : null,
+    body.websocket_application_id
+      ? `--websocket-application-id=${body.websocket_application_id}`
+      : null,
+  ].filter((flag) => flag !== null)
+
+  const reason = error.message.replace(/[.\s]*$/, '')
+
+  return new CloudError(
+    `Could not attach to environment \`${target.environment.name}\`: ${reason}. Everything else was created. Finish with \`cloud environment:update ${target.environment.id} ${flags.join(' ')} --force\`, then \`cloud deploy ${target.applicationId} ${target.environment.name}\`.`,
+    {
+      code: error.code,
+      exitCode: error.exitCode,
+      cause: error,
+    },
+  )
+}

@@ -128,7 +128,12 @@ export default class New extends CloudCommand {
     let outcome = await this.watchFirstDeployment(ui, context, environment)
 
     if (schemaId !== null) {
-      await attachToEnvironment(ui, client, environment.id, { database_schema_id: schemaId })
+      await attachToEnvironment(
+        ui,
+        client,
+        { applicationId: whole.id, environment },
+        { database_schema_id: schemaId },
+      )
 
       ui.info('Deploying again so the application picks up the database.')
 
