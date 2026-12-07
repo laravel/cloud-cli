@@ -53,7 +53,7 @@ breaking them. If a rule looks wrong, say so and wait; don't quietly undo it.
 
 ```sh
 pnpm dev <command>      # run from src
-pnpm run verify         # build + lazy-UI guard + vp check + tests
+pnpm run verify         # build + bundle checks + run the built CLI + vp check + tests
 pnpm run fix            # vp lint --fix && vp fmt — order matters
 pnpm run audit          # the --json shape and every command's test coverage
 pnpm run api:generate   # normalize spec, regenerate src/api/schema.ts
@@ -63,7 +63,8 @@ pnpm run api:generate   # normalize spec, regenerate src/api/schema.ts
   `dist/index.js` back to source, which falls back to `dist` without a word whenever it can't
   register tsx (tsx 4.23.15 broke that). `bin/dev.ts` points every `package.json` target at
   `src/index.ts`; `runCloud` hands oclif the commands Vite imported (`sourceConfig`). Neither needs
-  a build or reads `oclif.manifest.json`.
+  a build or reads `oclif.manifest.json`. `check:dist` covers what ships: it runs `bin/run.js`
+  against a stub and checks the manifest lists every command in `dist`.
 - `fix` runs lint first: the blank-line fixer inserts newlines at column 0 and oxfmt re-indents.
 
 ### Traps
