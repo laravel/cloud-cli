@@ -244,8 +244,8 @@ importers:
         specifier: 22.20.2
         version: 22.20.2
       oclif:
-        specifier: 5.0.1
-        version: 5.0.1(@types/node@22.20.2)(supports-color@10.2.2)
+        specifier: 6.0.19
+        version: 6.0.19(@types/node@22.20.2)(supports-color@10.2.2)
       openapi-typescript:
         specifier: 7.13.0
         version: 7.13.0(typescript@5.9.3)
@@ -2042,8 +2042,8 @@ packages:
     resolution: {integrity: sha512-5vvB5+W7ePv+p3uqxi+RcW1XAzLW0/hxt3/4X4Lc4qHudzOhmBiBwOY6DRob4WnanAEGvNcLjF+KNOufrUoEQw==}
     engines: {node: '>=12.20.0'}
 
-  oclif@5.0.1:
-    resolution: {integrity: sha512-dhahAJMJN5W7yX9pcHxV5UkciBBbA9g40iaVDLqq/RZGY9gBqKB8X8oxyluohzWB/IWfqjjhkGOX0m3Xq6Khfg==}
+  oclif@6.0.19:
+    resolution: {integrity: sha512-5eXqy6marXSN8Qc9wDGGJm/EZUVdwAruTC1PzNl+kAnUyaq272Q+la6eDCocbgFLsV4d5ub3ZtaYiIS2p3ThXg==}
     engines: {node: '>=22.0.0'}
     hasBin: true
 
@@ -4177,7 +4177,7 @@ snapshots:
 
   obug@3.0.0: {}
 
-  oclif@5.0.1(@types/node@22.20.2)(supports-color@10.2.2):
+  oclif@6.0.19(@types/node@22.20.2)(supports-color@10.2.2):
     dependencies:
       '@aws-sdk/client-cloudfront': 3.1166.0
       '@aws-sdk/client-s3': 3.1166.0
