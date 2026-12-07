@@ -166,6 +166,51 @@ describe('domain:update', () => {
     succeeded(run)
     expect(run.to('PATCH /domains/{domain}')[0]?.body).toEqual({ verification_method: 'real_time' })
   })
+
+  const UPDATE = {
+    ...ORGANIZATION,
+    ...READ,
+    'PATCH /domains/{domain}': one(DOMAIN, [environment()]),
+  }
+
+  it('sends the www redirect and wildcard without a verification method', async () => {
+    const run = await runCloud(
+      [
+        'domain:update',
+        'domain-1',
+        '--www-redirect=root_to_www',
+        '--wildcard-enabled=false',
+        '--force',
+      ],
+      UPDATE,
+    )
+
+    succeeded(run)
+    expect(run.to('PATCH /domains/{domain}')[0]?.body).toEqual({
+      www_redirect: 'root_to_www',
+      wildcard_enabled: false,
+    })
+  })
+
+  it('sends null to remove the www subdomain', async () => {
+    const run = await runCloud(
+      ['domain:update', 'domain-1', '--www-redirect=none', '--force'],
+      UPDATE,
+    )
+
+    succeeded(run)
+    expect(run.to('PATCH /domains/{domain}')[0]?.body).toEqual({ www_redirect: null })
+  })
+
+  it('refuses an unknown redirect before sending anything', async () => {
+    const run = await runCloud(
+      ['domain:update', 'domain-1', '--www-redirect=sideways', '--force'],
+      UPDATE,
+    )
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.to('PATCH /domains/{domain}')).toHaveLength(0)
+  })
 })
 
 describe('domain:verify', () => {

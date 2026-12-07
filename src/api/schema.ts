@@ -931,7 +931,7 @@ export interface paths {
     head?: never
     /**
      * Update domain
-     * @description Update a specific domain.
+     * @description Update a specific domain's verification method, www redirect, or wildcard. Send only the fields to change. Changing the www redirect or wildcard keeps the domain serving traffic. A www. or wildcard subdomain that the change adds verifies on its own, and Laravel Cloud removes it if it doesn't verify within 12 hours.
      */
     patch: operations['public.domains.update']
     trace?: never
@@ -6924,7 +6924,13 @@ export interface components {
        * @description The domain verification method to use. Pre-verification allows domain verification via TXT record before the domain is pointed to the environment. Real-time verification requires the domain to already be pointing to the environment.
        * @example real_time
        */
-      verification_method: components['schemas']['DomainVerificationMethod']
+      verification_method?: components['schemas']['DomainVerificationMethod']
+      www_redirect?: components['schemas']['DomainRedirect'] | null
+      /**
+       * @description Whether to enable a wildcard subdomain (*.example.com) for this domain. Omit it to keep the current setting.
+       * @example false
+       */
+      wildcard_enabled?: boolean
     }
     /** UpdateEdgeNetworkRuleRequest */
     UpdateEdgeNetworkRuleRequest: {
@@ -13390,7 +13396,7 @@ export interface operations {
       }
       cookie?: never
     }
-    requestBody: {
+    requestBody?: {
       content: {
         'application/json': components['schemas']['UpdateDomainRequest']
       }
