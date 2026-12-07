@@ -1,6 +1,6 @@
 # Release Notes
 
-## [Unreleased](https://github.com/laravel/cloud-cli-php/compare/v0.8.6...main)
+## [Unreleased](https://github.com/laravel/cloud-cli-php/compare/v0.8.7...main)
 
 ### Breaking
 
@@ -18,6 +18,19 @@
 - `deploy` exits 1 when the deployment is cancelled, where it used to report it deployed and exit 0. `deploy:monitor` exits 1 when the deployment it watched failed or was cancelled.
 - Headless `ship` creates a database cluster only for a Laravel app, or when `--database` or `--database-preset` names one, where it used to create one for every stack. `--database=none` skips it.
 - `database-cluster`, `deployment`, `environment` and `instance` no longer publish `updatedAt`. The API never sends it for these resources, so it was always `null`.
+
+## [v0.8.7](https://github.com/laravel/cloud-cli-php/compare/v0.8.6...v0.8.7) - 2026-12-07
+
+### What's Changed
+
+* Sync domains: update the www redirect and wildcard by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/68
+* Pin tsx to 4.23.13 and guard oclif's source mapping by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/69
+* Load src directly in tests and pnpm dev by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/70
+* Add mutation testing for a weekly audit by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/71
+* Override qs to 6.17.1 by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/72
+* Check cache:create and cache:update mask the connection they emit by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/73
+
+**Full Changelog**: https://github.com/laravel/cloud-cli/compare/v0.8.6...v0.8.7
 
 ## [v0.8.6](https://github.com/laravel/cloud-cli-php/compare/v0.8.5...v0.8.6) - 2026-12-07
 
