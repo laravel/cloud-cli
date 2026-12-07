@@ -1,5 +1,7 @@
 #!/usr/bin/env -S node --import tsx
-import { execute } from '@oclif/core'
+import { execute, type Interfaces } from '@oclif/core'
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 
 // Windows searches the working directory before PATH when resolving a bare command name, so a
 // `git.cmd` committed to a cloned repository would run in place of git. execa honors this variable
@@ -10,4 +12,16 @@ if (process.platform === 'win32') {
 
 process.env.NODE_ENV = 'development'
 
-await execute({ development: true, dir: import.meta.url })
+// oclif maps `./dist/index.js` back to source only when it can register tsx itself, and otherwise
+// runs the last build without a word. This process already runs under tsx, so point every target
+// at the source and skip the mapping. The manifest is ignored for the same reason: it lists the
+// commands of the last build.
+const pjson = JSON.parse(
+  readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
+  (_key, value: unknown) => (value === './dist/index.js' ? './src/index.ts' : value),
+) as Interfaces.PJSON
+
+await execute({
+  development: true,
+  loadOptions: { root: fileURLToPath(new URL('..', import.meta.url)), pjson, ignoreManifest: true },
+})
