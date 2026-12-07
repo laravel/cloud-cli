@@ -3,6 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import type { Cloud } from '../../src/core/daydream.js'
 import { daydream } from '../../src/ui/views/daydream.js'
 
+// Rain is told apart by its color, and ansis reads this once on import, so it must be set before
+// Baton loads. Without it, a run with no terminal (or with NO_COLOR) draws no blue and sees no rain.
+vi.hoisted(() => {
+  process.env.FORCE_COLOR = '1'
+})
+
 const CLOUD: Cloud = {
   environmentId: 'env-1',
   application: 'store',
@@ -30,7 +36,7 @@ const labelAt = (frame: string): number => {
   return row === undefined ? -1 : row.indexOf(LABEL)
 }
 
-/** Rain is the only thing drawn blue, and some outlines have a `'` of their own. */
+/** Rain is the only thing drawn blue; its `/` also appears in the outlines and the windmill. */
 const BLUE = '\u001B[34m'
 
 const raindrops = (raw: string): number =>
