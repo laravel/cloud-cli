@@ -1,9 +1,11 @@
+import { Config, Plugin } from '@oclif/core'
 import { runCommand } from '@oclif/test'
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { Readable } from 'node:stream'
+import { COMMANDS } from '../../src/index.js'
 import { stubApi, type RecordedRequest, type StubRoutes } from './stub-api.js'
 
 /**
@@ -157,9 +159,10 @@ export async function runCloud(
   }
 
   try {
-    const result = await runCommand([...args.map(quoted), '--json', '--no-interaction'], {
-      root: ROOT,
-    })
+    const result = await runCommand(
+      [...args.map(quoted), '--json', '--no-interaction'],
+      await sourceConfig(),
+    )
 
     const json = result.stdout
       .split('\n')
@@ -189,6 +192,22 @@ export async function runCloud(
     process.env = previous
     await api.close()
   }
+}
+
+/**
+ * oclif maps `commands.target` back to `src` only when it manages to register tsx, and otherwise
+ * falls back to `dist` without a word, so tests checked the last build. Handing the root plugin
+ * the commands Vite imported from `src` skips that lookup, and building its manifest from them
+ * means a stale `oclif.manifest.json` can't disagree either.
+ */
+export async function sourceConfig(): Promise<Config> {
+  const root = new Plugin({ root: ROOT, isRoot: true, ignoreManifest: true })
+
+  // Private in oclif's types; `loadCommandsFromTarget` returns it as-is once it is set.
+  Object.assign(root, { commandCache: COMMANDS })
+  await root.load()
+
+  return Config.load({ root: ROOT, plugins: new Map([[root.name, root]]) })
 }
 
 /**
