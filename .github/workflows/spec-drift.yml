@@ -80,7 +80,7 @@ jobs:
             echo '```'
           } >> spec-drift-report.md
 
-      - uses: peter-evans/create-pull-request@v7
+      - uses: peter-evans/create-pull-request@v8
         with:
           branch: spec-drift
           title: 'Refresh the vendored API spec'
@@ -144,7 +144,7 @@ jobs:
           name: spec-drift-report
 
       - name: Open a draft for this topic
-        uses: peter-evans/create-pull-request@v7
+        uses: peter-evans/create-pull-request@v8
         with:
           base: spec-drift
           branch: spec-surface/${{ matrix.topic }}
