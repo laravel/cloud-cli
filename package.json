@@ -76,7 +76,7 @@
     "@laravel/baton": "0.1.1",
     "@oclif/test": "5.0.0",
     "@types/node": "22.20.2",
-    "oclif": "5.0.1",
+    "oclif": "6.0.19",
     "openapi-typescript": "7.13.0",
     "tsx": "4.23.13",
     "type-fest": "5.9.0",
