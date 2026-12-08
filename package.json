@@ -233,5 +233,5 @@
   "engines": {
     "node": ">=22"
   },
-  "packageManager": "pnpm@12.18.0"
+  "packageManager": "pnpm@12.26.0"
 }
