@@ -39,6 +39,7 @@ export default class ModelGatewayModelGet extends CloudCommand {
       { label: 'Aliases', value: model.aliases.join(', ') || null },
       { label: 'Context Window', value: tokens(model.contextWindow) },
       { label: 'Max Output Tokens', value: tokens(model.maxOutputTokens) },
+      { label: 'Retention', value: model.retentionLabel },
       { label: 'Description', value: model.description },
       { label: 'Info', value: model.infoUrl },
       { label: 'Terms', value: model.termsUrl },

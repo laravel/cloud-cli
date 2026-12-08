@@ -764,6 +764,9 @@ export type GatewayModel = {
   description: string | null
   infoUrl: string | null
   termsUrl: string | null
+  /** The most days the provider keeps prompts and responses; `0` when it keeps none. */
+  retentionDays: number | null
+  retentionLabel: string | null
 }
 
 export type ModelGatewayCredits = {

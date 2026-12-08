@@ -50,6 +50,8 @@ const MODEL = {
   description: null,
   info_url: null,
   terms_url: null,
+  retention_days: 0,
+  retention_label: 'Prompts and responses are not retained',
 }
 
 const CREDITS = {
@@ -390,6 +392,8 @@ describe('model-gateway-model:list', () => {
         description: null,
         infoUrl: null,
         termsUrl: null,
+        retentionDays: 0,
+        retentionLabel: 'Prompts and responses are not retained',
       },
     ])
   })

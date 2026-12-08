@@ -32998,6 +32998,28 @@
           "terms_url": {
             "type": ["string", "null"],
             "description": "A link to the provider's terms for the model, or null."
+          },
+          "retention_days": {
+            "type": ["integer", "null"],
+            "description": "The most days the provider keeps prompts and responses, 0 when it keeps none, or null when unknown."
+          },
+          "retention_label": {
+            "description": "A sentence describing `retention_days`, or null when unknown.",
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "Prompts and responses are not retained",
+                  "Prompts and responses are retained for up to 1 day"
+                ]
+              }
+            ]
           }
         },
         "required": [
@@ -33012,7 +33034,9 @@
           "max_output_tokens",
           "description",
           "info_url",
-          "terms_url"
+          "terms_url",
+          "retention_days",
+          "retention_label"
         ],
         "title": "GatewayModelResource"
       },
