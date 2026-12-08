@@ -1,6 +1,6 @@
 # Release Notes
 
-## [Unreleased](https://github.com/laravel/cloud-cli-php/compare/v0.8.7...main)
+## [Unreleased](https://github.com/laravel/cloud-cli-php/compare/v0.8.8...main)
 
 ### Breaking
 
@@ -18,6 +18,17 @@
 - `deploy` exits 1 when the deployment is cancelled, where it used to report it deployed and exit 0. `deploy:monitor` exits 1 when the deployment it watched failed or was cancelled.
 - Headless `ship` creates a database cluster only for a Laravel app, or when `--database` or `--database-preset` names one, where it used to create one for every stack. `--database=none` skips it.
 - `database-cluster`, `deployment`, `environment` and `instance` no longer publish `updatedAt`. The API never sends it for these resources, so it was always `null`.
+
+## [v0.8.8](https://github.com/laravel/cloud-cli-php/compare/v0.8.7...v0.8.8) - 2026-12-08
+
+### What's Changed
+
+* Bump [@oclif](https://github.com/oclif)/plugin-commands from 5.0.13 to 5.0.14 in the npm group by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/laravel/cloud-cli/pull/75
+* Bump [@laravel](https://github.com/laravel)/baton to 0.1.3 by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/77
+* Bump pnpm/action-setup from 4 to 6 by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/laravel/cloud-cli/pull/74
+* Bump type-fest from 5.9.0 to 6.0.3 by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/laravel/cloud-cli/pull/76
+
+**Full Changelog**: https://github.com/laravel/cloud-cli/compare/v0.8.7...v0.8.8
 
 ## [v0.8.7](https://github.com/laravel/cloud-cli-php/compare/v0.8.6...v0.8.7) - 2026-12-07
 
