@@ -4971,6 +4971,16 @@ export interface components {
       info_url: string | null
       /** @description A link to the provider's terms for the model, or null. */
       terms_url: string | null
+      /** @description The most days the provider keeps prompts and responses, 0 when it keeps none, or null when unknown. */
+      retention_days: number | null
+      /** @description A sentence describing `retention_days`, or null when unknown. */
+      retention_label:
+        | null
+        | string
+        | (
+            | 'Prompts and responses are not retained'
+            | 'Prompts and responses are retained for up to 1 day'
+          )
     }
     /** InstanceResource */
     InstanceResource: {
@@ -25116,6 +25126,9 @@ export const frameworkValues: ReadonlyArray<
   'warp',
   'laravel-rust',
 ]
+export const gatewayModelResourceRetention_labelAnyOf2Values: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['GatewayModelResource']['retention_label']
+> = ['Prompts and responses are not retained', 'Prompts and responses are retained for up to 1 day']
 export const instanceResourceTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['InstanceResource']['type']
 > = ['instances']

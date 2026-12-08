@@ -381,7 +381,9 @@
       "maxOutputTokens",
       "description",
       "infoUrl",
-      "termsUrl"
+      "termsUrl",
+      "retentionDays",
+      "retentionLabel"
     ],
     "model-gateway-credits": [
       "balanceCents",

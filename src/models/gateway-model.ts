@@ -17,6 +17,8 @@ const FIELDS = [
   'description',
   'infoUrl',
   'termsUrl',
+  'retentionDays',
+  'retentionLabel',
 ] as const satisfies readonly FieldPath<GatewayModel>[]
 
 export const GatewayModelModel = {
@@ -38,4 +40,6 @@ export const fromWire = (wire: components['schemas']['GatewayModelResource']): G
   description: wire.description,
   infoUrl: wire.info_url,
   termsUrl: wire.terms_url,
+  retentionDays: wire.retention_days,
+  retentionLabel: wire.retention_label,
 })
