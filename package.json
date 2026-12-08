@@ -62,7 +62,7 @@
     "@noble/curves": "2.4.0",
     "@noble/hashes": "2.4.0",
     "@oclif/core": "5.1.15",
-    "@oclif/plugin-commands": "5.0.13",
+    "@oclif/plugin-commands": "5.0.14",
     "@oclif/plugin-warn-if-update-available": "4.0.5",
     "ansis": "4.5.0",
     "execa": "10.2.1",
