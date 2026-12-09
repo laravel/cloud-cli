@@ -3099,6 +3099,8 @@ export interface components {
       starter_kit?: components['schemas']['StarterKit'] | null
       /** @description Optional build command. Omit it or send null to skip the build command for a static website. */
       build_command?: string | null
+      /** @description Optional entrypoint, such as `./cmd/server` for a Go package or `public/index.php` for a PHP application. Required when Laravel Cloud cannot detect one. This happens for a Go module with several main packages or none, and for a PHP application without a recognized framework. */
+      entrypoint?: string | null
       /** @description The source control provider. This parameter will be required starting March 9, 2026. */
       source_control_provider_type?: components['schemas']['SourceControlProviderType']
       repository: string
