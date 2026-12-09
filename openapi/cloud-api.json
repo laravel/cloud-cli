@@ -29558,7 +29558,7 @@
           "starter_kit": {
             "anyOf": [
               {
-                "description": "The starter kit to create the application from. Cloud creates a new private GitHub repository named by `repository`, which must not exist yet. Requires `source_control_provider_type` to be `github`, and cannot be used with `root_directory`, `build_command` or `serving`.",
+                "description": "The starter kit to create the application from. Cloud creates a new private GitHub repository named by `repository`, which must not exist yet. Requires `source_control_provider_type` to be `github`, and cannot be used with `root_directory`, `build_command`, `serving` or `entrypoint`.",
                 "$ref": "#\/components\/schemas\/StarterKit"
               },
               {
@@ -29570,6 +29570,11 @@
             "type": ["string", "null"],
             "description": "Optional build command. Omit it or send null to skip the build command for a static website.",
             "maxLength": 2000
+          },
+          "entrypoint": {
+            "type": ["string", "null"],
+            "description": "Optional entrypoint, such as `./cmd/server` for a Go package or `public/index.php` for a PHP application. Required when Laravel Cloud cannot detect one. This happens for a Go module with several main packages or none, and for a PHP application without a recognized framework.",
+            "maxLength": 255
           },
           "source_control_provider_type": {
             "description": "The source control provider. This parameter will be required starting March 9, 2026.",

@@ -37,6 +37,10 @@ export default class ApplicationCreate extends CloudCommand {
       description: 'Repository subdirectory containing the app (monorepos)',
     }),
     'build-command': Flags.string({ description: 'Build command to run on deploy' }),
+    entrypoint: Flags.string({
+      description:
+        'Entrypoint, such as ./cmd/server for a Go package. Default: detected by Laravel Cloud',
+    }),
     cluster: Flags.string({
       description: 'Dedicated cluster ID to deploy to (see cloud dedicated-cluster:list)',
     }),
@@ -90,6 +94,7 @@ export default class ApplicationCreate extends CloudCommand {
       // The API rejects a trailing slash, which is what shell completion gives you.
       const rootDirectory = form.declare('root_directory')?.replace(/\/+$/, '')
       const buildCommand = form.declare('build_command')
+      const entrypoint = form.declare('entrypoint')
       const clusterId = form.declare('cluster_id', { flag: 'cluster' })
 
       return ui.spin('Creating application...', () =>
@@ -100,6 +105,7 @@ export default class ApplicationCreate extends CloudCommand {
           rootDirectory,
           provider,
           buildCommand,
+          entrypoint,
           clusterId,
         }),
       )
@@ -212,6 +218,7 @@ export default class ApplicationCreate extends CloudCommand {
       rootDirectory: string | undefined
       provider: string
       buildCommand: string | undefined
+      entrypoint: string | undefined
       clusterId: string | undefined
     },
   ): Promise<Application> {
@@ -227,6 +234,9 @@ export default class ApplicationCreate extends CloudCommand {
         ...(input.buildCommand === undefined || input.buildCommand === ''
           ? {}
           : { build_command: input.buildCommand }),
+        ...(input.entrypoint === undefined || input.entrypoint === ''
+          ? {}
+          : { entrypoint: input.entrypoint }),
         ...(input.clusterId === undefined || input.clusterId === ''
           ? {}
           : { cluster_id: input.clusterId }),

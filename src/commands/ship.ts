@@ -92,6 +92,10 @@ export default class Ship extends CloudCommand {
       description: 'Repository subdirectory containing the app (monorepos)',
     }),
     'build-command': Flags.string({ description: 'Build command to run on deploy' }),
+    entrypoint: Flags.string({
+      description:
+        'Entrypoint, such as ./cmd/server for a Go package. Default: detected by Laravel Cloud',
+    }),
     cluster: Flags.string({
       description: 'Dedicated cluster ID to deploy to (see cloud dedicated-cluster:list)',
     }),
@@ -311,6 +315,7 @@ export default class Ship extends CloudCommand {
       form.declare('root_directory')
 
       const buildCommand = form.declare('build_command')
+      const entrypoint = form.declare('entrypoint')
       const clusterId = form.declare('cluster_id', { flag: 'cluster' })
 
       return ui.task({ label: 'Creating application' }, () =>
@@ -324,6 +329,7 @@ export default class Ship extends CloudCommand {
           ...(buildCommand === undefined || buildCommand === ''
             ? {}
             : { build_command: buildCommand }),
+          ...(entrypoint === undefined || entrypoint === '' ? {} : { entrypoint }),
           ...(clusterId === undefined || clusterId === '' ? {} : { cluster_id: clusterId }),
         }),
       )

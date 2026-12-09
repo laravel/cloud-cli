@@ -177,6 +177,30 @@ describe('application:create', () => {
     })
   })
 
+  it('sends the entrypoint Cloud cannot detect', async () => {
+    const run = await runCloud(
+      [
+        'application:create',
+        '--name=Store',
+        '--repository=laravel/store',
+        '--region=us-east-2',
+        '--source-provider=github',
+        '--entrypoint=./cmd/server',
+      ],
+      {
+        ...ORGANIZATION,
+        'GET /meta/regions': { data: [{ name: 'us-east-2', label: 'Ohio' }] },
+        'POST /applications': one(WITH_RELATIONS, [organization()]),
+        ...READ,
+      },
+    )
+
+    succeeded(run)
+    expect(run.to('POST /applications')[0]?.body).toMatchObject({
+      entrypoint: './cmd/server',
+    })
+  })
+
   it('takes every provider the API names, GitHub Enterprise included', async () => {
     const run = await runCloud(
       [

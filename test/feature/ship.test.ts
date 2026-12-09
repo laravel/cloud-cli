@@ -142,6 +142,17 @@ describe('ship --no-interaction', () => {
     })
   })
 
+  it('sends the entrypoint Cloud cannot detect', async () => {
+    const run = await runCloud([...SHIP, '--entrypoint=./cmd/server'], ROUTES, {
+      repo: 'laravel/store',
+    })
+
+    succeeded(run)
+    expect(run.to('POST /applications')[0]?.body).toMatchObject({
+      entrypoint: './cmd/server',
+    })
+  })
+
   it('provisions a database for a Laravel app and attaches it', async () => {
     const run = await runCloud(SHIP, ROUTES, { repo: 'laravel/store', files: LARAVEL })
 
