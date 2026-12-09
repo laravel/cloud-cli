@@ -215,8 +215,8 @@ importers:
         specifier: 5.1.15
         version: 5.1.15
       '@oclif/plugin-commands':
-        specifier: 5.0.14
-        version: 5.0.14
+        specifier: 5.0.15
+        version: 5.0.15
       '@oclif/plugin-warn-if-update-available':
         specifier: 4.0.5
         version: 4.0.5(supports-color@10.2.2)
@@ -1078,8 +1078,8 @@ packages:
     resolution: {integrity: sha512-Zf0yyME+Nsw32WAIBqkUz26dmLKRnE0yfDpvZnAH2XBdw+tONV1k7ZtHTWDhFTRZ2ZqpbPkxSmnE4zCaDrx79w==}
     engines: {node: '>=22.0.0'}
 
-  '@oclif/plugin-commands@5.0.14':
-    resolution: {integrity: sha512-XuBmPo98WZcKCXuBZvpHO1z8N28YSVrf56JqgSTbXVlRxEVIt7z20x8u91twh/XCKysIMx5JtyGY2/lxGbLEcQ==}
+  '@oclif/plugin-commands@5.0.15':
+    resolution: {integrity: sha512-8Ns7+S9ayJ8amgsWyz4l10Ja3sB2/IgHPGMB9VoaYiOWqpKQg7R85VRLfJ0egRiiZtZtE/nMmFT5P5kFGEvbdg==}
     engines: {node: '>=22.0.0'}
 
   '@oclif/plugin-help@7.0.7':
@@ -4069,7 +4069,7 @@ snapshots:
       wrap-ansi: 7.0.0
       wsl-utils: 0.4.0
 
-  '@oclif/plugin-commands@5.0.14':
+  '@oclif/plugin-commands@5.0.15':
     dependencies:
       '@oclif/core': 5.1.15
       '@oclif/table': 1.0.8
