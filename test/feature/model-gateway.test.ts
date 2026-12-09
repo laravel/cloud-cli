@@ -229,6 +229,38 @@ describe('model-gateway-key:create', () => {
     expect(ignored.stderr).not.toContain('not ignored by Git')
   })
 
+  it('warns that an internal key saved to the env file will not work locally', async () => {
+    const run = await runCloud(
+      ['model-gateway-key:create', '--name=production', '--access-level=internal', '--save-env'],
+      { ...ORGANIZATION, 'POST /model-gateway/keys': CREATED },
+    )
+
+    succeeded(run)
+    expect(run.to('POST /model-gateway/keys')[0]?.body).toMatchObject({ access_level: 'internal' })
+    expect(run.text('.env')).toBe('LARAVEL_CLOUD_MODEL_GATEWAY_API_KEY=lcai_secret\n')
+    expect(run.stderr).toContain('accepted only from attached environments on Laravel Cloud')
+
+    const external = await runCloud(
+      ['model-gateway-key:create', '--name=production', '--save-env'],
+      { ...ORGANIZATION, 'POST /model-gateway/keys': CREATED },
+    )
+
+    succeeded(external)
+    expect(external.stderr).not.toContain(
+      'accepted only from attached environments on Laravel Cloud',
+    )
+
+    const unsaved = await runCloud(
+      ['model-gateway-key:create', '--name=production', '--access-level=internal'],
+      { ...ORGANIZATION, 'POST /model-gateway/keys': CREATED },
+    )
+
+    succeeded(unsaved)
+    expect(unsaved.stderr).not.toContain(
+      'accepted only from attached environments on Laravel Cloud',
+    )
+  })
+
   it('sends a budget given in dollars as cents', async () => {
     const run = await runCloud(['model-gateway-key:create', '--name=staging', '--budget=25.50'], {
       ...ORGANIZATION,
