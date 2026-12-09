@@ -1,6 +1,6 @@
 # Release Notes
 
-## [Unreleased](https://github.com/laravel/cloud-cli-php/compare/v0.8.8...main)
+## [Unreleased](https://github.com/laravel/cloud-cli-php/compare/v0.8.9...main)
 
 ### Breaking
 
@@ -19,14 +19,25 @@
 - Headless `ship` creates a database cluster only for a Laravel app, or when `--database` or `--database-preset` names one, where it used to create one for every stack. `--database=none` skips it.
 - `database-cluster`, `deployment`, `environment` and `instance` no longer publish `updatedAt`. The API never sends it for these resources, so it was always `null`.
 
+## [v0.8.9](https://github.com/laravel/cloud-cli-php/compare/v0.8.8...v0.8.9) - 2026-12-09
+
+### What's Changed
+
+* Sync model gateway: publish a model's data retention by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/78
+* Bump [@oclif](https://github.com/oclif)/plugin-commands from 5.0.14 to 5.0.15 in the npm group by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/cloud-cli/pull/79
+* Ignore TypeScript major updates in Dependabot by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/81
+* Don't offer an internal model gateway key with --save-env by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/82
+
+**Full Changelog**: https://github.com/laravel/cloud-cli/compare/v0.8.8...v0.8.9
+
 ## [v0.8.8](https://github.com/laravel/cloud-cli-php/compare/v0.8.7...v0.8.8) - 2026-12-08
 
 ### What's Changed
 
-* Bump [@oclif](https://github.com/oclif)/plugin-commands from 5.0.13 to 5.0.14 in the npm group by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/laravel/cloud-cli/pull/75
+* Bump [@oclif](https://github.com/oclif)/plugin-commands from 5.0.13 to 5.0.14 in the npm group by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/cloud-cli/pull/75
 * Bump [@laravel](https://github.com/laravel)/baton to 0.1.3 by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/77
-* Bump pnpm/action-setup from 4 to 6 by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/laravel/cloud-cli/pull/74
-* Bump type-fest from 5.9.0 to 6.0.3 by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/laravel/cloud-cli/pull/76
+* Bump pnpm/action-setup from 4 to 6 by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/cloud-cli/pull/74
+* Bump type-fest from 5.9.0 to 6.0.3 by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/cloud-cli/pull/76
 
 **Full Changelog**: https://github.com/laravel/cloud-cli/compare/v0.8.7...v0.8.8
 
@@ -47,19 +58,19 @@
 
 ### What's Changed
 
-* Bump minimatch from 11.0.9 to 11.0.10 by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/laravel/cloud-cli/pull/54
+* Bump minimatch from 11.0.9 to 11.0.10 by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/cloud-cli/pull/54
 * Wait out a database cluster that is still being updated by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/55
 * Merge Dependabot's patch and minor updates once CI passes by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/56
 * Fix daydream test by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/62
-* Bump actions/upload-artifact from 4 to 7 by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/laravel/cloud-cli/pull/57
-* Bump peter-evans/create-pull-request from 7 to 8 by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/laravel/cloud-cli/pull/58
-* Bump actions/setup-node from 4 to 7 by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/laravel/cloud-cli/pull/59
-* Bump actions/checkout from 4 to 7 by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/laravel/cloud-cli/pull/60
-* Bump actions/download-artifact from 4 to 8 by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/laravel/cloud-cli/pull/61
-* Bump supports-hyperlinks from 4.5.0 to 5.0.0 by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/laravel/cloud-cli/pull/66
-* Bump oclif from 5.0.1 to 6.0.19 by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/laravel/cloud-cli/pull/67
-* Bump the npm group with 10 updates by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/laravel/cloud-cli/pull/63
-* Bump string-width from 8.2.2 to 9.0.0 by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/laravel/cloud-cli/pull/64
+* Bump actions/upload-artifact from 4 to 7 by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/cloud-cli/pull/57
+* Bump peter-evans/create-pull-request from 7 to 8 by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/cloud-cli/pull/58
+* Bump actions/setup-node from 4 to 7 by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/cloud-cli/pull/59
+* Bump actions/checkout from 4 to 7 by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/cloud-cli/pull/60
+* Bump actions/download-artifact from 4 to 8 by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/cloud-cli/pull/61
+* Bump supports-hyperlinks from 4.5.0 to 5.0.0 by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/cloud-cli/pull/66
+* Bump oclif from 5.0.1 to 6.0.19 by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/cloud-cli/pull/67
+* Bump the npm group with 10 updates by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/cloud-cli/pull/63
+* Bump string-width from 8.2.2 to 9.0.0 by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/cloud-cli/pull/64
 
 **Full Changelog**: https://github.com/laravel/cloud-cli/compare/v0.8.5...v0.8.6
 
@@ -68,7 +79,7 @@
 ### What's Changed
 
 * Sync applications: accept the GitHub Enterprise source provider by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/47
-* Sync databases: find clusters by name through filter[name] by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/48
+* Sync databases: find clusters by name through filter\[name\] by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/48
 * Sync commands: type command:list's status filter as CommandStatus by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/49
 * Sync environments: record the slug's 63-character cap by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/51
 * Sync applications: cap the slug at 63 characters by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/50
@@ -86,7 +97,7 @@
 * Sync webhook endpoints: read them from the vendored spec by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/42
 * Bundle Baton by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/43
 * Mask the nested environment's variables in instance JSON by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/44
-* Bump ws from 8.22.2 to 8.23.1 by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/laravel/cloud-cli/pull/45
+* Bump ws from 8.22.2 to 8.23.1 by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/cloud-cli/pull/45
 * Fail the build when a model forgets to mask a nested model by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/46
 
 **Full Changelog**: https://github.com/laravel/cloud-cli/compare/v0.8.3...v0.8.4
@@ -96,7 +107,7 @@
 ### What's Changed
 
 * Drop the Baton checkout from CI by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/35
-* Bump cross-spawn from 7.0.6 to 7.1.2 by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/laravel/cloud-cli/pull/34
+* Bump cross-spawn from 7.0.6 to 7.1.2 by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/cloud-cli/pull/34
 * Sync environments: publish edge network, vanity domain and Nightwatch state by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/36
 * Sync caches: publish the dedicated cluster a cache runs on by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/37
 * Sync database clusters: publish version and dedicated cluster by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/38
@@ -104,7 +115,7 @@
 
 ### New Contributors
 
-* [@dependabot](https://github.com/dependabot)[bot] made their first contribution in https://github.com/laravel/cloud-cli/pull/34
+* [@dependabot](https://github.com/dependabot)\[bot\] made their first contribution in https://github.com/laravel/cloud-cli/pull/34
 
 **Full Changelog**: https://github.com/laravel/cloud-cli/compare/v0.8.2...v0.8.3
 
@@ -209,10 +220,10 @@
 
 - Add Dependabot cooldown of 5 days by [@nunomaduro](https://github.com/nunomaduro) in https://github.com/laravel/cloud-cli-php/pull/166
 - Enable Dependabot auto-merge by [@nunomaduro](https://github.com/nunomaduro) in https://github.com/laravel/cloud-cli-php/pull/167
-- Bump actions/checkout from 6.0.2 to 6.0.3 in the github-actions group by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/laravel/cloud-cli-php/pull/169
-- Bump shivammathur/setup-php from 2.37.1 to 2.37.2 in the github-actions group by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/laravel/cloud-cli-php/pull/170
-- Bump actions/checkout from 6.0.3 to 7.0.0 in the github-actions group by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/laravel/cloud-cli-php/pull/171
-- Bump actions/checkout from 7.0.0 to 7.0.1 in the github-actions group by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/laravel/cloud-cli-php/pull/176
+- Bump actions/checkout from 6.0.2 to 6.0.3 in the github-actions group by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/cloud-cli-php/pull/169
+- Bump shivammathur/setup-php from 2.37.1 to 2.37.2 in the github-actions group by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/cloud-cli-php/pull/170
+- Bump actions/checkout from 6.0.3 to 7.0.0 in the github-actions group by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/cloud-cli-php/pull/171
+- Bump actions/checkout from 7.0.0 to 7.0.1 in the github-actions group by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/cloud-cli-php/pull/176
 - Reduce PHAR size with new build script by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli-php/pull/180
 - Fix missing corners on header-less tables by [@WaleedHU](https://github.com/WaleedHU) in https://github.com/laravel/cloud-cli-php/pull/178
 - Upgrade to Laravel 13 by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli-php/pull/181
@@ -241,12 +252,12 @@
 
 ### What's Changed
 
-- Bump shivammathur/setup-php from 2.37.0 to 2.37.1 in the github-actions group across 1 directory by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/laravel/cloud-cli-php/pull/161
+- Bump shivammathur/setup-php from 2.37.0 to 2.37.1 in the github-actions group across 1 directory by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/cloud-cli-php/pull/161
 - Add managed queue commands by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli-php/pull/164
 
 ### New Contributors
 
-- [@dependabot](https://github.com/dependabot)[bot] made their first contribution in https://github.com/laravel/cloud-cli-php/pull/161
+- [@dependabot](https://github.com/dependabot)\[bot\] made their first contribution in https://github.com/laravel/cloud-cli-php/pull/161
 
 **Full Changelog**: https://github.com/laravel/cloud-cli-php/compare/v0.4.2...v0.5.0
 
@@ -330,13 +341,13 @@
 ## [v0.2.0](https://github.com/laravel/cloud-cli-php/compare/v0.1.18...v0.2.0) - 2026-04-10
 
 - Add `tinker` Command by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli-php/pull/141
-- [main] [bug] Catch RequestException instead of Throwable in DatabaseDelete by [@JoshSalway](https://github.com/JoshSalway) in https://github.com/laravel/cloud-cli-php/pull/138
-- [main] [cleanup] Remove commented-out dead code from EnvironmentVariables by [@JoshSalway](https://github.com/JoshSalway) in https://github.com/laravel/cloud-cli-php/pull/137
-- [main] [bug] Guard against empty token list in auth:token --remove by [@JoshSalway](https://github.com/JoshSalway) in https://github.com/laravel/cloud-cli-php/pull/134
-- [main] [bug] Use self::FAILURE constant in InstanceDelete by [@JoshSalway](https://github.com/JoshSalway) in https://github.com/laravel/cloud-cli-php/pull/133
-- [main] [bug] Remove credential leak in database:open by [@JoshSalway](https://github.com/JoshSalway) in https://github.com/laravel/cloud-cli-php/pull/132
-- [main] [bug] Fix method typo getWorkerDefult in BackgroundProcessCreate by [@JoshSalway](https://github.com/JoshSalway) in https://github.com/laravel/cloud-cli-php/pull/131
-- [main] [bug] Fix Saloon RequestException import in 7 delete commands by [@JoshSalway](https://github.com/JoshSalway) in https://github.com/laravel/cloud-cli-php/pull/104
+- \[main\] \[bug\] Catch RequestException instead of Throwable in DatabaseDelete by [@JoshSalway](https://github.com/JoshSalway) in https://github.com/laravel/cloud-cli-php/pull/138
+- \[main\] \[cleanup\] Remove commented-out dead code from EnvironmentVariables by [@JoshSalway](https://github.com/JoshSalway) in https://github.com/laravel/cloud-cli-php/pull/137
+- \[main\] \[bug\] Guard against empty token list in auth:token --remove by [@JoshSalway](https://github.com/JoshSalway) in https://github.com/laravel/cloud-cli-php/pull/134
+- \[main\] \[bug\] Use self::FAILURE constant in InstanceDelete by [@JoshSalway](https://github.com/JoshSalway) in https://github.com/laravel/cloud-cli-php/pull/133
+- \[main\] \[bug\] Remove credential leak in database:open by [@JoshSalway](https://github.com/JoshSalway) in https://github.com/laravel/cloud-cli-php/pull/132
+- \[main\] \[bug\] Fix method typo getWorkerDefult in BackgroundProcessCreate by [@JoshSalway](https://github.com/JoshSalway) in https://github.com/laravel/cloud-cli-php/pull/131
+- \[main\] \[bug\] Fix Saloon RequestException import in 7 delete commands by [@JoshSalway](https://github.com/JoshSalway) in https://github.com/laravel/cloud-cli-php/pull/104
 
 ## [v0.1.18](https://github.com/laravel/cloud-cli-php/compare/v0.1.17...v0.1.18) - 2026-04-03
 
@@ -347,7 +358,7 @@
 - Optimize CLI for AI agents in non-interactive mode by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli-php/pull/118
 - Fix Font::load crash on Windows by [@JoshSalway](https://github.com/JoshSalway) in https://github.com/laravel/cloud-cli-php/pull/111
 - De-dupe tokens on successful auth by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli-php/pull/119
-- [main] [bug] Fix browser and file manager commands on Windows and Linux by [@JoshSalway](https://github.com/JoshSalway) in https://github.com/laravel/cloud-cli-php/pull/117
+- \[main\] \[bug\] Fix browser and file manager commands on Windows and Linux by [@JoshSalway](https://github.com/JoshSalway) in https://github.com/laravel/cloud-cli-php/pull/117
 - Fix TypeError when startedAt is null in monitor renderers by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli-php/pull/120
 - Global `--fields` option to reduce `--json` payload by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli-php/pull/121
 - Monitor commands non-interactively by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli-php/pull/122
