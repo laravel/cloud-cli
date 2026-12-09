@@ -20,6 +20,8 @@ import { writeWarningJson } from '@laravel/baton/core'
 import { cli } from '@laravel/baton/oclif'
 
 const VARIABLE = 'LARAVEL_CLOUD_MODEL_GATEWAY_API_KEY'
+const INTERNAL_SAVED =
+  'An internal key is accepted only from attached environments on Laravel Cloud, so calls from this machine with the saved key will be refused.'
 
 export default class ModelGatewayKeyCreate extends CloudCommand {
   static override description = 'Create a key for calling the Model gateway'
@@ -51,6 +53,8 @@ export default class ModelGatewayKeyCreate extends CloudCommand {
     const { ui, client, context } = await this.begin('Create Model Gateway Key', flags)
 
     const form = this.form(ui, { flags })
+    const savesEnv = flags['save-env'] === true
+    let warnedInternal = false
 
     await announceOrganization(context)
 
@@ -62,12 +66,21 @@ export default class ModelGatewayKeyCreate extends CloudCommand {
 
       const level = await form.field<string>('access_level', {
         flag: 'access-level',
-        prompt: (current) =>
-          ui.select({
+        // An internal key would refuse calls from the machine `--save-env` saves it to, so there
+        // is nothing to ask. A rejected answer is still asked about.
+        prompt: async (current) => {
+          if (savesEnv && current === undefined) {
+            ui.value('Access level', 'External')
+
+            return 'external'
+          }
+
+          return ui.select({
             label: 'Access level',
             options: ACCESS_LEVELS.map((option) => ({ value: option.value, label: option.option })),
             defaultValue: current ?? 'external',
-          }),
+          })
+        },
         fallback: () => 'external',
       })
 
@@ -77,6 +90,17 @@ export default class ModelGatewayKeyCreate extends CloudCommand {
         throw new CloudError(`Unknown access level [${level}]. Use one of: ${LEVELS.join(', ')}.`, {
           code: 'invalid_usage',
         })
+      }
+
+      // Once: a 422 replays this body, and the answer stands.
+      if (savesEnv && accessLevel === 'internal' && !warnedInternal) {
+        warnedInternal = true
+
+        if (this.jsonEnabled()) {
+          writeWarningJson(INTERNAL_SAVED)
+        } else {
+          ui.warning(INTERNAL_SAVED)
+        }
       }
 
       const budget = await form.field<string>('budget_cents', {
