@@ -12,6 +12,11 @@ updates:
     groups:
       npm:
         update-types: [minor, patch]
+    ignore:
+      # TypeScript 7 drops the compiler API that openapi-typescript (and openapi/generate.mjs)
+      # build on, which breaks `api:generate`; CI never runs it, so the bump passes anyway.
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
 
   - package-ecosystem: github-actions
     directory: /
