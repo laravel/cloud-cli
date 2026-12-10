@@ -78,7 +78,7 @@ export default class WebsocketApplicationCreate extends CloudCommand {
           (await ui.number({
             label: 'Activity timeout',
             defaultValue: current ?? 30,
-            min: 1,
+            min: 30,
             max: 60,
             required: true,
           })) ?? 30,

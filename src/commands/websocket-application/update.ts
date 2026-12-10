@@ -43,7 +43,7 @@ export default class WebsocketApplicationUpdate extends CloudCommand {
         'Origins allowed to connect, comma-separated (https://example.com); empty clears them',
     }),
     'ping-interval': Flags.string({ description: 'Ping interval in seconds (1-60)' }),
-    'activity-timeout': Flags.string({ description: 'Activity timeout in seconds (1-60)' }),
+    'activity-timeout': Flags.string({ description: 'Activity timeout in seconds (30-60)' }),
     force: Flags.boolean({ description: 'Skip confirmation' }),
   }
 
@@ -141,10 +141,11 @@ async function write(
 
   const label = key === 'ping_interval' ? 'Ping interval' : 'Activity timeout'
   const was = key === 'ping_interval' ? application.pingInterval : application.activityTimeout
+  const min = key === 'ping_interval' ? 1 : 30
 
   body[key] = await form.field<number>(key, {
     prompt: async (current) =>
-      (await ui.number({ label, defaultValue: current ?? was, min: 1, max: 60, required: true })) ??
+      (await ui.number({ label, defaultValue: current ?? was, min, max: 60, required: true })) ??
       was,
     parse: Number,
   })

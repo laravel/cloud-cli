@@ -36028,7 +36028,7 @@
           },
           "activity_timeout": {
             "type": "integer",
-            "minimum": 1,
+            "minimum": 30,
             "maximum": 60
           }
         },
@@ -37791,7 +37791,7 @@
           },
           "activity_timeout": {
             "type": "integer",
-            "minimum": 1,
+            "minimum": 30,
             "maximum": 60
           }
         },
@@ -37807,8 +37807,8 @@
             "maxLength": 40
           },
           "max_connections": {
-            "description": "The number of maximum connections allowed for the WebSocket server. If passed, the connection distribution strategy will be set to EVENLY.",
-            "$ref": "#\/components\/schemas\/WebsocketServerMaxConnection"
+            "type": "integer",
+            "description": "The number of maximum connections allowed for the WebSocket server. Passing a preset distributes connections evenly. If the cluster has a custom limit,\nomit this field or pass its current value to keep the limit and distribution unchanged."
           }
         },
         "title": "UpdateWebsocketServerRequest"
@@ -38148,11 +38148,6 @@
         "enum": ["evenly", "custom"],
         "title": "WebsocketServerConnectionDistributionStrategy"
       },
-      "WebsocketServerMaxConnection": {
-        "type": "integer",
-        "enum": [100, 200, 500, 2000, 5000, 10000],
-        "title": "WebsocketServerMaxConnection"
-      },
       "WebsocketServerResource": {
         "type": "object",
         "properties": {
@@ -38179,7 +38174,7 @@
                 "$ref": "#\/components\/schemas\/WebsocketServerStatus"
               },
               "max_connections": {
-                "$ref": "#\/components\/schemas\/WebsocketServerMaxConnection"
+                "type": "string"
               },
               "connection_distribution_strategy": {
                 "$ref": "#\/components\/schemas\/WebsocketServerConnectionDistributionStrategy"

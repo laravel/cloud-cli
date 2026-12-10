@@ -380,6 +380,22 @@ describe('websocket-cluster:get, :list and :update', () => {
     })
   })
 
+  it('publishes a custom limit as the API sends it', async () => {
+    // The spec types `max_connections` as a string now that a cluster can have a custom limit.
+    const custom = res('websocketServers', 'ws-1', {
+      ...CLUSTER.attributes,
+      max_connections: '750',
+      connection_distribution_strategy: 'custom',
+    })
+    const run = await runCloud(['websocket-cluster:get', 'ws-1'], {
+      ...ORGANIZATION,
+      'GET /websocket-servers/{websocketServer}': one(custom),
+    })
+
+    succeeded(run)
+    expect(run.payload).toMatchObject({ id: 'ws-1', maxConnections: '750' })
+  })
+
   it('lists clusters', async () => {
     const run = await runCloud(['websocket-cluster:list'], { ...ORGANIZATION, ...READ })
 

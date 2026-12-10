@@ -451,8 +451,8 @@ spec — that is how `websocket-cluster:create` came to omit a required `type`. 
 - **Sort versions** with `byVersion`; nothing promises `/databases/types` sends them in order.
 - **Presets come from `/databases/presets`**, per type and region. A plan or region can leave
   `dev` out, so `pickPreset` falls back to the first offered unless one was named.
-- **WebSocket tiers come from `/websocket-servers/types`**, with `available` per plan. The
-  `WebsocketServerMaxConnection` enum is asserted after checking against that list, never offered.
+- **WebSocket tiers come from `/websocket-servers/types`**, with `available` per plan. The spec
+  types `max_connections` as any integer, so `requireMaxConnections` is the only check.
 - **`config_schema[].enum` carries numbers** despite being typed `list<string>`. `toConfigField`
   coerces with `String` at the wire boundary.
 
