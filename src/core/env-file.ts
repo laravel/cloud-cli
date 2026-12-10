@@ -88,13 +88,13 @@ const LARAVEL_ENV_KEYS: ReadonlySet<string> = new Set([
  * stop the ship.
  */
 export async function readEnvFile(path: string): Promise<Map<string, string>> {
-  const variables = new Map<string, string>()
-
   const contents = await readFile(path, 'utf8').catch(() => null)
 
-  if (contents === null) {
-    return variables
-  }
+  return contents === null ? new Map() : parseEnv(contents)
+}
+
+function parseEnv(contents: string): Map<string, string> {
+  const variables = new Map<string, string>()
 
   for (const line of contents.split('\n')) {
     const trimmed = line.trim().replace(/^export\s+/, '')
@@ -201,9 +201,6 @@ function envFiles(project: Project | null): string[] {
 
 const envFileToWrite = (project: Project | null): string => envFiles(project).at(-1) ?? '.env'
 
-const assignment = (key: string): RegExp =>
-  new RegExp(`^([ \\t]*(?:export[ \\t]+)?)${key}[ \\t]*=.*$`, 'm')
-
 /**
  * Sets one variable in the file that wins locally — `.env.local` where the framework loads it over
  * `.env`, which may be committed there — replacing it in place so the rest of the file is untouched.
@@ -216,7 +213,7 @@ export async function writeEnvVariable(
 ): Promise<string> {
   const path = join(root, envFileToWrite(project))
   const contents = (await readFile(path, 'utf8').catch(() => null)) ?? ''
-  const existing = assignment(key)
+  const existing = new RegExp(`^([ \\t]*(?:export[ \\t]+)?)${key}[ \\t]*=.*$`, 'm')
 
   const updated = existing.test(contents)
     ? contents.replace(existing, (_, prefix: string) => `${prefix}${key}=${value}`)
@@ -228,8 +225,9 @@ export async function writeEnvVariable(
 }
 
 /**
- * The file `writeEnvVariable` would write `key` to, and whether it already sets it. Null when the
- * project has none of its env files, so there is no sign this directory is where the key belongs.
+ * The file `writeEnvVariable` would write `key` to, and whether it already sets it to something. A
+ * blank `KEY=` is a placeholder, not a key that replacing would lose. Null when the project has
+ * none of its env files, so there is no sign this directory is where the key belongs.
  */
 export async function envVariableTarget(
   root: string,
@@ -246,7 +244,7 @@ export async function envVariableTarget(
 
   const target = contents.at(-1) ?? null
 
-  return { file: envFileToWrite(project), isSet: target !== null && assignment(key).test(target) }
+  return { file: envFileToWrite(project), isSet: (parseEnv(target ?? '').get(key) ?? '') !== '' }
 }
 
 /** The host names that mean "this machine"; a hostname that merely contains one is left alone. */

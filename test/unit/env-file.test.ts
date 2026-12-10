@@ -225,6 +225,15 @@ describe('envVariableTarget', () => {
     ).toEqual({ file: '.env', isSet: true })
   })
 
+  it('treats a blank value as unset', async () => {
+    for (const line of [`${KEY}=`, `${KEY}=""`, `export ${KEY}=''`, `${KEY} = `]) {
+      expect(await envVariableTarget(checkout({ '.env': `A=1\n${line}\n` }), null, KEY)).toEqual({
+        file: '.env',
+        isSet: false,
+      })
+    }
+  })
+
   it('targets .env.local where it wins, even when only .env exists or sets the key', async () => {
     expect(
       await envVariableTarget(
