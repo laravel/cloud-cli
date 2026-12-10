@@ -7883,8 +7883,11 @@ export interface components {
     /** UpdateWebsocketServerRequest */
     UpdateWebsocketServerRequest: {
       name?: string
-      /** @description The number of maximum connections allowed for the WebSocket server. If passed, the connection distribution strategy will be set to EVENLY. */
-      max_connections?: components['schemas']['WebsocketServerMaxConnection']
+      /**
+       * @description The number of maximum connections allowed for the WebSocket server. Passing a preset distributes connections evenly. If the cluster has a custom limit,
+       *     omit this field or pass its current value to keep the limit and distribution unchanged.
+       */
+      max_connections?: number
     }
     /** UserResource */
     UserResource: {
@@ -8012,11 +8015,6 @@ export interface components {
      * @enum {string}
      */
     WebsocketServerConnectionDistributionStrategy: 'evenly' | 'custom'
-    /**
-     * WebsocketServerMaxConnection
-     * @enum {integer}
-     */
-    WebsocketServerMaxConnection: 100 | 200 | 500 | 2000 | 5000 | 10000
     /** WebsocketServerResource */
     WebsocketServerResource: {
       id: string
@@ -8027,7 +8025,7 @@ export interface components {
         type: components['schemas']['WebsocketServerType']
         region: components['schemas']['CloudRegion']
         status: components['schemas']['WebsocketServerStatus']
-        max_connections: components['schemas']['WebsocketServerMaxConnection']
+        max_connections: string
         connection_distribution_strategy: components['schemas']['WebsocketServerConnectionDistributionStrategy']
         hostname: string
         /** Format: date-time */
@@ -26471,9 +26469,6 @@ export const websocketApplicationResourceIdentifierTypeValues: ReadonlyArray<
 export const websocketServerConnectionDistributionStrategyValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['WebsocketServerConnectionDistributionStrategy']
 > = ['evenly', 'custom']
-export const websocketServerMaxConnectionValues: ReadonlyArray<
-  FlattenedDeepRequired<components>['schemas']['WebsocketServerMaxConnection']
-> = [100, 200, 500, 2000, 5000, 10000]
 export const websocketServerResourceTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['WebsocketServerResource']['type']
 > = ['websocketServers']

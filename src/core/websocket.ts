@@ -1,4 +1,3 @@
-import type { WebsocketServerMaxConnection } from '../api/requests.js'
 import type { WebsocketClusterTier, WebsocketClusterType } from '../models/types.js'
 import { CloudError } from './errors.js'
 import type { ResolverContext } from './resolvers.js'
@@ -64,13 +63,10 @@ export function offeredTiers(
 }
 
 /**
- * A tier this type offers on this plan, checked against what the API just sent. The static enum
- * holds every tier and knows nothing of plans, so it is asserted after rather than checked.
+ * A tier this type offers on this plan, checked against what the API just sent. The spec types
+ * `max_connections` as any integer, so this list is the only check there is.
  */
-export function requireMaxConnections(
-  type: WebsocketClusterType,
-  value: string | number,
-): WebsocketServerMaxConnection {
+export function requireMaxConnections(type: WebsocketClusterType, value: string | number): number {
   const allowed = offeredTiers(type)
     .map((tier) => tier.value)
     .join(', ')
@@ -86,11 +82,10 @@ export function requireMaxConnections(
     )
   }
 
-  return tier.value as WebsocketServerMaxConnection
+  return tier.value
 }
 
-export const smallestTier = (type: WebsocketClusterType): WebsocketServerMaxConnection =>
-  offeredTiers(type)[0].value as WebsocketServerMaxConnection
+export const smallestTier = (type: WebsocketClusterType): number => offeredTiers(type)[0].value
 
 export const tierOptions = (type: WebsocketClusterType): { value: string; label: string }[] =>
   offeredTiers(type).map((tier) => ({ value: String(tier.value), label: tier.label }))

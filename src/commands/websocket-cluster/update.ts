@@ -1,5 +1,5 @@
 import { Args, Flags } from '@oclif/core'
-import type { RequestBody, WebsocketServerMaxConnection } from '../../api/requests.js'
+import type { RequestBody } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '@laravel/baton/oclif'
 import { resolveWebsocketCluster } from '../../core/resolve-websocket.js'
@@ -104,7 +104,7 @@ export default class WebsocketClusterUpdate extends CloudCommand {
           continue
         }
 
-        body.max_connections = await form.field<WebsocketServerMaxConnection>('max_connections', {
+        body.max_connections = await form.field<number>('max_connections', {
           prompt: (current) =>
             ui
               .select({

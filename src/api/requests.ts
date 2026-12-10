@@ -45,7 +45,6 @@ export type InstanceSize = Schemas['InstanceSize']
 export type CacheEvictionPolicy = Schemas['CacheEvictionPolicy']
 export type CacheSize = Schemas['CacheSize']
 export type WebsocketServerType = Schemas['WebsocketServerType']
-export type WebsocketServerMaxConnection = Schemas['WebsocketServerMaxConnection']
 
 /** Narrows to one of `allowed`, or `undefined` when the value is not in it. */
 export function oneOf<T extends string | number>(
