@@ -1,6 +1,6 @@
 # Release Notes
 
-## [Unreleased](https://github.com/laravel/cloud-cli-php/compare/v0.8.9...main)
+## [Unreleased](https://github.com/laravel/cloud-cli-php/compare/v0.8.10...main)
 
 ### Breaking
 
@@ -18,6 +18,16 @@
 - `deploy` exits 1 when the deployment is cancelled, where it used to report it deployed and exit 0. `deploy:monitor` exits 1 when the deployment it watched failed or was cancelled.
 - Headless `ship` creates a database cluster only for a Laravel app, or when `--database` or `--database-preset` names one, where it used to create one for every stack. `--database=none` skips it.
 - `database-cluster`, `deployment`, `environment` and `instance` no longer publish `updatedAt`. The API never sends it for these resources, so it was always `null`.
+
+## [v0.8.10](https://github.com/laravel/cloud-cli-php/compare/v0.8.9...v0.8.10) - 2026-12-10
+
+### What's Changed
+
+* Sync applications: send the entrypoint Cloud cannot detect by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/83
+* Bump the npm group with 3 updates by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/cloud-cli/pull/84
+* Offer to save a new model gateway key to the env file by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/85
+
+**Full Changelog**: https://github.com/laravel/cloud-cli/compare/v0.8.9...v0.8.10
 
 ## [v0.8.9](https://github.com/laravel/cloud-cli-php/compare/v0.8.8...v0.8.9) - 2026-12-09
 
