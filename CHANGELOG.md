@@ -1,6 +1,6 @@
 # Release Notes
 
-## [Unreleased](https://github.com/laravel/cloud-cli-php/compare/v0.8.10...main)
+## [Unreleased](https://github.com/laravel/cloud-cli-php/compare/v0.8.11...main)
 
 ### Breaking
 
@@ -18,6 +18,14 @@
 - `deploy` exits 1 when the deployment is cancelled, where it used to report it deployed and exit 0. `deploy:monitor` exits 1 when the deployment it watched failed or was cancelled.
 - Headless `ship` creates a database cluster only for a Laravel app, or when `--database` or `--database-preset` names one, where it used to create one for every stack. `--database=none` skips it.
 - `database-cluster`, `deployment`, `environment` and `instance` no longer publish `updatedAt`. The API never sends it for these resources, so it was always `null`.
+
+## [v0.8.11](https://github.com/laravel/cloud-cli-php/compare/v0.8.10...v0.8.11) - 2026-12-10
+
+### What's Changed
+
+* Treat a blank env value as unset when offering to save a gateway key by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/86
+
+**Full Changelog**: https://github.com/laravel/cloud-cli/compare/v0.8.10...v0.8.11
 
 ## [v0.8.10](https://github.com/laravel/cloud-cli-php/compare/v0.8.9...v0.8.10) - 2026-12-10
 
