@@ -2,7 +2,12 @@ import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vite-plus/test'
-import { customVariables, notOnCloud, pointsAtLocalMachine } from '../../src/core/env-file.js'
+import {
+  customVariables,
+  envVariableTarget,
+  notOnCloud,
+  pointsAtLocalMachine,
+} from '../../src/core/env-file.js'
 import type { Framework, Project, Runtime } from '../../src/core/project.js'
 
 function checkout(files: Record<string, string>): string {
@@ -197,5 +202,36 @@ describe('notOnCloud', () => {
         { key: 'CLOUD_ONLY', value: 'x' },
       ]),
     ).toEqual(['NEW_KEY', 'CHANGED_KEY'])
+  })
+})
+
+describe('envVariableTarget', () => {
+  const KEY = 'LARAVEL_CLOUD_MODEL_GATEWAY_API_KEY'
+
+  it('is null when the project has none of its env files', async () => {
+    expect(await envVariableTarget(checkout({}), null, KEY)).toBeNull()
+    expect(
+      await envVariableTarget(checkout({ '.env': 'A=1\n' }), project('php', 'symfony'), KEY),
+    ).toBeNull()
+  })
+
+  it('says whether the file it would write already sets the key', async () => {
+    expect(await envVariableTarget(checkout({ '.env': 'A=1\n' }), null, KEY)).toEqual({
+      file: '.env',
+      isSet: false,
+    })
+    expect(
+      await envVariableTarget(checkout({ '.env': `A=1\nexport ${KEY}=lcai_old\n` }), null, KEY),
+    ).toEqual({ file: '.env', isSet: true })
+  })
+
+  it('targets .env.local where it wins, even when only .env exists or sets the key', async () => {
+    expect(
+      await envVariableTarget(
+        checkout({ '.env': `${KEY}=lcai_old\n` }),
+        project('node', 'nextjs'),
+        KEY,
+      ),
+    ).toEqual({ file: '.env.local', isSet: false })
   })
 })

@@ -4,7 +4,7 @@ import { sameResource } from '../../api/jsonapi.js'
 import { oneOf, type RequestBody } from '../../api/requests.js'
 import { modelGatewayKeyAccessLevelValues as LEVELS } from '../../api/schema.js'
 import { CloudCommand } from '../../core/cloud-command.js'
-import { writeEnvVariable } from '../../core/env-file.js'
+import { envVariableTarget, writeEnvVariable } from '../../core/env-file.js'
 import { CloudError } from '../../core/errors.js'
 import { detectProject } from '../../core/project.js'
 import {
@@ -16,6 +16,8 @@ import {
 } from '../../core/resolve-model-gateway.js'
 import { announceOrganization } from '../../core/resolvers.js'
 import { ModelGatewayKeyModel } from '../../models/model-gateway-key.js'
+import type { ModelGatewayKey } from '../../models/types.js'
+import type { Ui } from '../../ui/headless.js'
 import { writeWarningJson } from '@laravel/baton/core'
 import { cli } from '@laravel/baton/oclif'
 
@@ -136,7 +138,7 @@ export default class ModelGatewayKeyCreate extends CloudCommand {
 
     // Before `respond`, which ends a JSON run. The key exists by now, so a failed write is a
     // warning: failing would hide the only copy of the key from a person.
-    const saved = flags['save-env'] === true ? await saveToEnv(key.key) : null
+    const saved = savesEnv ? await saveToEnv(key.key) : null
 
     if (this.jsonEnabled()) {
       if (saved?.problem !== undefined) {
@@ -164,14 +166,16 @@ export default class ModelGatewayKeyCreate extends CloudCommand {
       { label: 'Budget', value: budgetLabel(key.budgetCents) },
     ])
 
-    if (saved?.path !== undefined) {
-      ui.success(`Saved as \`${VARIABLE}\` in \`${saved.path}\`.`)
+    const result = saved ?? (await offerToSave(ui, key))
+
+    if (result?.path !== undefined) {
+      ui.success(`Saved as \`${VARIABLE}\` in \`${result.path}\`.`)
     } else {
       ui.warning('Save this key now. It will not be shown again.')
     }
 
-    if (saved?.problem !== undefined) {
-      ui.warning(saved.problem)
+    if (result?.problem !== undefined) {
+      ui.warning(result.problem)
     }
 
     ui.info(
@@ -180,7 +184,37 @@ export default class ModelGatewayKeyCreate extends CloudCommand {
   }
 }
 
-async function saveToEnv(value: string | null): Promise<{ path?: string; problem?: string }> {
+type Saved = { path?: string; problem?: string }
+
+/**
+ * Without `--save-env`, a person in a project is asked, since this is the only time the key can be
+ * saved. Not for an internal key, which this machine can't use, and not where no env file exists,
+ * since nothing says the key belongs there. Replacing a saved key defaults to no: the old one is
+ * lost for good.
+ */
+async function offerToSave(ui: Ui, key: ModelGatewayKey): Promise<Saved | null> {
+  if (key.accessLevel !== 'external' || key.key === null) {
+    return null
+  }
+
+  const root = process.cwd()
+  const project = await detectProject(root)
+  const target = await envVariableTarget(root, project, VARIABLE)
+
+  if (target === null) {
+    return null
+  }
+
+  const save = await ui.confirm(
+    target.isSet
+      ? { label: `Replace \`${VARIABLE}\` in \`${target.file}\`?`, defaultValue: false }
+      : { label: `Save the key to \`${target.file}\`?`, defaultValue: true },
+  )
+
+  return save ? saveToEnv(key.key) : null
+}
+
+async function saveToEnv(value: string | null): Promise<Saved> {
   if (value === null) {
     return { problem: 'Laravel Cloud did not send the key, so it was not saved.' }
   }
