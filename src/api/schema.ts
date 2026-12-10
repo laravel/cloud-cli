@@ -5254,6 +5254,12 @@ export interface components {
          * @description When the key reached its budget this billing period, or null when it is under budget. The gateway rejects the key until the next billing period, or until its budget is raised or removed.
          */
         budget_exhausted_at: string | null
+        /** @description What the key has spent this billing period, in cents. Null when the key is revoked or its spend could not be loaded. It can lag the gateway by a minute or two. */
+        spend_cents: number | null
+        /** @description What the key can still spend this billing period, in cents, never below zero. Null when the key has no budget, or its spend is null. */
+        budget_remaining_cents: number | null
+        /** @description When the billing period ends and the budget starts over. Null when the key has no budget, or its spend is null. */
+        budget_resets_at: string | null
         /**
          * Format: date-time
          * @description When the key was last used to call the gateway, or null when it has never been used.

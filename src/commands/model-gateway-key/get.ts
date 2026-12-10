@@ -7,6 +7,7 @@ import {
   keyStatus,
   resolveModelGatewayKey,
 } from '../../core/resolve-model-gateway.js'
+import { dollars } from '../../models/model-gateway-credits.js'
 import { keyHint, ModelGatewayKeyModel } from '../../models/model-gateway-key.js'
 import { cli } from '@laravel/baton/oclif'
 
@@ -35,6 +36,16 @@ export default class ModelGatewayKeyGet extends CloudCommand {
       { label: 'Key', value: keyHint(key) },
       { label: 'Access', value: accessLevelLabel(key.accessLevel) },
       { label: 'Budget', value: budgetLabel(key.budgetCents) },
+      {
+        label: 'Spent This Period',
+        value: key.spendCents === null ? null : dollars(key.spendCents),
+      },
+      ...(key.budgetRemainingCents === null
+        ? []
+        : [{ label: 'Budget Remaining', value: dollars(key.budgetRemainingCents) }]),
+      ...(key.budgetResetsAt === null
+        ? []
+        : [{ label: 'Budget Resets At', value: timestamp(key.budgetResetsAt) }]),
       ...(key.budgetExhaustedAt === null
         ? []
         : [{ label: 'Budget Reached At', value: timestamp(key.budgetExhaustedAt) }]),

@@ -17,6 +17,9 @@ const KEY_ATTRIBUTES = {
   access_level: 'external',
   budget_cents: null,
   budget_exhausted_at: null,
+  spend_cents: 420,
+  budget_remaining_cents: null,
+  budget_resets_at: null,
   last_accessed_at: '2026-11-28T10:00:00.000000Z',
   revoked_at: null,
   created_at: '2026-11-01T03:04:05.000000Z',
@@ -82,6 +85,9 @@ describe('model-gateway-key:list', () => {
         accessLevel: 'external',
         budgetCents: null,
         budgetExhaustedAt: null,
+        spendCents: 420,
+        budgetRemainingCents: null,
+        budgetResetsAt: null,
         lastAccessedAt: '2026-11-28T10:00:00.000000Z',
         revokedAt: null,
         createdAt: '2026-11-01T03:04:05.000000Z',
@@ -115,6 +121,30 @@ describe('model-gateway-key:get', () => {
 
     succeeded(run)
     expect(run.payload).toEqual(expect.objectContaining({ id: 'mgk-1', environmentIds: ['env-1'] }))
+  })
+
+  it('publishes what a budgeted key has spent, has left, and when it resets', async () => {
+    const budgeted = res('model_gateway_keys', 'mgk-1', {
+      ...KEY_ATTRIBUTES,
+      budget_cents: 5000,
+      spend_cents: 1234,
+      budget_remaining_cents: 3766,
+      budget_resets_at: '2026-12-01T00:00:00.000000Z',
+    })
+    const run = await runCloud(['model-gateway-key:get', 'mgk-1'], {
+      ...ORGANIZATION,
+      'GET /model-gateway/keys/{modelGatewayKey}': one(budgeted),
+    })
+
+    succeeded(run)
+    expect(run.payload).toEqual(
+      expect.objectContaining({
+        budgetCents: 5000,
+        spendCents: 1234,
+        budgetRemainingCents: 3766,
+        budgetResetsAt: '2026-12-01T00:00:00.000000Z',
+      }),
+    )
   })
 
   it('finds a key by name through the filter', async () => {

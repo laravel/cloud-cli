@@ -743,6 +743,12 @@ export type ModelGatewayKey = {
   budgetCents: number | null
   /** When the key hit its budget this billing period; the gateway rejects it until the next one. */
   budgetExhaustedAt: string | null
+  /** Spent this billing period. Null when revoked or not loaded; it can lag a minute or two. */
+  spendCents: number | null
+  /** Left to spend this billing period, never below zero. Null with no budget or no spend. */
+  budgetRemainingCents: number | null
+  /** When the billing period ends and the budget starts over. Null with no budget or no spend. */
+  budgetResetsAt: string | null
   lastAccessedAt: string | null
   revokedAt: string | null
   createdAt: string | null
