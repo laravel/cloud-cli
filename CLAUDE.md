@@ -1002,6 +1002,8 @@ handing off to `deploy`.
   and dashboard call it revoking, and a revoked key stays listed for 14 days. `--save-env` writes it
   as `LARAVEL_CLOUD_MODEL_GATEWAY_API_KEY`, the name Cloud injects, into the env file that wins
   locally (`.env.local` where `envFiles` reads it last), and warns when Git doesn't ignore that file.
+  Without the flag, a person is asked, but only for an external key and only where an env file
+  exists; replacing a saved key defaults to no, since the old one is lost.
 - **`model-gateway:top-up` charges the organization's card**, so a headless run needs `--force`.
   Amounts are dollars on the command line and cents on the wire. Without `--auto-top-up`, automatic
   top-up stays as it was, at its threshold; the API sets the automatic amount to the one bought.
