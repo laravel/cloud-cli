@@ -33624,6 +33624,18 @@
                 "format": "date-time",
                 "description": "When the key reached its budget this billing period, or null when it is under budget. The gateway rejects the key until the next billing period, or until its budget is raised or removed."
               },
+              "spend_cents": {
+                "type": ["integer", "null"],
+                "description": "What the key has spent this billing period, in cents. Null when the key is revoked or its spend could not be loaded. It can lag the gateway by a minute or two."
+              },
+              "budget_remaining_cents": {
+                "type": ["integer", "null"],
+                "description": "What the key can still spend this billing period, in cents, never below zero. Null when the key has no budget, or its spend is null."
+              },
+              "budget_resets_at": {
+                "type": ["string", "null"],
+                "description": "When the billing period ends and the budget starts over. Null when the key has no budget, or its spend is null."
+              },
               "last_accessed_at": {
                 "type": ["string", "null"],
                 "format": "date-time",
@@ -33646,6 +33658,9 @@
               "access_level",
               "budget_cents",
               "budget_exhausted_at",
+              "spend_cents",
+              "budget_remaining_cents",
+              "budget_resets_at",
               "last_accessed_at",
               "revoked_at",
               "created_at"
