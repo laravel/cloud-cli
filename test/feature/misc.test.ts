@@ -75,6 +75,30 @@ describe('dedicated-cluster:list', () => {
     expect(query?.get('filter[status]')).toBe('active')
   })
 
+  it('filters by a cluster being decommissioned', async () => {
+    // `decommissioning` joined `ClusterStatus` after the flag was written; the flag's closed set
+    // comes from the spec, so without the refresh it was refused locally.
+    const run = await runCloud(['dedicated-cluster:list', '--status=decommissioning'], {
+      ...ORGANIZATION,
+      'GET /dedicated-clusters': many([
+        res('clusters', 'clus-1', {
+          name: 'private',
+          region: 'us-east-2',
+          type: 'applications',
+          tenancy_type: 'dedicated',
+          status: 'decommissioning',
+          created_at: '2026-01-01T00:00:00Z',
+        }),
+      ]),
+    })
+
+    succeeded(run)
+    expect(run.to('GET /dedicated-clusters')[0]?.query.get('filter[status]')).toBe(
+      'decommissioning',
+    )
+    expect(run.payload).toEqual([expect.objectContaining({ status: 'decommissioning' })])
+  })
+
   it('refuses a status the API does not have before asking it', async () => {
     const run = await runCloud(['dedicated-cluster:list', '--status=running'], {
       ...ORGANIZATION,
