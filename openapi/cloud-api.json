@@ -29366,7 +29366,8 @@
       },
       "ClusterStatus": {
         "type": "string",
-        "enum": ["draft", "active", "maintenance", "inactive"],
+        "description": "| |\n|---|\n| `draft` <br/>  |\n| `active` <br/>  |\n| `maintenance` <br/>  |\n| `inactive` <br/>  |\n| `decommissioning` <br/> Frozen for decommissioning: it keeps serving what it runs but accepts nothing new. |",
+        "enum": ["draft", "active", "maintenance", "inactive", "decommissioning"],
         "title": "ClusterStatus"
       },
       "ClusterType": {

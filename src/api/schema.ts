@@ -3017,9 +3017,16 @@ export interface components {
     }
     /**
      * ClusterStatus
+     * @description | |
+     *     |---|
+     *     | `draft` <br/>  |
+     *     | `active` <br/>  |
+     *     | `maintenance` <br/>  |
+     *     | `inactive` <br/>  |
+     *     | `decommissioning` <br/> Frozen for decommissioning: it keeps serving what it runs but accepts nothing new. |
      * @enum {string}
      */
-    ClusterStatus: 'draft' | 'active' | 'maintenance' | 'inactive'
+    ClusterStatus: 'draft' | 'active' | 'maintenance' | 'inactive' | 'decommissioning'
     /**
      * ClusterType
      * @description When implementing a new cluster type, make sure to: - Adjust the different is{...} methods - Adjust the needsItsCNAMERecordsSynced method - Check if Zone@toSyncClusterVanityDomainTo() needs to be adjusted
@@ -24340,7 +24347,7 @@ export const clusterResourceTypeValues: ReadonlyArray<
 > = ['clusters']
 export const clusterStatusValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['ClusterStatus']
-> = ['draft', 'active', 'maintenance', 'inactive']
+> = ['draft', 'active', 'maintenance', 'inactive', 'decommissioning']
 export const clusterTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['ClusterType']
 > = [
