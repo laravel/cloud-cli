@@ -11,6 +11,7 @@ import {
   attachToEnvironment,
   createDatabaseCluster,
   createSchema,
+  pickSchema,
   createWebsocketApplication,
   createWebsocketCluster,
   databaseFrom,
@@ -657,8 +658,14 @@ export default class Ship extends CloudCommand {
     }
 
     const cluster = await resolveDatabaseCluster(context)
+    const picked = await pickSchema(ui, cluster, derivedName(application.name, 'main'))
+
+    if (typeof picked !== 'string') {
+      return picked.id
+    }
+
     const schema = await ui.spin('Creating database...', () =>
-      createSchema(context.client, cluster.id, derivedName(application.name, 'main')),
+      createSchema(context.client, cluster.id, picked),
     )
 
     return schema.id
