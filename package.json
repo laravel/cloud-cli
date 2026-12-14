@@ -81,7 +81,7 @@
     "@stryker-mutator/api": "10.1.1",
     "@stryker-mutator/core": "10.1.1",
     "@stryker-mutator/vitest-runner": "10.1.1",
-    "@types/node": "22.20.2",
+    "@types/node": "22.20.8",
     "oclif": "6.0.19",
     "openapi-typescript": "7.13.0",
     "tsx": "4.23.15",
