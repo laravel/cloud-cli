@@ -15,6 +15,19 @@ describe('ip:addresses', () => {
     expect(run.payload).toEqual({ 'us-east-2': { ipv4: ['3.1.2.3'], ipv6: ['2600::1'] } })
   })
 
+  it('narrows to the regions a --region prefix names, whatever its case', async () => {
+    const run = await runCloud(['ip:addresses', '--region=US-east'], {
+      ...ORGANIZATION,
+      'GET /ip': {
+        'us-east-2': { ipv4: ['3.1.2.3'], ipv6: [] },
+        'eu-west-1': { ipv4: ['3.4.5.6'], ipv6: [] },
+      },
+    })
+
+    succeeded(run)
+    expect(run.payload).toEqual({ 'us-east-2': { ipv4: ['3.1.2.3'], ipv6: [] } })
+  })
+
   it('ends the run without reporting the ending as a failure', async () => {
     // `this.exit()` throws oclif's `ExitError`, and a command that ended itself has already said
     // what it had to. Before `catch` recognised it, this drew `EEXIT: 1` under the real message —
