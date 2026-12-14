@@ -118,6 +118,17 @@ describe('environment-secret:attach, :detach and :list', () => {
     })
   })
 
+  it('refuses a secret id it cannot find, before attaching anything', async () => {
+    const run = await runCloud(['environment-secret:attach', 'env-1', 'scrt-1', 'scrt-9'], {
+      ...ROUTES,
+      'POST /environments/{environment}/secrets': one(ENVIRONMENT, [APPLICATION]),
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain('Unable to resolve secret: scrt-9')
+    expect(run.to('POST /environments/{environment}/secrets')).toHaveLength(0)
+  })
+
   it('detaches each secret by id, once --force is given', async () => {
     const run = await runCloud(['environment-secret:detach', 'env-1', 'scrt-1', '--force'], {
       ...ROUTES,
