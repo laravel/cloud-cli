@@ -225,6 +225,11 @@ export type Cache = {
   size: string
   autoUpgradeEnabled: boolean
   isPublic: boolean
+  /**
+   * The state of an ElastiCache cache's public endpoint; `connection` points at it while this is
+   * `enabled`. Null on every other type.
+   */
+  publicAccessStatus: string | null
   /** Null on a type that has no eviction policy. */
   evictionPolicy: string | null
   usesHibernation: boolean

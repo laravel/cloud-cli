@@ -2849,6 +2849,11 @@ export interface components {
       | 'volatile-ttl'
       | 'allkeys-lfu'
       | 'volatile-lfu'
+    /**
+     * CachePublicAccessStatus
+     * @enum {string}
+     */
+    CachePublicAccessStatus: 'disabled' | 'enabling' | 'enabled' | 'disabling' | 'failed'
     /** CacheResource */
     CacheResource: {
       id: string
@@ -2864,6 +2869,7 @@ export interface components {
         size: components['schemas']['CacheSize']
         auto_upgrade_enabled: boolean
         is_public: boolean
+        public_access_status: components['schemas']['CachePublicAccessStatus'] | null
         eviction_policy: components['schemas']['CacheEvictionPolicy'] | null
         uses_hibernation: boolean
         hibernation_timeout: number | null
@@ -24238,6 +24244,9 @@ export const cacheEvictionPolicyValues: ReadonlyArray<
   'allkeys-lfu',
   'volatile-lfu',
 ]
+export const cachePublicAccessStatusValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['CachePublicAccessStatus']
+> = ['disabled', 'enabling', 'enabled', 'disabling', 'failed']
 export const cacheResourceTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['CacheResource']['type']
 > = ['caches']
