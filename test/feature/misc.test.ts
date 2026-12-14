@@ -15,6 +15,19 @@ describe('ip:addresses', () => {
     expect(run.payload).toEqual({ 'us-east-2': { ipv4: ['3.1.2.3'], ipv6: ['2600::1'] } })
   })
 
+  it('narrows to the regions a --region prefix names, whatever its case', async () => {
+    const run = await runCloud(['ip:addresses', '--region=US-east'], {
+      ...ORGANIZATION,
+      'GET /ip': {
+        'us-east-2': { ipv4: ['3.1.2.3'], ipv6: [] },
+        'eu-west-1': { ipv4: ['3.4.5.6'], ipv6: [] },
+      },
+    })
+
+    succeeded(run)
+    expect(run.payload).toEqual({ 'us-east-2': { ipv4: ['3.1.2.3'], ipv6: [] } })
+  })
+
   it('ends the run without reporting the ending as a failure', async () => {
     // `this.exit()` throws oclif's `ExitError`, and a command that ended itself has already said
     // what it had to. Before `catch` recognised it, this drew `EEXIT: 1` under the real message —
@@ -329,6 +342,22 @@ describe('repo:config', () => {
       application_id: 'app-1',
     })
   })
+
+  it('refuses an application it cannot find, and writes nothing', async () => {
+    const run = await runCloud(
+      ['repo:config', 'app-nope'],
+      {
+        ...ORGANIZATION,
+        'GET /applications': many([application()], [organization()]),
+        'GET /applications/{application}': { data: application(), included: [organization()] },
+      },
+      { git: true },
+    )
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain('Unable to resolve application [app-nope]')
+    expect(run.text('.cloud/config.json')).toBeNull()
+  })
 })
 
 describe('auth:token --list', () => {
@@ -356,6 +385,85 @@ describe('auth:token --list', () => {
 
     succeeded(run)
     expect(run.payload).toMatchObject([{ token: '*****aaaa', organization: '' }])
+  })
+
+  it('shows the whole token with --show-sensitive', async () => {
+    const run = await runCloud(['auth:token', '--list', '--show-sensitive'], ORGANIZATION, {
+      tokens: ['cloud-token-aaaa'],
+    })
+
+    succeeded(run)
+    expect(run.payload).toMatchObject([{ token: 'cloud-token-aaaa', organization: 'Laravel' }])
+  })
+})
+
+describe('auth:token --add and --remove', () => {
+  // The token store is part of the contract, so what these leave in it is what is pinned.
+  it('adds a given token beside the ones already saved', async () => {
+    const run = await runCloud(['auth:token', '--add', '--token=cloud-token-bbbb'], ORGANIZATION, {
+      tokens: ['cloud-token-aaaa'],
+    })
+
+    succeeded(run)
+    expect(run.config()).toMatchObject({ api_tokens: ['cloud-token-aaaa', 'cloud-token-bbbb'] })
+    expect(run.payload).toEqual({ message: expect.stringMatching(/^API token saved to /) })
+  })
+
+  it('reads a piped token, trimmed', async () => {
+    const run = await runCloud(['auth:token', '--add'], ORGANIZATION, {
+      tokens: [],
+      stdin: '  cloud-token-cccc\n',
+    })
+
+    succeeded(run)
+    expect(run.config()).toMatchObject({ api_tokens: ['cloud-token-cccc'] })
+  })
+
+  it('does not save a token twice', async () => {
+    const run = await runCloud(['auth:token', '--add', '--token=cloud-token-aaaa'], ORGANIZATION, {
+      tokens: ['cloud-token-aaaa'],
+    })
+
+    succeeded(run)
+    expect(run.config()).toMatchObject({ api_tokens: ['cloud-token-aaaa'] })
+    expect(run.payload).toEqual({ message: expect.stringMatching(/^API token already saved in /) })
+  })
+
+  it('refuses headless with no token given or piped', async () => {
+    const run = await runCloud(['auth:token', '--add'], ORGANIZATION, { tokens: [] })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain('No API token given')
+    expect(run.config()).toMatchObject({ api_tokens: [] })
+  })
+
+  it('removes only the named token', async () => {
+    const run = await runCloud(
+      ['auth:token', '--remove', '--token=cloud-token-aaaa'],
+      ORGANIZATION,
+      { tokens: ['cloud-token-aaaa', 'cloud-token-bbbb'] },
+    )
+
+    succeeded(run)
+    expect(run.config()).toMatchObject({ api_tokens: ['cloud-token-bbbb'] })
+    expect(run.payload).toEqual({ message: 'API token removed' })
+  })
+
+  it('refuses to remove a token that is not saved, and keeps the rest', async () => {
+    const run = await runCloud(['auth:token', '--remove', '--token=nope'], ORGANIZATION, {
+      tokens: ['cloud-token-aaaa'],
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain('Provided API token is not saved')
+    expect(run.config()).toMatchObject({ api_tokens: ['cloud-token-aaaa'] })
+  })
+
+  it('refuses headless with no action', async () => {
+    const run = await runCloud(['auth:token'], ORGANIZATION, { tokens: ['cloud-token-aaaa'] })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain('Choose an action')
   })
 })
 

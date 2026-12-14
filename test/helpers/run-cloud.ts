@@ -36,6 +36,8 @@ export type CloudRun = {
   written(path: string): unknown
   /** A file the command wrote, as text, or null when it wrote none. */
   text(path: string): string | null
+  /** The token store the run left behind, parsed, or null when there is none. */
+  config(): unknown
 }
 
 /** Captured before anything changes directory; oclif loads its command map relative to this. */
@@ -122,18 +124,20 @@ export async function runCloud(
     })
   }
 
+  // A non-default `CLOUD_BASE_URL` gets its own file keyed by host, which is how staging tokens
+  // stay off production — and the stub is a non-default base URL like any other.
+  const configFile = join(
+    home,
+    '.config',
+    'cloud',
+    `${new URL(api.baseUrl).host.replaceAll('.', '-')}-config.json`,
+  )
+
   // `auth:token` reads the stored file rather than the environment variable, so a test about it
   // has to write one.
   if (options.tokens !== undefined) {
-    // A non-default `CLOUD_BASE_URL` gets its own file keyed by host, which is how staging tokens
-    // stay off production — and the stub is a non-default base URL like any other.
-    const named = `${new URL(api.baseUrl).host.replaceAll('.', '-')}-config.json`
-
     mkdirSync(join(home, '.config', 'cloud'), { recursive: true })
-    writeFileSync(
-      join(home, '.config', 'cloud', named),
-      JSON.stringify({ api_tokens: [...options.tokens] }),
-    )
+    writeFileSync(configFile, JSON.stringify({ api_tokens: [...options.tokens] }))
   }
 
   const wasIn = process.cwd()
@@ -182,6 +186,8 @@ export async function runCloud(
       written: (file) => JSON.parse(readFileSync(join(home, file), 'utf8')) as unknown,
       text: (file) =>
         existsSync(join(home, file)) ? readFileSync(join(home, file), 'utf8') : null,
+      config: () =>
+        existsSync(configFile) ? (JSON.parse(readFileSync(configFile, 'utf8')) as unknown) : null,
     }
   } finally {
     if (stdin !== undefined) {

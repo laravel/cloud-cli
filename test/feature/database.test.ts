@@ -343,6 +343,35 @@ describe('database-cluster:create', () => {
     expect(sent(run)?.['name']).toBe('db')
   })
 
+  it('defaults to the newest version, whatever order the API listed them in', async () => {
+    const unordered = {
+      'GET /databases/types': {
+        data: RECORDED_TYPES['GET /databases/types'].data.map((type) =>
+          type.type === 'laravel_mysql' ? { ...type, versions: ['8.4', '5.7', '8.0'] } : type,
+        ),
+      },
+    }
+
+    const run = await runCloud(
+      ['database-cluster:create', '--name=primary', '--type=laravel_mysql', '--region=us-east-2'],
+      { ...CREATE, ...unordered },
+    )
+
+    succeeded(run)
+    expect(sent(run)?.['version']).toBe('8.4')
+  })
+
+  it('refuses a region the type is not offered in, before creating', async () => {
+    const run = await runCloud(
+      ['database-cluster:create', '--name=primary', '--type=laravel_mysql', '--region=mars-1'],
+      CREATE,
+    )
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain('Unknown region [mars-1]')
+    expect(run.to('POST /databases/clusters')).toHaveLength(0)
+  })
+
   it('refuses a retired type, pointing at the version flag', async () => {
     const run = await create('--type=laravel_mysql_84')
 
@@ -596,6 +625,30 @@ describe('database-snapshot:create and :get', () => {
       completedAt: '2026-01-02T03:14:05.000000Z',
     })
   })
+
+  it('emits the re-fetched snapshot, not the listed summary, when found by name', async () => {
+    const listed = res('databaseSnapshots', 'snap-1', {
+      name: 'nightly',
+      created_at: '2026-01-02T03:04:05.000000Z',
+    })
+
+    const run = await runCloud(['database-snapshot:get', 'db-1', 'nightly'], {
+      ...ORGANIZATION,
+      ...READ,
+      'GET /databases/clusters/{database}/snapshots': many([listed]),
+    })
+
+    succeeded(run)
+    expect(run.to('GET /database-snapshots/{databaseSnapshot}')[0]?.path).toBe(
+      '/database-snapshots/snap-1',
+    )
+    expect(run.payload).toMatchObject({
+      id: 'snap-1',
+      name: 'nightly',
+      status: 'available',
+      createdAt: '2026-01-02T03:04:05.000000Z',
+    })
+  })
 })
 
 describe('database-restore:create', () => {
@@ -614,6 +667,38 @@ describe('database-restore:create', () => {
       name: 'restored',
       database_snapshot_id: 'snap-1',
     })
+    expect(run.to('POST /databases/clusters/{database}/restore')[0]?.body).not.toHaveProperty(
+      'restore_time',
+    )
+  })
+
+  it('restores to a point in time, and sends no snapshot', async () => {
+    const run = await runCloud(
+      ['database-restore:create', 'db-1', 'restored', '--point-in-time=2026-01-02T03:04:05Z'],
+      {
+        ...ORGANIZATION,
+        ...READ,
+        'POST /databases/clusters/{database}/restore': one(CLUSTER),
+      },
+    )
+
+    succeeded(run)
+    expect(run.to('POST /databases/clusters/{database}/restore')[0]?.body).toEqual({
+      name: 'restored',
+      restore_time: '2026-01-02T03:04:05Z',
+    })
+  })
+
+  it('refuses headless with neither a snapshot nor a moment, before restoring', async () => {
+    const run = await runCloud(['database-restore:create', 'db-1', 'restored'], {
+      ...ORGANIZATION,
+      ...READ,
+      'POST /databases/clusters/{database}/restore': one(CLUSTER),
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain('--snapshot or --point-in-time')
+    expect(run.to('POST /databases/clusters/{database}/restore')).toHaveLength(0)
   })
 })
 

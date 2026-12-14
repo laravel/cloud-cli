@@ -53,6 +53,21 @@ describe('secret:create', () => {
     expect(JSON.stringify(body)).not.toContain('hunter2')
     expect(body.value).toEqual(expect.any(String))
   })
+
+  it('keeps the value out of a headless rejection, which lands in CI logs', async () => {
+    const run = await runCloud(['secret:create', '--name=SIGNING_KEY', '--value=hunter2'], {
+      ...ORGANIZATION,
+      ...READ,
+      'GET /secrets/public-key': PUBLIC_KEY,
+      'POST /secrets': {
+        status: 422,
+        body: { message: 'The value is invalid.', errors: { value: ['The value is invalid.'] } },
+      },
+    })
+
+    expect(run.exitCode).toBe(5)
+    expect(run.stderr).not.toContain('hunter2')
+  })
 })
 
 describe('secret:update', () => {
@@ -116,6 +131,17 @@ describe('environment-secret:attach, :detach and :list', () => {
     expect(run.to('POST /environments/{environment}/secrets')[0]?.body).toEqual({
       secrets: ['scrt-1'],
     })
+  })
+
+  it('refuses a secret id it cannot find, before attaching anything', async () => {
+    const run = await runCloud(['environment-secret:attach', 'env-1', 'scrt-1', 'scrt-9'], {
+      ...ROUTES,
+      'POST /environments/{environment}/secrets': one(ENVIRONMENT, [APPLICATION]),
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain('Unable to resolve secret: scrt-9')
+    expect(run.to('POST /environments/{environment}/secrets')).toHaveLength(0)
   })
 
   it('detaches each secret by id, once --force is given', async () => {

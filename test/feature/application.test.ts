@@ -149,6 +149,60 @@ describe('application:create', () => {
       source_control_provider_type: 'github',
       root_directory: 'apps/web',
     })
+    expect(run.payload).toMatchObject({ id: 'app-1', name: 'Store', slug: 'store' })
+  })
+
+  it.each([
+    ['apps/web//', { root_directory: 'apps/web' }],
+    ['/', {}],
+  ])('trims the trailing slashes off --root-directory=%s', async (flag, sent) => {
+    const run = await runCloud(
+      [
+        'application:create',
+        '--name=Store',
+        '--repository=laravel/store',
+        '--region=us-east-2',
+        '--source-provider=github',
+        `--root-directory=${flag}`,
+      ],
+      {
+        ...ORGANIZATION,
+        'GET /meta/regions': { data: [{ name: 'us-east-2', label: 'Ohio' }] },
+        'POST /applications': one(WITH_RELATIONS, [organization()]),
+        ...READ,
+      },
+    )
+
+    succeeded(run)
+    expect(run.to('POST /applications')[0]?.body).toEqual({
+      name: 'Store',
+      repository: 'laravel/store',
+      region: 'us-east-2',
+      source_control_provider_type: 'github',
+      ...sent,
+    })
+  })
+
+  it('refuses an unknown source provider before creating anything', async () => {
+    const run = await runCloud(
+      [
+        'application:create',
+        '--name=Store',
+        '--repository=laravel/store',
+        '--region=us-east-2',
+        '--source-provider=svn',
+      ],
+      {
+        ...ORGANIZATION,
+        'GET /meta/regions': { data: [{ name: 'us-east-2', label: 'Ohio' }] },
+        'POST /applications': one(WITH_RELATIONS, [organization()]),
+        ...READ,
+      },
+    )
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain('Unknown source provider [svn]')
+    expect(run.to('POST /applications')).toHaveLength(0)
   })
 
   it('sends the build command and dedicated cluster', async () => {
@@ -280,7 +334,24 @@ describe('application:update', () => {
     })
 
     succeeded(run)
+    expect(run.to('PATCH /applications/{application}')[0]?.path).toBe('/applications/app-1')
     expect(run.to('PATCH /applications/{application}')[0]?.body).toEqual({ name: 'Shop' })
+    expect(run.payload).toMatchObject({ id: 'app-1', name: 'Store' })
+  })
+
+  it('refuses an unknown source provider before sending anything', async () => {
+    const run = await runCloud(
+      ['application:update', 'app-1', '--source-provider=svn', '--force'],
+      {
+        ...ORGANIZATION,
+        ...READ,
+        'PATCH /applications/{application}': one(WITH_RELATIONS, [organization()]),
+      },
+    )
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain('Unknown source provider [svn]')
+    expect(run.to('PATCH /applications/{application}')).toHaveLength(0)
   })
 
   it('sends a GitHub Enterprise source provider', async () => {
@@ -343,7 +414,9 @@ describe('application:delete-avatar', () => {
 
     succeeded(run)
     expect(run.payload).toEqual({ message: 'Avatar deleted.' })
-    expect(run.to('DELETE /applications/{application}/avatar')).toHaveLength(1)
+    expect(
+      run.to('DELETE /applications/{application}/avatar').map((request) => request.path),
+    ).toEqual(['/applications/app-1/avatar'])
   })
 })
 
@@ -356,6 +429,9 @@ describe('application:delete', () => {
     })
 
     succeeded(run)
-    expect(run.to('DELETE /applications/{application}')).toHaveLength(1)
+    expect(run.to('DELETE /applications/{application}').map((request) => request.path)).toEqual([
+      '/applications/app-1',
+    ])
+    expect(run.payload).toEqual({ message: 'Application deleted.' })
   })
 })

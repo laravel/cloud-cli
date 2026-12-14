@@ -59,6 +59,26 @@ describe('command:run --no-interaction', () => {
     ])
   }, 20_000)
 
+  it('prints one line per status change while it waits, not one per poll', async () => {
+    const running = command('command.running')
+    const done = command('command.success', { output: 'Done.', exit_code: 0 })
+    let polls = 0
+
+    const run = await runCloud(RUN, {
+      ...READ,
+      'POST /environments/{environment}/commands': one(command('command.created')),
+      'GET /commands/{command}': () => one(polls++ === 0 ? running : done),
+    })
+
+    succeeded(run)
+    expect(run.to('GET /commands/{command}')).toHaveLength(2)
+    expect(run.json).toEqual([
+      { command_id: 'comm-1', status: 'command.running', message: 'Running' },
+      { command_id: 'comm-1', status: 'command.success', message: 'Success' },
+      expect.objectContaining({ id: 'comm-1', status: 'command.success', exitCode: 0 }),
+    ])
+  }, 20_000)
+
   it('exits non-zero when the command itself failed', async () => {
     // The run succeeded and what it ran did not, which are different things: the payload is still
     // the command, and the exit code is its outcome.

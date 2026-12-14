@@ -146,6 +146,7 @@ describe('database-user:create', () => {
     expect(masked.payload).toMatchObject({ password: expect.not.stringContaining('one-time') })
     expect(masked.stderr).toContain('--show-sensitive')
     expect(shown.payload).toMatchObject({ password: 'one-time-password' })
+    expect(shown.stderr).not.toContain('"warning":true')
   })
 
   it('refuses a database the cluster does not have, before sending anything', async () => {

@@ -434,6 +434,19 @@ describe('cache:update', () => {
     expect(run.to('PATCH /caches/{cache}')[0]?.body).toEqual({ eviction_policy: 'volatile-ttl' })
   })
 
+  it('refuses an eviction policy the API does not take, before sending', async () => {
+    const run = await runCloud(['cache:update', 'cache-1', '--eviction-policy=random', '--force'], {
+      ...ORGANIZATION,
+      ...TYPES,
+      ...READ,
+      'PATCH /caches/{cache}': one(CACHE),
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain('Unknown eviction policy [random]')
+    expect(run.to('PATCH /caches/{cache}')).toHaveLength(0)
+  })
+
   it('allows an eviction policy on ElastiCache, which is not only a Valkey setting', async () => {
     // The API allows an eviction policy on Valkey and both ElastiCache types. A Valkey-only rule
     // here refused two the API accepts.

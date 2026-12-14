@@ -640,6 +640,18 @@ describe('model-gateway:logs', () => {
     ])
   })
 
+  it('passes the sort, and leaves it to the API when none is given', async () => {
+    const routes = { ...ORGANIZATION, 'GET /model-gateway/logs': paginated([LOG]) }
+
+    const sorted = await runCloud(['model-gateway:logs', '--sort=-model'], routes)
+    const plain = await runCloud(['model-gateway:logs'], routes)
+
+    succeeded(sorted)
+    succeeded(plain)
+    expect(sorted.to('GET /model-gateway/logs')[0]?.query.get('sort')).toBe('-model')
+    expect(plain.to('GET /model-gateway/logs')[0]?.query.has('sort')).toBe(false)
+  })
+
   it('refuses a period the gateway does not offer', async () => {
     // `6h` is a resource-metrics period, not one of the gateway's.
     const run = await runCloud(['model-gateway:logs', '--period=6h'], {

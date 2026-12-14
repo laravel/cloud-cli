@@ -391,6 +391,26 @@ describe('instance:update', () => {
     expect(run.stderr).toContain('--shutdown-timeout')
   })
 
+  it('still takes the deprecated --hibernation spelling, and lets the new one win', async () => {
+    const routes = {
+      ...ORGANIZATION,
+      ...SIZES,
+      ...READ,
+      'PATCH /instances/{instance}': one(INSTANCE, [environment()]),
+    }
+
+    const old = await runCloud(['instance:update', 'inst-1', '--hibernation=15', '--force'], routes)
+    const both = await runCloud(
+      ['instance:update', 'inst-1', '--hibernation=15', '--scale-to-zero=30', '--force'],
+      routes,
+    )
+
+    succeeded(old)
+    succeeded(both)
+    expect(old.to('PATCH /instances/{instance}')[0]?.body).toEqual({ hibernation_timeout: 15 })
+    expect(both.to('PATCH /instances/{instance}')[0]?.body).toEqual({ hibernation_timeout: 30 })
+  })
+
   it('takes minutes of quiet beyond an hour, which the API sets no ceiling on', async () => {
     const run = await runCloud(['instance:update', 'inst-1', '--scale-to-zero=90', '--force'], {
       ...ORGANIZATION,

@@ -203,6 +203,25 @@ describe('the queue actions', () => {
     ['managed-queue:set-default', '/instances/{instance}/default', false],
   ] as const
 
+  it('asks the API for managed queues only when finding one by name', async () => {
+    // A page of app instances would otherwise arrive with no queue in it.
+    const run = await runCloud(
+      ['managed-queue:resume', 'emails'],
+      {
+        ...ORGANIZATION,
+        ...READ,
+        'POST /instances/{instance}/resume': one(QUEUE, [environment()]),
+      },
+      { files: { '.cloud/config.json': JSON.stringify({ environment_id: 'env-1' }) } },
+    )
+
+    succeeded(run)
+    expect(run.to('GET /environments/{environment}/instances')[0]?.query.get('filter[type]')).toBe(
+      'managed_queue',
+    )
+    expect(run.to('POST /instances/{instance}/resume')[0]?.path).toBe('/instances/inst-mq1/resume')
+  })
+
   for (const [command, route, forced] of ACTIONS) {
     it(`${command} posts to its own endpoint`, async () => {
       const run = await runCloud([command, 'inst-mq1', ...(forced ? ['--force'] : [])], {

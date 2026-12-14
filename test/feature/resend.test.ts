@@ -307,6 +307,14 @@ describe('resend:detach', () => {
     expect(run.to('DELETE /environments/{environment}/resend')).toHaveLength(0)
   })
 
+  it('refuses an environment Resend is not attached to, before detaching', async () => {
+    const run = await runCloud(['resend:detach', 'env-1', '--force'], ROUTES)
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain('Resend is not attached')
+    expect(run.to('DELETE /environments/{environment}/resend')).toHaveLength(0)
+  })
+
   it('detaches from the only environment with Resend when none is given', async () => {
     const run = await runCloud(['resend:detach', '--force'], ROUTES)
 

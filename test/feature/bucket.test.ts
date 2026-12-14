@@ -260,6 +260,20 @@ describe('bucket:update', () => {
     expect(run.error).toMatchObject({ message: expect.stringContaining('Unknown method [PATCH]') })
     expect(run.to('PATCH /buckets/{filesystem}')).toHaveLength(0)
   })
+
+  it('refuses a visibility the API does not take', async () => {
+    const run = await runCloud(['bucket:update', 'fls-1', '--visibility=secret', '--force'], {
+      ...ORGANIZATION,
+      ...READ,
+      'PATCH /buckets/{filesystem}': one(BUCKET),
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error).toMatchObject({
+      message: expect.stringContaining('Unknown visibility [secret]'),
+    })
+    expect(run.to('PATCH /buckets/{filesystem}')).toHaveLength(0)
+  })
 })
 
 describe('bucket-key:get', () => {
@@ -297,6 +311,31 @@ describe('bucket-key:create', () => {
 
     succeeded(run)
     expect(run.to('POST /buckets/{filesystem}/keys')[0]?.body).toMatchObject({ name: 'deploy' })
+  })
+
+  it('masks the secret access key in the payload unless asked', async () => {
+    // The create is the only response that carries the secret, so a JSON run is the one chance to
+    // keep it — but only when it says so.
+    const routes = { ...ORGANIZATION, ...READ, 'POST /buckets/{filesystem}/keys': one(KEY) }
+    const args = ['bucket-key:create', 'fls-1', '--name=deploy', '--permission=read_write']
+
+    const masked = await runCloud(args, routes)
+    const revealed = await runCloud([...args, '--show-sensitive'], routes)
+
+    succeeded(masked)
+    expect(masked.payload).toMatchObject({ accessKeyId: 'AKIAEXAMPLE', secretAccessKey: '*****' })
+    expect(revealed.payload).toMatchObject({ secretAccessKey: 'super-secret' })
+  })
+
+  it('refuses a permission the API does not take, before sending', async () => {
+    const run = await runCloud(
+      ['bucket-key:create', 'fls-1', '--name=deploy', '--permission=admin'],
+      { ...ORGANIZATION, ...READ, 'POST /buckets/{filesystem}/keys': one(KEY) },
+    )
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain('Unknown permission [admin]')
+    expect(run.to('POST /buckets/{filesystem}/keys')).toHaveLength(0)
   })
 })
 

@@ -516,6 +516,47 @@ describe('environment:update', () => {
     })
   })
 
+  it.each([true, false])(
+    'keeps a stored preload of %s when another HSTS setting changes',
+    async (preload) => {
+      const withHsts = res('environments', 'env-1', {
+        ...ENVIRONMENT.attributes,
+        network_settings: {
+          response_headers: {
+            hsts: { max_age: 31_536_000, include_subdomains: false, preload },
+          },
+        },
+      })
+
+      const run = await runCloud(
+        ['environment:update', 'env-1', '--hsts-include-subdomains=true', '--force'],
+        {
+          ...ORGANIZATION,
+          ...READ,
+          'GET /environments/{environment}': one(withHsts, [application()]),
+          'PATCH /environments/{environment}': one(withHsts),
+        },
+      )
+
+      succeeded(run)
+      expect(run.to('PATCH /environments/{environment}')[0]?.body).toEqual({
+        response_headers_hsts: { max_age: 31_536_000, include_subdomains: true, preload },
+      })
+    },
+  )
+
+  it.each(['', '1.5', 'soon'])('refuses --timeout=%j before sending anything', async (value) => {
+    const run = await runCloud(['environment:update', 'env-1', `--timeout=${value}`, '--force'], {
+      ...ORGANIZATION,
+      ...READ,
+      'PATCH /environments/{environment}': one(ENVIRONMENT),
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain('--timeout takes a whole number')
+    expect(run.to('PATCH /environments/{environment}')).toHaveLength(0)
+  })
+
   it('sends every HSTS setting it was given', async () => {
     const run = await runCloud(
       [
@@ -1489,6 +1530,7 @@ describe('environment:update --bucket-keys', () => {
   it.each([
     ['flsk-1', 'Invalid bucket key entry'],
     ['flsk-1:local:primary', 'Invalid bucket key entry'],
+    [':local', 'Invalid bucket key entry'],
     ['flsk-1:a:b:c', 'Invalid bucket key entry'],
     ['flsk-1:my/disk', 'Invalid disk name'],
     ['flsk-1:local:default,flsk-2:public:default', 'Only one bucket can be the default disk'],
