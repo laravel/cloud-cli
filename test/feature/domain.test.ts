@@ -224,6 +224,19 @@ describe('domain:verify', () => {
     succeeded(run)
     expect(run.to('POST /domains/{domain}/verify')).toHaveLength(1)
   })
+
+  it('exits 1 when the API will not verify it yet', async () => {
+    const run = await runCloud(['domain:verify', 'domain-1'], {
+      ...ORGANIZATION,
+      ...READ,
+      'POST /domains/{domain}/verify': {
+        status: 422,
+        body: { message: 'The DNS records are not ready.', errors: {} },
+      },
+    })
+
+    expect(run.exitCode).toBe(1)
+  })
 })
 
 describe('domain:delete', () => {
