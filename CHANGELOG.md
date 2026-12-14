@@ -1,6 +1,6 @@
 # Release Notes
 
-## [Unreleased](https://github.com/laravel/cloud-cli-php/compare/v0.8.12...main)
+## [Unreleased](https://github.com/laravel/cloud-cli-php/compare/v0.8.13...main)
 
 ### Breaking
 
@@ -18,6 +18,17 @@
 - `deploy` exits 1 when the deployment is cancelled, where it used to report it deployed and exit 0. `deploy:monitor` exits 1 when the deployment it watched failed or was cancelled.
 - Headless `ship` creates a database cluster only for a Laravel app, or when `--database` or `--database-preset` names one, where it used to create one for every stack. `--database=none` skips it.
 - `database-cluster`, `deployment`, `environment` and `instance` no longer publish `updatedAt`. The API never sends it for these resources, so it was always `null`.
+
+## [v0.8.13](https://github.com/laravel/cloud-cli-php/compare/v0.8.12...v0.8.13) - 2026-12-14
+
+### What's Changed
+
+* Break default region ties by the newest application by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/101
+* Offer only added variables when shipping Laravel Go and Laravel Rust apps by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/102
+* Ask what to do when ship's database name is taken by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/103
+* Upgrade Baton to 0.1.4 by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/104
+
+**Full Changelog**: https://github.com/laravel/cloud-cli/compare/v0.8.12...v0.8.13
 
 ## [v0.8.12](https://github.com/laravel/cloud-cli-php/compare/v0.8.11...v0.8.12) - 2026-12-14
 
