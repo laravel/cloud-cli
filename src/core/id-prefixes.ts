@@ -3,9 +3,6 @@
  * (`depl-`, `fls-`, `scrt-`, `comm-`, `process-`), and `ws-`/`wsa-` differ by one character, so
  * these are read off the API, never guessed. A wrong prefix fails quietly: the id fetch is skipped
  * and the slower list path still mostly works.
- *
- * `db-` does not match reality — a database cluster's id is Neon's, `bold-queen-47039674`. Left as
- * it is, because the fallback finds it by id anyway.
  */
 
 export const ID_PREFIX = {
@@ -28,6 +25,14 @@ export const ID_PREFIX = {
   websocketApplication: 'wsa-',
   websocketCluster: 'ws-',
 } as const
+
+/**
+ * A database cluster's id is `db-` plus a UUID, except an older Serverless Postgres cluster's, which
+ * is Neon's: `bold-queen-47039674`. Since clusters are found by `filter[name]`, an id this misses is
+ * searched as a name and never found.
+ */
+export const isDatabaseClusterId = (identifier: string): boolean =>
+  identifier.startsWith(ID_PREFIX.databaseCluster) || /^[a-z]+-[a-z]+-\d{8}$/.test(identifier)
 
 /** A database is identified by a numeric id, so its resolver tests rather than prefixes. */
 export const isDatabaseId = (identifier: string): boolean =>
