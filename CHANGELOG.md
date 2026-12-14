@@ -1,6 +1,6 @@
 # Release Notes
 
-## [Unreleased](https://github.com/laravel/cloud-cli-php/compare/v0.8.11...main)
+## [Unreleased](https://github.com/laravel/cloud-cli-php/compare/v0.8.12...main)
 
 ### Breaking
 
@@ -18,6 +18,25 @@
 - `deploy` exits 1 when the deployment is cancelled, where it used to report it deployed and exit 0. `deploy:monitor` exits 1 when the deployment it watched failed or was cancelled.
 - Headless `ship` creates a database cluster only for a Laravel app, or when `--database` or `--database-preset` names one, where it used to create one for every stack. `--database=none` skips it.
 - `database-cluster`, `deployment`, `environment` and `instance` no longer publish `updatedAt`. The API never sends it for these resources, so it was always `null`.
+
+## [v0.8.12](https://github.com/laravel/cloud-cli-php/compare/v0.8.11...v0.8.12) - 2026-12-14
+
+### What's Changed
+
+* Sync model gateway keys: publish spend, remaining budget and reset time by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/87
+* Sync WebSockets: activity timeout of 30-60s, max connections not an enum by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/88
+* Bump [@oclif](https://github.com/oclif)/core from 5.1.16 to 5.1.17 in the npm group by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/cloud-cli/pull/89
+* Sync caches: publish the ElastiCache public endpoint status by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/94
+* Sync dedicated clusters: accept the decommissioning status by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/90
+* Bump the npm group with 2 updates by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/cloud-cli/pull/92
+* Ignore major [@types](https://github.com/types)/node bumps by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/96
+* Bump [@types](https://github.com/types)/node from 22.20.2 to 22.20.8 in the npm group by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/cloud-cli/pull/97
+* Mutation audit 2026-12-14 by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/95
+* Read mutation survivors from the report, not Stryker's output by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/98
+* Act on the first mutation audit's proposals by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/99
+* Find Serverless Postgres clusters by their Neon id by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/100
+
+**Full Changelog**: https://github.com/laravel/cloud-cli/compare/v0.8.11...v0.8.12
 
 ## [v0.8.11](https://github.com/laravel/cloud-cli-php/compare/v0.8.10...v0.8.11) - 2026-12-10
 
