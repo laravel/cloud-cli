@@ -155,6 +155,14 @@ describe('detectProject', () => {
       ])
     })
 
+    it('recognizes Laravel Go by its framework module', async () => {
+      const project = await detectProject(
+        checkout({ 'go.mod': 'module app\n\ngo 1.27\n\nrequire go.laravel.com v0.3.1\n' }),
+      )
+
+      expect(project).toMatchObject({ runtime: 'go', framework: 'laravel-go' })
+    })
+
     it('has no version when go.mod has no directive', async () => {
       const project = await detectProject(checkout({ 'go.mod': 'module example.com/app\n' }))
 
@@ -312,6 +320,14 @@ describe('detectProject', () => {
         'serde',
         'tokio',
       ])
+    })
+
+    it('recognizes Laravel Rust before the web framework under it', async () => {
+      const project = await detectProject(
+        checkout({ 'Cargo.toml': '[dependencies]\naxum = "0.8"\nlaravel-rust = "0.3"\n' }),
+      )
+
+      expect(project).toMatchObject({ runtime: 'rust', framework: 'laravel-rust' })
     })
 
     it('is still Rust when Cargo.toml cannot be parsed', async () => {

@@ -14,6 +14,8 @@ export type Runtime = 'php' | 'node' | 'bun' | 'deno' | 'go' | 'python' | 'ruby'
 
 export type Framework =
   | 'laravel'
+  | 'laravel-go'
+  | 'laravel-rust'
   | 'symfony'
   | 'nextjs'
   | 'nuxt'
@@ -48,13 +50,14 @@ export type Project = {
  * also pulls in Express is still a Next.js app.
  */
 const FRAMEWORKS: Record<
-  'php' | 'js' | 'python' | 'ruby' | 'rust',
+  'php' | 'go' | 'js' | 'python' | 'ruby' | 'rust',
   ReadonlyArray<[Framework, readonly string[]]>
 > = {
   php: [
     ['laravel', ['laravel/framework']],
     ['symfony', ['symfony/framework-bundle']],
   ],
+  go: [['laravel-go', ['go.laravel.com']]],
   js: [
     ['nextjs', ['next']],
     ['nuxt', ['nuxt']],
@@ -69,6 +72,7 @@ const FRAMEWORKS: Record<
   ],
   ruby: [['rails', ['rails', 'railties']]],
   rust: [
+    ['laravel-rust', ['laravel-rust']],
     ['axum', ['axum']],
     ['actix', ['actix-web']],
     ['rocket', ['rocket']],
@@ -146,7 +150,7 @@ async function detect(root: string): Promise<Project | null> {
   if (has('go.mod')) {
     const goMod = files.get('go.mod') ?? ''
 
-    return build(root, 'go', goModules(goMod), null, goDirective(goMod))
+    return build(root, 'go', goModules(goMod), 'go', goDirective(goMod))
   }
 
   if (has('Cargo.toml')) {

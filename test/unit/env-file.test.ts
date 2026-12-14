@@ -1,4 +1,4 @@
-import { mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vite-plus/test'
@@ -70,6 +70,15 @@ describe('customVariables', () => {
     )
 
     expect(variables).toEqual({ STRIPE_KEY: 'sk_test_1' })
+  })
+
+  it('drops a blank value, whatever the key', async () => {
+    const variables = await offered(
+      { '.env': 'STRIPE_KEY=\nSTRIPE_SECRET=""\nSENTRY_DSN=https://k@o1.ingest.sentry.io/1\n' },
+      project('php', 'laravel'),
+    )
+
+    expect(variables).toEqual({ SENTRY_DSN: 'https://k@o1.ingest.sentry.io/1' })
   })
 
   it('drops a value that points at the local machine, whatever the key', async () => {
@@ -163,6 +172,26 @@ describe('customVariables', () => {
     )
 
     expect(variables).toEqual({ SECRET_KEY_BASE: 'abc', RAILS_MASTER_KEY: 'def' })
+  })
+
+  it.each([
+    ['go', 'laravel-go'],
+    ['rust', 'laravel-rust'],
+  ] as const)('subtracts the %s starter kit’s stock keys', async (runtime, framework) => {
+    const stock = readFileSync(
+      join(import.meta.dirname, `fixtures/${framework}.env.example`),
+      'utf8',
+    )
+    const env = {
+      '.env': `${stock}\nPORT=8000\nSTRIPE_KEY=sk_test_1\nSLACK_BOT_TOKEN=xoxb-1\nTELNYX_KEY=KEY1\nSMS_FROM=+15550100\nRESEND_API_KEY=re_1\n`,
+    }
+
+    expect(await offered(env, project(runtime, framework))).toEqual({
+      STRIPE_KEY: 'sk_test_1',
+      SLACK_BOT_TOKEN: 'xoxb-1',
+      TELNYX_KEY: 'KEY1',
+      SMS_FROM: '+15550100',
+    })
   })
 
   it('drops the port on Rust, and Rocket’s own address and port', async () => {
