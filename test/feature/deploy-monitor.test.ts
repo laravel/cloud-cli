@@ -118,6 +118,25 @@ describe('deploy:monitor --no-interaction', () => {
     expect(run.exitCode).toBe(1)
   }, 20_000)
 
+  it('fails with a deployment that was cancelled while it watched', async () => {
+    const run = await runCloud(
+      ['deploy:monitor', 'app-1', 'production'],
+      {
+        ...READ,
+        'GET /environments/{environment}/deployments': many(
+          [deployment('build.running')],
+          [environment()],
+        ),
+        'GET /deployments/{deployment}': one(deployment('cancelled'), [environment()]),
+      },
+      { repo: 'laravel/store' },
+    )
+
+    expect(run.json.at(-1)).toMatchObject({ deployment_id: 'depl-1', status: 'cancelled' })
+    expect(run.json.at(-1)).not.toHaveProperty('failed_step')
+    expect(run.exitCode).toBe(1)
+  }, 20_000)
+
   it('ignores a deployment that was already over before it started watching', async () => {
     // Otherwise a monitor opened on a quiet environment reports yesterday's deployment as though
     // it had just landed.
@@ -152,4 +171,15 @@ describe('deploy:monitor --no-interaction', () => {
     // It still asked once. A timeout of zero is "do not wait", not "do not look".
     expect(run.to('GET /environments/{environment}/deployments')).toHaveLength(1)
   })
+
+  it('reads --timeout in seconds, so a one-second wait looks again', async () => {
+    const run = await runCloud(
+      ['deploy:monitor', 'app-1', 'production', '--timeout=1'],
+      { ...READ, 'GET /environments/{environment}/deployments': many([], [environment()]) },
+      { repo: 'laravel/store' },
+    )
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.to('GET /environments/{environment}/deployments')).toHaveLength(2)
+  }, 20_000)
 })
