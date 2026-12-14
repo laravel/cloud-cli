@@ -81,6 +81,74 @@ const LARAVEL_ENV_KEYS: ReadonlySet<string> = new Set([
 ])
 
 /**
+ * The `.env.example` that Laravel Go and Laravel Rust ship, which is one file in two copies, plus
+ * the port Cloud sets on every Go and Rust app. It dates the same way Laravel's does. The Slack,
+ * Telnyx and SMS sender credentials stay on offer: Cloud has nothing to inject for them.
+ */
+const LARAVEL_GO_RUST_ENV_KEYS: ReadonlySet<string> = new Set([
+  'APP_NAME',
+  'APP_ENV',
+  'APP_KEY',
+  'APP_DEBUG',
+  'APP_URL',
+  'LOG_CHANNEL',
+  'LOG_LEVEL',
+  'DB_CONNECTION',
+  'DATABASE_URL',
+  'DB_READ_HOSTS',
+  'DB_STICKY',
+  'SESSION_DRIVER',
+  'SESSION_CONNECTION',
+  'SESSION_TABLE',
+  'SESSION_LIFETIME',
+  'SESSION_ENCRYPT',
+  'REDIS_URL',
+  'REDIS_DB',
+  'REDIS_CACHE_DB',
+  'CACHE_STORE',
+  'DB_CACHE_CONNECTION',
+  'DB_CACHE_TABLE',
+  'DB_CACHE_LOCK_CONNECTION',
+  'DB_CACHE_LOCK_TABLE',
+  'QUEUE_CONNECTION',
+  'DB_QUEUE_CONNECTION',
+  'DB_QUEUE_TABLE',
+  'DB_QUEUE',
+  'DB_QUEUE_FAILED_CONNECTION',
+  'DB_QUEUE_FAILED_TABLE',
+  'REDIS_QUEUE_CONNECTION',
+  'REDIS_QUEUE',
+  'SQS_PREFIX',
+  'SQS_QUEUE',
+  'SQS_SUFFIX',
+  'INERTIA_SSR',
+  'BCRYPT_ROUNDS',
+  'BROADCAST_CONNECTION',
+  'REVERB_APP_ID',
+  'REVERB_APP_KEY',
+  'REVERB_APP_SECRET',
+  'REVERB_HOST',
+  'REVERB_PORT',
+  'REVERB_SCHEME',
+  'VITE_REVERB_APP_KEY',
+  'VITE_REVERB_HOST',
+  'VITE_REVERB_PORT',
+  'VITE_REVERB_SCHEME',
+  'FILESYSTEM_DISK',
+  'MAIL_MAILER',
+  'MAIL_FROM_ADDRESS',
+  'MAIL_FROM_NAME',
+  'RESEND_API_KEY',
+  'AWS_ACCESS_KEY_ID',
+  'AWS_SECRET_ACCESS_KEY',
+  'AWS_DEFAULT_REGION',
+  'AWS_BUCKET',
+  'AWS_USE_PATH_STYLE_ENDPOINT',
+  'SMS_SENDER',
+  'PORT',
+])
+
+/**
  * Parses the subset of dotenv this needs: `KEY=value`, with optional quotes and `export`.
  *
  * Not a general dotenv implementation — no interpolation, no multi-line values. A file it cannot
@@ -157,6 +225,9 @@ function stockKeys(project: Project | null): ReadonlySet<string> {
       return new Set(['FLASK_APP', 'FLASK_DEBUG'])
     case 'rails':
       return RAILS_ENV_KEYS
+    case 'laravel-go':
+    case 'laravel-rust':
+      return LARAVEL_GO_RUST_ENV_KEYS
     case 'rocket':
       // Rocket reads its own address and port, and Cloud sets both.
       return new Set(['PORT', 'ROCKET_ADDRESS', 'ROCKET_PORT'])
@@ -269,7 +340,10 @@ export async function localVariables(
   return variables
 }
 
-/** What someone added on top of the framework's starter, with nothing that only works locally. */
+/**
+ * What someone added on top of the framework's starter, with nothing that only works locally. A
+ * blank value is a placeholder, and sending it would only set an empty variable on Cloud.
+ */
 export async function customVariables(
   root: string,
   project: Project | null,
@@ -278,7 +352,7 @@ export async function customVariables(
   const variables = await localVariables(root, project)
 
   for (const [key, value] of variables) {
-    if (stock.has(key) || pointsAtLocalMachine(value)) {
+    if (value === '' || stock.has(key) || pointsAtLocalMachine(value)) {
       variables.delete(key)
     }
   }
