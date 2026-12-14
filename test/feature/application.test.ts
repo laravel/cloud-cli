@@ -323,6 +323,62 @@ describe('application:create', () => {
     expect(run.exitCode).toBe(5)
     expect(run.error?.message).toBe('Name: too short')
   })
+
+  const existing = (id: string, region: string, createdAt: string) =>
+    res('applications', id, { name: id, slug: id, region, created_at: createdAt })
+
+  it.each([
+    [
+      'the region most applications use',
+      [
+        existing('app-1', 'us-east-2', '2025-01-01T00:00:00.000000Z'),
+        existing('app-2', 'us-east-2', '2025-02-01T00:00:00.000000Z'),
+        existing('app-3', 'eu-west-1', '2025-03-01T00:00:00.000000Z'),
+      ],
+      'us-east-2',
+    ],
+    [
+      'the newest application’s region on a tie',
+      [
+        existing('app-1', 'us-east-2', '2025-01-01T00:00:00.000000Z'),
+        existing('app-2', 'eu-west-1', '2025-02-01T00:00:00.000000Z'),
+        existing('app-3', 'us-east-2', '2025-03-01T00:00:00.000000Z'),
+        existing('app-4', 'eu-west-1', '2025-04-01T00:00:00.000000Z'),
+      ],
+      'eu-west-1',
+    ],
+    [
+      'the newest application’s region on a tie, whatever order the API lists them in',
+      [
+        existing('app-3', 'eu-west-1', '2025-03-01T00:00:00.000000Z'),
+        existing('app-1', 'us-east-2', '2025-01-01T00:00:00.000000Z'),
+        existing('app-4', 'us-east-2', '2025-04-01T00:00:00.000000Z'),
+        existing('app-2', 'eu-west-1', '2025-02-01T00:00:00.000000Z'),
+      ],
+      'us-east-2',
+    ],
+    ['us-east-2 with no applications', [], 'us-east-2'],
+  ])('defaults to %s', async (_, applications, region) => {
+    const run = await runCloud(
+      [
+        'application:create',
+        '--name=Store',
+        '--repository=laravel/store',
+        '--source-provider=github',
+      ],
+      {
+        ...ORGANIZATION,
+        'GET /meta/regions': { data: [{ name: 'us-east-2', label: 'Ohio' }] },
+        'GET /applications': many(applications),
+        'POST /applications': one(WITH_RELATIONS, [organization()]),
+        'GET /applications/{application}': one(WITH_RELATIONS, [organization()]),
+      },
+    )
+
+    succeeded(run)
+    expect(run.to('POST /applications')[0]?.body).toMatchObject({ region })
+    expect(run.payload).toMatchObject({ id: 'app-1' })
+  })
 })
 
 describe('application:update', () => {

@@ -6,9 +6,10 @@ import { oneOf } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '@laravel/baton/oclif'
 import { fetchRegions } from '../../core/regions.js'
+import { defaultRegion } from '../../core/default-region.js'
 import { CloudError } from '../../core/errors.js'
 import { ApplicationModel, applicationUrl } from '../../models/application.js'
-import { resolveApplication } from '../../core/resolvers.js'
+import { resolveApplication, type ResolverContext } from '../../core/resolvers.js'
 import type { Ui } from '../../ui/headless.js'
 import type { Application } from '../../models/types.js'
 
@@ -85,9 +86,9 @@ export default class ApplicationCreate extends CloudCommand {
           ui.select({
             label: 'Region',
             options: regions,
-            defaultValue: current ?? (await this.defaultRegion(ui, client)),
+            defaultValue: current ?? (await this.defaultRegion(context)),
           }),
-        fallback: () => this.defaultRegion(ui, client),
+        fallback: () => this.defaultRegion(context),
       })
 
       // Never asked for, but declared so a rejection can name the value we sent.
@@ -171,31 +172,9 @@ export default class ApplicationCreate extends CloudCommand {
     })
   }
 
-  /**
-   * Whichever region the organization already uses most, since a new application almost always
-   * belongs beside the others. Falls back to `us-east-1`.
-   */
-  protected async defaultRegion(ui: Ui, client: CloudClient): Promise<string> {
-    if (this.chosenRegion !== undefined) {
-      return this.chosenRegion
-    }
-
-    // The first page only, as in `default-region.ts`: a fair sample, and not worth a walk.
-    const { data } = await ui.spin('Fetching applications...', () => client.GET('/applications'))
-
-    const counts = new Map<string, number>()
-
-    for (const resource of data?.data ?? []) {
-      const region = resource.attributes?.region
-
-      if (region !== undefined) {
-        counts.set(region, (counts.get(region) ?? 0) + 1)
-      }
-    }
-
-    const [most] = [...counts.entries()].sort(([, a], [, b]) => b - a)
-
-    this.chosenRegion = most?.[0] ?? 'us-east-2'
+  /** Memoized, so a retry after a 422 doesn't fetch the applications again. */
+  protected async defaultRegion(context: ResolverContext): Promise<string> {
+    this.chosenRegion ??= await defaultRegion(context)
 
     return this.chosenRegion
   }
