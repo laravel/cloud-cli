@@ -86,6 +86,30 @@ const TYPES = {
   },
 }
 
+// Older Serverless Postgres clusters carry Neon's id rather than `db-` and a UUID.
+const NEON = res('databases', 'sweet-leaf-47039674', {
+  ...CLUSTER.attributes,
+  name: 'hybrid',
+  type: 'neon_serverless_postgres',
+})
+
+// Two clusters, so nothing is picked by default, and a list that honors `filter[name]` as the API
+// does: an id searched as a name matches nothing.
+const NEON_ROUTES = {
+  ...ORGANIZATION,
+  'GET /databases/clusters': (request: { query: URLSearchParams }) => {
+    const name = request.query.get('filter[name]')
+
+    return many(
+      [CLUSTER, NEON].filter(
+        (cluster) => name === null || String(cluster.attributes?.name).includes(name),
+      ),
+    )
+  },
+  'GET /databases/clusters/{database}': one(NEON),
+  'GET /databases/clusters/{database}/databases': many([SCHEMA]),
+}
+
 const READ = {
   'GET /databases/clusters': many([CLUSTER]),
   'GET /databases/clusters/{database}': one(CLUSTER),
@@ -110,6 +134,26 @@ describe('database-cluster:get', () => {
       // without it.
       connection: { host: 'db.internal', username: 'forge', password: '*****' },
     })
+  })
+
+  it('finds a Serverless Postgres cluster by its Neon id, which has no prefix', async () => {
+    const run = await runCloud(['database-cluster:get', NEON.id], NEON_ROUTES)
+
+    succeeded(run)
+    expect(run.payload).toMatchObject({ id: NEON.id, name: 'hybrid' })
+    expect(run.to('GET /databases/clusters/{database}')[0]?.path).toBe(
+      `/databases/clusters/${NEON.id}`,
+    )
+  })
+
+  it('lists the databases in a cluster named by its Neon id', async () => {
+    const run = await runCloud(['database:list', NEON.id], NEON_ROUTES)
+
+    succeeded(run)
+    expect(run.payload).toMatchObject([{ id: '4021' }])
+    expect(run.to('GET /databases/clusters/{database}/databases')[0]?.path).toBe(
+      `/databases/clusters/${NEON.id}/databases`,
+    )
   })
 
   it('publishes the dedicated cluster a database cluster runs on', async () => {

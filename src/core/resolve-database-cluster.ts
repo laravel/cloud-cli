@@ -3,7 +3,7 @@ import type { Page } from '@laravel/baton/core'
 import { pageQuery, toPage } from '../api/pages.js'
 import { DatabaseClusterModel } from '../models/database-cluster.js'
 import type { DatabaseCluster } from '../models/types.js'
-import { ID_PREFIX } from './id-prefixes.js'
+import { isDatabaseClusterId } from './id-prefixes.js'
 import { resolver } from './resolve.js'
 import type { ResolverContext } from './resolvers.js'
 
@@ -65,7 +65,7 @@ export const resolveDatabaseCluster = resolver<DatabaseCluster>({
     identifier: 'database cluster ID or name',
     available: 'clusters',
   },
-  isId: (identifier) => identifier.startsWith(ID_PREFIX.databaseCluster),
+  isId: isDatabaseClusterId,
   id: (cluster) => cluster.id,
   name: (cluster) => cluster.name,
   fetchOne,
