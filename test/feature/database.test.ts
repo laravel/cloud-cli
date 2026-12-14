@@ -343,6 +343,35 @@ describe('database-cluster:create', () => {
     expect(sent(run)?.['name']).toBe('db')
   })
 
+  it('defaults to the newest version, whatever order the API listed them in', async () => {
+    const unordered = {
+      'GET /databases/types': {
+        data: RECORDED_TYPES['GET /databases/types'].data.map((type) =>
+          type.type === 'laravel_mysql' ? { ...type, versions: ['8.4', '5.7', '8.0'] } : type,
+        ),
+      },
+    }
+
+    const run = await runCloud(
+      ['database-cluster:create', '--name=primary', '--type=laravel_mysql', '--region=us-east-2'],
+      { ...CREATE, ...unordered },
+    )
+
+    succeeded(run)
+    expect(sent(run)?.['version']).toBe('8.4')
+  })
+
+  it('refuses a region the type is not offered in, before creating', async () => {
+    const run = await runCloud(
+      ['database-cluster:create', '--name=primary', '--type=laravel_mysql', '--region=mars-1'],
+      CREATE,
+    )
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain('Unknown region [mars-1]')
+    expect(run.to('POST /databases/clusters')).toHaveLength(0)
+  })
+
   it('refuses a retired type, pointing at the version flag', async () => {
     const run = await create('--type=laravel_mysql_84')
 
