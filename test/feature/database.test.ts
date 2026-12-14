@@ -625,6 +625,30 @@ describe('database-snapshot:create and :get', () => {
       completedAt: '2026-01-02T03:14:05.000000Z',
     })
   })
+
+  it('emits the re-fetched snapshot, not the listed summary, when found by name', async () => {
+    const listed = res('databaseSnapshots', 'snap-1', {
+      name: 'nightly',
+      created_at: '2026-01-02T03:04:05.000000Z',
+    })
+
+    const run = await runCloud(['database-snapshot:get', 'db-1', 'nightly'], {
+      ...ORGANIZATION,
+      ...READ,
+      'GET /databases/clusters/{database}/snapshots': many([listed]),
+    })
+
+    succeeded(run)
+    expect(run.to('GET /database-snapshots/{databaseSnapshot}')[0]?.path).toBe(
+      '/database-snapshots/snap-1',
+    )
+    expect(run.payload).toMatchObject({
+      id: 'snap-1',
+      name: 'nightly',
+      status: 'available',
+      createdAt: '2026-01-02T03:04:05.000000Z',
+    })
+  })
 })
 
 describe('database-restore:create', () => {
