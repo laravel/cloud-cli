@@ -60,16 +60,14 @@ describe('command:run --no-interaction', () => {
   }, 20_000)
 
   it('prints one line per status change while it waits, not one per poll', async () => {
-    const answers = [
-      command('command.running'),
-      command('command.success', { output: 'Done.', exit_code: 0 }),
-    ]
+    const running = command('command.running')
+    const done = command('command.success', { output: 'Done.', exit_code: 0 })
     let polls = 0
 
     const run = await runCloud(RUN, {
       ...READ,
       'POST /environments/{environment}/commands': one(command('command.created')),
-      'GET /commands/{command}': () => one(answers[Math.min(polls++, answers.length - 1)]),
+      'GET /commands/{command}': () => one(polls++ === 0 ? running : done),
     })
 
     succeeded(run)
