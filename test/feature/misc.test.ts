@@ -318,6 +318,22 @@ describe('repo:config', () => {
       application_id: 'app-1',
     })
   })
+
+  it('refuses an application it cannot find, and writes nothing', async () => {
+    const run = await runCloud(
+      ['repo:config', 'app-nope'],
+      {
+        ...ORGANIZATION,
+        'GET /applications': many([application()], [organization()]),
+        'GET /applications/{application}': { data: application(), included: [organization()] },
+      },
+      { git: true },
+    )
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain('Unable to resolve application [app-nope]')
+    expect(run.text('.cloud/config.json')).toBeNull()
+  })
 })
 
 describe('auth:token --list', () => {
