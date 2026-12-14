@@ -1,8 +1,9 @@
 import { Args } from '@oclif/core'
 import { CloudApiError } from '../../api/errors.js'
 import { CloudCommand } from '../../core/cloud-command.js'
+import { CloudError } from '../../core/errors.js'
 import { cli } from '@laravel/baton/oclif'
-import { CommandExit, EXIT_CODES } from '@laravel/baton/core'
+import { EXIT_CODES } from '@laravel/baton/core'
 import { resolveDomain } from '../../core/resolve-domain.js'
 import { DomainModel } from '../../models/domain.js'
 
@@ -40,9 +41,10 @@ export default class DomainVerify extends CloudCommand {
         throw error
       }
 
-      ui.error(`Could not verify the domain: ${error.message}`)
-
-      throw new CommandExit(EXIT_CODES.failure)
+      throw new CloudError(`Could not verify the domain: ${error.message}`, {
+        cause: error,
+        exitCode: EXIT_CODES.failure,
+      })
     }
   }
 }

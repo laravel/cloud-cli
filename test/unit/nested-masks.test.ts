@@ -23,11 +23,14 @@ async function loadModels(): Promise<Loaded[]> {
   return loaded
 }
 
+// Loaded at collection, not inside the test: Stryker counts module code a test imports as that
+// test's coverage, so `ignoreStatic` would keep every model's top-level mutants and run them here.
+const models = await loadModels()
+
 // A model without its own `mask` prints whatever it nests as is, which is how `instance:get`
 // came to print its environment's variables in the clear.
 describe('a model that nests a masked model', () => {
-  it('passes the nested value through that model’s mask', async () => {
-    const models = await loadModels()
+  it('passes the nested value through that model’s mask', () => {
     const masked = models.filter((model) => model.masks).map((model) => model.name)
     const files = [...new Set(models.map((model) => model.file))]
 

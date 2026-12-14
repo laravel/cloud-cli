@@ -694,6 +694,13 @@ costly bugs have been.
 - Run directories are deleted only at process exit; removing one kills Vite's esbuild service.
 - **Use `succeeded(run)`**, not `expect(run.exitCode).toBe(0)`; it prints stderr and the unmatched
   requests.
+- **A write's test asserts `run.payload` as well as the request body.** Emitting the result is
+  half of what a write does, and a dropped `respond` passes every body assertion; the first
+  mutation audit found that in 41 commands.
+- **Every refusal before a request has a test**: the exit code, and `run.to(route)` empty. Skipping
+  an untested refusal sends the request anyway, or an emptied body.
+- **`runCloud` fails any request with an unfilled path parameter.** openapi-fetch leaves a missing
+  one in the URL as `{name}`, which every route pattern matches, so `params: {}` passed tests.
 - `audit:commands` exempts six commands, with reasons: the three that open a browser, `auth`,
   `completions` and `skills:install`.
 - **Human output has no tests, deliberately.** The contract is pinned; the look still moves.
@@ -708,6 +715,9 @@ API four times.
 
 - `test/unit/database-schemas.json` is a recording of `/databases/types`. Never hand-edit it.
 - **A test calls the real mapping**, never a copy of it (`toConfigField` is exported for this).
+- **A list fixture leaves out what the real list leaves out.** Where a command re-fetches after a
+  list because the list is a summary, serving the full record from both routes lets emitting the
+  summary pass.
 - `test/unit/sealed-box.test.ts` opens each box with libsodium through `php -r`; nothing can open
   its own sealed box.
 - A path only reachable in a TTY (a `*:list` hand-off) can't be feature-tested headlessly;

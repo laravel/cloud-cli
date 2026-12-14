@@ -225,7 +225,7 @@ describe('domain:verify', () => {
     expect(run.to('POST /domains/{domain}/verify')).toHaveLength(1)
   })
 
-  it('exits 1 when the API will not verify it yet', async () => {
+  it("exits 1 with the API's reason when it will not verify it yet", async () => {
     const run = await runCloud(['domain:verify', 'domain-1'], {
       ...ORGANIZATION,
       ...READ,
@@ -236,6 +236,9 @@ describe('domain:verify', () => {
     })
 
     expect(run.exitCode).toBe(1)
+    expect(run.error).toMatchObject({
+      message: expect.stringContaining('The DNS records are not ready.') as unknown,
+    })
   })
 })
 

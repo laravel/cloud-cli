@@ -173,6 +173,20 @@ export async function runCloud(
       .filter((line) => line.trim().startsWith('{') || line.trim().startsWith('['))
       .map((line) => JSON.parse(line) as unknown)
 
+    // openapi-fetch leaves a path parameter it was never given in the URL as `{name}`, and every
+    // route pattern matches it, so `params: {}` would otherwise pass any test that names the route.
+    const unfilled = api.requests.filter((request) =>
+      /\{[^/}]*\}/.test(decodeURIComponent(request.path)),
+    )
+
+    if (unfilled.length > 0) {
+      throw new Error(
+        `A request went out with an unfilled path parameter: ${unfilled
+          .map((request) => `${request.method} ${decodeURIComponent(request.path)}`)
+          .join(', ')}`,
+      )
+    }
+
     return {
       json,
       payload: json[0],
