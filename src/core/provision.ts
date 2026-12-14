@@ -230,6 +230,69 @@ export async function createSchema(
   return DatabaseModel.fromResource(data.data)
 }
 
+/**
+ * The database to attach on a cluster someone picked: the name `ship` derives, unless the cluster
+ * already holds a database by that name. Then it is that database, or a new one under a name they
+ * type, since Cloud refuses a second database with the same name on one cluster.
+ */
+export async function pickSchema(
+  ui: Pick<Ui, 'select' | 'text'>,
+  cluster: DatabaseCluster,
+  name: string,
+): Promise<Database | string> {
+  const existing = cluster.schemas.find((schema) => schema.name === name)
+
+  if (existing === undefined) {
+    return name
+  }
+
+  const choice = await ui.select({
+    label: 'Database',
+    options: [
+      { value: 'new', label: 'Create a new database' },
+      { value: 'existing', label: `Use ${name}` },
+    ],
+  })
+
+  if (choice === 'existing') {
+    return existing
+  }
+
+  const taken = cluster.schemas.map((schema) => schema.name)
+
+  return ui.text({
+    label: 'Database name',
+    defaultValue: freeName(name, taken),
+    required: true,
+    validate: (value) => schemaNameProblem(value, taken),
+  })
+}
+
+function freeName(name: string, taken: readonly string[]): string {
+  let suffix = 2
+
+  while (taken.includes(`${name}_${suffix}`)) {
+    suffix += 1
+  }
+
+  return `${name}_${suffix}`
+}
+
+/** The rules `StoreDatabaseSchemaRequest` applies to a name, with the cluster's own names as taken. */
+export function schemaNameProblem(name: string, taken: readonly string[]): string | undefined {
+  if (!/^[a-z0-9_-]+$/.test(name)) {
+    return 'Must contain only lowercase letters, numbers, hyphens and underscores'
+  }
+
+  if (name.length < 2 || name.length > 40) {
+    return 'Must be between 2 and 40 characters'
+  }
+
+  return taken.includes(name)
+    ? `A database named ${name} already exists on this cluster`
+    : undefined
+}
+
 /** At the smallest tier the plan offers: nothing has said it needs more. */
 export async function createWebsocketCluster(
   context: ResolverContext,
