@@ -27,9 +27,9 @@ export const ID_PREFIX = {
 } as const
 
 /**
- * A database cluster's id is `db-` plus a UUID, except an older Serverless Postgres cluster's, which
- * is Neon's: `bold-queen-47039674`. Since clusters are found by `filter[name]`, an id this misses is
- * searched as a name and never found.
+ * A database cluster's id is `db-` plus a UUID, or for some Serverless Postgres clusters Neon's own:
+ * `bold-queen-47039674`. Cloud still creates both. Since clusters are found by `filter[name]`, an
+ * id this misses is searched as a name and never found.
  */
 export const isDatabaseClusterId = (identifier: string): boolean =>
   identifier.startsWith(ID_PREFIX.databaseCluster) || /^[a-z]+-[a-z]+-\d{8}$/.test(identifier)
