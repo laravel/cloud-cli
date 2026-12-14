@@ -69,6 +69,24 @@ describe('background-process:get', () => {
     })
   })
 
+  it('reads a false setting stored as a string, and a blank number as absent', async () => {
+    const stored = res(
+      'backgroundProcesses',
+      'process-1',
+      { ...PROCESS.attributes, config: { force: 'false', tries: '', sleep: ' ' } },
+      { instance: rel('instances', 'inst-1') },
+    )
+
+    const run = await runCloud(['background-process:get', 'process-1'], {
+      ...ORGANIZATION,
+      ...READ,
+      'GET /background-processes/{backgroundProcess}': one(stored, [INSTANCE]),
+    })
+
+    succeeded(run)
+    expect(run.payload).toMatchObject({ force: false, tries: null, sleep: null })
+  })
+
   it('asks for the instance the model reads', async () => {
     const run = await runCloud(['background-process:get', 'process-1'], {
       ...ORGANIZATION,
@@ -114,7 +132,12 @@ describe('background-process:create', () => {
       queue: 'default',
       tries: 3,
       timeout: 60,
+      force: false,
     })
+    expect(run.to('POST /instances/{instance}/background-processes')[0]?.path).toBe(
+      '/instances/inst-1/background-processes',
+    )
+    expect(run.payload).toMatchObject({ id: 'process-1', type: 'worker' })
   })
 })
 
@@ -130,6 +153,10 @@ describe('background-process:update', () => {
     expect(run.to('PATCH /background-processes/{backgroundProcess}')[0]?.body).toMatchObject({
       config: { tries: 5 },
     })
+    expect(run.to('PATCH /background-processes/{backgroundProcess}')[0]?.path).toBe(
+      '/background-processes/process-1',
+    )
+    expect(run.payload).toMatchObject({ id: 'process-1', type: 'worker' })
   })
 })
 
@@ -255,7 +282,10 @@ describe('background-process:delete', () => {
     })
 
     succeeded(run)
-    expect(run.to('DELETE /background-processes/{backgroundProcess}')).toHaveLength(1)
+    expect(
+      run.to('DELETE /background-processes/{backgroundProcess}').map((request) => request.path),
+    ).toEqual(['/background-processes/process-1'])
+    expect(run.payload).toEqual({ message: 'Background process deleted.' })
   })
 })
 
