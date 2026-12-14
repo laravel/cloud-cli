@@ -416,10 +416,12 @@ describe('cache:update', () => {
   })
 
   it('refuses an eviction policy the API does not take, before sending', async () => {
-    const run = await runCloud(
-      ['cache:update', 'cache-1', '--eviction-policy=random', '--force'],
-      { ...ORGANIZATION, ...TYPES, ...READ, 'PATCH /caches/{cache}': one(CACHE) },
-    )
+    const run = await runCloud(['cache:update', 'cache-1', '--eviction-policy=random', '--force'], {
+      ...ORGANIZATION,
+      ...TYPES,
+      ...READ,
+      'PATCH /caches/{cache}': one(CACHE),
+    })
 
     expect(run.exitCode).not.toBe(0)
     expect(run.error?.message).toContain('Unknown eviction policy [random]')

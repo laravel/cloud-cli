@@ -269,7 +269,9 @@ describe('bucket:update', () => {
     })
 
     expect(run.exitCode).not.toBe(0)
-    expect(run.error).toMatchObject({ message: expect.stringContaining('Unknown visibility [secret]') })
+    expect(run.error).toMatchObject({
+      message: expect.stringContaining('Unknown visibility [secret]'),
+    })
     expect(run.to('PATCH /buckets/{filesystem}')).toHaveLength(0)
   })
 })

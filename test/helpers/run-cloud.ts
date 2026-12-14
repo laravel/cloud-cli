@@ -137,10 +137,7 @@ export async function runCloud(
   // has to write one.
   if (options.tokens !== undefined) {
     mkdirSync(join(home, '.config', 'cloud'), { recursive: true })
-    writeFileSync(
-      configFile,
-      JSON.stringify({ api_tokens: [...options.tokens] }),
-    )
+    writeFileSync(configFile, JSON.stringify({ api_tokens: [...options.tokens] }))
   }
 
   const wasIn = process.cwd()

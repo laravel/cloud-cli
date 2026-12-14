@@ -340,11 +340,14 @@ describe('application:update', () => {
   })
 
   it('refuses an unknown source provider before sending anything', async () => {
-    const run = await runCloud(['application:update', 'app-1', '--source-provider=svn', '--force'], {
-      ...ORGANIZATION,
-      ...READ,
-      'PATCH /applications/{application}': one(WITH_RELATIONS, [organization()]),
-    })
+    const run = await runCloud(
+      ['application:update', 'app-1', '--source-provider=svn', '--force'],
+      {
+        ...ORGANIZATION,
+        ...READ,
+        'PATCH /applications/{application}': one(WITH_RELATIONS, [organization()]),
+      },
+    )
 
     expect(run.exitCode).not.toBe(0)
     expect(run.error?.message).toContain('Unknown source provider [svn]')
