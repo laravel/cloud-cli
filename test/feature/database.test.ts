@@ -643,6 +643,38 @@ describe('database-restore:create', () => {
       name: 'restored',
       database_snapshot_id: 'snap-1',
     })
+    expect(run.to('POST /databases/clusters/{database}/restore')[0]?.body).not.toHaveProperty(
+      'restore_time',
+    )
+  })
+
+  it('restores to a point in time, and sends no snapshot', async () => {
+    const run = await runCloud(
+      ['database-restore:create', 'db-1', 'restored', '--point-in-time=2026-01-02T03:04:05Z'],
+      {
+        ...ORGANIZATION,
+        ...READ,
+        'POST /databases/clusters/{database}/restore': one(CLUSTER),
+      },
+    )
+
+    succeeded(run)
+    expect(run.to('POST /databases/clusters/{database}/restore')[0]?.body).toEqual({
+      name: 'restored',
+      restore_time: '2026-01-02T03:04:05Z',
+    })
+  })
+
+  it('refuses headless with neither a snapshot nor a moment, before restoring', async () => {
+    const run = await runCloud(['database-restore:create', 'db-1', 'restored'], {
+      ...ORGANIZATION,
+      ...READ,
+      'POST /databases/clusters/{database}/restore': one(CLUSTER),
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain('--snapshot or --point-in-time')
+    expect(run.to('POST /databases/clusters/{database}/restore')).toHaveLength(0)
   })
 })
 
