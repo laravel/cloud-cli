@@ -50,6 +50,7 @@
     "check:dist": "node scripts/check-dist.mjs",
     "mutate": "stryker run",
     "mutate:area": "node scripts/mutate-area.mjs",
+    "mutate:survivors": "node scripts/mutation-survivors.mjs",
     "verify": "pnpm run build && pnpm run check:lazy-ui && pnpm run check:bundled-deps && pnpm run check:dist && vp check && pnpm run test",
     "fix": "vp lint --fix && vp fmt",
     "audit:models": "node scripts/audit-models.mjs",

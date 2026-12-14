@@ -14,7 +14,8 @@ export default {
   incremental: true,
   // Also the full report: survivors are read from here.
   incrementalFile: 'reports/mutation/all.json',
-  reporters: ['clear-text', 'progress'],
+  // No clear-text: it prints every survivor with its diff. Read them with `mutate:survivors`.
+  reporters: ['progress'],
   concurrency: 4,
   timeoutMS: 60000,
 }
