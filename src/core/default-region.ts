@@ -11,17 +11,28 @@ export async function defaultRegion(context: ResolverContext): Promise<string> {
     context.client.GET('/applications'),
   )
 
-  const counts = new Map<string, number>()
+  const regions = new Map<string, { count: number; newest: string }>()
 
   for (const resource of data?.data ?? []) {
     const region = resource.attributes?.region
 
-    if (region !== undefined) {
-      counts.set(region, (counts.get(region) ?? 0) + 1)
+    if (region === undefined) {
+      continue
     }
+
+    const createdAt = resource.attributes?.created_at ?? ''
+    const seen = regions.get(region) ?? { count: 0, newest: '' }
+
+    regions.set(region, {
+      count: seen.count + 1,
+      newest: createdAt > seen.newest ? createdAt : seen.newest,
+    })
   }
 
-  const [most] = [...counts.entries()].sort(([, a], [, b]) => b - a)
+  // On a tie, the region someone chose last says more about where they deploy now.
+  const [most] = [...regions.entries()].sort(
+    ([, a], [, b]) => b.count - a.count || b.newest.localeCompare(a.newest),
+  )
 
   return most?.[0] ?? 'us-east-2'
 }
