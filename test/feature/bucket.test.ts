@@ -260,6 +260,18 @@ describe('bucket:update', () => {
     expect(run.error).toMatchObject({ message: expect.stringContaining('Unknown method [PATCH]') })
     expect(run.to('PATCH /buckets/{filesystem}')).toHaveLength(0)
   })
+
+  it('refuses a visibility the API does not take', async () => {
+    const run = await runCloud(['bucket:update', 'fls-1', '--visibility=secret', '--force'], {
+      ...ORGANIZATION,
+      ...READ,
+      'PATCH /buckets/{filesystem}': one(BUCKET),
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error).toMatchObject({ message: expect.stringContaining('Unknown visibility [secret]') })
+    expect(run.to('PATCH /buckets/{filesystem}')).toHaveLength(0)
+  })
 })
 
 describe('bucket-key:get', () => {
