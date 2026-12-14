@@ -14,6 +14,7 @@ const CACHE = res(
     size: 'valkey-flex-250mb',
     auto_upgrade_enabled: true,
     is_public: false,
+    public_access_status: null,
     eviction_policy: 'volatile-lru',
     uses_hibernation: true,
     hibernation_timeout: 10,
@@ -74,6 +75,7 @@ describe('cache:list and cache:get', () => {
       size: 'valkey-flex-250mb',
       autoUpgradeEnabled: true,
       isPublic: false,
+      publicAccessStatus: null,
       evictionPolicy: 'volatile-lru',
       usesHibernation: true,
       hibernationTimeout: 10,
@@ -102,6 +104,23 @@ describe('cache:list and cache:get', () => {
 
     succeeded(run)
     expect(run.payload).toMatchObject({ id: 'cache-1', clusterId: 'cluster-1' })
+  })
+
+  it('publishes the state of an ElastiCache public endpoint', async () => {
+    const run = await runCloud(['cache:get', 'cache-1'], {
+      ...ORGANIZATION,
+      'GET /caches/{cache}': one(
+        res('caches', 'cache-1', {
+          ...CACHE.attributes,
+          type: 'aws_elasticache_valkey',
+          is_public: true,
+          public_access_status: 'enabling',
+        }),
+      ),
+    })
+
+    succeeded(run)
+    expect(run.payload).toMatchObject({ isPublic: true, publicAccessStatus: 'enabling' })
   })
 })
 

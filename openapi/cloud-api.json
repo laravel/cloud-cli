@@ -29086,6 +29086,11 @@
         ],
         "title": "CacheEvictionPolicy"
       },
+      "CachePublicAccessStatus": {
+        "type": "string",
+        "enum": ["disabled", "enabling", "enabled", "disabling", "failed"],
+        "title": "CachePublicAccessStatus"
+      },
       "CacheResource": {
         "type": "object",
         "properties": {
@@ -29123,6 +29128,17 @@
               },
               "is_public": {
                 "type": "boolean"
+              },
+              "public_access_status": {
+                "anyOf": [
+                  {
+                    "description": "The state of an AWS ElastiCache cache's public endpoint. `connection` points at the public endpoint while this is `enabled`. `null` for other cache types.",
+                    "$ref": "#\/components\/schemas\/CachePublicAccessStatus"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "eviction_policy": {
                 "anyOf": [
@@ -29177,6 +29193,7 @@
               "size",
               "auto_upgrade_enabled",
               "is_public",
+              "public_access_status",
               "eviction_policy",
               "uses_hibernation",
               "hibernation_timeout",

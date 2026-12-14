@@ -44,6 +44,7 @@ describe('the harness', () => {
         size: 'valkey-flex-250mb',
         autoUpgradeEnabled: false,
         isPublic: false,
+        publicAccessStatus: null,
         usesHibernation: false,
         hibernationTimeout: null,
         evictionPolicy: null,
