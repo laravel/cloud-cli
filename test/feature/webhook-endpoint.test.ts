@@ -339,6 +339,26 @@ describe('webhook-endpoint:test', () => {
       error: 'The URL resolves to a private address.',
     })
   })
+
+  it('exits 1 when the ping failed', async () => {
+    const run = await runCloud(['webhook-endpoint:test', ENDPOINT_ID], {
+      ...READ,
+      'POST /webhook-endpoints/{webhookEndpoint}/test': {
+        status: 201,
+        body: one(
+          delivery('d-3', {
+            event: 'ping',
+            outcome: 'failed',
+            error: 'Connection timed out.',
+            response: null,
+          }),
+        ),
+      },
+    })
+
+    expect(run.exitCode).toBe(1)
+    expect(run.payload).toMatchObject({ outcome: 'failed' })
+  })
 })
 
 describe('webhook-endpoint:deliveries', () => {

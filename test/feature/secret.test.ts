@@ -53,6 +53,21 @@ describe('secret:create', () => {
     expect(JSON.stringify(body)).not.toContain('hunter2')
     expect(body.value).toEqual(expect.any(String))
   })
+
+  it('keeps the value out of a headless rejection, which lands in CI logs', async () => {
+    const run = await runCloud(['secret:create', '--name=SIGNING_KEY', '--value=hunter2'], {
+      ...ORGANIZATION,
+      ...READ,
+      'GET /secrets/public-key': PUBLIC_KEY,
+      'POST /secrets': {
+        status: 422,
+        body: { message: 'The value is invalid.', errors: { value: ['The value is invalid.'] } },
+      },
+    })
+
+    expect(run.exitCode).toBe(5)
+    expect(run.stderr).not.toContain('hunter2')
+  })
 })
 
 describe('secret:update', () => {
