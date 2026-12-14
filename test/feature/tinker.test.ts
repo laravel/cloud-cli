@@ -64,6 +64,23 @@ describe('tinker --no-interaction', () => {
     expect(run.json.at(-1)).toMatchObject({ exitCode: 255, status: 'command.failure' })
   }, 20_000)
 
+  it('exits non-zero when the execution failed with no exit code', async () => {
+    // A failure Cloud reports by reason alone — the snippet never got to exit.
+    const run = await runCloud(['tinker', 'env-1', '--code=sleep(999)'], {
+      ...READ,
+      'POST /environments/{environment}/code-executions': one(execution()),
+      'GET /code-executions/{codeExecution}': one(
+        execution({ status: 'command.failure', exit_code: null, failure_reason: 'Timed out.' }),
+      ),
+    })
+
+    expect(run.exitCode).toBe(1)
+    expect(run.json.at(-1)).toMatchObject({
+      status: 'command.failure',
+      failureReason: 'Timed out.',
+    })
+  }, 20_000)
+
   it('stops once the execution is finished, even with nothing printed', async () => {
     // Waiting for `output` to stop being null would hang here: it stays null until the log file
     // exists, so a snippet that finished having printed nothing would run to the timeout. The
