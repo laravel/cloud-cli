@@ -17,6 +17,9 @@ updates:
       # build on, which breaks `api:generate`; CI never runs it, so the bump passes anyway.
       - dependency-name: typescript
         update-types: [version-update:semver-major]
+      # The types track the oldest Node in `engines`; newer ones type-check APIs that Node lacks.
+      - dependency-name: '@types/node'
+        update-types: [version-update:semver-major]
 
   - package-ecosystem: github-actions
     directory: /
