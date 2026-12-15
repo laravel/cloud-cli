@@ -4,6 +4,7 @@
  */
 import { commandNotFound } from '@laravel/baton/oclif'
 import CloudHelp from './ui/help.js'
+import { init } from './core/laravel-cli.js'
 import ApplicationCreate from './commands/application/create.js'
 import ApplicationDelete from './commands/application/delete.js'
 import ApplicationDeleteAvatar from './commands/application/delete-avatar.js'
@@ -344,6 +345,9 @@ export const COMMANDS = {
 
 /** Declared in `package.json` under `oclif.hooks`, resolved the same way `COMMANDS` is. */
 export const COMMAND_NOT_FOUND = commandNotFound
+
+/** Declared in `package.json` under `oclif.hooks`, resolved the same way. */
+export const INIT = init
 
 /** Declared in `package.json` as `oclif.helpClass`, resolved the same way. */
 export const HELP = CloudHelp

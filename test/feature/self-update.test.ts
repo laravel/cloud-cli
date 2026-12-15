@@ -35,6 +35,16 @@ describe('self-update', () => {
     expect(run.error?.message).toContain('npm install --global @laravel/cloud-cli@latest')
   })
 
+  it('leaves updating to the Laravel CLI when it runs the command', async () => {
+    const run = await runCloud(['self-update'], latest('999.0.0'), {
+      env: (stub) => ({ ...registry.env(stub), LARAVEL_CLI: '/usr/local/bin/laravel' }),
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain('laravel extension upgrade cloud')
+    expect(run.to('GET /npm/@laravel/cloud-cli/latest')).toHaveLength(0)
+  })
+
   it('fails when the registry does not answer with a version', async () => {
     const run = await runCloud(
       ['self-update'],

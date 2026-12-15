@@ -7,6 +7,7 @@ import { headlessUi, type Ui } from '../ui/headless.js'
 import { sendsTokenInCleartext } from './cloud.js'
 import { ConfigStore } from './config-store.js'
 import type { ResolverContext } from './resolvers.js'
+import { runByLaravelCli } from './laravel-cli.js'
 import { resolveApiToken } from './token.js'
 import { DEFAULT_REGISTRY, updateNotice } from './update-notice.js'
 
@@ -38,11 +39,20 @@ export abstract class CloudCommand extends BaseCommand<Ui> {
     }
   }
 
-  /** Baton's, then once per process the day's word on a newer version, for a person only. */
+  /**
+   * Baton's, then once per process the day's word on a newer version, for a person only, and not
+   * when the Laravel CLI runs this copy, since it installs and upgrades it.
+   */
   protected override open(intro: string, flags: Record<string, unknown>): Ui {
     const ui = super.open(intro, flags)
 
-    if (mentionedUpdate || this.jsonEnabled() || !this.isInteractive || this.id === 'self-update') {
+    if (
+      mentionedUpdate ||
+      this.jsonEnabled() ||
+      !this.isInteractive ||
+      this.id === 'self-update' ||
+      runByLaravelCli()
+    ) {
       return ui
     }
 

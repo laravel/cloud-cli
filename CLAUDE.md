@@ -991,6 +991,18 @@ handing off to `deploy`.
 - `skills:install` downloads `laravel/agent-skills` at run time. Skip and `--force` write files
   byte-identical to the archive.
 
+### Run as `laravel cloud`
+
+- **The Laravel CLI runs Cloud as an extension**, `laravel cloud <command>`, with `LARAVEL_CLI`
+  naming the running `laravel`. `src/core/laravel-cli.ts`'s `init` hook then renames `bin` to
+  `laravel cloud`, which Baton's help, examples and not-found suggestions all read, keeps `cloud` in
+  `binAliases` so `CLOUD_*` variables still apply, and makes `--version` print
+  `Laravel Cloud <version>`: the Laravel CLI reads a version as the last word.
+- **The Laravel CLI installs and upgrades Cloud there**, so under `LARAVEL_CLI` the update notice
+  stays quiet and `self-update` points at `laravel extension upgrade cloud` instead.
+- Without `LARAVEL_CLI`, nothing changes. Hints written as `` `cloud deploy` `` in copy still say
+  `cloud`.
+
 ### Repositories
 
 - **`src/core/remote-repo.ts` offers to create a repository** for `dashboard`, `browser` and `ship`:

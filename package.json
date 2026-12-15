@@ -119,6 +119,10 @@
       "command_not_found": {
         "identifier": "COMMAND_NOT_FOUND",
         "target": "./dist/index.js"
+      },
+      "init": {
+        "identifier": "INIT",
+        "target": "./dist/index.js"
       }
     },
     "plugins": [

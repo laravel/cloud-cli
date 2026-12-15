@@ -2,6 +2,7 @@ import { cli } from '@laravel/baton/oclif'
 import { CloudCommand } from '../core/cloud-command.js'
 import { byVersion } from '../core/database-types.js'
 import { CloudError } from '../core/errors.js'
+import { runByLaravelCli } from '../core/laravel-cli.js'
 import {
   installedVersion,
   installerFor,
@@ -21,6 +22,12 @@ export default class SelfUpdate extends CloudCommand {
   async run(): Promise<void> {
     const { flags } = await this.parse(SelfUpdate)
     const ui = this.open('Update CLI', flags)
+
+    if (runByLaravelCli()) {
+      throw new CloudError(
+        'The Laravel CLI installs and upgrades this copy. Run `laravel extension upgrade cloud` to update it.',
+      )
+    }
 
     const { name, version: previous } = this.config
     const installer = installerFor(launchPaths())
