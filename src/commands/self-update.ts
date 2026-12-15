@@ -11,6 +11,7 @@ import {
   runUpgrade,
   upgradeCommand,
 } from '../core/self-update.js'
+import { DEFAULT_REGISTRY } from '../core/update-notice.js'
 
 export default class SelfUpdate extends CloudCommand {
   static override description = 'Update the CLI to the latest version'
@@ -23,7 +24,7 @@ export default class SelfUpdate extends CloudCommand {
 
     const { name, version: previous } = this.config
     const installer = installerFor(launchPaths())
-    const registry = this.config.scopedEnvVar('NPM_REGISTRY') ?? 'https://registry.npmjs.org'
+    const registry = this.config.scopedEnvVar('NPM_REGISTRY') ?? DEFAULT_REGISTRY
 
     const latest = await ui.spin('Checking for a newer version...', () =>
       latestVersion(registry, name),

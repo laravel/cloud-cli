@@ -1,6 +1,7 @@
 import { realpathSync } from 'node:fs'
 import { execa } from 'execa'
 import { CloudError } from './errors.js'
+import { latestUrl } from './update-notice.js'
 
 export type Installer = 'homebrew' | 'npm' | 'pnpm' | 'bun' | 'yarn'
 
@@ -92,7 +93,7 @@ export function upgradeCommand(
 }
 
 export async function latestVersion(registry: string, name: string): Promise<string> {
-  const url = `${registry.replace(/\/$/, '')}/${name}/latest`
+  const url = latestUrl(registry, name)
   let response: Response
 
   try {

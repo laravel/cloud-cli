@@ -998,6 +998,12 @@ handing off to `deploy`.
 
 ### Other commands
 
+- **`self-update` reads the installer from `process.argv[1]` before and after resolving links**
+  (`src/core/self-update.ts`): pnpm's real path is the shared store, so only the shim target says
+  global. It refuses anything it can't place rather than guess.
+- **The update notice is ours, not `@oclif/plugin-warn-if-update-available`**, which printed on
+  every run, JSON included. `CloudCommand.open` shows it to a person at most once a day; a
+  detached child checks the registry, so no command waits on it (`src/core/update-notice.ts`).
 - **Region lookups are three modules**: `cache-types.ts` (`/caches/types`), `regions.ts`
   (`/meta/regions`), `default-region.ts` (the region an organization uses most).
 - **`environment:update`** attaches `--database-id`, `--cache-id`, `--websocket-application-id` via
