@@ -741,6 +741,10 @@ so it goes quiet when upstream fixes them:
    `threshold_cents` is required only with `auto_top_up`.
 7. The Model gateway key `GET`s lost `include`, though the list still says to include
    `environments` and both answers still carry them; `include=environments` is restored.
+8. Some answers lost their body. Writes that declare a bare `object` (bucket keys, restores,
+   snapshots, environments) get their JSON:API document back from `RESOURCE_RESPONSES`; the
+   environment logs, typed as an array of strings with no `meta`, get `NormalizedLogResource` and
+   `meta.cursor` back.
 
 **Correct a schema; don't relax it.** Making `version` optional once hid a bug where every
 `database-cluster:create` failed.
