@@ -2,8 +2,8 @@
 class Cloud < Formula
   desc "Deploy and manage applications on Laravel Cloud"
   homepage "https://cloud.laravel.com"
-  url "https://registry.npmjs.org/@laravel/cloud-cli/-/cloud-cli-0.8.14.tgz"
-  sha256 "c9bfd69ce99a1b9dbc5b6747941d44d944fce97d1d23b27e13581fa7c41150f0"
+  url "https://registry.npmjs.org/@laravel/cloud-cli/-/cloud-cli-0.8.15.tgz"
+  sha256 "c54316ce0412674054bc49e351d161fdc0ef839433c54cf733ab0b49de44e513"
   license "MIT"
 
   depends_on "node"
