@@ -203,6 +203,10 @@ const restoreTopUpResponse = () => {
 const RESOURCE_RESPONSES = {
   'POST /buckets/{filesystem}/keys': ['FilesystemKeyResource', ['FilesystemResource']],
   'POST /databases/clusters/{database}/restore': ['DatabaseResource', ['DatabaseSchemaResource']],
+  'POST /databases/clusters/{database}/snapshots': [
+    'DatabaseSnapshotResource',
+    ['DatabaseResource'],
+  ],
   'POST /applications/{application}/environments': [
     'EnvironmentResource',
     [
@@ -270,6 +274,113 @@ const restoreResourceResponses = () => {
       }
     }
   }
+}
+
+/**
+ * The environment logs answer lost their entry type upstream: `data` became an array of strings,
+ * `meta` went, and `NormalizedLogResource` dropped out of the components with nothing left to
+ * reference it. The API still answers with structured entries and a `meta.cursor`, which is how
+ * `environment:logs` pages back and tails, so restore both.
+ */
+const NORMALIZED_LOG_RESOURCE = {
+  type: 'object',
+  properties: {
+    message: { type: 'string' },
+    level: { type: 'string', enum: ['info', 'warning', 'error', 'debug'] },
+    type: { type: 'string', enum: ['access', 'application', 'exception', 'error', 'system'] },
+    logged_at: { type: 'string' },
+    data: {
+      anyOf: [
+        {
+          type: 'object',
+          properties: {
+            status: { type: 'integer' },
+            method: { type: 'string' },
+            path: { type: 'string' },
+            duration_ms: { type: ['number', 'null'] },
+            bytes_sent: { type: ['integer', 'null'] },
+            ip: { type: ['string', 'null'] },
+            user_agent: { type: ['string', 'null'] },
+            country: { type: ['string', 'null'] },
+          },
+          required: [
+            'status',
+            'method',
+            'path',
+            'duration_ms',
+            'bytes_sent',
+            'ip',
+            'user_agent',
+            'country',
+          ],
+        },
+        {
+          type: 'object',
+          properties: {
+            channel: { type: ['string', 'null'] },
+            context: { type: ['object', 'null'], additionalProperties: {} },
+            extra: { type: ['object', 'null'], additionalProperties: {} },
+          },
+          required: ['channel', 'context', 'extra'],
+        },
+        {
+          type: 'object',
+          properties: {
+            class: { type: ['string', 'null'] },
+            code: { type: ['integer', 'null'] },
+            file: { type: ['string', 'null'] },
+            trace: { type: ['array', 'null'], items: { type: 'string' } },
+            context: { type: ['object', 'null'], additionalProperties: {} },
+            extra: { type: ['object', 'null'], additionalProperties: {} },
+          },
+          required: ['class', 'code', 'file', 'trace', 'context', 'extra'],
+        },
+        {
+          type: 'object',
+          properties: {
+            file: { type: ['string', 'null'] },
+            trace: { type: ['array', 'null'], items: { type: 'string' } },
+            channel: { type: ['string', 'null'] },
+            context: { type: ['object', 'null'], additionalProperties: {} },
+            extra: { type: ['object', 'null'], additionalProperties: {} },
+          },
+          required: ['file', 'trace', 'channel', 'context', 'extra'],
+        },
+        { type: 'object', additionalProperties: {} },
+        { type: 'null' },
+      ],
+    },
+  },
+  required: ['message', 'level', 'type', 'logged_at', 'data'],
+  title: 'NormalizedLogResource',
+}
+
+const restoreLogsResponse = () => {
+  const schema =
+    spec.paths?.['/environments/{environment}/logs']?.get?.responses?.['200']?.content?.[
+      'application/json'
+    ]?.schema
+
+  if (schema?.properties?.data?.items?.type !== 'string') {
+    return
+  }
+
+  spec.components.schemas.NormalizedLogResource ??= NORMALIZED_LOG_RESOURCE
+  schema.properties.data.items = { $ref: '#/components/schemas/NormalizedLogResource' }
+  schema.properties.meta = {
+    type: 'object',
+    properties: {
+      cursor: { type: 'string' },
+      type: { anyOf: [{ type: 'string' }, { type: 'string', enum: ['all'] }] },
+      from: { type: 'string' },
+      to: { type: 'string' },
+    },
+    required: ['cursor', 'type', 'from', 'to'],
+  }
+  schema.required = ['data', 'meta']
+  fixes.responses.push(
+    'GET /environments/{environment}/logs: restored the NormalizedLogResource entries and meta',
+  )
 }
 
 /**
@@ -395,6 +506,7 @@ fixRequestSchemas()
 addPageParameters()
 restoreResourceResponses()
 restoreTopUpResponse()
+restoreLogsResponse()
 restoreKeyIncludes()
 nameParameterEnums()
 

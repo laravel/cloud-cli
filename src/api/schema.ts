@@ -1966,7 +1966,7 @@ export interface paths {
     }
     /**
      * List Model Gateway models
-     * @description List the models you can call through the Model Gateway, sorted by name. Returns `503` when the catalog cannot be loaded.
+     * @description List the models you can call through the Model Gateway, sorted by name with the newest version first. Returns `503` when the catalog cannot be loaded.
      */
     get: operations['public.model-gateway.models.index']
     put?: never
@@ -2136,6 +2136,58 @@ export interface paths {
      * @description Delete a DNS record from a domain. Laravel Cloud removes it from the domain's zone in the background.
      */
     delete: operations['public.organization-domains.dns-records.destroy']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/organization-domains/{organizationDomain}/subdomains': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List subdomains
+     * @description List the subdomains added to a domain, sorted by name. Laravel Cloud serves each one from the domain's zone and publishes the records it needs there. A subdomain with nameservers of its own is managed as a domain of its own and is not listed. Include `environment` to get the environment serving each one, or `redirectDomain` to get the hostname it redirects to.
+     */
+    get: operations['public.organization-domains.subdomains.index']
+    put?: never
+    /**
+     * Add a subdomain
+     * @description Add a subdomain to a domain and connect it to an environment, or redirect it to another hostname of the organization. Laravel Cloud publishes the records it needs to the domain's zone in the background. The name must be free, and the domain must hold no DNS records at or under it.
+     */
+    post: operations['public.organization-domains.subdomains.store']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/organization-domains/{organizationDomain}/subdomains/{subdomain}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Get a subdomain
+     * @description Get a specific subdomain of a domain. Include `environment` to get the environment serving it, or `redirectDomain` to get the hostname it redirects to.
+     */
+    get: operations['public.organization-domains.subdomains.show']
+    /**
+     * Update a subdomain
+     * @description Change where a subdomain points: the environment serving it, or the hostname it redirects to. A subdomain cannot be renamed, and while it is an environment's primary domain it can only move between ways of being served by that environment.
+     */
+    put: operations['public.organization-domains.subdomains.update']
+    post?: never
+    /**
+     * Delete a subdomain
+     * @description Delete a subdomain along with its hostname and the subdomains redirecting to it. Laravel Cloud removes its records from the domain's zone in the background. A subdomain that is an environment's primary domain cannot be deleted.
+     */
+    delete: operations['public.organization-domains.subdomains.destroy']
     options?: never
     head?: never
     patch?: never
@@ -2739,6 +2791,8 @@ export interface components {
         filesystem: components['schemas']['ReplicationOption'] | null
         websockets: components['schemas']['ReplicationOption'] | null
         email: components['schemas']['ReplicationOption'] | null
+        model_gateway: components['schemas']['ReplicationOption'] | null
+        model_gateway_budget_cents: number | null
         variable_strategy: components['schemas']['AutomationVariableStrategy']
         deploy_strategy: components['schemas']['AutomationDeployStrategy']
         deploy_command: string | null
@@ -3144,32 +3198,32 @@ export interface components {
          */
         queue?: string
         /**
-         * @description Number of times a job should be attempted. Only applicable for 'worker' type background processes.
+         * @description Number of times a job should be attempted. Only applicable for 'worker' type background processes. Laravel and Rails workers only.
          * @example 3
          */
         tries?: number
         /**
-         * @description Number of seconds to wait before retrying a failed job. Only applicable for 'worker' type background processes.
+         * @description Number of seconds to wait before retrying a failed job. Only applicable for 'worker' type background processes. Laravel and Rails workers only.
          * @example 30
          */
         backoff?: number
         /**
-         * @description Number of seconds to sleep when no jobs are available. Only applicable for 'worker' type background processes.
+         * @description Number of seconds to sleep when no jobs are available. Only applicable for 'worker' type background processes. Not supported by Rails workers.
          * @example 3
          */
         sleep?: number
         /**
-         * @description Number of seconds to rest between jobs. Only applicable for 'worker' type background processes.
+         * @description Number of seconds to rest between jobs. Only applicable for 'worker' type background processes. Laravel workers only.
          * @example 0
          */
         rest?: number
         /**
-         * @description Number of seconds a job can run before timing out. Only applicable for 'worker' type background processes.
+         * @description Number of seconds a job can run before timing out. Only applicable for 'worker' type background processes. Laravel and Python workers only.
          * @example 60
          */
         timeout?: number
         /**
-         * @description Force the worker to run even in maintenance mode. Only applicable for 'worker' type background processes.
+         * @description Force the worker to run even in maintenance mode. Only applicable for 'worker' type background processes. Laravel workers only.
          * @example false
          */
         force?: boolean
@@ -3282,33 +3336,33 @@ export interface components {
            */
           queue?: string
           /**
-           * @description Number of times a job should be attempted. Only applicable for 'worker' type background processes.
+           * @description Number of times a job should be attempted. Only applicable for 'worker' type background processes. Laravel and Rails workers only.
            * @example 3
            */
           tries?: number
           /**
-           * @description Number of seconds to wait before retrying a failed job. Only applicable for 'worker' type background processes.
+           * @description Number of seconds to wait before retrying a failed job. Only applicable for 'worker' type background processes. Laravel and Rails workers only.
            * @example 30
            */
           backoff?: number
           /**
-           * @description Number of seconds to sleep when no jobs are available. Only applicable for 'worker' type background processes.
+           * @description Number of seconds to sleep when no jobs are available. Only applicable for 'worker' type background processes. Not supported by Rails workers.
            *     Managed queue workers never sleep, so they only accept 0.
            * @example 3
            */
           sleep?: number
           /**
-           * @description Number of seconds to rest between jobs. Only applicable for 'worker' type background processes.
+           * @description Number of seconds to rest between jobs. Only applicable for 'worker' type background processes. Laravel workers only.
            * @example 0
            */
           rest?: number
           /**
-           * @description Number of seconds a job can run before timing out. Only applicable for 'worker' type background processes.
+           * @description Number of seconds a job can run before timing out. Only applicable for 'worker' type background processes. Laravel and Python workers only.
            * @example 60
            */
           timeout?: number
           /**
-           * @description Force the worker to run even in maintenance mode. Only applicable for 'worker' type background processes.
+           * @description Force the worker to run even in maintenance mode. Only applicable for 'worker' type background processes. Laravel workers only.
            * @example false
            */
           force?: boolean
@@ -3417,7 +3471,7 @@ export interface components {
               maintenance_window?: string | null
               /** @description Seconds of inactivity before scaling to zero (0 = never). Requires an eligible size and the scale-to-zero feature. (min: 0, max: 3600) */
               suspend_seconds?: number
-              /** @description Largest storage the cluster may grow to on its own, in GiB. Null turns the automatically upsize setting off. (min: 5, max: 1000) */
+              /** @description Largest storage the cluster may grow to on its own, in GiB. Null turns automatic upsizing off. If you leave this field out when you create a cluster, automatic upsizing is on, with a maximum of 4 times the storage, up to 1,000 GiB or the plan limit. (min: 5, max: 1000) */
               storage_autoscale_max_gb?: number | null
             }
           | {
@@ -4055,7 +4109,7 @@ export interface components {
               /** @description The lowercase name of the header whose value requests are grouped by. Required when `counting_key` is `header`. Requests without the header share one count. */
               counting_header?: string | null
               /** @description The conditions a request must match. A request matches when every condition in at least one group matches, so groups `[A, B]` and `[C]` match when A and B match, or when C matches. A rule takes up to 20 conditions, and each group after the first counts as one more. */
-              criteria_groups: {
+              criteria_groups?: {
                 /** @description The conditions of the group, which must all match. */
                 criterias: {
                   /**
@@ -4211,6 +4265,8 @@ export interface components {
                   value?: unknown
                 }[]
               }[]
+              /** @description An expression in the [Cloudflare Rules language](https://developers.cloudflare.com/ruleset-engine/rules-language/) to match requests with. Send it instead of `criteria_groups`, not both. Cloudflare validates the expression when the rule is saved, and a rejected expression returns a validation error on `settings.expression`. */
+              expression?: string | null
             }
           | {
               /**
@@ -4251,7 +4307,7 @@ export interface components {
               /** @description Pass 5xx error pages from the origin through instead of serving the edge error page. */
               origin_error_page_passthru: boolean
               /** @description The conditions a request must match. A request matches when every condition in at least one group matches, so groups `[A, B]` and `[C]` match when A and B match, or when C matches. A rule takes up to 20 conditions, and each group after the first counts as one more. */
-              criteria_groups: {
+              criteria_groups?: {
                 /** @description The conditions of the group, which must all match. */
                 criterias: {
                   /**
@@ -4359,6 +4415,8 @@ export interface components {
                   value?: unknown
                 }[]
               }[]
+              /** @description An expression in the [Cloudflare Rules language](https://developers.cloudflare.com/ruleset-engine/rules-language/) to match requests with. Send it instead of `criteria_groups`, not both. Cloudflare validates the expression when the rule is saved, and a rejected expression returns a validation error on `settings.expression`. */
+              expression?: string | null
             }
           | {
               /**
@@ -4415,7 +4473,7 @@ export interface components {
                 content?: string
               }
               /** @description The conditions a request must match. A request matches when every condition in at least one group matches, so groups `[A, B]` and `[C]` match when A and B match, or when C matches. A rule takes up to 20 conditions, and each group after the first counts as one more. */
-              criteria_groups: {
+              criteria_groups?: {
                 /** @description The conditions of the group, which must all match. */
                 criterias: {
                   /**
@@ -4571,6 +4629,8 @@ export interface components {
                   value?: unknown
                 }[]
               }[]
+              /** @description An expression in the [Cloudflare Rules language](https://developers.cloudflare.com/ruleset-engine/rules-language/) to match requests with. Send it instead of `criteria_groups`, not both. Cloudflare validates the expression when the rule is saved, and a rejected expression returns a validation error on `settings.expression`. */
+              expression?: string | null
             }
         /** Format: date-time */
         created_at: string | null
@@ -5258,7 +5318,7 @@ export interface components {
         prefix: string
         /** @description The last four characters of the key, to tell keys apart. */
         last_four: string
-        /** @description `internal` keys are accepted only from environments on Laravel Cloud. `external` keys are accepted from anywhere. */
+        /** @description `internal` keys are accepted only from inside Laravel Cloud. `external` keys are accepted from anywhere. */
         access_level: components['schemas']['ModelGatewayKeyAccessLevel']
         /** @description The most the key can spend each billing period, in cents, or null when it has no budget. */
         budget_cents: number | null
@@ -5324,62 +5384,6 @@ export interface components {
      * @enum {string}
      */
     NodeVersion: '20' | '22' | '24' | '26'
-    /** NormalizedLogResource */
-    NormalizedLogResource: {
-      message: string
-      /** @enum {string} */
-      level: 'info' | 'warning' | 'error' | 'debug'
-      /** @enum {string} */
-      type: 'access' | 'application' | 'exception' | 'error' | 'system'
-      logged_at: string
-      data:
-        | {
-            status: number
-            method: string
-            path: string
-            duration_ms: number | null
-            bytes_sent: number | null
-            ip: string | null
-            user_agent: string | null
-            country: string | null
-          }
-        | {
-            channel: string | null
-            context: {
-              [key: string]: unknown
-            } | null
-            extra: {
-              [key: string]: unknown
-            } | null
-          }
-        | {
-            class: string | null
-            code: number | null
-            file: string | null
-            trace: string[] | null
-            context: {
-              [key: string]: unknown
-            } | null
-            extra: {
-              [key: string]: unknown
-            } | null
-          }
-        | {
-            file: string | null
-            trace: string[] | null
-            channel: string | null
-            context: {
-              [key: string]: unknown
-            } | null
-            extra: {
-              [key: string]: unknown
-            } | null
-          }
-        | {
-            [key: string]: unknown
-          }
-        | null
-    }
     /** OpenPullRequestResource */
     OpenPullRequestResource: {
       number: number
@@ -5541,6 +5545,28 @@ export interface components {
       /** @enum {string} */
       type: 'organizations'
       id: string
+    }
+    /** OrganizationSubdomainResource */
+    OrganizationSubdomainResource: {
+      id: string
+      /** @enum {string} */
+      type: 'organization_subdomains'
+      attributes?: {
+        /** @description The fully qualified name, such as `docs.example.com`. */
+        name: string
+        /** @description `registered` for a subdomain of a domain bought through Laravel Cloud, or `subdomain` for one of a domain registered elsewhere. */
+        source: components['schemas']['OrganizationDomainSource']
+        /** Format: date-time */
+        created_at: string | null
+      }
+      relationships?: {
+        environment?: {
+          data: components['schemas']['EnvironmentResourceIdentifier'] | null
+        }
+        redirectDomain?: {
+          data: components['schemas']['DomainResourceIdentifier'] | null
+        }
+      }
     }
     /**
      * PhpVersion
@@ -5879,7 +5905,7 @@ export interface components {
             maintenance_window?: string | null
             /** @description Seconds of inactivity before scaling to zero (0 = never). Requires an eligible size and the scale-to-zero feature. (min: 0, max: 3600) */
             suspend_seconds?: number
-            /** @description Largest storage the cluster may grow to on its own, in GiB. Null turns the automatically upsize setting off. (min: 5, max: 1000) */
+            /** @description Largest storage the cluster may grow to on its own, in GiB. Null turns automatic upsizing off. If you leave this field out when you create a cluster, automatic upsizing is on, with a maximum of 4 times the storage, up to 1,000 GiB or the plan limit. (min: 5, max: 1000) */
             storage_autoscale_max_gb?: number | null
           }
         | {
@@ -6106,7 +6132,7 @@ export interface components {
             /** @description The lowercase name of the header whose value requests are grouped by. Required when `counting_key` is `header`. Requests without the header share one count. */
             counting_header?: string | null
             /** @description The conditions a request must match. A request matches when every condition in at least one group matches, so groups `[A, B]` and `[C]` match when A and B match, or when C matches. A rule takes up to 20 conditions, and each group after the first counts as one more. */
-            criteria_groups: {
+            criteria_groups?: {
               /** @description The conditions of the group, which must all match. */
               criterias: {
                 /**
@@ -6262,6 +6288,8 @@ export interface components {
                 value?: unknown
               }[]
             }[]
+            /** @description An expression in the [Cloudflare Rules language](https://developers.cloudflare.com/ruleset-engine/rules-language/) to match requests with. Send it instead of `criteria_groups`, not both. Cloudflare validates the expression when the rule is saved, and a rejected expression returns a validation error on `settings.expression`. */
+            expression?: string | null
           }
         | {
             /**
@@ -6302,7 +6330,7 @@ export interface components {
             /** @description Pass 5xx error pages from the origin through instead of serving the edge error page. */
             origin_error_page_passthru: boolean
             /** @description The conditions a request must match. A request matches when every condition in at least one group matches, so groups `[A, B]` and `[C]` match when A and B match, or when C matches. A rule takes up to 20 conditions, and each group after the first counts as one more. */
-            criteria_groups: {
+            criteria_groups?: {
               /** @description The conditions of the group, which must all match. */
               criterias: {
                 /**
@@ -6410,6 +6438,8 @@ export interface components {
                 value?: unknown
               }[]
             }[]
+            /** @description An expression in the [Cloudflare Rules language](https://developers.cloudflare.com/ruleset-engine/rules-language/) to match requests with. Send it instead of `criteria_groups`, not both. Cloudflare validates the expression when the rule is saved, and a rejected expression returns a validation error on `settings.expression`. */
+            expression?: string | null
           }
         | {
             /**
@@ -6462,7 +6492,7 @@ export interface components {
               content?: string
             }
             /** @description The conditions a request must match. A request matches when every condition in at least one group matches, so groups `[A, B]` and `[C]` match when A and B match, or when C matches. A rule takes up to 20 conditions, and each group after the first counts as one more. */
-            criteria_groups: {
+            criteria_groups?: {
               /** @description The conditions of the group, which must all match. */
               criterias: {
                 /**
@@ -6618,6 +6648,8 @@ export interface components {
                 value?: unknown
               }[]
             }[]
+            /** @description An expression in the [Cloudflare Rules language](https://developers.cloudflare.com/ruleset-engine/rules-language/) to match requests with. Send it instead of `criteria_groups`, not both. Cloudflare validates the expression when the rule is saved, and a rejected expression returns a validation error on `settings.expression`. */
+            expression?: string | null
           }
       /**
        * @description Where to place the rule among your rules in the ruleset, given as exactly one of `before` or `after` (the ID of another rule in the ruleset) or `index` (1 is first). Rules are evaluated in order. Without a position, a new rule is added last and an existing rule keeps its place.
@@ -6677,7 +6709,7 @@ export interface components {
        * @example Production
        */
       name: string
-      /** @description `internal` restricts the key to environments on Laravel Cloud. `external` accepts it from anywhere. Defaults to `external`. */
+      /** @description `internal` only accepts the key from inside Laravel Cloud. `external` accepts it from anywhere. Defaults to `external`. */
       access_level?: components['schemas']['ModelGatewayKeyAccessLevel']
       /**
        * @description The most the key can spend each billing period, in cents. From 100 ($1) to 10000000 ($100,000). Once the key reaches it, the gateway rejects the key until the next billing period. Omit it or send `null` for no budget.
@@ -6685,10 +6717,24 @@ export interface components {
        */
       budget_cents?: number | null
     }
+    /** StoreOrganizationSubdomainRequest */
+    StoreOrganizationSubdomainRequest: {
+      /** @description The subdomain's label, such as `docs` for `docs.example.com`. `www` is reserved: Laravel Cloud sets it up when the domain itself is connected. */
+      subdomain: string
+      /** @description `environment` to serve the subdomain from an environment, or `redirect` to redirect it to another hostname of the organization. */
+      mode: components['schemas']['SubdomainMode']
+      /** @description The ID of the environment serving the subdomain. Required when `mode` is `environment`. */
+      environment_id?: string | null
+      /** @description Whether the environment also serves every name under the subdomain. Only applies when `mode` is `environment`. */
+      wildcard?: boolean
+      /** @description The ID of the domain the subdomain redirects to: a hostname of the organization served by an environment. Required when `mode` is `redirect`. */
+      redirect_domain_id?: string | null
+    }
     /** StoreSecretRequest */
     StoreSecretRequest: {
       key_pair_id: string
       key: string
+      /** @description The value sealed with the organization's public key, base64-encoded. The plaintext can have up to 5,000 characters, and fewer when it uses multibyte characters. */
       value: string
       notes?: string | null
     }
@@ -6720,6 +6766,12 @@ export interface components {
       region: components['schemas']['CloudRegion']
       max_connections: number
     }
+    /**
+     * SubdomainMode
+     * @description How a subdomain of a domain bought through Cloud is handled.
+     * @enum {string}
+     */
+    SubdomainMode: 'environment' | 'redirect'
     /** SubmitAgentFeedbackRequest */
     SubmitAgentFeedbackRequest: {
       /** @description `feedback` reports a gap in the API, such as a missing endpoint, a wrong result, a confusing error or a documentation gap. `question` records a question about how Laravel Cloud or the API works that the documentation could not answer. */
@@ -6788,32 +6840,32 @@ export interface components {
          */
         queue?: string
         /**
-         * @description Number of times a job should be attempted. Only applicable for 'worker' type background processes.
+         * @description Number of times a job should be attempted. Only applicable for 'worker' type background processes. Laravel and Rails workers only.
          * @example 3
          */
         tries?: number
         /**
-         * @description Number of seconds to wait before retrying a failed job. Only applicable for 'worker' type background processes.
+         * @description Number of seconds to wait before retrying a failed job. Only applicable for 'worker' type background processes. Laravel and Rails workers only.
          * @example 30
          */
         backoff?: number
         /**
-         * @description Number of seconds to sleep when no jobs are available. Only applicable for 'worker' type background processes.
+         * @description Number of seconds to sleep when no jobs are available. Only applicable for 'worker' type background processes. Not supported by Rails workers.
          * @example 3
          */
         sleep?: number
         /**
-         * @description Number of seconds to rest between jobs. Only applicable for 'worker' type background processes.
+         * @description Number of seconds to rest between jobs. Only applicable for 'worker' type background processes. Laravel workers only.
          * @example 0
          */
         rest?: number
         /**
-         * @description Number of seconds a job can run before timing out. Only applicable for 'worker' type background processes.
+         * @description Number of seconds a job can run before timing out. Only applicable for 'worker' type background processes. Laravel and Python workers only.
          * @example 60
          */
         timeout?: number
         /**
-         * @description Force the worker to run even in maintenance mode. Only applicable for 'worker' type background processes.
+         * @description Force the worker to run even in maintenance mode. Only applicable for 'worker' type background processes. Laravel workers only.
          * @example false
          */
         force?: boolean
@@ -6877,7 +6929,7 @@ export interface components {
             maintenance_window?: string | null
             /** @description Seconds of inactivity before scaling to zero (0 = never). Requires an eligible size and the scale-to-zero feature. (min: 0, max: 3600) */
             suspend_seconds?: number
-            /** @description Largest storage the cluster may grow to on its own, in GiB. Null turns the automatically upsize setting off. (min: 5, max: 1000) */
+            /** @description Largest storage the cluster may grow to on its own, in GiB. Null turns automatic upsizing off. If you leave this field out when you create a cluster, automatic upsizing is on, with a maximum of 4 times the storage, up to 1,000 GiB or the plan limit. (min: 5, max: 1000) */
             storage_autoscale_max_gb?: number | null
           }
         | {
@@ -7086,7 +7138,7 @@ export interface components {
             /** @description The lowercase name of the header whose value requests are grouped by. Required when `counting_key` is `header`. Requests without the header share one count. */
             counting_header?: string | null
             /** @description The conditions a request must match. A request matches when every condition in at least one group matches, so groups `[A, B]` and `[C]` match when A and B match, or when C matches. A rule takes up to 20 conditions, and each group after the first counts as one more. */
-            criteria_groups: {
+            criteria_groups?: {
               /** @description The conditions of the group, which must all match. */
               criterias: {
                 /**
@@ -7242,6 +7294,8 @@ export interface components {
                 value?: unknown
               }[]
             }[]
+            /** @description An expression in the [Cloudflare Rules language](https://developers.cloudflare.com/ruleset-engine/rules-language/) to match requests with. Send it instead of `criteria_groups`, not both. Cloudflare validates the expression when the rule is saved, and a rejected expression returns a validation error on `settings.expression`. */
+            expression?: string | null
           }
         | {
             /**
@@ -7282,7 +7336,7 @@ export interface components {
             /** @description Pass 5xx error pages from the origin through instead of serving the edge error page. */
             origin_error_page_passthru: boolean
             /** @description The conditions a request must match. A request matches when every condition in at least one group matches, so groups `[A, B]` and `[C]` match when A and B match, or when C matches. A rule takes up to 20 conditions, and each group after the first counts as one more. */
-            criteria_groups: {
+            criteria_groups?: {
               /** @description The conditions of the group, which must all match. */
               criterias: {
                 /**
@@ -7390,6 +7444,8 @@ export interface components {
                 value?: unknown
               }[]
             }[]
+            /** @description An expression in the [Cloudflare Rules language](https://developers.cloudflare.com/ruleset-engine/rules-language/) to match requests with. Send it instead of `criteria_groups`, not both. Cloudflare validates the expression when the rule is saved, and a rejected expression returns a validation error on `settings.expression`. */
+            expression?: string | null
           }
         | {
             /**
@@ -7442,7 +7498,7 @@ export interface components {
               content?: string
             }
             /** @description The conditions a request must match. A request matches when every condition in at least one group matches, so groups `[A, B]` and `[C]` match when A and B match, or when C matches. A rule takes up to 20 conditions, and each group after the first counts as one more. */
-            criteria_groups: {
+            criteria_groups?: {
               /** @description The conditions of the group, which must all match. */
               criterias: {
                 /**
@@ -7598,6 +7654,8 @@ export interface components {
                 value?: unknown
               }[]
             }[]
+            /** @description An expression in the [Cloudflare Rules language](https://developers.cloudflare.com/ruleset-engine/rules-language/) to match requests with. Send it instead of `criteria_groups`, not both. Cloudflare validates the expression when the rule is saved, and a rejected expression returns a validation error on `settings.expression`. */
+            expression?: string | null
           }
       /**
        * @description Where to place the rule among your rules in the ruleset, given as exactly one of `before` or `after` (the ID of another rule in the ruleset) or `index` (1 is first). Rules are evaluated in order. Without a position, a new rule is added last and an existing rule keeps its place.
@@ -7835,13 +7893,24 @@ export interface components {
        * @example Production
        */
       name?: string
-      /** @description `internal` restricts the key to environments on Laravel Cloud. `external` accepts it from anywhere. */
+      /** @description `internal` only accepts the key from inside Laravel Cloud. `external` accepts it from anywhere. */
       access_level?: components['schemas']['ModelGatewayKeyAccessLevel']
       /**
        * @description The most the key can spend each billing period, in cents. From 100 ($1) to 10000000 ($100,000). Once the key reaches it, the gateway rejects the key until the next billing period. Send `null` to remove the budget.
        * @example 5000
        */
       budget_cents?: number | null
+    }
+    /** UpdateOrganizationSubdomainRequest */
+    UpdateOrganizationSubdomainRequest: {
+      /** @description `environment` to serve the subdomain from an environment, or `redirect` to redirect it to another hostname of the organization. */
+      mode: components['schemas']['SubdomainMode']
+      /** @description The ID of the environment serving the subdomain. Required when `mode` is `environment`. */
+      environment_id?: string | null
+      /** @description Whether the environment also serves every name under the subdomain. Only applies when `mode` is `environment`. */
+      wildcard?: boolean
+      /** @description The ID of the domain the subdomain redirects to: a hostname of the organization served by an environment. Required when `mode` is `redirect`. */
+      redirect_domain_id?: string | null
     }
     /** UpdateResendRequest */
     UpdateResendRequest: {
@@ -7871,6 +7940,7 @@ export interface components {
     UpdateSecretRequest: {
       key_pair_id?: string
       key: string
+      /** @description The value sealed with the organization's public key, base64-encoded. The plaintext can have up to 5,000 characters, and fewer when it uses multibyte characters. */
       value?: string | null
       notes?: string | null
     }
@@ -8084,6 +8154,62 @@ export interface components {
      * @enum {string}
      */
     ZoneStatus: 'requesting' | 'creating' | 'available' | 'deleting' | 'deleted' | 'unknown'
+    /** NormalizedLogResource */
+    NormalizedLogResource: {
+      message: string
+      /** @enum {string} */
+      level: 'info' | 'warning' | 'error' | 'debug'
+      /** @enum {string} */
+      type: 'access' | 'application' | 'exception' | 'error' | 'system'
+      logged_at: string
+      data:
+        | {
+            status: number
+            method: string
+            path: string
+            duration_ms: number | null
+            bytes_sent: number | null
+            ip: string | null
+            user_agent: string | null
+            country: string | null
+          }
+        | {
+            channel: string | null
+            context: {
+              [key: string]: unknown
+            } | null
+            extra: {
+              [key: string]: unknown
+            } | null
+          }
+        | {
+            class: string | null
+            code: number | null
+            file: string | null
+            trace: string[] | null
+            context: {
+              [key: string]: unknown
+            } | null
+            extra: {
+              [key: string]: unknown
+            } | null
+          }
+        | {
+            file: string | null
+            trace: string[] | null
+            channel: string | null
+            context: {
+              [key: string]: unknown
+            } | null
+            extra: {
+              [key: string]: unknown
+            } | null
+          }
+        | {
+            [key: string]: unknown
+          }
+        | null
+    }
     /**
      * MetricPeriod
      * @enum {string}
@@ -10728,7 +10854,7 @@ export interface operations {
       }
       header?: never
       path: {
-        /** @description The database identifier */
+        /** @description The database public identifier */
         database: string | null
       }
       cookie?: never
@@ -10768,7 +10894,7 @@ export interface operations {
       query?: never
       header?: never
       path: {
-        /** @description The database identifier */
+        /** @description The database public identifier */
         database: string | null
       }
       cookie?: never
@@ -10810,7 +10936,7 @@ export interface operations {
         'Idempotency-Key'?: string
       }
       path: {
-        /** @description The database identifier */
+        /** @description The database public identifier */
         database: string | null
       }
       cookie?: never
@@ -10919,7 +11045,7 @@ export interface operations {
         'Idempotency-Key'?: string
       }
       path: {
-        /** @description The database identifier */
+        /** @description The database public identifier */
         database: string | null
       }
       cookie?: never
@@ -11024,7 +11150,7 @@ export interface operations {
         'Idempotency-Key'?: string
       }
       path: {
-        /** @description The database identifier */
+        /** @description The database public identifier */
         database: string | null
       }
       cookie?: never
@@ -11125,7 +11251,7 @@ export interface operations {
       }
       header?: never
       path: {
-        /** @description The database identifier */
+        /** @description The database public identifier */
         database: string | null
       }
       cookie?: never
@@ -11224,7 +11350,7 @@ export interface operations {
         'Idempotency-Key'?: string
       }
       path: {
-        /** @description The database identifier */
+        /** @description The database public identifier */
         database: string | null
       }
       cookie?: never
@@ -11330,7 +11456,7 @@ export interface operations {
       }
       header?: never
       path: {
-        /** @description The database identifier */
+        /** @description The database public identifier */
         database: string | null
       }
       cookie?: never
@@ -11401,7 +11527,7 @@ export interface operations {
         'Idempotency-Key'?: string
       }
       path: {
-        /** @description The database identifier */
+        /** @description The database public identifier */
         database: string | null
       }
       cookie?: never
@@ -11412,8 +11538,7 @@ export interface operations {
       }
     }
     responses: {
-      /** @description `DatabaseSnapshotResource` */
-      201: {
+      200: {
         headers: {
           /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
           'Idempotent-Replayed'?: 'true'
@@ -11586,7 +11711,7 @@ export interface operations {
       }
       header?: never
       path: {
-        /** @description The database identifier */
+        /** @description The database public identifier */
         database: string | null
       }
       cookie?: never
@@ -11660,7 +11785,7 @@ export interface operations {
         'Idempotency-Key'?: string
       }
       path: {
-        /** @description The database identifier */
+        /** @description The database public identifier */
         database: string | null
       }
       cookie?: never
@@ -11768,7 +11893,7 @@ export interface operations {
       }
       header?: never
       path: {
-        /** @description The database identifier */
+        /** @description The database public identifier */
         database: string | null
         /** @description The database user identifier */
         databaseUser: string | null
@@ -11813,7 +11938,7 @@ export interface operations {
       query?: never
       header?: never
       path: {
-        /** @description The database identifier */
+        /** @description The database public identifier */
         database: string | null
         /** @description The database user identifier */
         databaseUser: string | null
@@ -11857,7 +11982,7 @@ export interface operations {
         'Idempotency-Key'?: string
       }
       path: {
-        /** @description The database identifier */
+        /** @description The database public identifier */
         database: string | null
         /** @description The database user identifier */
         databaseUser: string | null
@@ -11969,7 +12094,7 @@ export interface operations {
       }
       header?: never
       path: {
-        /** @description The database identifier */
+        /** @description The database public identifier */
         database: string | null
       }
       cookie?: never
@@ -12043,7 +12168,7 @@ export interface operations {
         'Idempotency-Key'?: string
       }
       path: {
-        /** @description The database identifier */
+        /** @description The database public identifier */
         database: string | null
       }
       cookie?: never
@@ -12151,7 +12276,7 @@ export interface operations {
       }
       header?: never
       path: {
-        /** @description The database identifier */
+        /** @description The database public identifier */
         database: string | null
         /** @description The schema identifier */
         schema: string
@@ -12196,7 +12321,7 @@ export interface operations {
       query?: never
       header?: never
       path: {
-        /** @description The database identifier */
+        /** @description The database public identifier */
         database: string | null
         /** @description The schema identifier */
         schema: string
@@ -12439,7 +12564,7 @@ export interface operations {
       }
       header?: never
       path: {
-        /** @description The database identifier */
+        /** @description The database public identifier */
         database: string | null
       }
       cookie?: never
@@ -12479,7 +12604,7 @@ export interface operations {
       query?: never
       header?: never
       path: {
-        /** @description The database identifier */
+        /** @description The database public identifier */
         database: string | null
       }
       cookie?: never
@@ -12521,7 +12646,7 @@ export interface operations {
         'Idempotency-Key'?: string
       }
       path: {
-        /** @description The database identifier */
+        /** @description The database public identifier */
         database: string | null
       }
       cookie?: never
@@ -14812,7 +14937,7 @@ export interface operations {
     }
     requestBody?: never
     responses: {
-      /** @description Array of `NormalizedLogResource` */
+      /** @description Array of items */
       200: {
         headers: {
           [name: string]: unknown
@@ -19889,6 +20014,320 @@ export interface operations {
       }
     }
   }
+  'public.organization-domains.subdomains.index': {
+    parameters: {
+      query?: {
+        'filter[name]'?: string
+        include?: ('environment' | 'redirectDomain')[]
+        page?: number
+        per_page?: number
+      }
+      header?: never
+      path: {
+        /** @description The organization domain identifier */
+        organizationDomain: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Paginated set of `OrganizationSubdomainResource` */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/vnd.api+json': {
+            data: components['schemas']['OrganizationSubdomainResource'][]
+            links: {
+              first?: string
+              last?: string
+              prev?: string
+              next?: string
+            }
+            meta: {
+              current_page: number
+              from: number | null
+              last_page: number
+              /** @description Generated paginator links. */
+              links: {
+                url: string | null
+                label: string
+                active: boolean
+              }[]
+              /** @description Base path for paginator generated URLs. */
+              path: string | null
+              /** @description Number of items shown per page. */
+              per_page: number
+              /** @description Number of the last item in the slice. */
+              to: number | null
+              /** @description Total number of items being paginated. */
+              total: number
+            }
+            included?: (
+              | components['schemas']['EnvironmentResource']
+              | components['schemas']['DomainResource']
+            )[]
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
+    }
+  }
+  'public.organization-domains.subdomains.store': {
+    parameters: {
+      query?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
+      path: {
+        /** @description The organization domain identifier */
+        organizationDomain: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['StoreOrganizationSubdomainRequest']
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': Record<string, never>
+        }
+      }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
+    }
+  }
+  'public.organization-domains.subdomains.show': {
+    parameters: {
+      query?: {
+        include?: ('environment' | 'redirectDomain')[]
+      }
+      header?: never
+      path: {
+        /** @description The organization domain identifier */
+        organizationDomain: string
+        /** @description The subdomain identifier */
+        subdomain: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description `OrganizationSubdomainResource` */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/vnd.api+json': {
+            data: components['schemas']['OrganizationSubdomainResource']
+            included?: (
+              | components['schemas']['EnvironmentResource']
+              | components['schemas']['DomainResource']
+            )[]
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
+    }
+  }
+  'public.organization-domains.subdomains.update': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description The organization domain identifier */
+        organizationDomain: string
+        /** @description The subdomain identifier */
+        subdomain: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateOrganizationSubdomainRequest']
+      }
+    }
+    responses: {
+      /** @description `OrganizationSubdomainResource` */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/vnd.api+json': {
+            data: components['schemas']['OrganizationSubdomainResource']
+            included?: (
+              | components['schemas']['EnvironmentResource']
+              | components['schemas']['DomainResource']
+            )[]
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+      422: components['responses']['ValidationException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
+    }
+  }
+  'public.organization-domains.subdomains.destroy': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description The organization domain identifier */
+        organizationDomain: string
+        /** @description The subdomain identifier */
+        subdomain: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': Record<string, never>
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+      422: components['responses']['ValidationException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
+    }
+  }
   'public.instances.scheduled-commands.index': {
     parameters: {
       query?: {
@@ -23077,8 +23516,8 @@ export const pathsDatabasesClustersDatabaseRestorePostResponses422ContentApplica
 export const pathsDatabasesClustersDatabaseSnapshotsGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/databases/clusters/{database}/snapshots']['get']['parameters']['query']['include']
 > = ['database']
-export const pathsDatabasesClustersDatabaseSnapshotsPostResponses201HeadersIdempotentReplayedValues: ReadonlyArray<
-  FlattenedDeepRequired<paths>['/databases/clusters/{database}/snapshots']['post']['responses']['201']['headers']['Idempotent-Replayed']
+export const pathsDatabasesClustersDatabaseSnapshotsPostResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/databases/clusters/{database}/snapshots']['post']['responses']['200']['headers']['Idempotent-Replayed']
 > = ['true']
 export const pathsDatabasesClustersDatabaseSnapshotsPostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/databases/clusters/{database}/snapshots']['post']['responses']['400']['content']['application/json']['code']
@@ -23912,6 +24351,29 @@ export const pathsOrganizationDomainsOrganizationDomainDnsRecordsPostResponses42
 export const pathsOrganizationDomainsOrganizationDomainDnsRecordsDnsRecordGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/organization-domains/{organizationDomain}/dns-records/{dnsRecord}']['get']['parameters']['query']['include']
 > = ['domain']
+export const pathsOrganizationDomainsOrganizationDomainSubdomainsGetParametersQueryIncludeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/organization-domains/{organizationDomain}/subdomains']['get']['parameters']['query']['include']
+> = ['environment', 'redirectDomain']
+export const pathsOrganizationDomainsOrganizationDomainSubdomainsPostResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/organization-domains/{organizationDomain}/subdomains']['post']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsOrganizationDomainsOrganizationDomainSubdomainsPostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/organization-domains/{organizationDomain}/subdomains']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsOrganizationDomainsOrganizationDomainSubdomainsPostResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/organization-domains/{organizationDomain}/subdomains']['post']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsOrganizationDomainsOrganizationDomainSubdomainsPostResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/organization-domains/{organizationDomain}/subdomains']['post']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
+export const pathsOrganizationDomainsOrganizationDomainSubdomainsSubdomainGetParametersQueryIncludeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/organization-domains/{organizationDomain}/subdomains/{subdomain}']['get']['parameters']['query']['include']
+> = ['environment', 'redirectDomain']
 export const pathsInstancesInstanceScheduledCommandsGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/instances/{instance}/scheduled-commands']['get']['parameters']['query']['include']
 > = ['instance']
@@ -25280,12 +25742,6 @@ export const modelGatewayProviderValues: ReadonlyArray<
 export const nodeVersionValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['NodeVersion']
 > = ['20', '22', '24', '26']
-export const normalizedLogResourceLevelValues: ReadonlyArray<
-  FlattenedDeepRequired<components>['schemas']['NormalizedLogResource']['level']
-> = ['info', 'warning', 'error', 'debug']
-export const normalizedLogResourceTypeValues: ReadonlyArray<
-  FlattenedDeepRequired<components>['schemas']['NormalizedLogResource']['type']
-> = ['access', 'application', 'exception', 'error', 'system']
 export const openPullRequestResourcePreview_statusValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['OpenPullRequestResource']['preview_status']
 > = ['none', 'creating', 'created']
@@ -25316,6 +25772,9 @@ export const organizationResourceTypeValues: ReadonlyArray<
 export const organizationResourceIdentifierTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['OrganizationResourceIdentifier']['type']
 > = ['organizations']
+export const organizationSubdomainResourceTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['OrganizationSubdomainResource']['type']
+> = ['organization_subdomains']
 export const phpVersionValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['PhpVersion']
 > = ['8.2:1', '8.3:1', '8.4:1', '8.5:1', '8.6:1']
@@ -25931,6 +26390,9 @@ export const storeWebhookEndpointRequestEventsValues: ReadonlyArray<
   'deployment.failed',
   'deployment.post_deploy_failed',
 ]
+export const subdomainModeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['SubdomainMode']
+> = ['environment', 'redirect']
 export const tenancyTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['TenancyType']
 > = ['shared', 'dedicated']
@@ -26506,6 +26968,12 @@ export const websocketServerTypeValues: ReadonlyArray<
 export const zoneStatusValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['ZoneStatus']
 > = ['requesting', 'creating', 'available', 'deleting', 'deleted', 'unknown']
+export const normalizedLogResourceLevelValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['NormalizedLogResource']['level']
+> = ['info', 'warning', 'error', 'debug']
+export const normalizedLogResourceTypeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['NormalizedLogResource']['type']
+> = ['access', 'application', 'exception', 'error', 'system']
 export const metricPeriodValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['MetricPeriod']
 > = ['1h', '6h', '24h', '3d', '7d', '30d']

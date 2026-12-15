@@ -4971,7 +4971,7 @@
             "name": "database",
             "in": "path",
             "required": true,
-            "description": "The database identifier",
+            "description": "The database public identifier",
             "schema": {
               "type": ["string", "null"]
             }
@@ -5050,7 +5050,7 @@
             "name": "database",
             "in": "path",
             "required": true,
-            "description": "The database identifier",
+            "description": "The database public identifier",
             "schema": {
               "type": ["string", "null"]
             }
@@ -5242,7 +5242,7 @@
             "name": "database",
             "in": "path",
             "required": true,
-            "description": "The database identifier",
+            "description": "The database public identifier",
             "schema": {
               "type": ["string", "null"]
             }
@@ -5295,7 +5295,7 @@
             "name": "database",
             "in": "path",
             "required": true,
-            "description": "The database identifier",
+            "description": "The database public identifier",
             "schema": {
               "type": ["string", "null"]
             }
@@ -5479,7 +5479,7 @@
             "name": "database",
             "in": "path",
             "required": true,
-            "description": "The database identifier",
+            "description": "The database public identifier",
             "schema": {
               "type": ["string", "null"]
             }
@@ -5663,7 +5663,7 @@
             "name": "database",
             "in": "path",
             "required": true,
-            "description": "The database identifier",
+            "description": "The database public identifier",
             "schema": {
               "type": ["string", "null"]
             }
@@ -5939,7 +5939,7 @@
             "name": "database",
             "in": "path",
             "required": true,
-            "description": "The database identifier",
+            "description": "The database public identifier",
             "schema": {
               "type": ["string", "null"]
             }
@@ -6121,7 +6121,7 @@
             "name": "database",
             "in": "path",
             "required": true,
-            "description": "The database identifier",
+            "description": "The database public identifier",
             "schema": {
               "type": ["string", "null"]
             }
@@ -6285,7 +6285,7 @@
             "name": "database",
             "in": "path",
             "required": true,
-            "description": "The database identifier",
+            "description": "The database public identifier",
             "schema": {
               "type": ["string", "null"]
             }
@@ -6313,24 +6313,12 @@
           }
         },
         "responses": {
-          "201": {
-            "description": "`DatabaseSnapshotResource`",
+          "200": {
+            "description": "",
             "content": {
-              "application\/vnd.api+json": {
+              "application\/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "$ref": "#\/components\/schemas\/DatabaseSnapshotResource"
-                    },
-                    "included": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#\/components\/schemas\/DatabaseResource"
-                      }
-                    }
-                  },
-                  "required": ["data"]
+                  "type": "object"
                 }
               }
             },
@@ -6611,7 +6599,7 @@
             "name": "database",
             "in": "path",
             "required": true,
-            "description": "The database identifier",
+            "description": "The database public identifier",
             "schema": {
               "type": ["string", "null"]
             }
@@ -6782,7 +6770,7 @@
             "name": "database",
             "in": "path",
             "required": true,
-            "description": "The database identifier",
+            "description": "The database public identifier",
             "schema": {
               "type": ["string", "null"]
             }
@@ -6983,7 +6971,7 @@
             "name": "database",
             "in": "path",
             "required": true,
-            "description": "The database identifier",
+            "description": "The database public identifier",
             "schema": {
               "type": ["string", "null"]
             }
@@ -7078,7 +7066,7 @@
             "name": "database",
             "in": "path",
             "required": true,
-            "description": "The database identifier",
+            "description": "The database public identifier",
             "schema": {
               "type": ["string", "null"]
             }
@@ -7286,7 +7274,7 @@
             "name": "database",
             "in": "path",
             "required": true,
-            "description": "The database identifier",
+            "description": "The database public identifier",
             "schema": {
               "type": ["string", "null"]
             }
@@ -7348,7 +7336,7 @@
             "name": "database",
             "in": "path",
             "required": true,
-            "description": "The database identifier",
+            "description": "The database public identifier",
             "schema": {
               "type": ["string", "null"]
             }
@@ -7519,7 +7507,7 @@
             "name": "database",
             "in": "path",
             "required": true,
-            "description": "The database identifier",
+            "description": "The database public identifier",
             "schema": {
               "type": ["string", "null"]
             }
@@ -7720,7 +7708,7 @@
             "name": "database",
             "in": "path",
             "required": true,
-            "description": "The database identifier",
+            "description": "The database public identifier",
             "schema": {
               "type": ["string", "null"]
             }
@@ -7815,7 +7803,7 @@
             "name": "database",
             "in": "path",
             "required": true,
-            "description": "The database identifier",
+            "description": "The database public identifier",
             "schema": {
               "type": ["string", "null"]
             }
@@ -8271,7 +8259,7 @@
             "name": "database",
             "in": "path",
             "required": true,
-            "description": "The database identifier",
+            "description": "The database public identifier",
             "schema": {
               "type": ["string", "null"]
             }
@@ -8351,7 +8339,7 @@
             "name": "database",
             "in": "path",
             "required": true,
-            "description": "The database identifier",
+            "description": "The database public identifier",
             "schema": {
               "type": ["string", "null"]
             }
@@ -8544,7 +8532,7 @@
             "name": "database",
             "in": "path",
             "required": true,
-            "description": "The database identifier",
+            "description": "The database public identifier",
             "schema": {
               "type": ["string", "null"]
             }
@@ -12925,7 +12913,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Array of `NormalizedLogResource`",
+            "description": "Array of items",
             "content": {
               "application\/json": {
                 "schema": {
@@ -12934,37 +12922,11 @@
                     "data": {
                       "type": "array",
                       "items": {
-                        "$ref": "#\/components\/schemas\/NormalizedLogResource"
+                        "type": "string"
                       }
-                    },
-                    "meta": {
-                      "type": "object",
-                      "properties": {
-                        "cursor": {
-                          "type": "string"
-                        },
-                        "type": {
-                          "anyOf": [
-                            {
-                              "type": "string"
-                            },
-                            {
-                              "type": "string",
-                              "enum": ["all"]
-                            }
-                          ]
-                        },
-                        "from": {
-                          "type": "string"
-                        },
-                        "to": {
-                          "type": "string"
-                        }
-                      },
-                      "required": ["cursor", "type", "from", "to"]
                     }
                   },
-                  "required": ["data", "meta"]
+                  "required": ["data"]
                 }
               }
             }
@@ -20821,7 +20783,7 @@
     "\/model-gateway\/models": {
       "get": {
         "operationId": "public.model-gateway.models.index",
-        "description": "List the models you can call through the Model Gateway, sorted by name. Returns `503` when the catalog cannot be loaded.",
+        "description": "List the models you can call through the Model Gateway, sorted by name with the newest version first. Returns `503` when the catalog cannot be loaded.",
         "summary": "List Model Gateway models",
         "tags": ["Model Gateway"],
         "parameters": [
@@ -22615,6 +22577,626 @@
         },
         "x-mint": {
           "content": "<Callout>\n**Required permission:** `organization_domain_dns_record.delete`\n<\/Callout>"
+        }
+      }
+    },
+    "\/organization-domains\/{organizationDomain}\/subdomains": {
+      "get": {
+        "operationId": "public.organization-domains.subdomains.index",
+        "description": "List the subdomains added to a domain, sorted by name. Laravel Cloud serves each one from the domain's zone and publishes the records it needs there. A subdomain with nameservers of its own is managed as a domain of its own and is not listed. Include `environment` to get the environment serving each one, or `redirectDomain` to get the hostname it redirects to.",
+        "summary": "List subdomains",
+        "tags": ["Organization Domains"],
+        "parameters": [
+          {
+            "name": "organizationDomain",
+            "in": "path",
+            "required": true,
+            "description": "The organization domain identifier",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "filter[name]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "include",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": ["environment", "redirectDomain"]
+              }
+            },
+            "explode": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated set of `OrganizationSubdomainResource`",
+            "content": {
+              "application\/vnd.api+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#\/components\/schemas\/OrganizationSubdomainResource"
+                      }
+                    },
+                    "links": {
+                      "type": "object",
+                      "properties": {
+                        "first": {
+                          "type": "string"
+                        },
+                        "last": {
+                          "type": "string"
+                        },
+                        "prev": {
+                          "type": "string"
+                        },
+                        "next": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "current_page": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "from": {
+                          "type": ["integer", "null"],
+                          "minimum": 1
+                        },
+                        "last_page": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "links": {
+                          "type": "array",
+                          "description": "Generated paginator links.",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "url": {
+                                "type": ["string", "null"]
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "active": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": ["url", "label", "active"]
+                          }
+                        },
+                        "path": {
+                          "type": ["string", "null"],
+                          "description": "Base path for paginator generated URLs."
+                        },
+                        "per_page": {
+                          "type": "integer",
+                          "description": "Number of items shown per page.",
+                          "minimum": 0
+                        },
+                        "to": {
+                          "type": ["integer", "null"],
+                          "description": "Number of the last item in the slice.",
+                          "minimum": 1
+                        },
+                        "total": {
+                          "type": "integer",
+                          "description": "Total number of items being paginated.",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "current_page",
+                        "from",
+                        "last_page",
+                        "links",
+                        "path",
+                        "per_page",
+                        "to",
+                        "total"
+                      ]
+                    },
+                    "included": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "$ref": "#\/components\/schemas\/EnvironmentResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/DomainResource"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "required": ["data", "links", "meta"]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application\/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "Error overview."
+                    }
+                  },
+                  "required": ["message"]
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#\/components\/responses\/ModelNotFoundException"
+          },
+          "403": {
+            "$ref": "#\/components\/responses\/AuthorizationException"
+          }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `organization_domain.view`\n<\/Callout>"
+        }
+      },
+      "post": {
+        "operationId": "public.organization-domains.subdomains.store",
+        "description": "Add a subdomain to a domain and connect it to an environment, or redirect it to another hostname of the organization. Laravel Cloud publishes the records it needs to the domain's zone in the background. The name must be free, and the domain must hold no DNS records at or under it.",
+        "summary": "Add a subdomain",
+        "tags": ["Organization Domains"],
+        "parameters": [
+          {
+            "name": "organizationDomain",
+            "in": "path",
+            "required": true,
+            "description": "The organization domain identifier",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https:\/\/laravel.com\/cloud\/docs\/api\/idempotency).",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "example": "3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application\/json": {
+              "schema": {
+                "$ref": "#\/components\/schemas\/StoreOrganizationSubdomainRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application\/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "headers": {
+              "Idempotent-Replayed": {
+                "description": "Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`.",
+                "schema": {
+                  "type": "string",
+                  "enum": ["true"]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application\/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "Error overview."
+                    }
+                  },
+                  "required": ["message"]
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#\/components\/responses\/ModelNotFoundException"
+          },
+          "403": {
+            "$ref": "#\/components\/responses\/AuthorizationException"
+          },
+          "422": {
+            "description": "Validation error\n\nYou already used this `Idempotency-Key` for a request with a different method, path, query string, or body.",
+            "content": {
+              "application\/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "type": "string",
+                          "description": "Errors overview."
+                        },
+                        "errors": {
+                          "type": "object",
+                          "description": "A detailed description of each field that failed validation.",
+                          "additionalProperties": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      },
+                      "required": ["message", "errors"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "type": "string",
+                          "description": "A description of the error."
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": ["idempotency_key_reused"]
+                        }
+                      },
+                      "required": ["message", "code"]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The `Idempotency-Key` header is empty or longer than 255 characters.",
+            "content": {
+              "application\/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "A description of the error."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": ["idempotency_key_invalid"]
+                    }
+                  },
+                  "required": ["message", "code"]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response.",
+            "content": {
+              "application\/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "A description of the error."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": ["idempotency_key_in_use", "idempotency_key_response_unavailable"]
+                    }
+                  },
+                  "required": ["message", "code"]
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `organization_subdomain.create`\n<\/Callout>"
+        }
+      }
+    },
+    "\/organization-domains\/{organizationDomain}\/subdomains\/{subdomain}": {
+      "get": {
+        "operationId": "public.organization-domains.subdomains.show",
+        "description": "Get a specific subdomain of a domain. Include `environment` to get the environment serving it, or `redirectDomain` to get the hostname it redirects to.",
+        "summary": "Get a subdomain",
+        "tags": ["Organization Domains"],
+        "parameters": [
+          {
+            "name": "organizationDomain",
+            "in": "path",
+            "required": true,
+            "description": "The organization domain identifier",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "subdomain",
+            "in": "path",
+            "required": true,
+            "description": "The subdomain identifier",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "include",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": ["environment", "redirectDomain"]
+              }
+            },
+            "explode": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`OrganizationSubdomainResource`",
+            "content": {
+              "application\/vnd.api+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#\/components\/schemas\/OrganizationSubdomainResource"
+                    },
+                    "included": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "$ref": "#\/components\/schemas\/EnvironmentResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/DomainResource"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "required": ["data"]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application\/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "Error overview."
+                    }
+                  },
+                  "required": ["message"]
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#\/components\/responses\/ModelNotFoundException"
+          },
+          "403": {
+            "$ref": "#\/components\/responses\/AuthorizationException"
+          }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `organization_domain.view`\n<\/Callout>"
+        }
+      },
+      "put": {
+        "operationId": "public.organization-domains.subdomains.update",
+        "description": "Change where a subdomain points: the environment serving it, or the hostname it redirects to. A subdomain cannot be renamed, and while it is an environment's primary domain it can only move between ways of being served by that environment.",
+        "summary": "Update a subdomain",
+        "tags": ["Organization Domains"],
+        "parameters": [
+          {
+            "name": "organizationDomain",
+            "in": "path",
+            "required": true,
+            "description": "The organization domain identifier",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "subdomain",
+            "in": "path",
+            "required": true,
+            "description": "The subdomain identifier",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application\/json": {
+              "schema": {
+                "$ref": "#\/components\/schemas\/UpdateOrganizationSubdomainRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "`OrganizationSubdomainResource`",
+            "content": {
+              "application\/vnd.api+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#\/components\/schemas\/OrganizationSubdomainResource"
+                    },
+                    "included": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "$ref": "#\/components\/schemas\/EnvironmentResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/DomainResource"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "required": ["data"]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application\/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "Error overview."
+                    }
+                  },
+                  "required": ["message"]
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#\/components\/responses\/ModelNotFoundException"
+          },
+          "403": {
+            "$ref": "#\/components\/responses\/AuthorizationException"
+          },
+          "422": {
+            "$ref": "#\/components\/responses\/ValidationException"
+          }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `organization_subdomain.edit`\n<\/Callout>"
+        }
+      },
+      "delete": {
+        "operationId": "public.organization-domains.subdomains.destroy",
+        "description": "Delete a subdomain along with its hostname and the subdomains redirecting to it. Laravel Cloud removes its records from the domain's zone in the background. A subdomain that is an environment's primary domain cannot be deleted.",
+        "summary": "Delete a subdomain",
+        "tags": ["Organization Domains"],
+        "parameters": [
+          {
+            "name": "organizationDomain",
+            "in": "path",
+            "required": true,
+            "description": "The organization domain identifier",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "subdomain",
+            "in": "path",
+            "required": true,
+            "description": "The subdomain identifier",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application\/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application\/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "Error overview."
+                    }
+                  },
+                  "required": ["message"]
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#\/components\/responses\/ModelNotFoundException"
+          },
+          "403": {
+            "$ref": "#\/components\/responses\/AuthorizationException"
+          },
+          "422": {
+            "$ref": "#\/components\/responses\/ValidationException"
+          }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `organization_subdomain.delete`\n<\/Callout>"
         }
       }
     },
@@ -28808,6 +29390,19 @@
                   }
                 ]
               },
+              "model_gateway": {
+                "anyOf": [
+                  {
+                    "$ref": "#\/components\/schemas\/ReplicationOption"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "model_gateway_budget_cents": {
+                "type": ["integer", "null"]
+              },
               "variable_strategy": {
                 "$ref": "#\/components\/schemas\/AutomationVariableStrategy"
               },
@@ -28841,6 +29436,8 @@
               "filesystem",
               "websockets",
               "email",
+              "model_gateway",
+              "model_gateway_budget_cents",
               "variable_strategy",
               "deploy_strategy",
               "deploy_command",
@@ -29383,7 +29980,7 @@
       },
       "ClusterStatus": {
         "type": "string",
-        "description": "| |\n|---|\n| `draft` <br/>  |\n| `active` <br/>  |\n| `maintenance` <br/>  |\n| `inactive` <br/>  |\n| `decommissioning` <br/> Frozen for decommissioning: it keeps serving what it runs but accepts nothing new. |",
+        "description": "| |\n|---|\n| `draft` <br\/>  |\n| `active` <br\/>  |\n| `maintenance` <br\/>  |\n| `inactive` <br\/>  |\n| `decommissioning` <br\/> Frozen for decommissioning: it keeps serving what it runs but accepts nothing new. |",
         "enum": ["draft", "active", "maintenance", "inactive", "decommissioning"],
         "title": "ClusterStatus"
       },
@@ -29591,7 +30188,7 @@
           },
           "entrypoint": {
             "type": ["string", "null"],
-            "description": "Optional entrypoint, such as `./cmd/server` for a Go package or `public/index.php` for a PHP application. Required when Laravel Cloud cannot detect one. This happens for a Go module with several main packages or none, and for a PHP application without a recognized framework.",
+            "description": "Optional entrypoint, such as `.\/cmd\/server` for a Go package or `public\/index.php` for a PHP application. Required when Laravel Cloud cannot detect one. This happens for a Go module with several main packages or none, and for a PHP application without a recognized framework.",
             "maxLength": 255
           },
           "source_control_provider_type": {
@@ -29654,32 +30251,32 @@
               },
               "tries": {
                 "type": "integer",
-                "description": "Number of times a job should be attempted. Only applicable for 'worker' type background processes.",
+                "description": "Number of times a job should be attempted. Only applicable for 'worker' type background processes. Laravel and Rails workers only.",
                 "examples": [3]
               },
               "backoff": {
                 "type": "integer",
-                "description": "Number of seconds to wait before retrying a failed job. Only applicable for 'worker' type background processes.",
+                "description": "Number of seconds to wait before retrying a failed job. Only applicable for 'worker' type background processes. Laravel and Rails workers only.",
                 "examples": [30]
               },
               "sleep": {
                 "type": "integer",
-                "description": "Number of seconds to sleep when no jobs are available. Only applicable for 'worker' type background processes.",
+                "description": "Number of seconds to sleep when no jobs are available. Only applicable for 'worker' type background processes. Not supported by Rails workers.",
                 "examples": [3]
               },
               "rest": {
                 "type": "integer",
-                "description": "Number of seconds to rest between jobs. Only applicable for 'worker' type background processes.",
+                "description": "Number of seconds to rest between jobs. Only applicable for 'worker' type background processes. Laravel workers only.",
                 "examples": [0]
               },
               "timeout": {
                 "type": "integer",
-                "description": "Number of seconds a job can run before timing out. Only applicable for 'worker' type background processes.",
+                "description": "Number of seconds a job can run before timing out. Only applicable for 'worker' type background processes. Laravel and Python workers only.",
                 "examples": [60]
               },
               "force": {
                 "type": "boolean",
-                "description": "Force the worker to run even in maintenance mode. Only applicable for 'worker' type background processes.",
+                "description": "Force the worker to run even in maintenance mode. Only applicable for 'worker' type background processes. Laravel workers only.",
                 "examples": [false]
               }
             }
@@ -29902,32 +30499,32 @@
                     },
                     "tries": {
                       "type": "integer",
-                      "description": "Number of times a job should be attempted. Only applicable for 'worker' type background processes.",
+                      "description": "Number of times a job should be attempted. Only applicable for 'worker' type background processes. Laravel and Rails workers only.",
                       "examples": [3]
                     },
                     "backoff": {
                       "type": "integer",
-                      "description": "Number of seconds to wait before retrying a failed job. Only applicable for 'worker' type background processes.",
+                      "description": "Number of seconds to wait before retrying a failed job. Only applicable for 'worker' type background processes. Laravel and Rails workers only.",
                       "examples": [30]
                     },
                     "sleep": {
                       "type": "integer",
-                      "description": "Number of seconds to sleep when no jobs are available. Only applicable for 'worker' type background processes.\nManaged queue workers never sleep, so they only accept 0.",
+                      "description": "Number of seconds to sleep when no jobs are available. Only applicable for 'worker' type background processes. Not supported by Rails workers.\nManaged queue workers never sleep, so they only accept 0.",
                       "examples": [3]
                     },
                     "rest": {
                       "type": "integer",
-                      "description": "Number of seconds to rest between jobs. Only applicable for 'worker' type background processes.",
+                      "description": "Number of seconds to rest between jobs. Only applicable for 'worker' type background processes. Laravel workers only.",
                       "examples": [0]
                     },
                     "timeout": {
                       "type": "integer",
-                      "description": "Number of seconds a job can run before timing out. Only applicable for 'worker' type background processes.",
+                      "description": "Number of seconds a job can run before timing out. Only applicable for 'worker' type background processes. Laravel and Python workers only.",
                       "examples": [60]
                     },
                     "force": {
                       "type": "boolean",
-                      "description": "Force the worker to run even in maintenance mode. Only applicable for 'worker' type background processes.",
+                      "description": "Force the worker to run even in maintenance mode. Only applicable for 'worker' type background processes. Laravel workers only.",
                       "examples": [false]
                     }
                   }
@@ -30117,7 +30714,7 @@
                       },
                       "storage_autoscale_max_gb": {
                         "type": ["integer", "null"],
-                        "description": "Largest storage the cluster may grow to on its own, in GiB. Null turns the automatically upsize setting off. (min: 5, max: 1000)"
+                        "description": "Largest storage the cluster may grow to on its own, in GiB. Null turns automatic upsizing off. If you leave this field out when you create a cluster, automatic upsizing is on, with a maximum of 4 times the storage, up to 1,000 GiB or the plan limit. (min: 5, max: 1000)"
                       }
                     },
                     "required": [
@@ -31521,15 +32118,14 @@
                           "required": ["criterias"]
                         },
                         "minItems": 1
+                      },
+                      "expression": {
+                        "type": ["string", "null"],
+                        "description": "An expression in the [Cloudflare Rules language](https:\/\/developers.cloudflare.com\/ruleset-engine\/rules-language\/) to match requests with. Send it instead of `criteria_groups`, not both. Cloudflare validates the expression when the rule is saved, and a rejected expression returns a validation error on `settings.expression`.",
+                        "maxLength": 4096
                       }
                     },
-                    "required": [
-                      "requests_per_period",
-                      "period",
-                      "throttles",
-                      "action",
-                      "criteria_groups"
-                    ]
+                    "required": ["requests_per_period", "period", "throttles", "action"]
                   },
                   {
                     "title": "Cache",
@@ -31683,6 +32279,11 @@
                           "required": ["criterias"]
                         },
                         "minItems": 1
+                      },
+                      "expression": {
+                        "type": ["string", "null"],
+                        "description": "An expression in the [Cloudflare Rules language](https:\/\/developers.cloudflare.com\/ruleset-engine\/rules-language\/) to match requests with. Send it instead of `criteria_groups`, not both. Cloudflare validates the expression when the rule is saved, and a rejected expression returns a validation error on `settings.expression`.",
+                        "maxLength": 4096
                       }
                     },
                     "required": [
@@ -31692,8 +32293,7 @@
                       "respect_strong_etags",
                       "serve_stale",
                       "origin_error_page_passthru",
-                      "action",
-                      "criteria_groups"
+                      "action"
                     ]
                   },
                   {
@@ -31908,9 +32508,14 @@
                           "required": ["criterias"]
                         },
                         "minItems": 1
+                      },
+                      "expression": {
+                        "type": ["string", "null"],
+                        "description": "An expression in the [Cloudflare Rules language](https:\/\/developers.cloudflare.com\/ruleset-engine\/rules-language\/) to match requests with. Send it instead of `criteria_groups`, not both. Cloudflare validates the expression when the rule is saved, and a rejected expression returns a validation error on `settings.expression`.",
+                        "maxLength": 4096
                       }
                     },
-                    "required": ["action", "criteria_groups"]
+                    "required": ["action"]
                   }
                 ]
               },
@@ -33630,7 +34235,7 @@
                 "description": "The last four characters of the key, to tell keys apart."
               },
               "access_level": {
-                "description": "`internal` keys are accepted only from environments on Laravel Cloud. `external` keys are accepted from anywhere.",
+                "description": "`internal` keys are accepted only from inside Laravel Cloud. `external` keys are accepted from anywhere.",
                 "$ref": "#\/components\/schemas\/ModelGatewayKeyAccessLevel"
               },
               "budget_cents": {
@@ -33745,149 +34350,6 @@
         "type": "string",
         "enum": ["20", "22", "24", "26"],
         "title": "NodeVersion"
-      },
-      "NormalizedLogResource": {
-        "type": "object",
-        "properties": {
-          "message": {
-            "type": "string"
-          },
-          "level": {
-            "type": "string",
-            "enum": ["info", "warning", "error", "debug"]
-          },
-          "type": {
-            "type": "string",
-            "enum": ["access", "application", "exception", "error", "system"]
-          },
-          "logged_at": {
-            "type": "string"
-          },
-          "data": {
-            "anyOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "status": {
-                    "type": "integer"
-                  },
-                  "method": {
-                    "type": "string"
-                  },
-                  "path": {
-                    "type": "string"
-                  },
-                  "duration_ms": {
-                    "type": ["number", "null"]
-                  },
-                  "bytes_sent": {
-                    "type": ["integer", "null"]
-                  },
-                  "ip": {
-                    "type": ["string", "null"]
-                  },
-                  "user_agent": {
-                    "type": ["string", "null"]
-                  },
-                  "country": {
-                    "type": ["string", "null"]
-                  }
-                },
-                "required": [
-                  "status",
-                  "method",
-                  "path",
-                  "duration_ms",
-                  "bytes_sent",
-                  "ip",
-                  "user_agent",
-                  "country"
-                ]
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "channel": {
-                    "type": ["string", "null"]
-                  },
-                  "context": {
-                    "type": ["object", "null"],
-                    "additionalProperties": {}
-                  },
-                  "extra": {
-                    "type": ["object", "null"],
-                    "additionalProperties": {}
-                  }
-                },
-                "required": ["channel", "context", "extra"]
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "class": {
-                    "type": ["string", "null"]
-                  },
-                  "code": {
-                    "type": ["integer", "null"]
-                  },
-                  "file": {
-                    "type": ["string", "null"]
-                  },
-                  "trace": {
-                    "type": ["array", "null"],
-                    "items": {
-                      "type": "string"
-                    }
-                  },
-                  "context": {
-                    "type": ["object", "null"],
-                    "additionalProperties": {}
-                  },
-                  "extra": {
-                    "type": ["object", "null"],
-                    "additionalProperties": {}
-                  }
-                },
-                "required": ["class", "code", "file", "trace", "context", "extra"]
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "file": {
-                    "type": ["string", "null"]
-                  },
-                  "trace": {
-                    "type": ["array", "null"],
-                    "items": {
-                      "type": "string"
-                    }
-                  },
-                  "channel": {
-                    "type": ["string", "null"]
-                  },
-                  "context": {
-                    "type": ["object", "null"],
-                    "additionalProperties": {}
-                  },
-                  "extra": {
-                    "type": ["object", "null"],
-                    "additionalProperties": {}
-                  }
-                },
-                "required": ["file", "trace", "channel", "context", "extra"]
-              },
-              {
-                "type": "object",
-                "additionalProperties": {}
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "required": ["message", "level", "type", "logged_at", "data"],
-        "title": "NormalizedLogResource"
       },
       "OpenPullRequestResource": {
         "type": "object",
@@ -34275,6 +34737,75 @@
         },
         "required": ["type", "id"],
         "title": "OrganizationResourceIdentifier"
+      },
+      "OrganizationSubdomainResource": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": ["organization_subdomains"]
+          },
+          "attributes": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "The fully qualified name, such as `docs.example.com`."
+              },
+              "source": {
+                "description": "`registered` for a subdomain of a domain bought through Laravel Cloud, or `subdomain` for one of a domain registered elsewhere.",
+                "$ref": "#\/components\/schemas\/OrganizationDomainSource"
+              },
+              "created_at": {
+                "type": ["string", "null"],
+                "format": "date-time"
+              }
+            },
+            "required": ["name", "source", "created_at"]
+          },
+          "relationships": {
+            "type": "object",
+            "properties": {
+              "environment": {
+                "type": "object",
+                "properties": {
+                  "data": {
+                    "anyOf": [
+                      {
+                        "$ref": "#\/components\/schemas\/EnvironmentResourceIdentifier"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": ["data"]
+              },
+              "redirectDomain": {
+                "type": "object",
+                "properties": {
+                  "data": {
+                    "anyOf": [
+                      {
+                        "$ref": "#\/components\/schemas\/DomainResourceIdentifier"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": ["data"]
+              }
+            }
+          }
+        },
+        "required": ["id", "type"],
+        "title": "OrganizationSubdomainResource"
       },
       "PhpVersion": {
         "type": "string",
@@ -35010,7 +35541,7 @@
                   },
                   "storage_autoscale_max_gb": {
                     "type": ["integer", "null"],
-                    "description": "Largest storage the cluster may grow to on its own, in GiB. Null turns the automatically upsize setting off. (min: 5, max: 1000)"
+                    "description": "Largest storage the cluster may grow to on its own, in GiB. Null turns automatic upsizing off. If you leave this field out when you create a cluster, automatic upsizing is on, with a maximum of 4 times the storage, up to 1,000 GiB or the plan limit. (min: 5, max: 1000)"
                   }
                 },
                 "required": [
@@ -35388,15 +35919,14 @@
                       "required": ["criterias"]
                     },
                     "minItems": 1
+                  },
+                  "expression": {
+                    "type": ["string", "null"],
+                    "description": "An expression in the [Cloudflare Rules language](https:\/\/developers.cloudflare.com\/ruleset-engine\/rules-language\/) to match requests with. Send it instead of `criteria_groups`, not both. Cloudflare validates the expression when the rule is saved, and a rejected expression returns a validation error on `settings.expression`.",
+                    "maxLength": 4096
                   }
                 },
-                "required": [
-                  "requests_per_period",
-                  "period",
-                  "throttles",
-                  "action",
-                  "criteria_groups"
-                ]
+                "required": ["requests_per_period", "period", "throttles", "action"]
               },
               {
                 "title": "Cache",
@@ -35550,6 +36080,11 @@
                       "required": ["criterias"]
                     },
                     "minItems": 1
+                  },
+                  "expression": {
+                    "type": ["string", "null"],
+                    "description": "An expression in the [Cloudflare Rules language](https:\/\/developers.cloudflare.com\/ruleset-engine\/rules-language\/) to match requests with. Send it instead of `criteria_groups`, not both. Cloudflare validates the expression when the rule is saved, and a rejected expression returns a validation error on `settings.expression`.",
+                    "maxLength": 4096
                   }
                 },
                 "required": [
@@ -35559,8 +36094,7 @@
                   "respect_strong_etags",
                   "serve_stale",
                   "origin_error_page_passthru",
-                  "action",
-                  "criteria_groups"
+                  "action"
                 ]
               },
               {
@@ -35775,9 +36309,14 @@
                       "required": ["criterias"]
                     },
                     "minItems": 1
+                  },
+                  "expression": {
+                    "type": ["string", "null"],
+                    "description": "An expression in the [Cloudflare Rules language](https:\/\/developers.cloudflare.com\/ruleset-engine\/rules-language\/) to match requests with. Send it instead of `criteria_groups`, not both. Cloudflare validates the expression when the rule is saved, and a rejected expression returns a validation error on `settings.expression`.",
+                    "maxLength": 4096
                   }
                 },
-                "required": ["action", "criteria_groups"]
+                "required": ["action"]
               }
             ]
           },
@@ -35955,7 +36494,7 @@
             "maxLength": 255
           },
           "access_level": {
-            "description": "`internal` restricts the key to environments on Laravel Cloud. `external` accepts it from anywhere. Defaults to `external`.",
+            "description": "`internal` only accepts the key from inside Laravel Cloud. `external` accepts it from anywhere. Defaults to `external`.",
             "$ref": "#\/components\/schemas\/ModelGatewayKeyAccessLevel"
           },
           "budget_cents": {
@@ -35968,6 +36507,35 @@
         },
         "required": ["name"],
         "title": "StoreModelGatewayKeyRequest"
+      },
+      "StoreOrganizationSubdomainRequest": {
+        "type": "object",
+        "properties": {
+          "subdomain": {
+            "type": "string",
+            "description": "The subdomain's label, such as `docs` for `docs.example.com`. `www` is reserved: Laravel Cloud sets it up when the domain itself is connected.",
+            "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
+            "maxLength": 63
+          },
+          "mode": {
+            "description": "`environment` to serve the subdomain from an environment, or `redirect` to redirect it to another hostname of the organization.",
+            "$ref": "#\/components\/schemas\/SubdomainMode"
+          },
+          "environment_id": {
+            "type": ["string", "null"],
+            "description": "The ID of the environment serving the subdomain. Required when `mode` is `environment`."
+          },
+          "wildcard": {
+            "type": "boolean",
+            "description": "Whether the environment also serves every name under the subdomain. Only applies when `mode` is `environment`."
+          },
+          "redirect_domain_id": {
+            "type": ["string", "null"],
+            "description": "The ID of the domain the subdomain redirects to: a hostname of the organization served by an environment. Required when `mode` is `redirect`."
+          }
+        },
+        "required": ["subdomain", "mode"],
+        "title": "StoreOrganizationSubdomainRequest"
       },
       "StoreSecretRequest": {
         "type": "object",
@@ -35982,6 +36550,7 @@
           },
           "value": {
             "type": "string",
+            "description": "The value sealed with the organization's public key, base64-encoded. The plaintext can have up to 5,000 characters, and fewer when it uses multibyte characters.",
             "maxLength": 7500
           },
           "notes": {
@@ -36074,6 +36643,12 @@
         },
         "required": ["name", "type", "region", "max_connections"],
         "title": "StoreWebsocketServerRequest"
+      },
+      "SubdomainMode": {
+        "type": "string",
+        "description": "How a subdomain of a domain bought through Cloud is handled.\n",
+        "enum": ["environment", "redirect"],
+        "title": "SubdomainMode"
       },
       "SubmitAgentFeedbackRequest": {
         "type": "object",
@@ -36195,32 +36770,32 @@
               },
               "tries": {
                 "type": "integer",
-                "description": "Number of times a job should be attempted. Only applicable for 'worker' type background processes.",
+                "description": "Number of times a job should be attempted. Only applicable for 'worker' type background processes. Laravel and Rails workers only.",
                 "examples": [3]
               },
               "backoff": {
                 "type": "integer",
-                "description": "Number of seconds to wait before retrying a failed job. Only applicable for 'worker' type background processes.",
+                "description": "Number of seconds to wait before retrying a failed job. Only applicable for 'worker' type background processes. Laravel and Rails workers only.",
                 "examples": [30]
               },
               "sleep": {
                 "type": "integer",
-                "description": "Number of seconds to sleep when no jobs are available. Only applicable for 'worker' type background processes.",
+                "description": "Number of seconds to sleep when no jobs are available. Only applicable for 'worker' type background processes. Not supported by Rails workers.",
                 "examples": [3]
               },
               "rest": {
                 "type": "integer",
-                "description": "Number of seconds to rest between jobs. Only applicable for 'worker' type background processes.",
+                "description": "Number of seconds to rest between jobs. Only applicable for 'worker' type background processes. Laravel workers only.",
                 "examples": [0]
               },
               "timeout": {
                 "type": "integer",
-                "description": "Number of seconds a job can run before timing out. Only applicable for 'worker' type background processes.",
+                "description": "Number of seconds a job can run before timing out. Only applicable for 'worker' type background processes. Laravel and Python workers only.",
                 "examples": [60]
               },
               "force": {
                 "type": "boolean",
-                "description": "Force the worker to run even in maintenance mode. Only applicable for 'worker' type background processes.",
+                "description": "Force the worker to run even in maintenance mode. Only applicable for 'worker' type background processes. Laravel workers only.",
                 "examples": [false]
               }
             }
@@ -36368,7 +36943,7 @@
                   },
                   "storage_autoscale_max_gb": {
                     "type": ["integer", "null"],
-                    "description": "Largest storage the cluster may grow to on its own, in GiB. Null turns the automatically upsize setting off. (min: 5, max: 1000)"
+                    "description": "Largest storage the cluster may grow to on its own, in GiB. Null turns automatic upsizing off. If you leave this field out when you create a cluster, automatic upsizing is on, with a maximum of 4 times the storage, up to 1,000 GiB or the plan limit. (min: 5, max: 1000)"
                   }
                 },
                 "required": [
@@ -36712,15 +37287,14 @@
                       "required": ["criterias"]
                     },
                     "minItems": 1
+                  },
+                  "expression": {
+                    "type": ["string", "null"],
+                    "description": "An expression in the [Cloudflare Rules language](https:\/\/developers.cloudflare.com\/ruleset-engine\/rules-language\/) to match requests with. Send it instead of `criteria_groups`, not both. Cloudflare validates the expression when the rule is saved, and a rejected expression returns a validation error on `settings.expression`.",
+                    "maxLength": 4096
                   }
                 },
-                "required": [
-                  "requests_per_period",
-                  "period",
-                  "throttles",
-                  "action",
-                  "criteria_groups"
-                ]
+                "required": ["requests_per_period", "period", "throttles", "action"]
               },
               {
                 "title": "Cache",
@@ -36874,6 +37448,11 @@
                       "required": ["criterias"]
                     },
                     "minItems": 1
+                  },
+                  "expression": {
+                    "type": ["string", "null"],
+                    "description": "An expression in the [Cloudflare Rules language](https:\/\/developers.cloudflare.com\/ruleset-engine\/rules-language\/) to match requests with. Send it instead of `criteria_groups`, not both. Cloudflare validates the expression when the rule is saved, and a rejected expression returns a validation error on `settings.expression`.",
+                    "maxLength": 4096
                   }
                 },
                 "required": [
@@ -36883,8 +37462,7 @@
                   "respect_strong_etags",
                   "serve_stale",
                   "origin_error_page_passthru",
-                  "action",
-                  "criteria_groups"
+                  "action"
                 ]
               },
               {
@@ -37099,9 +37677,14 @@
                       "required": ["criterias"]
                     },
                     "minItems": 1
+                  },
+                  "expression": {
+                    "type": ["string", "null"],
+                    "description": "An expression in the [Cloudflare Rules language](https:\/\/developers.cloudflare.com\/ruleset-engine\/rules-language\/) to match requests with. Send it instead of `criteria_groups`, not both. Cloudflare validates the expression when the rule is saved, and a rejected expression returns a validation error on `settings.expression`.",
+                    "maxLength": 4096
                   }
                 },
-                "required": ["action", "criteria_groups"]
+                "required": ["action"]
               }
             ]
           },
@@ -37670,7 +38253,7 @@
             "maxLength": 255
           },
           "access_level": {
-            "description": "`internal` restricts the key to environments on Laravel Cloud. `external` accepts it from anywhere.",
+            "description": "`internal` only accepts the key from inside Laravel Cloud. `external` accepts it from anywhere.",
             "$ref": "#\/components\/schemas\/ModelGatewayKeyAccessLevel"
           },
           "budget_cents": {
@@ -37682,6 +38265,29 @@
           }
         },
         "title": "UpdateModelGatewayKeyRequest"
+      },
+      "UpdateOrganizationSubdomainRequest": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "description": "`environment` to serve the subdomain from an environment, or `redirect` to redirect it to another hostname of the organization.",
+            "$ref": "#\/components\/schemas\/SubdomainMode"
+          },
+          "environment_id": {
+            "type": ["string", "null"],
+            "description": "The ID of the environment serving the subdomain. Required when `mode` is `environment`."
+          },
+          "wildcard": {
+            "type": "boolean",
+            "description": "Whether the environment also serves every name under the subdomain. Only applies when `mode` is `environment`."
+          },
+          "redirect_domain_id": {
+            "type": ["string", "null"],
+            "description": "The ID of the domain the subdomain redirects to: a hostname of the organization served by an environment. Required when `mode` is `redirect`."
+          }
+        },
+        "required": ["mode"],
+        "title": "UpdateOrganizationSubdomainRequest"
       },
       "UpdateResendRequest": {
         "type": "object",
@@ -37735,6 +38341,7 @@
           },
           "value": {
             "type": ["string", "null"],
+            "description": "The value sealed with the organization's public key, base64-encoded. The plaintext can have up to 5,000 characters, and fewer when it uses multibyte characters.",
             "maxLength": 7500
           },
           "notes": {
