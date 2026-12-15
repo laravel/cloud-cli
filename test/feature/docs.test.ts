@@ -124,6 +124,25 @@ describe('docs', () => {
     expect(run.error?.code).toBe('unreadable_response')
   })
 
+  it('refuses a result whose link is not a URL', async () => {
+    const run = await runCloud(
+      ['docs', 'anything'],
+      answer(
+        stream({
+          jsonrpc: '2.0',
+          id: 1,
+          result: {
+            content: [{ type: 'text', text: 'Title: Regions\nLink: /regions\nContent: x' }],
+          },
+        }),
+      ),
+      docs,
+    )
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.code).toBe('unreadable_response')
+  })
+
   it('names the status when the docs answer with an error', async () => {
     const run = await runCloud(['docs', 'anything'], { 'POST /docs/mcp': { status: 503 } }, docs)
 

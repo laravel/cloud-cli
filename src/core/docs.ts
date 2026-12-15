@@ -121,7 +121,7 @@ function toResult(text: string): DocsResult {
   const title = fields.get('Title') ?? ''
   const url = fields.get('Link') ?? ''
 
-  if (title === '' || url === '') {
+  if (title === '' || !URL.canParse(url)) {
     throw new CloudError('Could not read the docs search results.', {
       code: 'unreadable_response',
     })
@@ -216,7 +216,16 @@ export function docsTarget(href: string): { page: string; anchor: string | null 
   const page = pagePath(href)
   const hash = href.includes('#') ? href.slice(href.indexOf('#') + 1) : ''
 
-  return page === '' ? null : { page, anchor: hash === '' ? null : decodeURIComponent(hash) }
+  return page === '' ? null : { page, anchor: hash === '' ? null : decoded(hash) }
+}
+
+/** A page's own text can hold a stray `%`, which `decodeURIComponent` throws on. */
+function decoded(hash: string): string {
+  try {
+    return decodeURIComponent(hash)
+  } catch {
+    return hash
+  }
 }
 
 /**
