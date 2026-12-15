@@ -233,6 +233,9 @@
       "websocket-cluster": {
         "description": "Manage WebSocket clusters"
       }
+    },
+    "warn-if-update-available": {
+      "message": "<%= config.name %> update available from <%= chalk.greenBright(config.version) %> to <%= chalk.greenBright(latest) %>. Run `<%= config.bin %> self-update` to update."
     }
   },
   "engines": {
