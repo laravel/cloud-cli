@@ -21,6 +21,7 @@ import type { Form } from '@laravel/baton/core'
 import type { Ui } from '../../ui/headless.js'
 import { DatabaseClusterModel } from '../../models/database-cluster.js'
 import type { DatabaseCluster } from '../../models/types.js'
+import { cloud } from '../../core/laravel-cli.js'
 
 /** Lowercase, digits, hyphens and underscores — what the API will accept as a cluster name. */
 const NAME_PATTERN = /^[a-z0-9_-]+$/
@@ -40,12 +41,12 @@ export default class DatabaseClusterCreate extends CloudCommand {
 
   static override flags = {
     name: Flags.string({ description: 'Database cluster name' }),
-    type: Flags.string({ description: 'Database type (see cloud database-cluster:types)' }),
+    type: Flags.string({ description: `Database type (see ${cloud()} database-cluster:types)` }),
     // Not `--version`: that is the CLI's own, and a command may not shadow it.
     'db-version': Flags.string({
-      description: 'Database engine version (see cloud database-cluster:types)',
+      description: `Database engine version (see ${cloud()} database-cluster:types)`,
     }),
-    region: Flags.string({ description: 'Database region (see cloud region:list)' }),
+    region: Flags.string({ description: `Database region (see ${cloud()} region:list)` }),
     preset: Flags.string({
       description:
         'Preset to start from, as listed for the type and region (e.g. dev, prod; any case). Defaults to the first offered',

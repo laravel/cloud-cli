@@ -12,6 +12,7 @@ import { applicationUrl } from '../../models/application.js'
 import { EnvironmentModel } from '../../models/environment.js'
 import type { EdgeNetwork, Environment } from '../../models/types.js'
 import type { Ui } from '../../ui/headless.js'
+import { cloud } from '../../core/laravel-cli.js'
 
 export default class EnvironmentCreate extends CloudCommand {
   static override description = 'Create a new environment'
@@ -32,12 +33,11 @@ export default class EnvironmentCreate extends CloudCommand {
     name: Flags.string({ description: 'Environment name' }),
     branch: Flags.string({ description: 'Git branch' }),
     'edge-network': Flags.string({
-      description:
-        "Edge network ID or name, if not the organization's preferred one (see cloud edge-network:list)",
+      description: `Edge network ID or name, if not the organization's preferred one (see ${cloud()} edge-network:list)`,
     }),
     'build-command': Flags.string({ description: 'Build command to run on deploy' }),
     cluster: Flags.string({
-      description: 'Dedicated cluster ID to deploy to (see cloud dedicated-cluster:list)',
+      description: `Dedicated cluster ID to deploy to (see ${cloud()} dedicated-cluster:list)`,
     }),
   }
 

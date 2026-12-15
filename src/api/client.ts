@@ -8,6 +8,7 @@ import { CLI_VERSION } from '../version.js'
 import { apiErrorMessage, CloudApiError, validationFields } from './errors.js'
 import type { paths } from './schema.js'
 import type { UndocumentedPaths } from './undocumented.js'
+import { cloud } from '../core/laravel-cli.js'
 
 /** The spec plus the handful of routes it leaves out; see `undocumented.ts`. */
 export type CloudPaths = paths & UndocumentedPaths
@@ -66,7 +67,7 @@ function rejectedToken(reason: string, token: string): string {
   const fix =
     token === apiTokenFromEnvironment()
       ? `Check the token in ${API_TOKEN_ENV_VAR}, or unset it to use your stored tokens.`
-      : 'Run `cloud auth` to sign in again, or `cloud auth:token --add --token=<token>` to save a new token.'
+      : `Run \`${cloud()} auth\` to sign in again, or \`${cloud()} auth:token --add --token=<token>\` to save a new token.`
 
   return `Laravel Cloud rejected your API token (${reason}). ${fix}`
 }

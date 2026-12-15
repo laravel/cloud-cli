@@ -1,6 +1,6 @@
 import type { Config, Hook } from '@oclif/core'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
-import { init } from '../../src/core/laravel-cli.js'
+import { cloud, init, renameInHelp } from '../../src/core/laravel-cli.js'
 
 const original = process.env.LARAVEL_CLI
 
@@ -25,6 +25,7 @@ async function loaded(laravel: string | undefined) {
     binAliases: undefined as string[] | undefined,
     version: '1.2.3',
     userAgent: '@laravel/cloud-cli/1.2.3 darwin-arm64 node-v24.18.0',
+    commands: [],
   }
 
   await init.call({} as Hook.Context, {
@@ -57,5 +58,54 @@ describe('init', () => {
     expect(config.bin).toBe('cloud')
     expect(config.binAliases).toBeUndefined()
     expect(config.userAgent).toBe('@laravel/cloud-cli/1.2.3 darwin-arm64 node-v24.18.0')
+  })
+})
+
+describe('cloud', () => {
+  it('names Cloud the way the person typed it', () => {
+    delete process.env.LARAVEL_CLI
+    expect(`Run \`${cloud()} auth\``).toBe('Run `cloud auth`')
+
+    process.env.LARAVEL_CLI = '/usr/local/bin/laravel'
+    expect(`Run \`${cloud()} auth\``).toBe('Run `laravel cloud auth`')
+  })
+})
+
+describe('renameInHelp', () => {
+  it('renames the commands help mentions, and nothing else', () => {
+    process.env.LARAVEL_CLI = '/usr/local/bin/laravel'
+
+    const commands = [
+      {
+        id: 'cache:create',
+        description: 'Run in the cloud, then see cloud region:list',
+        flags: { region: { description: 'Cache region (see cloud region:list)' } },
+      },
+      { id: 'region:list', summary: 'List regions; cloud region:lists is not one' },
+    ]
+
+    renameInHelp(commands)
+
+    expect(commands[0]?.description).toBe('Run in the cloud, then see laravel cloud region:list')
+    expect(commands[0]?.flags?.region.description).toBe(
+      'Cache region (see laravel cloud region:list)',
+    )
+    expect(commands[1]?.summary).toBe('List regions; cloud region:lists is not one')
+  })
+
+  it("renames once when an alias shares its command's flags", () => {
+    process.env.LARAVEL_CLI = '/usr/local/bin/laravel'
+
+    // oclif lists an alias as `{ ...command, id: alias }`, so both entries hold one `flags` object.
+    const command = {
+      id: 'application:create',
+      flags: { region: { description: 'Application region (see cloud region:list)' } },
+    }
+
+    renameInHelp([command, { ...command, id: 'app:create' }, { id: 'region:list' }])
+
+    expect(command.flags.region.description).toBe(
+      'Application region (see laravel cloud region:list)',
+    )
   })
 })

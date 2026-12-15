@@ -4,6 +4,7 @@ import { CloudCommand } from '../core/cloud-command.js'
 import { closingLine, docsTarget, docsUrl, readDocsPage, searchDocs } from '../core/docs.js'
 import { CloudError } from '../core/errors.js'
 import { openUrl } from '../core/open.js'
+import { cloud } from '../core/laravel-cli.js'
 
 export default class Docs extends CloudCommand {
   static override description = 'Search the Laravel Cloud documentation'
@@ -43,7 +44,7 @@ export default class Docs extends CloudCommand {
     }
 
     if (query === '') {
-      throw new CloudError('Provide something to search for: `cloud docs <query>`.', {
+      throw new CloudError(`Provide something to search for: \`${cloud()} docs <query>\`.`, {
         code: 'invalid_usage',
       })
     }

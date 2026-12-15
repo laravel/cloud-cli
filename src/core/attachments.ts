@@ -5,6 +5,7 @@ import { fetchModelGatewayKeys } from './resolve-model-gateway.js'
 import { fetchWebsocketApplications, fetchWebsocketClusters } from './resolve-websocket.js'
 import type { ResolverContext } from './resolvers.js'
 import { allOf } from '@laravel/baton/core'
+import { cloud } from './laravel-cli.js'
 
 /**
  * Picking the database, cache, WebSocket application, Model gateway key or buckets an environment
@@ -43,7 +44,7 @@ export async function selectDatabase(
 
   if (clusters.length === 0) {
     fail(
-      'No databases found. Create one with `cloud database-cluster:create` and `cloud database:create`.',
+      `No databases found. Create one with \`${cloud()} database-cluster:create\` and \`${cloud()} database:create\`.`,
     )
   }
 
@@ -96,7 +97,7 @@ export async function selectCache(
   )
 
   if (caches.length === 0) {
-    fail('No caches found. Create one with `cloud cache:create`.')
+    fail(`No caches found. Create one with \`${cloud()} cache:create\`.`)
   }
 
   return ui.select({
@@ -123,7 +124,7 @@ export async function selectWebsocketApplication(
 
   if (clusters.length === 0) {
     fail(
-      'No WebSocket clusters found. Create one with `cloud websocket-cluster:create` and `cloud websocket-application:create`.',
+      `No WebSocket clusters found. Create one with \`${cloud()} websocket-cluster:create\` and \`${cloud()} websocket-application:create\`.`,
     )
   }
 
@@ -160,7 +161,7 @@ export async function selectWebsocketApplication(
 
   if (applications.length === 0) {
     fail(
-      'No WebSocket applications in that cluster. Create one with `cloud websocket-application:create`.',
+      `No WebSocket applications in that cluster. Create one with \`${cloud()} websocket-application:create\`.`,
     )
   }
 
@@ -190,7 +191,7 @@ export async function selectModelGatewayKey(
   ).filter((key) => key.revokedAt === null)
 
   if (keys.length === 0 && (currentId === null || currentId === '')) {
-    fail('No Model gateway keys found. Create one with `cloud model-gateway-key:create`.')
+    fail(`No Model gateway keys found. Create one with \`${cloud()} model-gateway-key:create\`.`)
   }
 
   return ui.select({
@@ -221,7 +222,7 @@ export async function selectBucketKeys(
   )
 
   if (buckets.length === 0) {
-    fail('No buckets found. Create one with `cloud bucket:create`.')
+    fail(`No buckets found. Create one with \`${cloud()} bucket:create\`.`)
   }
 
   const entries: string[] = []
@@ -245,7 +246,7 @@ export async function selectBucketKeys(
     )
 
     if (keys.length === 0) {
-      fail('That bucket has no keys. Create one with `cloud bucket-key:create`.')
+      fail(`That bucket has no keys. Create one with \`${cloud()} bucket-key:create\`.`)
     }
 
     const keyId = await ui.select({

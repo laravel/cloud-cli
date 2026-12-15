@@ -12,6 +12,7 @@ import {
   requireType,
   tierOptions,
 } from '../../core/websocket.js'
+import { cloud } from '../../core/laravel-cli.js'
 
 const FIELDS = [
   { key: 'name', label: 'Name' },
@@ -37,7 +38,7 @@ export default class WebsocketClusterUpdate extends CloudCommand {
   static override flags = {
     name: Flags.string({ description: 'Cluster name' }),
     'max-connections': Flags.string({
-      description: 'Most concurrent connections (see cloud websocket-cluster:types)',
+      description: `Most concurrent connections (see ${cloud()} websocket-cluster:types)`,
     }),
     force: Flags.boolean({ description: 'Skip confirmation' }),
   }

@@ -12,6 +12,7 @@ import { ApplicationModel, applicationUrl } from '../../models/application.js'
 import { resolveApplication, type ResolverContext } from '../../core/resolvers.js'
 import type { Ui } from '../../ui/headless.js'
 import type { Application } from '../../models/types.js'
+import { cloud } from '../../core/laravel-cli.js'
 
 type CloudRegion = components['schemas']['CloudRegion']
 type SourceControlProviderType = components['schemas']['SourceControlProviderType']
@@ -33,7 +34,7 @@ export default class ApplicationCreate extends CloudCommand {
       description:
         'Source provider (github, github_enterprise, gitlab, gitlab_self_hosted, bitbucket). Default: detected from the origin remote',
     }),
-    region: Flags.string({ description: 'Application region (see cloud region:list)' }),
+    region: Flags.string({ description: `Application region (see ${cloud()} region:list)` }),
     'root-directory': Flags.string({
       description: 'Repository subdirectory containing the app (monorepos)',
     }),
@@ -43,7 +44,7 @@ export default class ApplicationCreate extends CloudCommand {
         'Entrypoint, such as ./cmd/server for a Go package. Default: detected by Laravel Cloud',
     }),
     cluster: Flags.string({
-      description: 'Dedicated cluster ID to deploy to (see cloud dedicated-cluster:list)',
+      description: `Dedicated cluster ID to deploy to (see ${cloud()} dedicated-cluster:list)`,
     }),
   }
 

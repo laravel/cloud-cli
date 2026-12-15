@@ -1,4 +1,5 @@
 import { CloudError } from './errors.js'
+import { cloud } from './laravel-cli.js'
 
 export type DocsResult = {
   title: string
@@ -238,8 +239,8 @@ export function closingLine(visit: { query: string; page: DocsPage | null } | un
   }
 
   if (visit !== undefined && visit.query !== '') {
-    return `Search again with \`cloud docs ${visit.query}\`.`
+    return `Search again with \`${cloud()} docs ${visit.query}\`.`
   }
 
-  return 'Search the docs with `cloud docs <query>`.'
+  return `Search the docs with \`${cloud()} docs <query>\`.`
 }

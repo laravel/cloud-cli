@@ -8,6 +8,7 @@ import type { Ui } from '../ui/headless.js'
 import { CloudError } from './errors.js'
 import { ID_PREFIX } from './id-prefixes.js'
 import { localApplicationId } from './local-config.js'
+import { cloud } from './laravel-cli.js'
 
 /**
  * Turning what someone typed — or did not type — into a resource.
@@ -58,7 +59,7 @@ export async function resolveApplication(
 
 const applicationNotFound = (identifier?: string): CloudError =>
   new CloudError(
-    `Unable to resolve application: ${identifier ?? 'Provide a valid application ID or name.'}. Run \`cloud application:list --json\` to see available applications.`,
+    `Unable to resolve application: ${identifier ?? 'Provide a valid application ID or name.'}. Run \`${cloud()} application:list --json\` to see available applications.`,
     { code: 'resource_not_found' },
   )
 
@@ -273,7 +274,7 @@ let listed: Listing<Application> | undefined
 const everyApplication = (context: ResolverContext): Listing<Application> =>
   (listed ??= listing((page) => fetchApplications(context.client, page), {
     noun: 'applications',
-    hint: 'Provide an application ID, or run `cloud repo:config` to save one.',
+    hint: `Provide an application ID, or run \`${cloud()} repo:config\` to save one.`,
   }))
 
 export async function fetchApplications(

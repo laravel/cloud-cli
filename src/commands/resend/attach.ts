@@ -17,6 +17,7 @@ import { CloudError } from '../../core/errors.js'
 import { EnvironmentModel, sender } from '../../models/environment.js'
 import type { Environment } from '../../models/types.js'
 import type { Ui } from '../../ui/headless.js'
+import { cloud } from '../../core/laravel-cli.js'
 
 type Body = RequestBody<'/environments/{environment}/resend', 'post'>
 
@@ -68,7 +69,7 @@ export default class ResendAttach extends CloudCommand {
       const sendingAs = current === null ? '' : `, sending as \`${current}\``
 
       throw new CloudError(
-        `Resend is already attached to \`${environment.name}\`${sendingAs}. Change the sender with \`cloud resend:update\`.`,
+        `Resend is already attached to \`${environment.name}\`${sendingAs}. Change the sender with \`${cloud()} resend:update\`.`,
       )
     }
 

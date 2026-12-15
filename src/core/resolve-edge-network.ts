@@ -4,6 +4,7 @@ import { EdgeNetworkModel } from '../models/edge-network.js'
 import type { EdgeNetwork } from '../models/types.js'
 import { CloudError } from './errors.js'
 import type { ResolverContext } from './resolvers.js'
+import { cloud } from './laravel-cli.js'
 
 export type EdgeNetworkFilters = {
   name?: string | undefined
@@ -53,7 +54,7 @@ export async function findEdgeNetwork(
 
   if (named[0] === undefined) {
     throw new CloudError(
-      `No edge network \`${identifier}\`. Run \`cloud edge-network:list\` to see the ones available.`,
+      `No edge network \`${identifier}\`. Run \`${cloud()} edge-network:list\` to see the ones available.`,
     )
   }
 

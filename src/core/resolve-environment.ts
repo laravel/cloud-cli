@@ -10,6 +10,7 @@ import { ID_PREFIX } from './id-prefixes.js'
 import { localConfigPath, localEnvironmentId } from './local-config.js'
 import type { ResolverContext } from './resolvers.js'
 import { resolveApplication } from './resolvers.js'
+import { cloud } from './laravel-cli.js'
 
 /**
  * An environment belongs to an application, so resolving one may resolve the other first.
@@ -87,7 +88,7 @@ export async function resolveEnvironment(
 
   if (found === null) {
     throw new CloudError(
-      `${await unresolvedMessage(identifier, configured)} Run \`cloud environment:list --json\` to see available environments.`,
+      `${await unresolvedMessage(identifier, configured)} Run \`${cloud()} environment:list --json\` to see available environments.`,
       { code: 'resource_not_found' },
     )
   }

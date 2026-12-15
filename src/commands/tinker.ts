@@ -21,6 +21,7 @@ import type { ResolverContext } from '../core/resolvers.js'
 import { CodeExecutionModel, fromResource } from '../models/code-execution.js'
 import { commandStatusLabel, statusIsFinished } from '../models/command.js'
 import type { CodeExecution, Environment } from '../models/types.js'
+import { cloud } from '../core/laravel-cli.js'
 
 /** How often the execution is asked about: every other tick of the clock under the label. */
 const POLL_MS = TICK_MS * 2
@@ -82,7 +83,7 @@ export default class Tinker extends CloudCommand {
 
     if (!runsPhp(environment)) {
       throw new CloudError(
-        `Tinker runs PHP, and \`${environment.name}\` runs ${languageName(environment.language ?? '')}. Run commands there with \`cloud command:run\`.`,
+        `Tinker runs PHP, and \`${environment.name}\` runs ${languageName(environment.language ?? '')}. Run commands there with \`${cloud()} command:run\`.`,
       )
     }
 

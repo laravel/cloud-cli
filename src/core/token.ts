@@ -8,6 +8,7 @@ import type { ConfigStore } from './config-store.js'
 import { CloudError } from './errors.js'
 import { EXIT_CODES } from '@laravel/baton/core'
 import { localConfig } from './local-config.js'
+import { cloud } from './laravel-cli.js'
 
 /**
  * Which token — and so which organization — a command runs as.
@@ -111,7 +112,7 @@ async function selectApiToken(context: TokenContext): Promise<string> {
 
   if (owners.size === 0) {
     throw new CloudError(
-      'All stored API tokens are no longer valid. Please re-authenticate with: cloud auth',
+      `All stored API tokens are no longer valid. Please re-authenticate with: ${cloud()} auth`,
       { code: 'auth_required', exitCode: EXIT_CODES.authRequired },
     )
   }
@@ -144,7 +145,7 @@ async function selectApiToken(context: TokenContext): Promise<string> {
 
   if (!context.interactive) {
     throw new CloudError(
-      'Multiple API tokens found. Run `cloud repo:config --organization=<id|name|slug>` to set a default for this repository, or use `cloud auth:token` to manage tokens.',
+      `Multiple API tokens found. Run \`${cloud()} repo:config --organization=<id|name|slug>\` to set a default for this repository, or use \`${cloud()} auth:token\` to manage tokens.`,
       { code: 'auth_required', exitCode: EXIT_CODES.authRequired },
     )
   }
@@ -165,7 +166,7 @@ async function selectApiToken(context: TokenContext): Promise<string> {
 
 const notAuthenticated = (): CloudError =>
   new CloudError(
-    `Not authenticated. Run \`cloud auth\`, set ${API_TOKEN_ENV_VAR} in your environment, or run \`cloud auth:token --add --token=<token>\` to save one.`,
+    `Not authenticated. Run \`${cloud()} auth\`, set ${API_TOKEN_ENV_VAR} in your environment, or run \`${cloud()} auth:token --add --token=<token>\` to save one.`,
     { code: 'auth_required', exitCode: EXIT_CODES.authRequired },
   )
 

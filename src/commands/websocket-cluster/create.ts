@@ -13,6 +13,7 @@ import {
   smallestTier,
   tierOptions,
 } from '../../core/websocket.js'
+import { cloud } from '../../core/laravel-cli.js'
 
 export default class WebsocketClusterCreate extends CloudCommand {
   static override description = 'Create a WebSocket cluster'
@@ -26,9 +27,9 @@ export default class WebsocketClusterCreate extends CloudCommand {
 
   static override flags = {
     name: Flags.string({ description: 'Cluster name' }),
-    region: Flags.string({ description: 'Region (see cloud region:list)' }),
+    region: Flags.string({ description: `Region (see ${cloud()} region:list)` }),
     'max-connections': Flags.string({
-      description: 'Most concurrent connections (see cloud websocket-cluster:types)',
+      description: `Most concurrent connections (see ${cloud()} websocket-cluster:types)`,
     }),
   }
 

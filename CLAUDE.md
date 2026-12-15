@@ -1000,8 +1000,9 @@ handing off to `deploy`.
   `Laravel Cloud <version>`: the Laravel CLI reads a version as the last word.
 - **The Laravel CLI installs and upgrades Cloud there**, so under `LARAVEL_CLI` the update notice
   stays quiet and `self-update` points at `laravel extension upgrade cloud` instead.
-- Without `LARAVEL_CLI`, nothing changes. Hints written as `` `cloud deploy` `` in copy still say
-  `cloud`.
+- **Name Cloud in copy with `cloud()`**, as in `` `Run \`${cloud()} deploy\`` ``, never a literal
+  `cloud`: it says `laravel cloud` under `LARAVEL_CLI` and `cloud` otherwise. Without `LARAVEL_CLI`,
+  nothing changes.
 
 ### Repositories
 

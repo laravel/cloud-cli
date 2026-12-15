@@ -12,6 +12,7 @@ import { runsPhp } from '../../models/environment.js'
 import { InstanceModel } from '../../models/instance.js'
 import type { Instance } from '../../models/types.js'
 import type { Ui } from '../../ui/headless.js'
+import { cloud } from '../../core/laravel-cli.js'
 
 const SCALING_TYPES: InstanceScalingType[] = ['none', 'custom', 'auto']
 
@@ -38,7 +39,7 @@ export default class InstanceCreate extends CloudCommand {
       default: 'service',
     }),
     size: Flags.string({
-      description: 'Instance size (see the General group in cloud instance:sizes)',
+      description: `Instance size (see the General group in ${cloud()} instance:sizes)`,
     }),
     'scaling-type': Flags.string({
       description: `Autoscaling type (${SCALING_TYPES.join(', ')})`,
@@ -236,16 +237,16 @@ function instanceTypeFrom(value: string): 'service' {
 
   if (wanted === 'app') {
     throw new CloudError(
-      'An app cluster comes with its environment and cannot be created. Run `cloud instance:update` to change the one already there.',
+      `An app cluster comes with its environment and cannot be created. Run \`${cloud()} instance:update\` to change the one already there.`,
     )
   }
 
   if (wanted === 'queue' || wanted === 'managed_queue' || wanted === 'managed-queue') {
-    throw new CloudError('Run `cloud managed-queue:create` to create a managed queue.')
+    throw new CloudError(`Run \`${cloud()} managed-queue:create\` to create a managed queue.`)
   }
 
   throw new CloudError(
-    `Invalid --type value "${value}". This command creates worker clusters, so pass service; run \`cloud managed-queue:create\` for a queue.`,
+    `Invalid --type value "${value}". This command creates worker clusters, so pass service; run \`${cloud()} managed-queue:create\` for a queue.`,
   )
 }
 

@@ -11,6 +11,7 @@ import type { Ui } from '../../ui/headless.js'
 import { fetchApplications } from '../../core/resolvers.js'
 import { allOf } from '@laravel/baton/core'
 import { CloudError } from '../../core/errors.js'
+import { cloud } from '../../core/laravel-cli.js'
 
 /**
  * What this repository should default to. Writes `.cloud/config.json` at the git root, which is
@@ -85,7 +86,7 @@ export default class RepoConfig extends CloudCommand {
 
     if (!matches) {
       throw new CloudError(
-        `Unable to resolve organization [${requested}]. This API token belongs to ${organization.name}. Run \`cloud auth:token --list\` to see your tokens.`,
+        `Unable to resolve organization [${requested}]. This API token belongs to ${organization.name}. Run \`${cloud()} auth:token --list\` to see your tokens.`,
       )
     }
 
@@ -118,7 +119,7 @@ export default class RepoConfig extends CloudCommand {
 
       if (match === undefined) {
         throw new CloudError(
-          `Unable to resolve application [${identifier}]. Run \`cloud application:list --json -n\` to see available applications.`,
+          `Unable to resolve application [${identifier}]. Run \`${cloud()} application:list --json -n\` to see available applications.`,
         )
       }
 
@@ -135,7 +136,7 @@ export default class RepoConfig extends CloudCommand {
 
     if (!this.isInteractive) {
       throw new CloudError(
-        'Multiple applications found. Provide an application ID or name: `cloud repo:config {application} -n`.',
+        `Multiple applications found. Provide an application ID or name: \`${cloud()} repo:config {application} -n\`.`,
       )
     }
 

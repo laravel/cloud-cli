@@ -17,6 +17,7 @@ import { resolveEnvironment } from '../../core/resolve-environment.js'
 import { InstanceModel } from '../../models/instance.js'
 import type { Instance } from '../../models/types.js'
 import type { Ui } from '../../ui/headless.js'
+import { cloud } from '../../core/laravel-cli.js'
 
 /** A managed queue dispatches through the AWS SDK, so the application has to have it. */
 /** What each framework dispatches to a managed queue with; no other stack can use one. */
@@ -52,7 +53,7 @@ export default class ManagedQueueCreate extends CloudCommand {
   static override flags = {
     name: Flags.string({ description: 'Queue name' }),
     size: Flags.string({
-      description: 'Instance size (see the Managed queue group in cloud instance:sizes)',
+      description: `Instance size (see the Managed queue group in ${cloud()} instance:sizes)`,
     }),
     'max-workers': Flags.string({
       description: 'Most workers to run at once under load; the queue scales to zero when idle',

@@ -3,6 +3,7 @@ import type { IpAddressesByRegion } from '../../api/undocumented.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '@laravel/baton/oclif'
 import type { Ui } from '../../ui/headless.js'
+import { cloud } from '../../core/laravel-cli.js'
 
 type Addresses = { region: string; ipv4: string[]; ipv6: string[] }
 
@@ -13,7 +14,7 @@ export default class IpAddresses extends CloudCommand {
 
   static override flags = {
     copy: Flags.boolean({ description: 'Copy the addresses to the clipboard' }),
-    region: Flags.string({ description: 'Filter by region (see cloud region:list)' }),
+    region: Flags.string({ description: `Filter by region (see ${cloud()} region:list)` }),
   }
 
   async run(): Promise<void> {

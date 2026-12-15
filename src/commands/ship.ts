@@ -44,6 +44,7 @@ import { link } from '@laravel/baton/callout'
 import type { Ui } from '../ui/headless.js'
 import { allOf } from '@laravel/baton/core'
 import { fetchApplications } from '../core/resolvers.js'
+import { cloud } from '../core/laravel-cli.js'
 
 /**
  * From a checkout to a running application in one command.
@@ -78,8 +79,7 @@ export default class Ship extends CloudCommand {
 
   static override flags = {
     database: Flags.string({
-      description:
-        'Database type or alias (postgres, postgres<version>, mysql, none, or a type from `cloud database-cluster:types`). Unversioned aliases use the newest available version. Default: mysql (postgres where MySQL is not offered) for Laravel apps, none otherwise',
+      description: `Database type or alias (postgres, postgres<version>, mysql, none, or a type from \`${cloud()} database-cluster:types\`). Unversioned aliases use the newest available version. Default: mysql (postgres where MySQL is not offered) for Laravel apps, none otherwise`,
     }),
     'database-preset': Flags.string({
       description:
@@ -87,7 +87,7 @@ export default class Ship extends CloudCommand {
     }),
     name: Flags.string({ description: 'Application name. Default: derived from the repository' }),
     region: Flags.string({
-      description: 'Region (see cloud region:list). Default: most-used, or us-east-2',
+      description: `Region (see ${cloud()} region:list). Default: most-used, or us-east-2`,
     }),
     'root-directory': Flags.string({
       description: 'Repository subdirectory containing the app (monorepos)',
@@ -98,7 +98,7 @@ export default class Ship extends CloudCommand {
         'Entrypoint, such as ./cmd/server for a Go package. Default: detected by Laravel Cloud',
     }),
     cluster: Flags.string({
-      description: 'Dedicated cluster ID to deploy to (see cloud dedicated-cluster:list)',
+      description: `Dedicated cluster ID to deploy to (see ${cloud()} dedicated-cluster:list)`,
     }),
     queue: Flags.string({
       description:
@@ -213,7 +213,7 @@ export default class Ship extends CloudCommand {
       ...(queue === null && (await this.queuesJobs(rootDirectory))
         ? {
             suggestions: [
-              `The app has queued jobs but no queue worker. Create one with cloud background-process:create ${environment.instances?.[0] ?? '<instance>'} --type=worker or cloud managed-queue:create ${environment.id}.`,
+              `The app has queued jobs but no queue worker. Create one with ${cloud()} background-process:create ${environment.instances?.[0] ?? '<instance>'} --type=worker or ${cloud()} managed-queue:create ${environment.id}.`,
             ],
           }
         : {}),
@@ -244,7 +244,7 @@ export default class Ship extends CloudCommand {
 
     if (!this.isInteractive) {
       throw new CloudError(
-        `An application already exists for ${where}. Run \`cloud deploy\` to deploy it. Existing: ${existing
+        `An application already exists for ${where}. Run \`${cloud()} deploy\` to deploy it. Existing: ${existing
           .map((application) => application.id)
           .join(', ')}.`,
       )

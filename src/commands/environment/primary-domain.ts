@@ -8,6 +8,7 @@ import { resolveEnvironment } from '../../core/resolve-environment.js'
 import type { ResolverContext } from '../../core/resolvers.js'
 import { EnvironmentModel } from '../../models/environment.js'
 import type { Domain, Environment } from '../../models/types.js'
+import { cloud } from '../../core/laravel-cli.js'
 
 export default class EnvironmentPrimaryDomain extends CloudCommand {
   static override description = "Set or clear an environment's primary domain"
@@ -123,7 +124,7 @@ export default class EnvironmentPrimaryDomain extends CloudCommand {
 
     if (first === undefined) {
       throw new CloudError(
-        `Environment \`${environment.name}\` has no root domains to make primary. Add one with \`cloud domain:create\`.`,
+        `Environment \`${environment.name}\` has no root domains to make primary. Add one with \`${cloud()} domain:create\`.`,
       )
     }
 

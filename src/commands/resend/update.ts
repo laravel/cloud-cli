@@ -10,6 +10,7 @@ import {
 } from '../../core/resend.js'
 import { CloudError } from '../../core/errors.js'
 import { EnvironmentModel } from '../../models/environment.js'
+import { cloud } from '../../core/laravel-cli.js'
 
 export default class ResendUpdate extends CloudCommand {
   static override description = "Change the sender for an environment's Resend integration"
@@ -42,7 +43,7 @@ export default class ResendUpdate extends CloudCommand {
 
     if (resend === null) {
       throw new CloudError(
-        `Resend is not attached to \`${environment.name}\`. Attach it with \`cloud resend:attach\`.`,
+        `Resend is not attached to \`${environment.name}\`. Attach it with \`${cloud()} resend:attach\`.`,
       )
     }
 
