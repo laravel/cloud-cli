@@ -135,10 +135,7 @@ export async function runUpgrade(command: string, args: readonly string[]): Prom
  * installing anything when its formula has not caught up with npm yet.
  */
 export async function installedVersion(bin: string): Promise<string | null> {
-  const result = await execa(bin, ['--version'], {
-    reject: false,
-    env: { CLOUD_SKIP_NEW_VERSION_CHECK: 'true' },
-  })
+  const result = await execa(bin, ['--version'], { reject: false })
 
   return /\/(\d+\.\d+\.\d+\S*)/.exec(result.stdout)?.[1] ?? null
 }

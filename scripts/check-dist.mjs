@@ -64,7 +64,6 @@ try {
         HOME: home,
         CLOUD_BASE_URL: `http://127.0.0.1:${server.address().port}`,
         LARAVEL_CLOUD_TOKEN: 'check-dist',
-        CLOUD_SKIP_NEW_VERSION_CHECK: 'true',
       },
     },
   )
