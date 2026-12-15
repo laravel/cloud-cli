@@ -217,9 +217,6 @@ importers:
       '@oclif/plugin-commands':
         specifier: 5.0.15
         version: 5.0.15
-      '@oclif/plugin-warn-if-update-available':
-        specifier: 4.0.5
-        version: 4.0.5(supports-color@10.2.2)
       ansis:
         specifier: 4.5.0
         version: 4.5.0

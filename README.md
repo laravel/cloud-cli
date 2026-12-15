@@ -28,6 +28,12 @@ Or, using npm:
 npm install -g @laravel/cloud-cli
 ```
 
+To update the CLI later, run the `self-update` command. It finds how the CLI was installed and upgrades it the same way:
+
+```sh
+cloud self-update
+```
+
 If you would like to create a GitHub or GitLab repository for a project that does not have a Git remote yet, you should also install the [GitHub CLI](https://cli.github.com) or [GitLab CLI](https://gitlab.com/gitlab-org/cli).
 
 ## Getting Started

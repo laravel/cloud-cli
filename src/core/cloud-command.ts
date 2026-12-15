@@ -8,6 +8,7 @@ import { sendsTokenInCleartext } from './cloud.js'
 import { ConfigStore } from './config-store.js'
 import type { ResolverContext } from './resolvers.js'
 import { resolveApiToken } from './token.js'
+import { DEFAULT_REGISTRY, updateNotice } from './update-notice.js'
 
 /**
  * Baton's `BaseCommand`, plus what only Cloud has: its own views on the surface, and a client whose
@@ -35,6 +36,32 @@ export abstract class CloudCommand extends BaseCommand<Ui> {
     if (!this.jsonEnabled()) {
       this.timeline = await import('../ui/output.js')
     }
+  }
+
+  /** Baton's, then once per process the day's word on a newer version, for a person only. */
+  protected override open(intro: string, flags: Record<string, unknown>): Ui {
+    const ui = super.open(intro, flags)
+
+    if (mentionedUpdate || this.jsonEnabled() || !this.isInteractive || this.id === 'self-update') {
+      return ui
+    }
+
+    mentionedUpdate = true
+
+    const newer = updateNotice({
+      cacheDir: this.config.cacheDir,
+      name: this.config.name,
+      current: this.config.version,
+      registry: this.config.scopedEnvVar('NPM_REGISTRY') ?? DEFAULT_REGISTRY,
+    })
+
+    if (newer !== null) {
+      ui.info(
+        `Version \`${newer}\` is available. Run \`${this.config.bin} self-update\` to update.`,
+      )
+    }
+
+    return ui
   }
 
   /** Cloud's surface: Baton's, plus the deploy monitor, the log views and the watchtower. */
@@ -104,6 +131,9 @@ export abstract class CloudCommand extends BaseCommand<Ui> {
     return this.connected
   }
 }
+
+// A command that runs another opens twice; the second would repeat the notice.
+let mentionedUpdate = false
 
 // Once per process: a command that runs another connects twice and the second warning says nothing new.
 let warnedCleartext = false
