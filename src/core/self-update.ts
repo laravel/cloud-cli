@@ -1,6 +1,7 @@
 import { realpathSync } from 'node:fs'
 import { execa } from 'execa'
 import { CloudError } from './errors.js'
+import { cloud, runByLaravelCli } from './laravel-cli.js'
 import { latestUrl } from './update-notice.js'
 
 export type Installer = 'homebrew' | 'npm' | 'pnpm' | 'bun' | 'yarn'
@@ -55,6 +56,48 @@ export function installerFor(paths: readonly string[]): Installer | null {
   }
 
   return null
+}
+
+/** Where `laravel extension install cloud` puts Cloud, the one copy `laravel extension upgrade` updates. */
+const LARAVEL_CLI_EXTENSION = /\/\.laravel\/extensions\/cloud\//
+
+/**
+ * How to update this copy, as a sentence: `self-update`, unless the Laravel CLI runs it. Then it
+ * must never update itself, and `laravel extension upgrade cloud` reaches only the copy it
+ * installed. The Laravel CLI prefers an application's own copy, from the `node_modules` under
+ * `LARAVEL_PROJECT_ROOT`, and falls back to one on the PATH; those update the way they were
+ * installed. Null for the Laravel CLI's own copy, which it keeps up to date itself.
+ */
+export function howToUpdate(
+  name: string,
+  paths: readonly string[] = launchPaths(),
+  root: string | undefined = process.env.LARAVEL_PROJECT_ROOT,
+): string | null {
+  if (!runByLaravelCli()) {
+    return `Run \`${cloud()} self-update\` to update.`
+  }
+
+  const normalized = paths.map((path) => path.replaceAll('\\', '/'))
+
+  if (normalized.some((path) => LARAVEL_CLI_EXTENSION.test(path))) {
+    return null
+  }
+
+  const modules = root ? `${root.replaceAll('\\', '/').replace(/\/$/, '')}/node_modules/` : null
+
+  if (modules !== null && normalized.some((path) => path.startsWith(modules))) {
+    return `Update the application's \`${name}\` package.`
+  }
+
+  const installer = installerFor(paths)
+
+  if (installer !== null) {
+    const [command, args] = upgradeCommand(installer, name, 'latest')
+
+    return `Run \`${command} ${args.join(' ')}\` to update.`
+  }
+
+  return 'Update it the way you installed it.'
 }
 
 /** The script node was started with, and where it really lives. */

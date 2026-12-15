@@ -121,8 +121,8 @@
         "target": "./dist/index.js"
       },
       "init": {
-        "identifier": "INIT",
-        "target": "./dist/index.js"
+        "identifier": "init",
+        "target": "./dist/laravel-cli.js"
       }
     },
     "plugins": [

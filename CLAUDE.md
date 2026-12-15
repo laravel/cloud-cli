@@ -63,10 +63,10 @@ pnpm run mutate:survivors cache  # its survivors, a page at a time
 
 - **`pnpm dev` and the tests load `src` directly**, never through oclif's mapping of
   `dist/index.js` back to source, which falls back to `dist` without a word whenever it can't
-  register tsx (tsx 4.23.15 broke that). `bin/dev.ts` points every `package.json` target at
-  `src/index.ts`; `runCloud` hands oclif the commands Vite imported (`sourceConfig`). Neither needs
-  a build or reads `oclif.manifest.json`. `check:dist` covers what ships: it runs `bin/run.js`
-  against a stub and checks the manifest lists every command in `dist`.
+  register tsx (tsx 4.23.15 broke that). `bin/dev.ts` points every `package.json` target at its
+  source; `runCloud` hands oclif the commands Vite imported and the init hook's source
+  (`sourceConfig`). Neither needs a build or reads `oclif.manifest.json`. `check:dist` covers what
+  ships: it runs `bin/run.js` against a stub and checks the manifest lists every command in `dist`.
 - `fix` runs lint first: the blank-line fixer inserts newlines at column 0 and oxfmt re-indents.
 
 ### Traps
@@ -533,6 +533,13 @@ a dim title.
 **When copy moves, check `src/core/remote-repo.ts`.** It is only reached from `dashboard`,
 `browser` and `ship` in a directory with no remote, so it misses every pass.
 
+**Name Cloud in copy with `cloud()`** (`src/core/laravel-cli.ts`), as in
+`` `Run \`${cloud()} deploy\`` ``, never a literal `cloud` and never `this.config.bin`: it says
+`laravel cloud` when the Laravel CLI runs Cloud and `cloud` otherwise, while a running command's
+`this.config.bin` is always `cloud`. Help text uses it too, though the build bakes it into the
+manifest as `cloud`; see [Run as `laravel cloud`](#run-as-laravel-cloud). A name the grep can't
+see, such as `` `cloud ${listCommand}` ``, is still a literal.
+
 ### The UI surface
 
 | kind            | shape                        | examples                                                                               |
@@ -994,15 +1001,29 @@ handing off to `deploy`.
 ### Run as `laravel cloud`
 
 - **The Laravel CLI runs Cloud as an extension**, `laravel cloud <command>`, with `LARAVEL_CLI`
-  naming the running `laravel`. `src/core/laravel-cli.ts`'s `init` hook then renames `bin` to
-  `laravel cloud`, which Baton's help, examples and not-found suggestions all read, keeps `cloud` in
-  `binAliases` so `CLOUD_*` variables still apply, and makes `--version` print
+  naming the running `laravel`. Without `LARAVEL_CLI`, nothing changes.
+- **The `init` hook in `src/core/laravel-cli.ts` renames the CLI for what oclif draws itself.** It
+  sets `bin` to `laravel cloud`, which Baton's help, examples and not-found suggestions read, keeps
+  `cloud` in `binAliases` so `CLOUD_*` variables still apply, and makes `--version` print
   `Laravel Cloud <version>`: the Laravel CLI reads a version as the last word.
-- **The Laravel CLI installs and upgrades Cloud there**, so under `LARAVEL_CLI` the update notice
-  stays quiet and `self-update` points at `laravel extension upgrade cloud` instead.
-- **Name Cloud in copy with `cloud()`**, as in `` `Run \`${cloud()} deploy\`` ``, never a literal
-  `cloud`: it says `laravel cloud` under `LARAVEL_CLI` and `cloud` otherwise. Without `LARAVEL_CLI`,
-  nothing changes.
+- **A running command never sees that rename.** oclif hands it a Config loaded again from
+  `package.json`, so `this.config.bin` is `cloud` there. That is why copy uses `cloud()`, and why
+  `completions` keeps writing scripts for `cloud`.
+- **Help text comes from the manifest, built as `cloud`.** `renameInHelp` rewrites
+  `cloud <command id>` in descriptions, summaries and flag descriptions at `init`, once per text
+  even though an alias shares its command's flags. Prose that says "cloud" is left alone.
+- **The hook is a build entry of its own, `dist/laravel-cli.js`.** oclif loads it before printing
+  `--version`, and through `dist/index.js` that loaded every command and doubled the time. Keep
+  `laravel-cli.ts`'s imports type-only; `check:dist` fails on any import, and runs `--version` and
+  an alias's help under `LARAVEL_CLI`. `bin/dev.ts` and `sourceConfig` map the entry to its source.
+- **Under `LARAVEL_CLI`, `self-update` refuses, whichever copy runs**, as the Laravel CLI asks of
+  its extensions. `howToUpdate` (`src/core/self-update.ts`) names the way out by where the copy
+  lives: `laravel extension upgrade cloud` only for `~/.laravel/extensions/cloud`, the one copy it
+  upgrades; the application's package for a copy under `LARAVEL_PROJECT_ROOT/node_modules`; the
+  global installer's own command for one on the PATH. The update notice stays quiet only for the
+  Laravel CLI's copy and gives the same advice otherwise.
+- **`completions` refuses under `LARAVEL_CLI`.** Its scripts complete `cloud`, which an extension
+  install doesn't put on the PATH, and nothing here can complete `laravel cloud`.
 
 ### Repositories
 

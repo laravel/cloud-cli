@@ -25,7 +25,14 @@ async function loaded(laravel: string | undefined) {
     binAliases: undefined as string[] | undefined,
     version: '1.2.3',
     userAgent: '@laravel/cloud-cli/1.2.3 darwin-arm64 node-v24.18.0',
-    commands: [],
+    // As the manifest has them: built without `LARAVEL_CLI`.
+    commands: [
+      {
+        id: 'cache:create',
+        flags: { region: { description: 'Cache region (see cloud region:list)' } },
+      },
+      { id: 'region:list' },
+    ],
   }
 
   await init.call({} as Hook.Context, {
@@ -46,6 +53,14 @@ describe('init', () => {
     expect(config.userAgent).toBe('Laravel Cloud 1.2.3')
   })
 
+  it('renames the commands the help text points to', async () => {
+    const config = await loaded('/usr/local/bin/laravel')
+
+    expect(config.commands[0]?.flags?.region.description).toBe(
+      'Cache region (see laravel cloud region:list)',
+    )
+  })
+
   it('keeps `cloud` as an alias, so `CLOUD_*` variables still apply', async () => {
     const config = await loaded('/usr/local/bin/laravel')
 
@@ -58,6 +73,15 @@ describe('init', () => {
     expect(config.bin).toBe('cloud')
     expect(config.binAliases).toBeUndefined()
     expect(config.userAgent).toBe('@laravel/cloud-cli/1.2.3 darwin-arm64 node-v24.18.0')
+    expect(config.commands[0]?.flags?.region.description).toBe(
+      'Cache region (see cloud region:list)',
+    )
+  })
+
+  it('treats an empty `LARAVEL_CLI` as unset', async () => {
+    const config = await loaded('')
+
+    expect(config.bin).toBe('cloud')
   })
 })
 

@@ -3,7 +3,8 @@
  * `oclif.manifest.json`.
  *
  * The tests run `src` and never load the manifest, so a bundling mistake or a manifest that has
- * lost a command would pass every one of them and ship.
+ * lost a command would pass every one of them and ship. The same goes for the init hook, which
+ * renames the CLI under `LARAVEL_CLI` by rewriting the manifest's help text.
  */
 import { execFile } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
@@ -81,6 +82,47 @@ try {
 } finally {
   server.close()
   rmSync(home, { recursive: true, force: true })
+}
+
+// The Laravel CLI reads `--version`'s last word, and oclif loads the init hook before printing
+// it, so the hook's entry must load nothing else: one import would bring every command back.
+const HOOK = 'dist/laravel-cli.js'
+const hookImports = [
+  ...readFileSync(HOOK, 'utf8').matchAll(
+    /^(?:import|export)\s+(?:[^'"]*?\s+from\s+)?["'][^"']+["']/gm,
+  ),
+]
+
+if (hookImports.length > 0) {
+  console.error(`${HOOK} imports other modules, which \`--version\` would then load.`)
+  process.exit(1)
+}
+
+const { version } = JSON.parse(readFileSync('package.json', 'utf8'))
+const laravelCli = (args) =>
+  promisify(execFile)(process.execPath, ['bin/run.js', ...args], {
+    env: { PATH: process.env.PATH, HOME: tmpdir(), LARAVEL_CLI: '/usr/local/bin/laravel' },
+  }).then(({ stdout }) => stdout)
+
+const reported = (await laravelCli(['--version'])).trim()
+
+if (reported !== `Laravel Cloud ${version}`) {
+  console.error(`Under \`LARAVEL_CLI\`, \`--version\` printed \`${reported}\`.`)
+  process.exit(1)
+}
+
+// An alias shares its command's flags, so this also catches a description renamed twice. Help
+// wraps to the terminal, so compare with the whitespace folded.
+const help = (await laravelCli(['app:create', '--help'])).replaceAll(/\s+/g, ' ')
+
+if (
+  !help.includes('$ laravel cloud app:create') ||
+  !help.includes('(see laravel cloud region:list)') ||
+  help.includes('laravel laravel')
+) {
+  console.error('Under `LARAVEL_CLI`, `app:create --help` does not name `laravel cloud` once:')
+  console.error(help)
+  process.exit(1)
 }
 
 console.log(`The built CLI runs, and its manifest lists all ${built.length} commands.`)

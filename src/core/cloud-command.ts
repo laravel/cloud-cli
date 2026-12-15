@@ -7,7 +7,7 @@ import { headlessUi, type Ui } from '../ui/headless.js'
 import { sendsTokenInCleartext } from './cloud.js'
 import { ConfigStore } from './config-store.js'
 import type { ResolverContext } from './resolvers.js'
-import { runByLaravelCli } from './laravel-cli.js'
+import { howToUpdate } from './self-update.js'
 import { resolveApiToken } from './token.js'
 import { DEFAULT_REGISTRY, updateNotice } from './update-notice.js'
 
@@ -41,22 +41,22 @@ export abstract class CloudCommand extends BaseCommand<Ui> {
 
   /**
    * Baton's, then once per process the day's word on a newer version, for a person only, and not
-   * when the Laravel CLI runs this copy, since it installs and upgrades it.
+   * for the copy the Laravel CLI installed, since it upgrades that one itself.
    */
   protected override open(intro: string, flags: Record<string, unknown>): Ui {
     const ui = super.open(intro, flags)
 
-    if (
-      mentionedUpdate ||
-      this.jsonEnabled() ||
-      !this.isInteractive ||
-      this.id === 'self-update' ||
-      runByLaravelCli()
-    ) {
+    if (mentionedUpdate || this.jsonEnabled() || !this.isInteractive || this.id === 'self-update') {
       return ui
     }
 
     mentionedUpdate = true
+
+    const how = howToUpdate(this.config.name)
+
+    if (how === null) {
+      return ui
+    }
 
     const newer = updateNotice({
       cacheDir: this.config.cacheDir,
@@ -66,9 +66,7 @@ export abstract class CloudCommand extends BaseCommand<Ui> {
     })
 
     if (newer !== null) {
-      ui.info(
-        `Version \`${newer}\` is available. Run \`${this.config.bin} self-update\` to update.`,
-      )
+      ui.info(`Version \`${newer}\` is available. ${how}`)
     }
 
     return ui

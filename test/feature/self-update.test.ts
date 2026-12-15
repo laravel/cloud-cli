@@ -35,13 +35,16 @@ describe('self-update', () => {
     expect(run.error?.message).toContain('npm install --global @laravel/cloud-cli@latest')
   })
 
-  it('leaves updating to the Laravel CLI when it runs the command', async () => {
+  it('never updates itself when the Laravel CLI runs it, naming how to update instead', async () => {
+    // The tests run from a checkout, which the Laravel CLI didn't install and no installer owns.
     const run = await runCloud(['self-update'], latest('999.0.0'), {
       env: (stub) => ({ ...registry.env(stub), LARAVEL_CLI: '/usr/local/bin/laravel' }),
     })
 
     expect(run.exitCode).not.toBe(0)
-    expect(run.error?.message).toContain('laravel extension upgrade cloud')
+    expect(run.error?.message).toBe(
+      'The Laravel CLI runs this copy, so it does not update itself. Update it the way you installed it.',
+    )
     expect(run.to('GET /npm/@laravel/cloud-cli/latest')).toHaveLength(0)
   })
 

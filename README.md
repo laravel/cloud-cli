@@ -36,6 +36,17 @@ cloud self-update
 
 If you would like to create a GitHub or GitLab repository for a project that does not have a Git remote yet, you should also install the [GitHub CLI](https://cli.github.com) or [GitLab CLI](https://gitlab.com/gitlab-org/cli).
 
+### With the Laravel CLI
+
+The [Laravel CLI](https://github.com/laravel/cli) can install Cloud for you and run it as `laravel cloud`:
+
+```sh
+laravel extension install cloud
+laravel cloud deploy
+```
+
+Run that way, Cloud's help and hints say `laravel cloud`, and the Laravel CLI keeps it up to date with `laravel extension upgrade cloud` instead of `self-update`. If the Laravel CLI runs a copy you installed yourself, such as one from Homebrew or your application's `node_modules`, update it the way you installed it. Shell completions are only available for the standalone `cloud` command.
+
 ## Getting Started
 
 To get started, authenticate with Laravel Cloud using the `auth` command. This opens your browser and stores an API token for each of your organizations in `~/.config/cloud/config.json`:

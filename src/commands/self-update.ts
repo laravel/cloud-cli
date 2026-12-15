@@ -4,6 +4,7 @@ import { byVersion } from '../core/database-types.js'
 import { CloudError } from '../core/errors.js'
 import { runByLaravelCli } from '../core/laravel-cli.js'
 import {
+  howToUpdate,
   installedVersion,
   installerFor,
   installerLabel,
@@ -23,13 +24,19 @@ export default class SelfUpdate extends CloudCommand {
     const { flags } = await this.parse(SelfUpdate)
     const ui = this.open('Update CLI', flags)
 
+    const { name, version: previous } = this.config
+
+    // The Laravel CLI asks its extensions never to update themselves, whichever copy it found.
     if (runByLaravelCli()) {
+      const how = howToUpdate(name)
+
       throw new CloudError(
-        'The Laravel CLI installs and upgrades this copy. Run `laravel extension upgrade cloud` to update it.',
+        how === null
+          ? 'The Laravel CLI installs and upgrades this copy. Run `laravel extension upgrade cloud` to update it.'
+          : `The Laravel CLI runs this copy, so it does not update itself. ${how}`,
       )
     }
 
-    const { name, version: previous } = this.config
     const installer = installerFor(launchPaths())
     const registry = this.config.scopedEnvVar('NPM_REGISTRY') ?? DEFAULT_REGISTRY
 
