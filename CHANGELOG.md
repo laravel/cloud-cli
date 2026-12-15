@@ -1,6 +1,6 @@
 # Release Notes
 
-## [Unreleased](https://github.com/laravel/cloud-cli-php/compare/v0.8.14...main)
+## [Unreleased](https://github.com/laravel/cloud-cli-php/compare/v0.8.15...main)
 
 ### Breaking
 
@@ -18,6 +18,14 @@
 - `deploy` exits 1 when the deployment is cancelled, where it used to report it deployed and exit 0. `deploy:monitor` exits 1 when the deployment it watched failed or was cancelled.
 - Headless `ship` creates a database cluster only for a Laravel app, or when `--database` or `--database-preset` names one, where it used to create one for every stack. `--database=none` skips it.
 - `database-cluster`, `deployment`, `environment` and `instance` no longer publish `updatedAt`. The API never sends it for these resources, so it was always `null`.
+
+## [v0.8.15](https://github.com/laravel/cloud-cli-php/compare/v0.8.14...v0.8.15) - 2026-12-15
+
+### What's Changed
+
+* Add a self-update command by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/106
+
+**Full Changelog**: https://github.com/laravel/cloud-cli/compare/v0.8.14...v0.8.15
 
 ## [v0.8.14](https://github.com/laravel/cloud-cli-php/compare/v0.8.13...v0.8.14) - 2026-12-15
 
