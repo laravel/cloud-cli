@@ -73,6 +73,8 @@ import DeployMonitor from './commands/deploy/monitor.js'
 import DeploymentGet from './commands/deployment/get.js'
 import DeploymentList from './commands/deployment/list.js'
 import DeploymentLogs from './commands/deployment/logs.js'
+import Docs from './commands/docs.js'
+import DocsRead from './commands/docs/read.js'
 import DomainCreate from './commands/domain/create.js'
 import DomainDelete from './commands/domain/delete.js'
 import DomainGet from './commands/domain/get.js'
@@ -239,6 +241,8 @@ export const COMMANDS = {
   'deployment:get': DeploymentGet,
   'deployment:list': DeploymentList,
   'deployment:logs': DeploymentLogs,
+  docs: Docs,
+  'docs:read': DocsRead,
   'domain:create': DomainCreate,
   'domain:delete': DomainDelete,
   'domain:get': DomainGet,

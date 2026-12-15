@@ -79,6 +79,8 @@ export async function runCloud(
     tokens?: readonly string[]
     stdin?: string
     files?: Record<string, string>
+    /** Extra variables, given the stub's base URL, for hosts other than the API it can stand in for. */
+    env?: (stub: string) => Record<string, string>
   } = {},
 ): Promise<CloudRun> {
   const api = await stubApi(routes)
@@ -144,6 +146,7 @@ export async function runCloud(
 
   process.env.HOME = home
   process.env.CLOUD_BASE_URL = api.baseUrl
+  Object.assign(process.env, options.env?.(api.baseUrl) ?? {})
   // The variable outranks the stored file, so a test about stored tokens must not set it.
   if (options.tokens === undefined) {
     process.env.LARAVEL_CLOUD_TOKEN = 'test-token'

@@ -4,6 +4,7 @@ import { registerLanguage } from '@laravel/baton/highlight'
 import php from 'highlight.js/lib/languages/php'
 import type { EnvironmentLog } from '../models/types.js'
 import { daydream as daydreamView, type DaydreamOptions } from './views/daydream.js'
+import { docsView, visitOf, type DocsViewOptions, type DocsVisit } from './views/docs.js'
 import {
   deployMonitor as deployMonitorView,
   type DeployMonitorOptions,
@@ -67,9 +68,18 @@ export async function daydream(options: DaydreamOptions): Promise<void> {
   await fullScreen(daydreamView(options))
 }
 
-async function fullScreen<State>(view: View<State, void>): Promise<void> {
+/** Search and read the docs until Escape or `q`. Off the timeline for the reason `watchtower` is. */
+export async function docs(options: DocsViewOptions): Promise<DocsVisit | undefined> {
+  return fullScreen(docsView(options), visitOf)
+}
+
+/** `interrupted` is the answer Ctrl-C gives, from the state it left. */
+async function fullScreen<State, Result = void>(
+  view: View<State, Result>,
+  interrupted?: (state: State) => Result,
+): Promise<Result | undefined> {
   if (!process.stdout.isTTY) {
-    return
+    return undefined
   }
 
   // Ahead of the exit handler that draws the closing cap, so a run that dies mid-watch still
@@ -82,7 +92,7 @@ async function fullScreen<State>(view: View<State, void>): Promise<void> {
   process.stdout.write(`${ALTERNATE_SCREEN}${HOME}`)
 
   try {
-    await watch(view)
+    return await watch(view, interrupted)
   } finally {
     process.off('exit', leave)
     leave()
@@ -93,15 +103,27 @@ async function fullScreen<State>(view: View<State, void>): Promise<void> {
  * A watch ends the way `q` ends it on Ctrl-C too. It is a command's whole body, not a question,
  * so there is nothing to abandon — what was watched is still worth its closing line.
  */
-async function watch<State>(view: View<State, void>): Promise<void> {
+async function watch<State, Result = void>(
+  view: View<State, Result>,
+  interrupted?: (state: State) => Result,
+): Promise<Result | undefined> {
   try {
-    await show(view)
+    return await show(view)
   } catch (error) {
     if (!(error instanceof Interrupted)) {
       throw error
     }
+
+    return interrupted?.((error as Interrupted<State>).state)
   }
 }
 
-export type { DaydreamOptions, DeployMonitorOptions, LogTailOptions, WatchtowerOptions }
+export type {
+  DaydreamOptions,
+  DeployMonitorOptions,
+  DocsViewOptions,
+  DocsVisit,
+  LogTailOptions,
+  WatchtowerOptions,
+}
 export type { FinishedDeployment, Poll, RunningDeployment } from './views/deploy-monitor.js'

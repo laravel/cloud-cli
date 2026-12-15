@@ -58,5 +58,7 @@ export default defineConfig({
     // every fork starting at once that passes the 5s default, and the abandoned run then overlaps
     // the next test and clobbers its environment.
     testTimeout: 30_000,
+    // A view's focus and selection are styles, not text, so a test can only see them in color.
+    env: { FORCE_COLOR: '3' },
   },
 })

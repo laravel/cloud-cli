@@ -18,6 +18,8 @@ export const headlessUi: Ui = {
   // which is the same events without a thousand identical ones in a CI log.
   daydream: () => Promise.resolve(),
   deployMonitor: () => Promise.resolve(),
+  // A headless run emits the search or the page instead.
+  docs: () => Promise.resolve(undefined),
   logs: () => {},
   logTail: () => Promise.resolve(),
   // A headless run takes one look and emits it instead; see `watchtower`.

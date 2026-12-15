@@ -144,7 +144,7 @@ expect eof
   `src/index.ts` is generated from both shapes.
 - **Generated types stay behind `src/api/`.** `schema.ts` is the wire format; `src/models/` maps it
   to what we print.
-- **The framework is `@laravel/baton`**, a separate package in `../nib` (the checkout kept nib's old name), published to npm. Its
+- **The framework is `@laravel/baton`**, a separate package in `../baton`, published to npm. Its
   entries: `@laravel/baton` (the surface) and `/components` (pieces for views) load the timeline; `/core`
   (`wantsJson`, `--fields`, masking, exit codes, JSON writers, errors, `form`, `listing`),
   `/oclif` (`BaseCommand`, list flags), `/headless`, `/callout`, `/highlight` and `/utils` never
@@ -232,7 +232,7 @@ const { ui, context } = await this.begin('Cache Details', flags)
 - **`parsedFlags` can't be forgotten.** `--fields`, `--show-sensitive` and `--force` reach the JSON
   emitter and the masker through it.
 
-Exceptions: `auth`, `auth:token`, `completions`, `repo:config` and `skills:install` only `open`. `instance:create` validates `--type` before connecting;
+Exceptions: `auth`, `auth:token`, `completions`, `docs`, `docs:read`, `repo:config` and `skills:install` only `open`. `instance:create` validates `--type` before connecting;
 `repo:config` needs the Git root first and passes `ignoreLocalConfig`.
 
 - **`parse` stays at the call site.** It needs the concrete class to type its flags; a generic one
@@ -945,6 +945,30 @@ handing off to `deploy`.
   `GET /meta/organization` per token.
 - `writeWarningJson` puts `{"warning":true,…}` on stderr; `auth:token --add` uses it when the env
   var outranks the saved token.
+
+### `docs` and `docs:read`
+
+- **Two commands, two shapes.** `docs` emits an array of hits; `docs:read` emits one
+  `{page, title, url, markdown}`. One command guessing whether its argument was a page or a query
+  would hand an agent either shape.
+- **Search goes through the docs site's MCP endpoint** (`laravel.com/cloud/docs/mcp`, tool
+  `search_laravel_cloud`), not the `.well-known/search` the pages advertise: that answers one
+  markdown document, split on `##` headings that section content also uses. Each MCP hit is
+  `Key: value` text; a hit with no title or link is refused, not emitted blank.
+- **Pages are Mintlify's `.md`**, the page path plus `.md`. `markdown` is emitted as served; only
+  the view strips the front matter, the agent note under it, and the `#` title the header repeats.
+- **A person gets one full-screen view** (`src/ui/views/docs.ts`), off the timeline like
+  `watchtower`: search as you type, Enter reads, Escape goes back. It opens a page at the heading
+  the hit names. Markdown is drawn by Baton's `@laravel/baton/markdown`, which needs `marked` in
+  Cloud's `dependencies`.
+- **Links are followed in place.** Tab moves between the links on screen, Enter follows one: a page
+  of these docs (`docsTarget`, under either docs root) opens in the view, `#anchor` scrolls to the
+  heading Baton's `markdownDocument` names by that slug, and anything else opens in the browser.
+  Escape walks back through what was followed. Mouse clicks are the terminal's, so they go to the
+  browser.
+- **They only `open`**, since the docs are public. `CLOUD_DOCS_URL` points them at a stub;
+  `CLOUD_BASE_URL` can't, as its `/docs` only redirects. Recordings live in `test/recordings/`,
+  outside `test/feature`, which the command audit reads as tests.
 
 ### `completions`, the not-found hook, `skills:install`
 
