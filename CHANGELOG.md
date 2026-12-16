@@ -1,6 +1,6 @@
 # Release Notes
 
-## [Unreleased](https://github.com/laravel/cloud-cli-php/compare/v0.8.15...main)
+## [Unreleased](https://github.com/laravel/cloud-cli-php/compare/v0.8.16...main)
 
 ### Breaking
 
@@ -18,6 +18,18 @@
 - `deploy` exits 1 when the deployment is cancelled, where it used to report it deployed and exit 0. `deploy:monitor` exits 1 when the deployment it watched failed or was cancelled.
 - Headless `ship` creates a database cluster only for a Laravel app, or when `--database` or `--database-preset` names one, where it used to create one for every stack. `--database=none` skips it.
 - `database-cluster`, `deployment`, `environment` and `instance` no longer publish `updatedAt`. The API never sends it for these resources, so it was always `null`.
+
+## [v0.8.16](https://github.com/laravel/cloud-cli-php/compare/v0.8.15...v0.8.16) - 2026-12-16
+
+### What's Changed
+
+* Refresh the vendored API spec; restore the snapshot and logs response bodies by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/107
+* Bump the npm group with 2 updates by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/cloud-cli/pull/109
+* Sync instances: health check probes are always sent by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/111
+* Sync environments: post-deploy command and build add-ons are always sent by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/110
+* Sync Model gateway: models publish their pricing by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/112
+
+**Full Changelog**: https://github.com/laravel/cloud-cli/compare/v0.8.15...v0.8.16
 
 ## [v0.8.15](https://github.com/laravel/cloud-cli-php/compare/v0.8.14...v0.8.15) - 2026-12-15
 
