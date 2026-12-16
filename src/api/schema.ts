@@ -4733,10 +4733,10 @@ export interface components {
         node_version: components['schemas']['NodeVersion']
         deploy_command: string | null
         /** @description The commands that run after the deployment goes live. */
-        post_deploy_command?: string | null
+        post_deploy_command: string | null
         start_command: string | null
         /** @description The slugs of the build add-ons installed on the environment, such as `ffmpeg`. */
-        build_addons?: string[]
+        build_addons: string[]
         uses_octane: boolean
         uses_hibernation: boolean
         hibernation_wake_up_interval: number | null
