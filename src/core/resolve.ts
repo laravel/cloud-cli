@@ -1,6 +1,7 @@
 import type { Columns } from '@laravel/baton/oclif'
 import { type Page, feedFor, listing, type Listing } from '@laravel/baton/core'
 import { CloudError } from './errors.js'
+import { cloud } from './laravel-cli.js'
 import type { ResolverContext } from './resolvers.js'
 
 /**
@@ -122,7 +123,7 @@ export function resolver<T>(resource: Resolvable<T>) {
 
     if (found === null) {
       throw new CloudError(
-        `Unable to resolve ${words.subject}: ${identifier ?? `Provide a valid ${words.identifier}.`}. Run \`cloud ${resource.listCommand} --json\` to see available ${words.available}.`,
+        `Unable to resolve ${words.subject}: ${identifier ?? `Provide a valid ${words.identifier}.`}. Run \`${cloud()} ${resource.listCommand} --json\` to see available ${words.available}.`,
         { code: 'resource_not_found' },
       )
     }

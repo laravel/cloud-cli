@@ -20,6 +20,7 @@ import type { ModelGatewayKey } from '../../models/types.js'
 import type { Ui } from '../../ui/headless.js'
 import { writeWarningJson } from '@laravel/baton/core'
 import { cli } from '@laravel/baton/oclif'
+import { cloud } from '../../core/laravel-cli.js'
 
 const VARIABLE = 'LARAVEL_CLOUD_MODEL_GATEWAY_API_KEY'
 const INTERNAL_SAVED =
@@ -179,7 +180,7 @@ export default class ModelGatewayKeyCreate extends CloudCommand {
     }
 
     ui.info(
-      `Give an environment the key as \`${VARIABLE}\` with \`cloud environment:update --model-gateway-key-id=${key.id}\`.`,
+      `Give an environment the key as \`${VARIABLE}\` with \`${cloud()} environment:update --model-gateway-key-id=${key.id}\`.`,
     )
   }
 }

@@ -14,6 +14,7 @@ import {
 } from '../../core/deployments.js'
 import { CloudError } from '../../core/errors.js'
 import { deploymentHasFailed } from '../../models/deployment.js'
+import { cloud } from '../../core/laravel-cli.js'
 
 export default class EnvironmentVanityDomain extends CloudCommand {
   static override description =
@@ -146,7 +147,7 @@ export default class EnvironmentVanityDomain extends CloudCommand {
 
     if (deploymentHasFailed(finished)) {
       throw new CloudError(
-        `Deployment failed: ${finished.failureReason ?? 'no reason given'}. See \`cloud deployment:logs ${finished.id}\`.`,
+        `Deployment failed: ${finished.failureReason ?? 'no reason given'}. See \`${cloud()} deployment:logs ${finished.id}\`.`,
       )
     }
 

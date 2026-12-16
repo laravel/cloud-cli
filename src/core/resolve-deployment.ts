@@ -9,6 +9,7 @@ import { dateTime } from './format.js'
 import { ID_PREFIX } from './id-prefixes.js'
 import { resolveEnvironment } from './resolve-environment.js'
 import type { ResolverContext } from './resolvers.js'
+import { cloud } from './laravel-cli.js'
 
 /**
  * A deployment belongs to an environment. There is no name to fall back on and no local config
@@ -28,7 +29,7 @@ export async function resolveDeployment(
 
   if (found === null) {
     throw new CloudError(
-      `Unable to resolve deployment: ${identifier ?? 'Provide a valid deployment ID.'}. Run \`cloud deployment:list --json\` to see available deployments.`,
+      `Unable to resolve deployment: ${identifier ?? 'Provide a valid deployment ID.'}. Run \`${cloud()} deployment:list --json\` to see available deployments.`,
       { code: 'resource_not_found' },
     )
   }

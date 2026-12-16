@@ -24,6 +24,7 @@ import {
 import type { Deployment, Environment } from '../../models/types.js'
 import type { FinishedDeployment, Poll, RunningDeployment } from '../../ui/output.js'
 import { CloudError } from '../../core/errors.js'
+import { cloud } from '../../core/laravel-cli.js'
 
 /** How long to sit with nothing happening before giving up, headless or not. */
 const GIVE_UP_SECONDS = 300
@@ -231,7 +232,7 @@ const finished = (deployment: Deployment, step: FailedStep | null): FinishedDepl
   // The box is kept on the timeline, so it names the command rather than holding the output: a
   // session that watched several failures would otherwise scroll each one's build log past.
   failedStep: deploymentHasFailed(deployment)
-    ? `${step === null ? 'Full logs:' : `Failed at \`${step.description}\`. Full logs:`} \`cloud deployment:logs ${deployment.id}\`.`
+    ? `${step === null ? 'Full logs:' : `Failed at \`${step.description}\`. Full logs:`} \`${cloud()} deployment:logs ${deployment.id}\`.`
     : null,
   failed: deploymentHasFailed(deployment),
 })

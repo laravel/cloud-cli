@@ -16,9 +16,14 @@ process.env.NODE_ENV = 'development'
 // runs the last build without a word. This process already runs under tsx, so point every target
 // at the source and skip the mapping. The manifest is ignored for the same reason: it lists the
 // commands of the last build.
+const SOURCES: Record<string, string> = {
+  './dist/index.js': './src/index.ts',
+  './dist/laravel-cli.js': './src/core/laravel-cli.ts',
+}
+
 const pjson = JSON.parse(
   readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
-  (_key, value: unknown) => (value === './dist/index.js' ? './src/index.ts' : value),
+  (_key, value: unknown) => (typeof value === 'string' ? (SOURCES[value] ?? value) : value),
 ) as Interfaces.PJSON
 
 await execute({

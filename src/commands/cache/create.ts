@@ -20,6 +20,7 @@ import { cli, booleanFlag, isTrue } from '@laravel/baton/oclif'
 import { CloudError } from '../../core/errors.js'
 import { CacheModel } from '../../models/cache.js'
 import type { Cache } from '../../models/types.js'
+import { cloud } from '../../core/laravel-cli.js'
 
 type StoreCache = components['schemas']['StoreCacheRequest']
 
@@ -33,9 +34,9 @@ export default class CacheCreate extends CloudCommand {
 
   static override flags = {
     name: Flags.string({ description: 'Cache name' }),
-    type: Flags.string({ description: 'Cache type (see cloud cache:types)' }),
-    region: Flags.string({ description: 'Cache region (see cloud region:list)' }),
-    size: Flags.string({ description: 'Cache size (see cloud cache:types)' }),
+    type: Flags.string({ description: `Cache type (see ${cloud()} cache:types)` }),
+    region: Flags.string({ description: `Cache region (see ${cloud()} region:list)` }),
+    size: Flags.string({ description: `Cache size (see ${cloud()} cache:types)` }),
     'auto-upgrade-enabled': booleanFlag({
       description: 'Move to the next size automatically when storage or bandwidth runs out',
     }),
@@ -49,7 +50,7 @@ export default class CacheCreate extends CloudCommand {
       description: 'Minutes of inactivity before the cache sleeps, or false to keep it awake',
     }),
     'cluster-id': Flags.string({
-      description: 'Dedicated cluster ID to create the cache on (see cloud dedicated-cluster:list)',
+      description: `Dedicated cluster ID to create the cache on (see ${cloud()} dedicated-cluster:list)`,
     }),
   }
 

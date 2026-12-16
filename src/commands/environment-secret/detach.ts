@@ -8,6 +8,7 @@ import { fetchAttachedSecrets } from '../../core/resolve-secret.js'
 import type { ResolverContext } from '../../core/resolvers.js'
 import { EnvironmentModel } from '../../models/environment.js'
 import type { Environment, Secret } from '../../models/types.js'
+import { cloud } from '../../core/laravel-cli.js'
 
 export default class EnvironmentSecretDetach extends CloudCommand {
   static override description = 'Detach secrets from an environment without deleting them'
@@ -91,7 +92,7 @@ export default class EnvironmentSecretDetach extends CloudCommand {
 
       if (secret === undefined) {
         throw new CloudError(
-          `Secret ${identifier} is not attached to this environment. Run \`cloud environment-secret:list --json\` to see the attached secret IDs.`,
+          `Secret ${identifier} is not attached to this environment. Run \`${cloud()} environment-secret:list --json\` to see the attached secret IDs.`,
         )
       }
 

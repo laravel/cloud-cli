@@ -43,6 +43,11 @@ export type CloudRun = {
 /** Captured before anything changes directory; oclif loads its command map relative to this. */
 const ROOT = process.cwd()
 
+/** Hook entries of the build that can load from `src` as they are, by their `package.json` target. */
+const HOOK_SOURCES: Record<string, string> = {
+  './dist/laravel-cli.js': './src/core/laravel-cli.ts',
+}
+
 /**
  * One throwaway root per test process, with a directory per run inside it, and nothing removed
  * until the process ends.
@@ -221,7 +226,7 @@ export async function runCloud(
  * oclif maps `commands.target` back to `src` only when it manages to register tsx, and otherwise
  * falls back to `dist` without a word, so tests checked the last build. Handing the root plugin
  * the commands Vite imported from `src` skips that lookup, and building its manifest from them
- * means a stale `oclif.manifest.json` can't disagree either.
+ * means a stale `oclif.manifest.json` can't disagree either. The init hook gets the same treatment.
  */
 export async function sourceConfig(): Promise<Config> {
   const root = new Plugin({ root: ROOT, isRoot: true, ignoreManifest: true })
@@ -229,6 +234,15 @@ export async function sourceConfig(): Promise<Config> {
   // Private in oclif's types; `loadCommandsFromTarget` returns it as-is once it is set.
   Object.assign(root, { commandCache: COMMANDS })
   await root.load()
+
+  // Hook targets name the build too, and oclif runs the init hook on every run. Its source has
+  // only type imports, so oclif can load it from `src` directly rather than the last build's copy.
+  const hooks = Object.entries(root.hooks).map(([event, list]) => [
+    event,
+    list.map((hook) => ({ ...hook, target: HOOK_SOURCES[hook.target] ?? hook.target })),
+  ])
+
+  Object.assign(root, { hooks: Object.fromEntries(hooks) })
 
   return Config.load({ root: ROOT, plugins: new Map([[root.name, root]]) })
 }

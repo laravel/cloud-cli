@@ -9,6 +9,7 @@ import type { ResolverContext } from '../../core/resolvers.js'
 import { EnvironmentModel } from '../../models/environment.js'
 import type { Environment, Secret } from '../../models/types.js'
 import { allOf } from '@laravel/baton/core'
+import { cloud } from '../../core/laravel-cli.js'
 
 export default class EnvironmentSecretAttach extends CloudCommand {
   static override description = 'Attach secrets to an environment'
@@ -62,7 +63,7 @@ export default class EnvironmentSecretAttach extends CloudCommand {
     )
 
     if (secrets.length === 0) {
-      throw new CloudError('No secrets found. Create one with `cloud secret:create`.')
+      throw new CloudError(`No secrets found. Create one with \`${cloud()} secret:create\`.`)
     }
 
     if (identifiers.length === 0) {
@@ -77,7 +78,7 @@ export default class EnvironmentSecretAttach extends CloudCommand {
 
       if (secret === undefined) {
         throw new CloudError(
-          `Unable to resolve secret: ${identifier}. Provide a secret ID; run \`cloud secret:list --json\` to see them.`,
+          `Unable to resolve secret: ${identifier}. Provide a secret ID; run \`${cloud()} secret:list --json\` to see them.`,
         )
       }
 

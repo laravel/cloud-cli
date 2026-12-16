@@ -42,6 +42,7 @@ import type { Application, Deployment, Environment } from '../models/types.js'
 import type { Ui } from '../ui/headless.js'
 import { link, pairs } from '@laravel/baton/callout'
 import { cli } from '@laravel/baton/oclif'
+import { cloud } from '../core/laravel-cli.js'
 
 /**
  * From nothing to a running application and a local checkout of it.
@@ -79,21 +80,20 @@ export default class New extends CloudCommand {
     }),
     name: Flags.string({ description: 'Application name. Default: the repository name' }),
     region: Flags.string({
-      description: 'Region (see cloud region:list). Default: most-used, or us-east-2',
+      description: `Region (see ${cloud()} region:list). Default: most-used, or us-east-2`,
     }),
     path: Flags.string({
       description: 'Where to clone the repository. Default: ./<repository name>',
     }),
     database: Flags.string({
-      description:
-        'Database type or alias (postgres, postgres<version>, mysql, none, or a type from `cloud database-cluster:types`). Default: mysql (postgres where MySQL is not offered) for Laravel kits, none otherwise',
+      description: `Database type or alias (postgres, postgres<version>, mysql, none, or a type from \`${cloud()} database-cluster:types\`). Default: mysql (postgres where MySQL is not offered) for Laravel kits, none otherwise`,
     }),
     'database-preset': Flags.string({
       description:
         'Database preset, as Cloud offers it for the type and region (dev, prod, scale). Default: dev, or the first offered',
     }),
     cluster: Flags.string({
-      description: 'Dedicated cluster ID to deploy to (see cloud dedicated-cluster:list)',
+      description: `Dedicated cluster ID to deploy to (see ${cloud()} dedicated-cluster:list)`,
     }),
   }
 
@@ -420,7 +420,9 @@ export default class New extends CloudCommand {
     })
 
     if (first === null) {
-      ui.warning('Laravel Cloud did not start a deployment. Run `cloud deploy` from the clone.')
+      ui.warning(
+        `Laravel Cloud did not start a deployment. Run \`${cloud()} deploy\` from the clone.`,
+      )
 
       return { deployment: null, reason: 'Laravel Cloud did not start a deployment.' }
     }

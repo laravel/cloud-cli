@@ -7,6 +7,7 @@ import { fetchDeployment } from '../../core/resolve-deployment.js'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 import { DeploymentModel } from '../../models/deployment.js'
 import { CloudError } from '../../core/errors.js'
+import { cloud } from '../../core/laravel-cli.js'
 
 export default class EnvironmentStart extends CloudCommand {
   static override description = 'Start a stopped environment, which deploys it'
@@ -75,6 +76,8 @@ export default class EnvironmentStart extends CloudCommand {
     this.respond(deployment)
 
     ui.success(`Environment \`${environment.name}\` started.`)
-    ui.info(`Deployment \`${deployment.id}\` is running. Watch it with \`cloud deploy:monitor\`.`)
+    ui.info(
+      `Deployment \`${deployment.id}\` is running. Watch it with \`${cloud()} deploy:monitor\`.`,
+    )
   }
 }

@@ -17,6 +17,7 @@ import { resolveEnvironment } from '../../core/resolve-environment.js'
 import { timeWindow } from '../../core/time-window.js'
 import { EnvironmentLogModel } from '../../models/environment-log.js'
 import type { EnvironmentLog, Environment } from '../../models/types.js'
+import { cloud } from '../../core/laravel-cli.js'
 
 /** How often a tail asks for more. */
 const EVERY_MS = 3000
@@ -186,7 +187,7 @@ function nextPage(
     ...(flags.instance ?? []).map((instance) => `--instance=${shellValue(instance)}`),
   ]
 
-  return ['cloud environment:logs', applicationId, environmentId, ...options].join(' ')
+  return [`${cloud()} environment:logs`, applicationId, environmentId, ...options].join(' ')
 }
 
 /** Quoted only when the shell would read it differently, so the usual cursor stays copyable. */

@@ -5,7 +5,9 @@ const { version } = JSON.parse(readFileSync('package.json', 'utf8')) as { versio
 
 export default defineConfig({
   pack: {
-    entry: ['src/index.ts'],
+    // The init hook is an entry of its own, so oclif can load it before `--version` without
+    // loading every command through `dist/index.js`.
+    entry: { index: 'src/index.ts', 'laravel-cli': 'src/core/laravel-cli.ts' },
     format: ['esm'],
     platform: 'node',
     target: 'node22',
@@ -13,7 +15,7 @@ export default defineConfig({
     clean: true,
     dts: false,
     // package.json is `type: module`, so .js is already ESM — and oclif's `commands.target`
-    // points at dist/index.js.
+    // points at dist/index.js, its init hook at dist/laravel-cli.js.
     outExtensions: () => ({ js: '.js' }),
     // Homebrew installs with npm's `--min-release-age`, so a Baton published alongside a CLI
     // release can't be resolved for a day. Inlining it means npm never has to.

@@ -3,6 +3,7 @@ import { fetchCredits, autoTopUpLabel } from '../../core/model-gateway-credits.j
 import { announceOrganization } from '../../core/resolvers.js'
 import { dollars, ModelGatewayCreditsModel } from '../../models/model-gateway-credits.js'
 import { cli } from '@laravel/baton/oclif'
+import { cloud } from '../../core/laravel-cli.js'
 
 export default class ModelGatewayCredits extends CloudCommand {
   static override description = "View the organization's prepaid Model gateway credits"
@@ -27,7 +28,9 @@ export default class ModelGatewayCredits extends CloudCommand {
     ])
 
     if (credits.balanceCents <= 0) {
-      ui.warning('The gateway rejects requests until you top up. Run `cloud model-gateway:top-up`.')
+      ui.warning(
+        `The gateway rejects requests until you top up. Run \`${cloud()} model-gateway:top-up\`.`,
+      )
     }
   }
 }

@@ -18,6 +18,7 @@ import type {
 } from '../models/types.js'
 import type { ResolverContext } from './resolvers.js'
 import type { Ui } from '../ui/headless.js'
+import { cloud } from './laravel-cli.js'
 
 /**
  * Creating the things `ship` creates, without asking about them.
@@ -428,7 +429,7 @@ function unattached(
   const reason = error.message.replace(/[.\s]*$/, '')
 
   return new CloudError(
-    `Could not attach to environment \`${target.environment.name}\`: ${reason}. Everything else was created. Finish with \`cloud environment:update ${target.environment.id} ${flags.join(' ')} --force\`, then \`cloud deploy ${target.applicationId} ${target.environment.name}\`.`,
+    `Could not attach to environment \`${target.environment.name}\`: ${reason}. Everything else was created. Finish with \`${cloud()} environment:update ${target.environment.id} ${flags.join(' ')} --force\`, then \`${cloud()} deploy ${target.applicationId} ${target.environment.name}\`.`,
     {
       code: error.code,
       exitCode: error.exitCode,

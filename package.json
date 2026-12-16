@@ -119,6 +119,10 @@
       "command_not_found": {
         "identifier": "COMMAND_NOT_FOUND",
         "target": "./dist/index.js"
+      },
+      "init": {
+        "identifier": "init",
+        "target": "./dist/laravel-cli.js"
       }
     },
     "plugins": [

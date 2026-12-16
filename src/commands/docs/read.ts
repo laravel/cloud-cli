@@ -11,6 +11,7 @@ import {
 } from '../../core/docs.js'
 import { CloudError } from '../../core/errors.js'
 import { openUrl } from '../../core/open.js'
+import { cloud } from '../../core/laravel-cli.js'
 
 export default class DocsRead extends CloudCommand {
   static override description = 'Read a page of the Laravel Cloud documentation'
@@ -30,7 +31,7 @@ export default class DocsRead extends CloudCommand {
     const ui = this.open('Read Docs', flags)
 
     if (pagePath(args.page) === '') {
-      throw new CloudError('Provide a page to read: `cloud docs:read <page>`.', {
+      throw new CloudError(`Provide a page to read: \`${cloud()} docs:read <page>\`.`, {
         code: 'invalid_usage',
       })
     }
@@ -39,7 +40,7 @@ export default class DocsRead extends CloudCommand {
 
     if (page === null) {
       throw new CloudError(
-        `No docs page \`${pagePath(args.page)}\`. Find one with \`cloud docs <query>\`.`,
+        `No docs page \`${pagePath(args.page)}\`. Find one with \`${cloud()} docs <query>\`.`,
         { code: 'resource_not_found' },
       )
     }

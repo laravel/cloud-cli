@@ -28,6 +28,7 @@ import { runsLaravel, runsPhp } from '../../models/environment.js'
 import { InstanceModel } from '../../models/instance.js'
 import type { Instance } from '../../models/types.js'
 import type { Ui } from '../../ui/headless.js'
+import { cloud } from '../../core/laravel-cli.js'
 
 type Value = string | number | boolean
 
@@ -87,7 +88,7 @@ export default class InstanceUpdate extends CloudCommand {
 
   static override flags = {
     size: Flags.string({
-      description: "Instance size (see the instance's group in cloud instance:sizes)",
+      description: `Instance size (see the instance's group in ${cloud()} instance:sizes)`,
     }),
     'min-replicas': Flags.string({ description: 'Fewest replicas to run' }),
     'max-replicas': Flags.string({ description: 'Most replicas to scale up to' }),

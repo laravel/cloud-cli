@@ -23,6 +23,7 @@ import { memoize } from '../../core/memoize.js'
 import { oneOf } from '../../api/requests.js'
 import { CloudError } from '../../core/errors.js'
 import type { ResolverContext } from '../../core/resolvers.js'
+import { cloud } from '../../core/laravel-cli.js'
 
 type UpdateCache = components['schemas']['UpdateCacheRequest']
 
@@ -205,7 +206,7 @@ export default class CacheUpdate extends CloudCommand {
 
   static override flags = {
     name: Flags.string({ description: 'Cache name' }),
-    size: Flags.string({ description: 'Cache size (see cloud cache:types)' }),
+    size: Flags.string({ description: `Cache size (see ${cloud()} cache:types)` }),
     'auto-upgrade-enabled': booleanFlag({
       description: 'Move to the next size automatically when storage or bandwidth runs out',
     }),
@@ -216,8 +217,7 @@ export default class CacheUpdate extends CloudCommand {
       description: `Eviction policy, where the type has one (${POLICY_VALUES.join(', ')})`,
     }),
     'scale-to-zero': Flags.string({
-      description:
-        'Minutes of inactivity before the cache sleeps, or false to keep it awake (see cloud cache:types)',
+      description: `Minutes of inactivity before the cache sleeps, or false to keep it awake (see ${cloud()} cache:types)`,
     }),
     force: Flags.boolean({ description: 'Skip confirmation' }),
   }

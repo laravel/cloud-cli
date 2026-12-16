@@ -10,6 +10,7 @@ import { DatabaseClusterModel } from '../../models/database-cluster.js'
 import type { DatabaseCluster } from '../../models/types.js'
 import type { Ui } from '../../ui/headless.js'
 import { allOf } from '@laravel/baton/core'
+import { cloud } from '../../core/laravel-cli.js'
 
 /** What a restore is built from: one or the other, never both. */
 type Source = { snapshotId?: string; pointInTime?: string }
@@ -94,7 +95,7 @@ export default class DatabaseRestoreCreate extends CloudCommand {
     if (snapshots.length === 0) {
       if (!pitr) {
         throw new CloudError(
-          `${cluster.name} has no snapshots to restore from, and keeps no point-in-time history. Take one with \`cloud database-snapshot:create\`.`,
+          `${cluster.name} has no snapshots to restore from, and keeps no point-in-time history. Take one with \`${cloud()} database-snapshot:create\`.`,
           { code: 'resource_not_found', tone: 'warning' },
         )
       }
@@ -159,7 +160,7 @@ async function askPointInTime(ui: Ui, cluster: DatabaseCluster): Promise<string>
 
   if (window === null) {
     throw new CloudError(
-      `${cluster.name} keeps no point-in-time history. Set a retention period with \`cloud database-cluster:update\`, or restore from a snapshot.`,
+      `${cluster.name} keeps no point-in-time history. Set a retention period with \`${cloud()} database-cluster:update\`, or restore from a snapshot.`,
       { code: 'resource_not_found', tone: 'warning' },
     )
   }

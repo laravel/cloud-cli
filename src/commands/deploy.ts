@@ -28,6 +28,7 @@ import {
 import type { Application, Deployment, Environment } from '../models/types.js'
 import { link } from '@laravel/baton/callout'
 import type { Ui } from '../ui/headless.js'
+import { cloud } from '../core/laravel-cli.js'
 
 /** What a failed deployment offers next. Named once, so an option and its branch cannot drift. */
 const NEXT = { edit: 'edit', logs: 'logs', cancel: 'cancel' } as const
@@ -362,12 +363,12 @@ export default class Deploy extends CloudCommand {
     if (!this.isInteractive) {
       this.emitJson({
         status: 'redirect',
-        message: 'No application found for this repository. Run `cloud ship` to create one.',
+        message: `No application found for this repository. Run \`${cloud()} ship\` to create one.`,
         command: 'ship',
       })
 
       throw new CloudError(
-        'No application found for this repository. Run `cloud ship` to create one.',
+        `No application found for this repository. Run \`${cloud()} ship\` to create one.`,
       )
     }
 
