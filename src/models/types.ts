@@ -778,6 +778,23 @@ export type GatewayModel = {
   /** The most days the provider keeps prompts and responses; `0` when it keeps none. */
   retentionDays: number | null
   retentionLabel: string | null
+  /** USD per million tokens, markup included; null when the gateway publishes no price. */
+  pricing: GatewayModelPricing | null
+}
+
+/** Decimal strings, as the API sends them, so sub-cent rates keep their precision. */
+export type GatewayModelRates = {
+  input: string
+  output: string
+  /** Null when the model has no cache rate. */
+  cacheRead: string | null
+  cacheWrite5m: string | null
+  cacheWrite1h: string | null
+}
+
+export type GatewayModelPricing = GatewayModelRates & {
+  /** What every token of a request costs once its prompt is over `above` tokens. */
+  longContext: (GatewayModelRates & { above: number }) | null
 }
 
 export type ModelGatewayCredits = {

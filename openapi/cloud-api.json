@@ -33650,6 +33650,66 @@
                 ]
               }
             ]
+          },
+          "pricing": {
+            "type": ["object", "null"],
+            "description": "What the gateway bills for the model in USD per million tokens, markup included, as decimal strings so sub-cent rates keep their precision. A cache rate is null when the model has none. `long_context` holds the rates every token of a request is billed at once its prompt is over `above` tokens, or null when the model has none. Null when the gateway publishes no price.",
+            "properties": {
+              "input": {
+                "type": "string"
+              },
+              "output": {
+                "type": "string"
+              },
+              "cache_read": {
+                "type": ["string", "null"]
+              },
+              "cache_write_5m": {
+                "type": ["string", "null"]
+              },
+              "cache_write_1h": {
+                "type": ["string", "null"]
+              },
+              "long_context": {
+                "type": ["object", "null"],
+                "properties": {
+                  "above": {
+                    "type": "integer"
+                  },
+                  "input": {
+                    "type": "string"
+                  },
+                  "output": {
+                    "type": "string"
+                  },
+                  "cache_read": {
+                    "type": ["string", "null"]
+                  },
+                  "cache_write_5m": {
+                    "type": ["string", "null"]
+                  },
+                  "cache_write_1h": {
+                    "type": ["string", "null"]
+                  }
+                },
+                "required": [
+                  "above",
+                  "input",
+                  "output",
+                  "cache_read",
+                  "cache_write_5m",
+                  "cache_write_1h"
+                ]
+              }
+            },
+            "required": [
+              "input",
+              "output",
+              "cache_read",
+              "cache_write_5m",
+              "cache_write_1h",
+              "long_context"
+            ]
           }
         },
         "required": [
@@ -33666,7 +33726,8 @@
           "info_url",
           "terms_url",
           "retention_days",
-          "retention_label"
+          "retention_label",
+          "pricing"
         ],
         "title": "GatewayModelResource"
       },
@@ -38436,7 +38497,7 @@
           },
           "max_connections": {
             "type": "integer",
-            "description": "The number of maximum connections allowed for the WebSocket server. Passing a preset distributes connections evenly. If the cluster has a custom limit,\nomit this field or pass its current value to keep the limit and distribution unchanged."
+            "description": "The number of maximum connections allowed for the WebSocket server. Passing a preset distributes connections evenly. If the cluster has custom limits,\nyou cannot change its size: omit this field or pass its current value to keep the limits and distribution unchanged."
           }
         },
         "title": "UpdateWebsocketServerRequest"

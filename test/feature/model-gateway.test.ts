@@ -55,6 +55,14 @@ const MODEL = {
   terms_url: null,
   retention_days: 0,
   retention_label: 'Prompts and responses are not retained',
+  pricing: {
+    input: '0.15',
+    output: '0.6',
+    cache_read: null,
+    cache_write_5m: null,
+    cache_write_1h: null,
+    long_context: null,
+  },
 }
 
 const CREDITS = {
@@ -456,6 +464,14 @@ describe('model-gateway-model:list', () => {
         termsUrl: null,
         retentionDays: 0,
         retentionLabel: 'Prompts and responses are not retained',
+        pricing: {
+          input: '0.15',
+          output: '0.6',
+          cacheRead: null,
+          cacheWrite5m: null,
+          cacheWrite1h: null,
+          longContext: null,
+        },
       },
     ])
   })
@@ -480,6 +496,64 @@ describe('model-gateway-model:get', () => {
 
     succeeded(run)
     expect(run.payload).toEqual(expect.objectContaining({ id: 'openai/gpt-oss-120b' }))
+  })
+
+  it('emits every rate, long context included, as the decimal strings the API sent', async () => {
+    const run = await runCloud(['model-gateway-model:get', 'anthropic/claude-sonnet'], {
+      ...ORGANIZATION,
+      'GET /model-gateway/models/{model}': {
+        data: {
+          ...MODEL,
+          id: 'anthropic/claude-sonnet',
+          pricing: {
+            input: '3',
+            output: '15',
+            cache_read: '0.3',
+            cache_write_5m: '3.75',
+            cache_write_1h: '6',
+            long_context: {
+              above: 200000,
+              input: '6',
+              output: '22.5',
+              cache_read: '0.6',
+              cache_write_5m: '7.5',
+              cache_write_1h: '12',
+            },
+          },
+        },
+      },
+    })
+
+    succeeded(run)
+    expect(run.payload).toEqual(
+      expect.objectContaining({
+        pricing: {
+          input: '3',
+          output: '15',
+          cacheRead: '0.3',
+          cacheWrite5m: '3.75',
+          cacheWrite1h: '6',
+          longContext: {
+            above: 200000,
+            input: '6',
+            output: '22.5',
+            cacheRead: '0.6',
+            cacheWrite5m: '7.5',
+            cacheWrite1h: '12',
+          },
+        },
+      }),
+    )
+  })
+
+  it('emits null pricing when the gateway publishes no price', async () => {
+    const run = await runCloud(['model-gateway-model:get', 'openai/gpt-oss-120b'], {
+      ...ORGANIZATION,
+      'GET /model-gateway/models/{model}': { data: { ...MODEL, pricing: null } },
+    })
+
+    succeeded(run)
+    expect(run.payload).toEqual(expect.objectContaining({ pricing: null }))
   })
 
   it('finds a model by name through the filter', async () => {

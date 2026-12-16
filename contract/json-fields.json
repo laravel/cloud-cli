@@ -387,7 +387,8 @@
       "infoUrl",
       "termsUrl",
       "retentionDays",
-      "retentionLabel"
+      "retentionLabel",
+      "pricing"
     ],
     "model-gateway-credits": [
       "balanceCents",

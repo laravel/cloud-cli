@@ -5056,6 +5056,22 @@ export interface components {
             | 'Prompts and responses are not retained'
             | 'Prompts and responses are retained for up to 1 day'
           )
+      /** @description What the gateway bills for the model in USD per million tokens, markup included, as decimal strings so sub-cent rates keep their precision. A cache rate is null when the model has none. `long_context` holds the rates every token of a request is billed at once its prompt is over `above` tokens, or null when the model has none. Null when the gateway publishes no price. */
+      pricing: {
+        input: string
+        output: string
+        cache_read: string | null
+        cache_write_5m: string | null
+        cache_write_1h: string | null
+        long_context: {
+          above: number
+          input: string
+          output: string
+          cache_read: string | null
+          cache_write_5m: string | null
+          cache_write_1h: string | null
+        } | null
+      } | null
     }
     /** InstanceResource */
     InstanceResource: {
@@ -7973,8 +7989,8 @@ export interface components {
     UpdateWebsocketServerRequest: {
       name?: string
       /**
-       * @description The number of maximum connections allowed for the WebSocket server. Passing a preset distributes connections evenly. If the cluster has a custom limit,
-       *     omit this field or pass its current value to keep the limit and distribution unchanged.
+       * @description The number of maximum connections allowed for the WebSocket server. Passing a preset distributes connections evenly. If the cluster has custom limits,
+       *     you cannot change its size: omit this field or pass its current value to keep the limits and distribution unchanged.
        */
       max_connections?: number
     }
