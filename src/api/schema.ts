@@ -5096,7 +5096,7 @@ export interface components {
          * @description Custom health checks for the app's web process, keyed by `startup`, `readiness`, and `liveness`. Unset checks and
          *     fields use the platform defaults. A path selects HTTP and a port alone selects TCP. Timing overrides without a path or port keep the default handler. Null when no custom checks are set, and for non-app instances.
          */
-        probes?: {
+        probes: {
           startup?: {
             path?: string
             port?: number
