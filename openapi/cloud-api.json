@@ -33873,6 +33873,7 @@
               "hibernation_timeout",
               "uses_octane",
               "uses_inertia_ssr",
+              "probes",
               "scaling_cpu_threshold_percentage",
               "scaling_memory_threshold_percentage",
               "created_at"
