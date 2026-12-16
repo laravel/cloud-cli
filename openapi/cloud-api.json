@@ -33012,7 +33012,9 @@
               "build_command",
               "node_version",
               "deploy_command",
+              "post_deploy_command",
               "start_command",
+              "build_addons",
               "uses_octane",
               "uses_hibernation",
               "hibernation_wake_up_interval",
@@ -36384,7 +36386,7 @@
               "required": ["key", "value"]
             },
             "minItems": 1,
-            "maxItems": 210
+            "maxItems": 1000
           }
         },
         "required": ["method", "variables"],
