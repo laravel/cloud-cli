@@ -36385,7 +36385,7 @@
               "required": ["key", "value"]
             },
             "minItems": 1,
-            "maxItems": 210
+            "maxItems": 1000
           }
         },
         "required": ["method", "variables"],
