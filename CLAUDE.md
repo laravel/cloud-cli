@@ -294,7 +294,11 @@ A resolver turns an argument (id or name), local config, or a pick into a resour
 ### The organization
 
 - **Chosen once per process** (`chosen` in `src/core/token.ts`). A `*:list` that opens a `*:get`
-  must not re-run the picker. `--organization` and `ignoreLocalConfig` always get a fresh answer.
+  must not re-run the picker. `--organization` always gets a fresh answer, and keeps it: the
+  command a list opens gets no flags. `ignoreLocalConfig` neither reads nor keeps one.
+- **`--organization` is global** (`CloudCommand.baseFlags`), matched on id, name or slug, and
+  checked even against a single token. Commands that never connect hide it with
+  `hidingOrganization`; a subclass's `baseFlags` can't drop a key.
 - **Announced whenever it was chosen, and only then** — by the picker, or from `repo:config`'s
   default. With one token nothing was decided. `announceOrganization` skips when already announced.
 

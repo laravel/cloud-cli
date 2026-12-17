@@ -22,6 +22,10 @@ export abstract class CloudCommand extends BaseCommand<Ui> {
         'Reveal sensitive values (e.g. environment variables, connection credentials) in JSON output (masked by default)',
       helpGroup: 'GLOBAL',
     }),
+    organization: Flags.string({
+      description: 'The organization ID, name, or slug to run as',
+      helpGroup: 'GLOBAL',
+    }),
   }
 
   protected configStore = new ConfigStore()
@@ -116,11 +120,13 @@ export abstract class CloudCommand extends BaseCommand<Ui> {
       return this.connected
     }
 
+    const organization = options.organization ?? this.organizationFlag()
+
     const token = await resolveApiToken({
       config: this.configStore,
       ui,
       interactive: this.isInteractive,
-      ...(options.organization === undefined ? {} : { organization: options.organization }),
+      ...(organization === undefined ? {} : { organization }),
       ...(options.ignoreLocalConfig === true ? { ignoreLocalConfig: true } : {}),
     })
 
@@ -130,7 +136,22 @@ export abstract class CloudCommand extends BaseCommand<Ui> {
 
     return this.connected
   }
+
+  private organizationFlag(): string | undefined {
+    const value = (this.parsedFlags as { organization?: unknown } | undefined)?.organization
+
+    return typeof value === 'string' && value !== '' ? value : undefined
+  }
 }
+
+/**
+ * For the commands that never choose a token, where `--organization` would do nothing. Hidden
+ * rather than removed: a subclass's static `baseFlags` must keep its parent's shape.
+ */
+export const hidingOrganization = <T extends { organization: object }>(flags: T): T => ({
+  ...flags,
+  organization: { ...flags.organization, hidden: true },
+})
 
 // A command that runs another opens twice; the second would repeat the notice.
 let mentionedUpdate = false

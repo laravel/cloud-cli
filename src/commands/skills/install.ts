@@ -9,12 +9,14 @@ import {
   fetchSkills,
   isGloballyInstalled,
 } from '../../core/agent-skills.js'
-import { CloudCommand } from '../../core/cloud-command.js'
+import { CloudCommand, hidingOrganization } from '../../core/cloud-command.js'
 import { cli } from '@laravel/baton/oclif'
 import type { Ui } from '../../ui/headless.js'
 import { CloudError } from '../../core/errors.js'
 
 export default class SkillsInstall extends CloudCommand {
+  static override baseFlags = hidingOrganization(CloudCommand.baseFlags)
+
   static override description =
     'Install Laravel Cloud CLI agent skills for all supported coding agents'
 

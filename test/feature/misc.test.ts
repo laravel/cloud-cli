@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { application, many, ORGANIZATION, organization, REGIONS, res } from '../helpers/fixtures.js'
+import {
+  application,
+  many,
+  one,
+  ORGANIZATION,
+  organization,
+  REGIONS,
+  res,
+} from '../helpers/fixtures.js'
 import { runCloud, succeeded } from '../helpers/run-cloud.js'
+import type { RecordedRequest } from '../helpers/stub-api.js'
 
 describe('ip:addresses', () => {
   it('emits what the undocumented route serves', async () => {
@@ -487,5 +496,75 @@ describe('region:list', () => {
       { region: 'us-east-2', label: 'US East (Ohio)' },
       { region: 'eu-west-1', label: 'Europe (Ireland)' },
     ])
+  })
+})
+
+describe('--organization', () => {
+  // Each stored token belongs to one organization, and the API answers as whichever sent it.
+  const OWNERS: Record<string, ReturnType<typeof organization>> = {
+    'Bearer cloud-token-aaaa': organization(),
+    'Bearer cloud-token-bbbb': organization({ name: 'Personal', slug: 'personal' }),
+  }
+
+  const routes = {
+    'GET /meta/organization': (request: RecordedRequest) => {
+      const owner = OWNERS[request.headers.authorization ?? '']
+
+      return owner === undefined
+        ? { status: 401, body: { message: 'Unauthenticated.' } }
+        : one(owner)
+    },
+    'GET /caches': many([]),
+  }
+
+  const tokens = ['cloud-token-aaaa', 'cloud-token-bbbb']
+
+  it('runs headless as the named organization when several tokens are stored', async () => {
+    const run = await runCloud(['cache:list', '--organization=personal'], routes, { tokens })
+
+    succeeded(run)
+    expect(run.payload).toEqual([])
+    expect(run.to('GET /caches').map((request) => request.headers.authorization)).toEqual([
+      'Bearer cloud-token-bbbb',
+    ])
+  })
+
+  it('points at the flag when several tokens are stored and none is named', async () => {
+    const run = await runCloud(['cache:list'], routes, { tokens })
+
+    expect(run.exitCode).toBe(4)
+    expect(run.error?.message).toContain('Pass --organization=<id|name|slug>')
+    expect(run.to('GET /caches')).toEqual([])
+  })
+
+  it('refuses an organization no stored token belongs to', async () => {
+    const run = await runCloud(['cache:list', '--organization=acme'], routes, { tokens })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain(
+      'Unable to resolve organization [acme]. Available organizations: Laravel, Personal.',
+    )
+    expect(run.to('GET /caches')).toEqual([])
+  })
+
+  it('refuses a mismatch with only one token stored, rather than running as it', async () => {
+    const run = await runCloud(['cache:list', '--organization=personal'], routes, {
+      tokens: ['cloud-token-aaaa'],
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain('Unable to resolve organization [personal]')
+    expect(run.to('GET /caches')).toEqual([])
+  })
+
+  it('refuses a mismatch with the token in the environment', async () => {
+    const run = await runCloud(['cache:list', '--organization=personal'], {
+      ...ORGANIZATION,
+      'GET /caches': many([]),
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain('belongs to [Laravel], not [personal]')
+    expect(run.to('GET /caches')).toEqual([])
   })
 })

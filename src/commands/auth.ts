@@ -3,7 +3,7 @@ import { CloudApiError } from '../api/errors.js'
 import type { CliAuthToken } from '../api/undocumented.js'
 import { findAvailablePort, pkce, waitForExchangeCode } from '../core/auth-server.js'
 import { API_TOKEN_ENV_VAR, apiTokenFromEnvironment } from '../core/cloud.js'
-import { CloudCommand } from '../core/cloud-command.js'
+import { CloudCommand, hidingOrganization } from '../core/cloud-command.js'
 import { cli } from '@laravel/baton/oclif'
 import { CommandExit, EXIT_CODES } from '@laravel/baton/core'
 import { openUrl } from '../core/open.js'
@@ -17,6 +17,8 @@ import type { Ui } from '../ui/headless.js'
  * Needs no token of its own, so it never asks for a client the way every other command does.
  */
 export default class Auth extends CloudCommand {
+  static override baseFlags = hidingOrganization(CloudCommand.baseFlags)
+
   static override description = 'Authenticate with Laravel Cloud using browser-based OAuth'
 
   static override aliases = ['login']

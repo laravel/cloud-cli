@@ -36,8 +36,9 @@ export type TokenContext = {
  * `/meta/organization` per stored token to build it. The rail closes once per process for exactly
  * this reason; so does this.
  *
- * Only the plain path is remembered. `--organization` and `ignoreLocalConfig` are asking a
- * different question and always get a fresh answer.
+ * `--organization` always gets a fresh answer, and its answer is remembered: the command a list
+ * opens is handed no flags, so without it the picker would come back for the second command.
+ * `ignoreLocalConfig` is neither read nor kept, since `repo:config` is about to change the default.
  */
 let chosen: string | undefined
 
@@ -53,15 +54,15 @@ let announced: string | undefined
 export const announcedOrganization = (): string | undefined => announced
 
 export async function resolveApiToken(context: TokenContext): Promise<string> {
-  const reusable = context.organization === undefined && context.ignoreLocalConfig !== true
+  const keeps = context.ignoreLocalConfig !== true
 
-  if (reusable && chosen !== undefined) {
+  if (keeps && context.organization === undefined && chosen !== undefined) {
     return chosen
   }
 
   const token = await selectApiToken(context)
 
-  if (reusable) {
+  if (keeps) {
     chosen = token
   }
 
@@ -87,7 +88,8 @@ async function selectApiToken(context: TokenContext): Promise<string> {
 
   const tokens = context.config.apiTokens()
 
-  if (tokens.length === 1 && tokens[0] !== undefined) {
+  // A named organization is checked even against one token, or a typo would quietly run as it.
+  if (tokens.length === 1 && tokens[0] !== undefined && context.organization === undefined) {
     return tokens[0]
   }
 
@@ -116,14 +118,14 @@ async function selectApiToken(context: TokenContext): Promise<string> {
     )
   }
 
+  if (context.organization !== undefined) {
+    return named(owners, context.organization)
+  }
+
   const [sole] = [...owners.keys()]
 
   if (owners.size === 1 && sole !== undefined) {
     return sole
-  }
-
-  if (context.organization !== undefined) {
-    return named(owners, context.organization)
   }
 
   if (preferred !== null) {
@@ -144,7 +146,7 @@ async function selectApiToken(context: TokenContext): Promise<string> {
 
   if (!context.interactive) {
     throw new CloudError(
-      'Multiple API tokens found. Run `cloud repo:config --organization=<id|name|slug>` to set a default for this repository, or use `cloud auth:token` to manage tokens.',
+      'Multiple API tokens found. Pass `--organization=<id|name|slug>`, run `cloud repo:config --organization=<id|name|slug>` to set a default for this repository, or use `cloud auth:token --list` to see which organization each token belongs to.',
       { code: 'auth_required', exitCode: EXIT_CODES.authRequired },
     )
   }
