@@ -17297,7 +17297,7 @@
                                 "type": "string"
                               },
                               "cpu_count": {
-                                "type": "integer"
+                                "type": "number"
                               },
                               "memory_mib": {
                                 "type": "integer"
@@ -30705,7 +30705,7 @@
                       },
                       "maintenance_window": {
                         "type": ["string", "null"],
-                        "description": "UTC maintenance window for automated updates",
+                        "description": "UTC maintenance window for automated updates, 30 minutes starting on the hour or half hour. Null uses the default window: 2:00 AM every day in the database region's time zone.",
                         "examples": ["sun:06:00-sun:06:30"]
                       },
                       "suspend_seconds": {
@@ -30785,7 +30785,7 @@
                       },
                       "maintenance_window": {
                         "type": ["string", "null"],
-                        "description": "UTC maintenance window for automated updates",
+                        "description": "UTC maintenance window for automated updates, 30 minutes starting on the hour or half hour",
                         "examples": ["sun:06:00-sun:06:30"]
                       },
                       "deployment_option": {
@@ -33596,8 +33596,13 @@
             "type": "string"
           },
           "format": {
-            "description": "The API format the model is called with: `openai` for Chat Completions, `anthropic` for Messages.",
+            "description": "The API family the model is called with: `openai` for OpenAI's API, `anthropic` for Anthropic's.",
             "$ref": "#\/components\/schemas\/ModelGatewayFormat"
+          },
+          "type": {
+            "type": "string",
+            "description": "What the model does: `chat` models take Chat Completions or Messages requests, `embedding` models take OpenAI Embeddings requests.",
+            "examples": ["chat"]
           },
           "endpoint": {
             "type": "string",
@@ -33718,6 +33723,7 @@
           "provider",
           "provider_label",
           "format",
+          "type",
           "endpoint",
           "aliases",
           "context_window",
@@ -34013,6 +34019,7 @@
       "InstanceSize": {
         "type": "string",
         "enum": [
+          "flex-256mb",
           "flex-512mb",
           "flex-1gb",
           "flex-2gb",
@@ -35596,7 +35603,7 @@
                   },
                   "maintenance_window": {
                     "type": ["string", "null"],
-                    "description": "UTC maintenance window for automated updates",
+                    "description": "UTC maintenance window for automated updates, 30 minutes starting on the hour or half hour. Null uses the default window: 2:00 AM every day in the database region's time zone.",
                     "examples": ["sun:06:00-sun:06:30"]
                   },
                   "suspend_seconds": {
@@ -35676,7 +35683,7 @@
                   },
                   "maintenance_window": {
                     "type": ["string", "null"],
-                    "description": "UTC maintenance window for automated updates",
+                    "description": "UTC maintenance window for automated updates, 30 minutes starting on the hour or half hour",
                     "examples": ["sun:06:00-sun:06:30"]
                   },
                   "deployment_option": {
@@ -36998,7 +37005,7 @@
                   },
                   "maintenance_window": {
                     "type": ["string", "null"],
-                    "description": "UTC maintenance window for automated updates",
+                    "description": "UTC maintenance window for automated updates, 30 minutes starting on the hour or half hour. Null uses the default window: 2:00 AM every day in the database region's time zone.",
                     "examples": ["sun:06:00-sun:06:30"]
                   },
                   "suspend_seconds": {
@@ -37078,7 +37085,7 @@
                   },
                   "maintenance_window": {
                     "type": ["string", "null"],
-                    "description": "UTC maintenance window for automated updates",
+                    "description": "UTC maintenance window for automated updates, 30 minutes starting on the hour or half hour",
                     "examples": ["sun:06:00-sun:06:30"]
                   },
                   "deployment_option": {

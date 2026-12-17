@@ -64,6 +64,7 @@ export default class ModelGatewayModelGet extends CloudCommand {
       { label: 'Name', value: model.name },
       { label: 'ID', value: model.id },
       { label: 'Provider', value: model.providerLabel },
+      { label: 'Type', value: model.type },
       { label: 'Format', value: model.format },
       { label: 'Endpoint', value: model.endpoint },
       { label: 'Aliases', value: model.aliases.join(', ') || null },

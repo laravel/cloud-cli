@@ -3465,7 +3465,7 @@ export interface components {
               /** @description Days to retain backup data (min: 0, max: 30) */
               retention_days: number
               /**
-               * @description UTC maintenance window for automated updates
+               * @description UTC maintenance window for automated updates, 30 minutes starting on the hour or half hour. Null uses the default window: 2:00 AM every day in the database region's time zone.
                * @example sun:06:00-sun:06:30
                */
               maintenance_window?: string | null
@@ -3520,7 +3520,7 @@ export interface components {
               /** @description Days to retain backup data (min: 0, max: 30) */
               retention_days: number
               /**
-               * @description UTC maintenance window for automated updates
+               * @description UTC maintenance window for automated updates, 30 minutes starting on the hour or half hour
                * @example sun:06:00-sun:06:30
                */
               maintenance_window?: string | null
@@ -5031,8 +5031,13 @@ export interface components {
       name: string
       provider: components['schemas']['ModelGatewayProvider']
       provider_label: string
-      /** @description The API format the model is called with: `openai` for Chat Completions, `anthropic` for Messages. */
+      /** @description The API family the model is called with: `openai` for OpenAI's API, `anthropic` for Anthropic's. */
       format: components['schemas']['ModelGatewayFormat']
+      /**
+       * @description What the model does: `chat` models take Chat Completions or Messages requests, `embedding` models take OpenAI Embeddings requests.
+       * @example chat
+       */
+      type: string
       /** @description The gateway URL to send requests for this model to. */
       endpoint: string
       /** @description Other IDs the gateway accepts for this model. */
@@ -5171,6 +5176,7 @@ export interface components {
      * @enum {string}
      */
     InstanceSize:
+      | 'flex-256mb'
       | 'flex-512mb'
       | 'flex-1gb'
       | 'flex-2gb'
@@ -5915,7 +5921,7 @@ export interface components {
             /** @description Days to retain backup data (min: 0, max: 30) */
             retention_days: number
             /**
-             * @description UTC maintenance window for automated updates
+             * @description UTC maintenance window for automated updates, 30 minutes starting on the hour or half hour. Null uses the default window: 2:00 AM every day in the database region's time zone.
              * @example sun:06:00-sun:06:30
              */
             maintenance_window?: string | null
@@ -5970,7 +5976,7 @@ export interface components {
             /** @description Days to retain backup data (min: 0, max: 30) */
             retention_days: number
             /**
-             * @description UTC maintenance window for automated updates
+             * @description UTC maintenance window for automated updates, 30 minutes starting on the hour or half hour
              * @example sun:06:00-sun:06:30
              */
             maintenance_window?: string | null
@@ -6939,7 +6945,7 @@ export interface components {
             /** @description Days to retain backup data (min: 0, max: 30) */
             retention_days: number
             /**
-             * @description UTC maintenance window for automated updates
+             * @description UTC maintenance window for automated updates, 30 minutes starting on the hour or half hour. Null uses the default window: 2:00 AM every day in the database region's time zone.
              * @example sun:06:00-sun:06:30
              */
             maintenance_window?: string | null
@@ -6994,7 +7000,7 @@ export interface components {
             /** @description Days to retain backup data (min: 0, max: 30) */
             retention_days: number
             /**
-             * @description UTC maintenance window for automated updates
+             * @description UTC maintenance window for automated updates, 30 minutes starting on the hour or half hour
              * @example sun:06:00-sun:06:30
              */
             maintenance_window?: string | null
@@ -25641,6 +25647,7 @@ export const instanceScalingTypeValues: ReadonlyArray<
 export const instanceSizeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['InstanceSize']
 > = [
+  'flex-256mb',
   'flex-512mb',
   'flex-1gb',
   'flex-2gb',
