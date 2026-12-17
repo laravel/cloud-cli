@@ -3465,7 +3465,7 @@ export interface components {
               /** @description Days to retain backup data (min: 0, max: 30) */
               retention_days: number
               /**
-               * @description UTC maintenance window for automated updates
+               * @description UTC maintenance window for automated updates, 30 minutes starting on the hour or half hour. Null uses the default window: 2:00 AM every day in the database region's time zone.
                * @example sun:06:00-sun:06:30
                */
               maintenance_window?: string | null
@@ -3520,7 +3520,7 @@ export interface components {
               /** @description Days to retain backup data (min: 0, max: 30) */
               retention_days: number
               /**
-               * @description UTC maintenance window for automated updates
+               * @description UTC maintenance window for automated updates, 30 minutes starting on the hour or half hour
                * @example sun:06:00-sun:06:30
                */
               maintenance_window?: string | null
@@ -5176,6 +5176,7 @@ export interface components {
      * @enum {string}
      */
     InstanceSize:
+      | 'flex-256mb'
       | 'flex-512mb'
       | 'flex-1gb'
       | 'flex-2gb'
@@ -5920,7 +5921,7 @@ export interface components {
             /** @description Days to retain backup data (min: 0, max: 30) */
             retention_days: number
             /**
-             * @description UTC maintenance window for automated updates
+             * @description UTC maintenance window for automated updates, 30 minutes starting on the hour or half hour. Null uses the default window: 2:00 AM every day in the database region's time zone.
              * @example sun:06:00-sun:06:30
              */
             maintenance_window?: string | null
@@ -5975,7 +5976,7 @@ export interface components {
             /** @description Days to retain backup data (min: 0, max: 30) */
             retention_days: number
             /**
-             * @description UTC maintenance window for automated updates
+             * @description UTC maintenance window for automated updates, 30 minutes starting on the hour or half hour
              * @example sun:06:00-sun:06:30
              */
             maintenance_window?: string | null
@@ -6944,7 +6945,7 @@ export interface components {
             /** @description Days to retain backup data (min: 0, max: 30) */
             retention_days: number
             /**
-             * @description UTC maintenance window for automated updates
+             * @description UTC maintenance window for automated updates, 30 minutes starting on the hour or half hour. Null uses the default window: 2:00 AM every day in the database region's time zone.
              * @example sun:06:00-sun:06:30
              */
             maintenance_window?: string | null
@@ -6999,7 +7000,7 @@ export interface components {
             /** @description Days to retain backup data (min: 0, max: 30) */
             retention_days: number
             /**
-             * @description UTC maintenance window for automated updates
+             * @description UTC maintenance window for automated updates, 30 minutes starting on the hour or half hour
              * @example sun:06:00-sun:06:30
              */
             maintenance_window?: string | null
@@ -25646,6 +25647,7 @@ export const instanceScalingTypeValues: ReadonlyArray<
 export const instanceSizeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['InstanceSize']
 > = [
+  'flex-256mb',
   'flex-512mb',
   'flex-1gb',
   'flex-2gb',
