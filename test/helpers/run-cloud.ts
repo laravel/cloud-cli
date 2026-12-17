@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { Readable } from 'node:stream'
+import { forgetChosenToken } from '../../src/core/token.js'
 import { COMMANDS } from '../../src/index.js'
 import { stubApi, type RecordedRequest, type StubRoutes } from './stub-api.js'
 
@@ -141,6 +142,9 @@ export async function runCloud(
     mkdirSync(join(home, '.config', 'cloud'), { recursive: true })
     writeFileSync(configFile, JSON.stringify({ api_tokens: [...options.tokens] }))
   }
+
+  // The choice outlives a command on purpose, but each run here stands for a separate process.
+  forgetChosenToken()
 
   const wasIn = process.cwd()
 

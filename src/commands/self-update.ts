@@ -1,5 +1,5 @@
 import { cli } from '@laravel/baton/oclif'
-import { CloudCommand } from '../core/cloud-command.js'
+import { CloudCommand, hidingOrganization } from '../core/cloud-command.js'
 import { byVersion } from '../core/database-types.js'
 import { CloudError } from '../core/errors.js'
 import {
@@ -14,6 +14,8 @@ import {
 import { DEFAULT_REGISTRY } from '../core/update-notice.js'
 
 export default class SelfUpdate extends CloudCommand {
+  static override baseFlags = hidingOrganization(CloudCommand.baseFlags)
+
   static override description = 'Update the CLI to the latest version'
 
   static override examples = cli('self-update', 'self-update --json')

@@ -1,6 +1,6 @@
 import { Flags } from '@oclif/core'
 import { createCloudClient } from '../../api/client.js'
-import { CloudCommand } from '../../core/cloud-command.js'
+import { CloudCommand, hidingOrganization } from '../../core/cloud-command.js'
 import { cli } from '@laravel/baton/oclif'
 import { API_TOKEN_ENV_VAR, apiTokenFromEnvironment } from '../../core/cloud.js'
 import { writeWarningJson, maskWithSuffix, readPipedInput } from '@laravel/baton/core'
@@ -14,6 +14,8 @@ import { CloudError } from '../../core/errors.js'
 type Source = { token: string; source: string }
 
 export default class AuthToken extends CloudCommand {
+  static override baseFlags = hidingOrganization(CloudCommand.baseFlags)
+
   static override description = 'Manage Laravel Cloud API tokens'
 
   static override examples = cli(

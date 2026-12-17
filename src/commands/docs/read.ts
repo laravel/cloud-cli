@@ -1,6 +1,6 @@
 import { Args } from '@oclif/core'
 import { cli } from '@laravel/baton/oclif'
-import { CloudCommand } from '../../core/cloud-command.js'
+import { CloudCommand, hidingOrganization } from '../../core/cloud-command.js'
 import {
   closingLine,
   docsTarget,
@@ -13,6 +13,8 @@ import { CloudError } from '../../core/errors.js'
 import { openUrl } from '../../core/open.js'
 
 export default class DocsRead extends CloudCommand {
+  static override baseFlags = hidingOrganization(CloudCommand.baseFlags)
+
   static override description = 'Read a page of the Laravel Cloud documentation'
 
   static override args = {

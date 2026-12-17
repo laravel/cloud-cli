@@ -1,11 +1,13 @@
 import { Args } from '@oclif/core'
 import { cli } from '@laravel/baton/oclif'
-import { CloudCommand } from '../core/cloud-command.js'
+import { CloudCommand, hidingOrganization } from '../core/cloud-command.js'
 import { closingLine, docsTarget, docsUrl, readDocsPage, searchDocs } from '../core/docs.js'
 import { CloudError } from '../core/errors.js'
 import { openUrl } from '../core/open.js'
 
 export default class Docs extends CloudCommand {
+  static override baseFlags = hidingOrganization(CloudCommand.baseFlags)
+
   static override description = 'Search the Laravel Cloud documentation'
 
   /** `cloud docs scale to zero` reads better unquoted, so every positional is the query. */

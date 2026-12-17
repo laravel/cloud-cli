@@ -64,4 +64,16 @@ describe('resolveApiToken', () => {
     // Named is a different question, so the remembered answer is not reused.
     expect(fetched).toEqual(TOKENS)
   })
+
+  it('keeps a named organization for the commands the first one opens', async () => {
+    // `runSubcommand` hands a `*:get` no flags, so `application:list --organization=…` opening a
+    // row would otherwise ask which organization all over again.
+    fetched.length = 0
+
+    const token = await resolveApiToken({ config, ui, interactive: true })
+
+    expect(token).toBe('token-b')
+    expect(select).not.toHaveBeenCalled()
+    expect(fetched).toEqual([])
+  })
 })
