@@ -45,6 +45,7 @@ const MODEL = {
   name: 'GPT OSS 120B',
   provider: 'openai',
   provider_label: 'OpenAI',
+  type: 'chat',
   format: 'openai',
   endpoint: 'https://gateway.laravel.cloud/v1/chat/completions',
   aliases: ['gpt-oss-120b'],
@@ -454,6 +455,7 @@ describe('model-gateway-model:list', () => {
         name: 'GPT OSS 120B',
         provider: 'openai',
         providerLabel: 'OpenAI',
+        type: 'chat',
         format: 'openai',
         endpoint: 'https://gateway.laravel.cloud/v1/chat/completions',
         aliases: ['gpt-oss-120b'],
@@ -496,6 +498,23 @@ describe('model-gateway-model:get', () => {
 
     succeeded(run)
     expect(run.payload).toEqual(expect.objectContaining({ id: 'openai/gpt-oss-120b' }))
+  })
+
+  it('emits what the model does, so an embedding model can be told from a chat one', async () => {
+    const run = await runCloud(['model-gateway-model:get', 'openai/text-embedding-3-small'], {
+      ...ORGANIZATION,
+      'GET /model-gateway/models/{model}': {
+        data: {
+          ...MODEL,
+          id: 'openai/text-embedding-3-small',
+          type: 'embedding',
+          endpoint: 'https://gateway.laravel.cloud/v1/embeddings',
+        },
+      },
+    })
+
+    succeeded(run)
+    expect(run.payload).toEqual(expect.objectContaining({ type: 'embedding', format: 'openai' }))
   })
 
   it('emits every rate, long context included, as the decimal strings the API sent', async () => {

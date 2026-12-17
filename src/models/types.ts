@@ -766,7 +766,9 @@ export type GatewayModel = {
   name: string
   provider: string
   providerLabel: string
-  /** `openai` for Chat Completions, `anthropic` for Messages. */
+  /** `chat` takes Chat Completions or Messages requests, `embedding` takes OpenAI Embeddings ones. */
+  type: string
+  /** The API family the model is called with: `openai` or `anthropic`. */
   format: string
   endpoint: string
   aliases: string[]

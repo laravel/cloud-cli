@@ -5031,8 +5031,13 @@ export interface components {
       name: string
       provider: components['schemas']['ModelGatewayProvider']
       provider_label: string
-      /** @description The API format the model is called with: `openai` for Chat Completions, `anthropic` for Messages. */
+      /** @description The API family the model is called with: `openai` for OpenAI's API, `anthropic` for Anthropic's. */
       format: components['schemas']['ModelGatewayFormat']
+      /**
+       * @description What the model does: `chat` models take Chat Completions or Messages requests, `embedding` models take OpenAI Embeddings requests.
+       * @example chat
+       */
+      type: string
       /** @description The gateway URL to send requests for this model to. */
       endpoint: string
       /** @description Other IDs the gateway accepts for this model. */

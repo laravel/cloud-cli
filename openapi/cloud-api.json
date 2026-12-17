@@ -33596,8 +33596,13 @@
             "type": "string"
           },
           "format": {
-            "description": "The API format the model is called with: `openai` for Chat Completions, `anthropic` for Messages.",
+            "description": "The API family the model is called with: `openai` for OpenAI's API, `anthropic` for Anthropic's.",
             "$ref": "#\/components\/schemas\/ModelGatewayFormat"
+          },
+          "type": {
+            "type": "string",
+            "description": "What the model does: `chat` models take Chat Completions or Messages requests, `embedding` models take OpenAI Embeddings requests.",
+            "examples": ["chat"]
           },
           "endpoint": {
             "type": "string",
@@ -33718,6 +33723,7 @@
           "provider",
           "provider_label",
           "format",
+          "type",
           "endpoint",
           "aliases",
           "context_window",

@@ -378,6 +378,7 @@
       "name",
       "provider",
       "providerLabel",
+      "type",
       "format",
       "endpoint",
       "aliases",
