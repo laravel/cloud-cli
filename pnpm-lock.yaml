@@ -218,17 +218,17 @@ importers:
         specifier: 5.0.16
         version: 5.0.16
       ansis:
-        specifier: 4.5.0
-        version: 4.5.0
+        specifier: 4.5.1
+        version: 4.5.1
       execa:
         specifier: 10.2.1
         version: 10.2.1
       highlight.js:
-        specifier: 11.12.0
-        version: 11.12.0
+        specifier: 11.13.0
+        version: 11.13.0
       marked:
-        specifier: 18.4.1
-        version: 18.4.1
+        specifier: 18.4.2
+        version: 18.4.2
       open:
         specifier: 11.0.4
         version: 11.0.4
@@ -270,8 +270,8 @@ importers:
         specifier: 22.20.8
         version: 22.20.8
       oclif:
-        specifier: 6.0.19
-        version: 6.0.19(@types/node@22.20.8)(supports-color@10.2.2)
+        specifier: 6.0.20
+        version: 6.0.20(@types/node@22.20.8)(supports-color@10.2.2)
       openapi-typescript:
         specifier: 7.13.0
         version: 7.13.0(typescript@5.9.3)
@@ -1782,6 +1782,10 @@ packages:
     resolution: {integrity: sha512-KwIVkfFfJSSzBmZhDGuTmkhWqTdyB5oNVzzznBJbBZ5bZtHiqSrcugRF0RKJKT4Ss3d7ZrcjnlFVDlQNmtWfWw==}
     engines: {node: '>=14'}
 
+  ansis@4.5.1:
+    resolution: {integrity: sha512-2YNYi/Tu5BEzJw94iAS0W5WC7crcZBY5uLTc+rh360JQ6kIRQoNdRBqu7DSpu/hv2Y+PKkknZGI4H1SJzWdEig==}
+    engines: {node: '>=14'}
+
   argparse@2.0.1:
     resolution: {integrity: sha512-8+9WqebbFzpX9OR+Wa6O29asIogeRMzcGtAINdpMHHyAg10f05aSFVBbcEqGf/PXw1EjAZ+q2/bEBg3DvurK3Q==}
 
@@ -2214,6 +2218,10 @@ packages:
     resolution: {integrity: sha512-nbfWpyRMcMrPMmDwJB+dhX/eiaPKtc2RB+0QZskqJ3WjRA/FDS0e9hZrx8EC/lbEv8gXy98FcDbNa/dspAaJMg==}
     engines: {node: '>=12.0.0'}
 
+  highlight.js@11.13.0:
+    resolution: {integrity: sha512-eyn4tCkC3kKevzvqd8cCxa2q32BRvWj9unB3+4X+2O1JYYuet+bOcKi5eSmnj/T4efffovvinVoYZa0qO/PgQw==}
+    engines: {node: '>=20.0.0'}
+
   hosted-git-info@7.0.2:
     resolution: {integrity: sha512-puUZAUKT5m8Zzvs72XWy3HtvVbTWljRE66cP60bxJzAqf2DgICo7lYTY2IHUmLnNpjYvw5bvmoHvPc0QO2a62w==}
     engines: {node: ^16.14.0 || >=18.0.0}
@@ -2478,6 +2486,11 @@ packages:
     engines: {node: '>= 20'}
     hasBin: true
 
+  marked@18.4.2:
+    resolution: {integrity: sha512-EHujIgGWudiac7qfNcbxZNaxyQej0dGsZhcxGzbnO4HeqaAntrvOnVE5RGrDRMMLjnmooblSINei/xD05Ma0wQ==}
+    engines: {node: '>= 20'}
+    hasBin: true
+
   math-intrinsics@1.1.0:
     resolution: {integrity: sha512-/IXtbwEk5HTPyEwyKX6hGkYXxM9nbj64B+ilVJnC/R6B0pH5G4V3b0pVbL7DBj4tkhBAppbQUlf6F6Xl9LHu1g==}
     engines: {node: '>= 0.4'}
@@ -2591,8 +2604,8 @@ packages:
     resolution: {integrity: sha512-5vvB5+W7ePv+p3uqxi+RcW1XAzLW0/hxt3/4X4Lc4qHudzOhmBiBwOY6DRob4WnanAEGvNcLjF+KNOufrUoEQw==}
     engines: {node: '>=12.20.0'}
 
-  oclif@6.0.19:
-    resolution: {integrity: sha512-5eXqy6marXSN8Qc9wDGGJm/EZUVdwAruTC1PzNl+kAnUyaq272Q+la6eDCocbgFLsV4d5ub3ZtaYiIS2p3ThXg==}
+  oclif@6.0.20:
+    resolution: {integrity: sha512-T+LeoqAkydLR0P2GkBede7FIPvv7/ZkCtGpVX2gM+yNQh2xHUqm1cHhNiGyGzkVBO3a8vRgSY6DUqcGJdvPKbQ==}
     engines: {node: '>=22.0.0'}
     hasBin: true
 
@@ -4643,6 +4656,8 @@ snapshots:
 
   ansis@4.5.0: {}
 
+  ansis@4.5.1: {}
+
   argparse@2.0.1: {}
 
   aria-query@5.3.0:
@@ -5089,6 +5104,8 @@ snapshots:
 
   highlight.js@11.12.0: {}
 
+  highlight.js@11.13.0: {}
+
   hosted-git-info@7.0.2:
     dependencies:
       lru-cache: 10.4.3
@@ -5298,6 +5315,8 @@ snapshots:
 
   marked@18.4.1: {}
 
+  marked@18.4.2: {}
+
   math-intrinsics@1.1.0: {}
 
   micromatch@4.0.8:
@@ -5379,7 +5398,7 @@ snapshots:
 
   obug@3.0.0: {}
 
-  oclif@6.0.19(@types/node@22.20.8)(supports-color@10.2.2):
+  oclif@6.0.20(@types/node@22.20.8)(supports-color@10.2.2):
     dependencies:
       '@aws-sdk/client-cloudfront': 3.1166.0
       '@aws-sdk/client-s3': 3.1166.0
