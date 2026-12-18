@@ -34742,7 +34742,7 @@
       },
       "OrganizationDomainSource": {
         "type": "string",
-        "enum": ["registered", "external", "subdomain"],
+        "enum": ["registered", "external", "subdomain", "custom"],
         "title": "OrganizationDomainSource"
       },
       "OrganizationKeyPairResource": {

@@ -5541,7 +5541,7 @@ export interface components {
      * OrganizationDomainSource
      * @enum {string}
      */
-    OrganizationDomainSource: 'registered' | 'external' | 'subdomain'
+    OrganizationDomainSource: 'registered' | 'external' | 'subdomain' | 'custom'
     /** OrganizationKeyPairResource */
     OrganizationKeyPairResource: {
       id: string
@@ -25785,7 +25785,7 @@ export const organizationDomainResourceIdentifierTypeValues: ReadonlyArray<
 > = ['organization_domains']
 export const organizationDomainSourceValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['OrganizationDomainSource']
-> = ['registered', 'external', 'subdomain']
+> = ['registered', 'external', 'subdomain', 'custom']
 export const organizationKeyPairResourceTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['OrganizationKeyPairResource']['type']
 > = ['organizationKeyPairs']
