@@ -1,6 +1,8 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import { createServer } from 'node:http'
 import { createServer as createSocketServer } from 'node:net'
+import { createInterface } from 'node:readline'
+import type { Readable, Writable } from 'node:stream'
 import { FAILURE_HTML, SUCCESS_HTML } from './auth-pages.js'
 
 /**
@@ -62,7 +64,11 @@ export function pkce(): Pkce {
  * Anything else is answered and ignored rather than ending the wait, so a stray request cannot
  * cancel a sign-in in progress.
  */
-export function waitForExchangeCode(port: number, state: string): Promise<string | null> {
+export function waitForExchangeCode(
+  port: number,
+  state: string,
+  signal?: AbortSignal,
+): Promise<string | null> {
   return new Promise((resolve) => {
     let settled = false
 
@@ -103,7 +109,73 @@ export function waitForExchangeCode(port: number, state: string): Promise<string
     }
 
     server.once('error', () => finish(null))
+    signal?.addEventListener('abort', () => finish(null), { once: true })
     server.listen(port, '127.0.0.1')
+  })
+}
+
+/**
+ * The same code, pasted by hand. When the browser is on another machine (the CLI on a remote VM,
+ * over SSH, in a container) its redirect to localhost goes nowhere, but the address bar still holds
+ * the URL, code and state included. The state is checked as the callback checks it, so a pasted
+ * URL is no easier to forge than a request to the port.
+ *
+ * Resolves with `null` once `signal` aborts (the callback won) or `input` ends. A line that is not
+ * this session's URL is answered with `rejected` and the prompt asked again.
+ */
+export function waitForPastedCode(
+  state: string,
+  io: { input: Readable; output: Writable; prompt: string; rejected: string },
+  signal?: AbortSignal,
+): Promise<string | null> {
+  return new Promise((resolve) => {
+    const lines = createInterface({ input: io.input, output: io.output, terminal: false })
+    let settled = false
+
+    function finish(code: string | null): void {
+      if (settled) {
+        return
+      }
+
+      settled = true
+      lines.close()
+      resolve(code)
+    }
+
+    lines.on('line', (line) => {
+      const pasted = line.trim()
+
+      if (pasted === '') {
+        return
+      }
+
+      const code = codeFrom(pasted, state)
+
+      if (code !== null) {
+        finish(code)
+
+        return
+      }
+
+      io.output.write(`${io.rejected}\n${io.prompt}`)
+    })
+
+    lines.once('close', () => finish(null))
+
+    // The callback won: end the prompt's line so what follows starts on its own.
+    signal?.addEventListener(
+      'abort',
+      () => {
+        if (!settled) {
+          io.output.write('\n')
+        }
+
+        finish(null)
+      },
+      { once: true },
+    )
+
+    io.output.write(io.prompt)
   })
 }
 

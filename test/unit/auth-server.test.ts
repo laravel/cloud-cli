@@ -1,6 +1,12 @@
 import { createHash } from 'node:crypto'
+import { PassThrough } from 'node:stream'
 import { describe, expect, it } from 'vite-plus/test'
-import { findAvailablePort, pkce, waitForExchangeCode } from '../../src/core/auth-server.js'
+import {
+  findAvailablePort,
+  pkce,
+  waitForExchangeCode,
+  waitForPastedCode,
+} from '../../src/core/auth-server.js'
 
 /**
  * The callback server is the one part of `auth` that cannot be exercised against the API, and a
@@ -101,5 +107,77 @@ describe('PKCE', () => {
 
   it('is fresh every time', () => {
     expect(pkce().verifier).not.toBe(pkce().verifier)
+  })
+})
+
+/** The same check as the callback's, for a browser that cannot reach this machine's localhost. */
+describe('a pasted redirect URL', () => {
+  const paste = (state: string, signal?: AbortSignal) => {
+    const input = new PassThrough()
+    const output = new PassThrough()
+    let written = ''
+
+    output.on('data', (chunk: Buffer) => {
+      written += chunk.toString()
+    })
+
+    const waiting = waitForPastedCode(
+      state,
+      { input, output, prompt: 'Paste: ', rejected: 'Not this session.' },
+      signal,
+    )
+
+    return { input, waiting, written: () => written }
+  }
+
+  it('resolves with the code in the URL the browser was sent to', async () => {
+    const { input, waiting } = paste('expected')
+
+    input.write('  http://localhost:49513/?exchange_code=a%2Fb&state=expected  \n')
+
+    await expect(waiting).resolves.toBe('a/b')
+  })
+
+  it('asks again after a URL with the wrong state, or none', async () => {
+    const { input, waiting, written } = paste('expected')
+
+    input.write('http://localhost:49513/?exchange_code=injected&state=theirs\n')
+    input.write('http://localhost:49513/?exchange_code=injected\n')
+    input.write('not a url\n')
+    input.write('http://localhost:49513/?exchange_code=ours&state=expected\n')
+
+    await expect(waiting).resolves.toBe('ours')
+    expect(written().match(/Not this session\./g)).toHaveLength(3)
+  })
+
+  it('gives up when the callback wins', async () => {
+    const done = new AbortController()
+    const { input, waiting } = paste('expected', done.signal)
+
+    done.abort()
+
+    await expect(waiting).resolves.toBeNull()
+    expect(input.listenerCount('data')).toBe(0)
+  })
+
+  it('gives up when input ends', async () => {
+    const { input, waiting } = paste('expected')
+
+    input.end()
+
+    await expect(waiting).resolves.toBeNull()
+  })
+})
+
+describe('the callback once a pasted URL wins', () => {
+  it('frees the port', async () => {
+    const port = await findAvailablePort()
+    const done = new AbortController()
+    const waiting = waitForExchangeCode(port ?? 0, 'expected', done.signal)
+
+    done.abort()
+
+    await expect(waiting).resolves.toBeNull()
+    await expect(findAvailablePort()).resolves.toBe(port)
   })
 })
