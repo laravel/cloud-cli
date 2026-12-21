@@ -121,6 +121,30 @@ describe('dedicated-cluster:list', () => {
     expect(run.payload).toEqual([expect.objectContaining({ status: 'decommissioning' })])
   })
 
+  it('filters by a Postgres database cluster', async () => {
+    // `postgres-databases` joined `ClusterType` after the flag was written; the flag's closed set
+    // comes from the spec, so without the refresh it was refused locally.
+    const run = await runCloud(['dedicated-cluster:list', '--type=postgres-databases'], {
+      ...ORGANIZATION,
+      'GET /dedicated-clusters': many([
+        res('clusters', 'clus-1', {
+          name: 'private-pg',
+          region: 'us-east-2',
+          type: 'postgres-databases',
+          tenancy_type: 'dedicated',
+          status: 'active',
+          created_at: '2026-01-01T00:00:00Z',
+        }),
+      ]),
+    })
+
+    succeeded(run)
+    expect(run.to('GET /dedicated-clusters')[0]?.query.get('filter[type]')).toBe(
+      'postgres-databases',
+    )
+    expect(run.payload).toEqual([expect.objectContaining({ type: 'postgres-databases' })])
+  })
+
   it('refuses a status the API does not have before asking it', async () => {
     const run = await runCloud(['dedicated-cluster:list', '--status=running'], {
       ...ORGANIZATION,
