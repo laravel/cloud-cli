@@ -29272,6 +29272,10 @@
             "type": "string",
             "maxLength": 255
           },
+          "delivery_method": {
+            "type": ["string", "null"],
+            "enum": ["api", null]
+          },
           "key_name": {
             "type": ["string", "null"],
             "maxLength": 255
@@ -34236,7 +34240,7 @@
         "properties": {
           "balance_cents": {
             "type": "integer",
-            "description": "The credits left, in cents, after the usage so far."
+            "description": "The credits left, in cents, after the usage so far. Negative when usage runs past the credits before the gateway stops requests."
           },
           "auto_top_up": {
             "type": ["object", "null"],
@@ -38371,6 +38375,10 @@
           "from_name": {
             "type": "string",
             "maxLength": 255
+          },
+          "delivery_method": {
+            "type": ["string", "null"],
+            "enum": ["api", null]
           }
         },
         "required": ["from_address", "from_name"],
