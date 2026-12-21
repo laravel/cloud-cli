@@ -8,9 +8,16 @@
  * An area is a command topic (`src/commands/<topic>`, with its model when one shares the name),
  * `commands` for the topic-less commands, or `core`, `models` or `api`. Reports land in
  * `reports/mutation/<area>.json`.
+ *
+ * Stryker's incremental mode reuses a verdict while the mutated file and the test files covering
+ * it are unchanged. It never looks at test helpers, its config or the ignorer, so a stricter
+ * `runCloud` can leave stale survivors standing. Each report records a hash of those files, and
+ * the area reruns from scratch when it differs.
  */
 import { spawnSync } from 'node:child_process'
-import { existsSync, readdirSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 
 const topics = readdirSync('src/commands', { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
@@ -56,6 +63,14 @@ if (globs === null) {
   process.exit(1)
 }
 
+const report = `reports/mutation/${area}.json`
+const harness = harnessHash()
+const force = existsSync(report) && recordedHash(report) !== harness
+
+if (force) {
+  console.log('The test harness changed since this report was written; rerunning every mutant.')
+}
+
 const { status } = spawnSync(
   'npx',
   [
@@ -64,9 +79,48 @@ const { status } = spawnSync(
     '--mutate',
     globs.join(','),
     '--incrementalFile',
-    `reports/mutation/${area}.json`,
+    report,
+    ...(force ? ['--force'] : []),
   ],
   { stdio: 'inherit' },
 )
 
+if (status === 0 && existsSync(report)) {
+  writeFileSync(report, JSON.stringify({ ...readReport(report), harness }))
+}
+
 process.exit(status ?? 1)
+
+function harnessHash() {
+  const hash = createHash('sha256')
+  const files = [
+    ...listFiles('test/helpers'),
+    'stryker.config.mjs',
+    'tools/stryker-ignore-output.mjs',
+  ].sort((a, b) => a.localeCompare(b))
+
+  for (const file of files) {
+    hash.update(file).update('\0').update(readFileSync(file)).update('\0')
+  }
+
+  return hash.digest('hex')
+}
+
+function listFiles(directory) {
+  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) =>
+    entry.isDirectory() ? listFiles(join(directory, entry.name)) : [join(directory, entry.name)],
+  )
+}
+
+function readReport(path) {
+  return JSON.parse(readFileSync(path, 'utf8'))
+}
+
+// A report written before this script recorded a hash counts as stale.
+function recordedHash(path) {
+  try {
+    return readReport(path).harness
+  } catch {
+    return undefined
+  }
+}
