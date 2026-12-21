@@ -13,9 +13,9 @@ minimumReleaseAgeExclude:
   - '@biomejs/cli-win32-x64@2.5.13'
   - '@laravel/baton@0.1.4 || 0.1.5'
 catalog:
-  vite: npm:@voidzero-dev/vite-plus-core@8.4.2000
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.4001
   vitest: 5.1.2
-  vite-plus: 1.10.0
+  vite-plus: 1.11.1
 overrides:
   '@vitest/mocker@>=2.1.0-beta.7 <4.1.12': ^4.1.12
   minimatch@>=7.0.0 <11.0.1: ^11.0.1
