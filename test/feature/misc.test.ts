@@ -452,6 +452,29 @@ describe('auth:token --add and --remove', () => {
     expect(run.config()).toMatchObject({ api_tokens: ['cloud-token-cccc'] })
   })
 
+  it('waits for a slow writer when told the token is coming on STDIN', async () => {
+    const run = await runCloud(['auth:token', '--add', '--token-stdin'], ORGANIZATION, {
+      tokens: [],
+      stdin: 'cloud-token-dddd\n',
+      stdinAfter: 2500,
+    })
+
+    succeeded(run)
+    expect(run.config()).toMatchObject({ api_tokens: ['cloud-token-dddd'] })
+    expect(run.payload).toEqual({ message: expect.stringMatching(/^API token saved to /) })
+  }, 10_000)
+
+  it('refuses --token-stdin when nothing was piped, before saving anything', async () => {
+    const run = await runCloud(['auth:token', '--add', '--token-stdin'], ORGANIZATION, {
+      tokens: [],
+      stdin: '',
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error).toMatchObject({ code: 'validation_failed' })
+    expect(run.config()).toMatchObject({ api_tokens: [] })
+  })
+
   it('does not save a token twice', async () => {
     const run = await runCloud(['auth:token', '--add', '--token=cloud-token-aaaa'], ORGANIZATION, {
       tokens: ['cloud-token-aaaa'],

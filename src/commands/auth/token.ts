@@ -3,7 +3,8 @@ import { createCloudClient } from '../../api/client.js'
 import { CloudCommand, hidingOrganization } from '../../core/cloud-command.js'
 import { cli } from '@laravel/baton/oclif'
 import { API_TOKEN_ENV_VAR, apiTokenFromEnvironment } from '../../core/cloud.js'
-import { writeWarningJson, maskWithSuffix, readPipedInput } from '@laravel/baton/core'
+import { writeWarningJson, maskWithSuffix } from '@laravel/baton/core'
+import { pipedInput } from '../../core/piped-input.js'
 import { revealFile } from '../../core/open.js'
 import { OrganizationModel } from '../../models/organization.js'
 import { link } from '@laravel/baton/callout'
@@ -22,6 +23,7 @@ export default class AuthToken extends CloudCommand {
     'auth:token --list',
     'auth:token --add --token=…',
     'pbpaste | <%= config.bin %> auth:token --add',
+    'op read op://Vault/Cloud/token | <%= config.bin %> auth:token --add --token-stdin',
   )
 
   static override flags = {
@@ -30,6 +32,10 @@ export default class AuthToken extends CloudCommand {
     token: Flags.string({
       description:
         'The API token to add or remove, for non-interactive use (may also be piped to STDIN)',
+    }),
+    'token-stdin': Flags.boolean({
+      description: 'Wait for the token on STDIN, however long the writer takes (e.g. `op read`)',
+      exclusive: ['token'],
     }),
     reveal: Flags.boolean({ description: 'Reveal the config file in Finder' }),
     list: Flags.boolean({ description: 'List API tokens' }),
@@ -45,6 +51,8 @@ export default class AuthToken extends CloudCommand {
 
     const ui = this.open('API Tokens', flags)
     const tokens = this.configStore.apiTokens()
+    const given =
+      flags['token-stdin'] === true ? await pipedInput('token-stdin', true) : flags.token
 
     if (flags.reveal === true) {
       await revealFile(this.configStore.path)
@@ -55,7 +63,7 @@ export default class AuthToken extends CloudCommand {
     }
 
     if (flags.remove === true) {
-      return this.remove(ui, tokens, flags.token)
+      return this.remove(ui, tokens, given)
     }
 
     if (flags.list === true) {
@@ -63,7 +71,7 @@ export default class AuthToken extends CloudCommand {
     }
 
     if (flags.add === true) {
-      return this.add(ui, tokens, flags.token)
+      return this.add(ui, tokens, given)
     }
 
     if (!this.isInteractive) {
@@ -80,14 +88,14 @@ export default class AuthToken extends CloudCommand {
     })
 
     if (action === 'remove') {
-      return this.remove(ui, tokens, flags.token)
+      return this.remove(ui, tokens, given)
     }
 
     if (action === 'list') {
       return this.list(ui, tokens)
     }
 
-    return this.add(ui, tokens, flags.token)
+    return this.add(ui, tokens, given)
   }
 
   private async add(ui: Ui, existing: readonly string[], given?: string): Promise<void> {
@@ -209,7 +217,7 @@ export default class AuthToken extends CloudCommand {
 }
 
 async function tokenFromInput(given?: string): Promise<string | null> {
-  const piped = given ?? (await readPipedInput())
+  const piped = given ?? (await pipedInput('token-stdin', false))
 
   return piped === null || piped === undefined || piped.trim() === '' ? null : piped.trim()
 }

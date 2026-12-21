@@ -3,7 +3,8 @@ import type { CloudClient } from '../../api/client.js'
 import type { VariablesInsertMethod } from '../../api/requests.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '@laravel/baton/oclif'
-import { type Form, readPipedInput } from '@laravel/baton/core'
+import type { Form } from '@laravel/baton/core'
+import { pipedInput } from '../../core/piped-input.js'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 import type { Environment } from '../../models/types.js'
 import type { Ui } from '../../ui/headless.js'
@@ -42,6 +43,10 @@ export default class EnvironmentVariables extends CloudCommand {
     }),
     key: Flags.string({ description: 'Variable key, or a comma-separated list when deleting' }),
     value: Flags.string({ description: 'Variable value (may also be piped to STDIN)' }),
+    'value-stdin': Flags.boolean({
+      description: 'Wait for the value on STDIN, however long the writer takes (e.g. `op read`)',
+      exclusive: ['value'],
+    }),
     force: Flags.boolean({ description: 'Skip confirmation' }),
   }
 
@@ -50,7 +55,7 @@ export default class EnvironmentVariables extends CloudCommand {
     const { ui, client, context } = await this.begin('Update Environment Variables', flags)
 
     // Piped in rather than typed, so the value never lands in shell history or the process list.
-    flags.value ??= (await readPipedInput()) ?? undefined
+    flags.value ??= await pipedInput('value-stdin', flags['value-stdin'])
 
     const form = this.form(ui, { flags, args })
 

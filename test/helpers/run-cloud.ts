@@ -79,6 +79,8 @@ export async function runCloud(
     repo?: string
     tokens?: readonly string[]
     stdin?: string
+    /** Writes `stdin` only after this many milliseconds, as `op read` does while it asks for Touch ID. */
+    stdinAfter?: number
     files?: Record<string, string>
     /** Extra variables, given the stub's base URL, for hosts other than the API it can stand in for. */
     env?: (stub: string) => Record<string, string>
@@ -164,7 +166,10 @@ export async function runCloud(
 
   if (options.stdin !== undefined) {
     Object.defineProperty(process, 'stdin', {
-      value: Readable.from([Buffer.from(options.stdin)]),
+      value:
+        options.stdinAfter === undefined
+          ? Readable.from([Buffer.from(options.stdin)])
+          : slowly(options.stdin, options.stdinAfter),
       configurable: true,
     })
   }
@@ -296,4 +301,15 @@ export function succeeded(run: CloudRun): CloudRun {
       .filter((line) => line !== '')
       .join('\n'),
   )
+}
+
+function slowly(text: string, after: number): Readable {
+  const stream = new Readable({ read: () => {} })
+
+  setTimeout(() => {
+    stream.push(Buffer.from(text))
+    stream.push(null)
+  }, after)
+
+  return stream
 }

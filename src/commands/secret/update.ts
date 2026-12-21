@@ -4,8 +4,8 @@ import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '@laravel/baton/oclif'
 import { CloudError } from '../../core/errors.js'
 import { resolveSecret } from '../../core/resolve-secret.js'
+import { pipedInput } from '../../core/piped-input.js'
 import { fetchPublicKey } from '../../core/secret-key.js'
-import { readPipedInput } from '@laravel/baton/core'
 import { SecretModel } from '../../models/secret.js'
 import type { Secret } from '../../models/types.js'
 import type { Ui } from '../../ui/headless.js'
@@ -37,6 +37,10 @@ export default class SecretUpdate extends CloudCommand {
   static override flags = {
     name: Flags.string({ description: 'The secret name, e.g. STRIPE_KEY' }),
     value: Flags.string({ description: 'A new secret value (may also be piped to STDIN)' }),
+    'value-stdin': Flags.boolean({
+      description: 'Wait for the value on STDIN, however long the writer takes (e.g. `op read`)',
+      exclusive: ['value'],
+    }),
     notes: Flags.string({ description: 'Notes describing the secret (max 500 characters)' }),
     force: Flags.boolean({ description: 'Skip confirmation' }),
   }
@@ -49,7 +53,7 @@ export default class SecretUpdate extends CloudCommand {
 
     const given = { ...flags }
 
-    given.value ??= (await readPipedInput()) ?? undefined
+    given.value ??= await pipedInput('value-stdin', flags['value-stdin'])
 
     const form = this.form(ui, { flags: given, args })
 
