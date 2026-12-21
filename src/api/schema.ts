@@ -2749,6 +2749,8 @@ export interface components {
       /** Format: email */
       from_address: string
       from_name: string
+      /** @enum {string|null} */
+      delivery_method?: 'api' | null
       key_name?: string | null
       reuse_key_id?: string | null
     }
@@ -5306,7 +5308,7 @@ export interface components {
     }
     /** ModelGatewayCreditsResource */
     ModelGatewayCreditsResource: {
-      /** @description The credits left, in cents, after the usage so far. */
+      /** @description The credits left, in cents, after the usage so far. Negative when usage runs past the credits before the gateway stops requests. */
       balance_cents: number
       /** @description The automatic top-up, or null when it is off. Laravel Cloud buys `amount_cents` of credits whenever the balance drops below `threshold_cents`. */
       auto_top_up: {
@@ -7940,6 +7942,8 @@ export interface components {
       /** Format: email */
       from_address: string
       from_name: string
+      /** @enum {string|null} */
+      delivery_method?: 'api' | null
     }
     /** UpdateScheduledCommandRequest */
     UpdateScheduledCommandRequest: {
