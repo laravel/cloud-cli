@@ -1,7 +1,7 @@
 import { createCloudClient } from '../api/client.js'
 import { CloudApiError } from '../api/errors.js'
 import type { CliAuthToken } from '../api/undocumented.js'
-import { findAvailablePort, pkce, waitForExchangeCode } from '../core/auth-server.js'
+import { codeFrom, findAvailablePort, pkce, waitForExchangeCode } from '../core/auth-server.js'
 import { API_TOKEN_ENV_VAR, apiTokenFromEnvironment } from '../core/cloud.js'
 import { CloudCommand, hidingOrganization } from '../core/cloud-command.js'
 import { cli } from '@laravel/baton/oclif'
@@ -13,6 +13,9 @@ import type { Ui } from '../ui/headless.js'
 /**
  * Sign in through the browser. Cloud redirects back to a page served on localhost carrying a
  * one-shot code, which is exchanged for one API token per organization the account can reach.
+ *
+ * When the browser is on another machine, that redirect goes nowhere; a person at a terminal can
+ * paste the URL it was sent to instead, and whichever arrives first is used.
  *
  * Needs no token of its own, so it never asks for a client the way every other command does.
  */
@@ -69,7 +72,7 @@ export default class Auth extends CloudCommand {
 
     ui.info('Waiting for authentication...')
 
-    const code = await waitForExchangeCode(port, state)
+    const code = await this.exchangeCode(ui, port, state)
 
     if (code === null) {
       return this.stop(ui, 'Authentication canceled or timed out.')
@@ -105,6 +108,18 @@ export default class Auth extends CloudCommand {
     }
 
     ui.success(`Tokens saved to \`${this.configStore.path}\`.`)
+  }
+
+  /** The callback, or a pasted URL as well when someone is at the terminal to paste one. */
+  private exchangeCode(ui: Ui, port: number, state: string): Promise<string | null> {
+    if (!this.isInteractive || !process.stdin.isTTY) {
+      return waitForExchangeCode(port, state)
+    }
+
+    return ui.signIn({
+      callback: (signal) => waitForExchangeCode(port, state, signal),
+      accept: (url) => codeFrom(url, state),
+    })
   }
 
   /**

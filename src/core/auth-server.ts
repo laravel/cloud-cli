@@ -62,7 +62,11 @@ export function pkce(): Pkce {
  * Anything else is answered and ignored rather than ending the wait, so a stray request cannot
  * cancel a sign-in in progress.
  */
-export function waitForExchangeCode(port: number, state: string): Promise<string | null> {
+export function waitForExchangeCode(
+  port: number,
+  state: string,
+  signal?: AbortSignal,
+): Promise<string | null> {
   return new Promise((resolve) => {
     let settled = false
 
@@ -103,11 +107,17 @@ export function waitForExchangeCode(port: number, state: string): Promise<string
     }
 
     server.once('error', () => finish(null))
+    signal?.addEventListener('abort', () => finish(null), { once: true })
     server.listen(port, '127.0.0.1')
   })
 }
 
-function codeFrom(url: string, expected: string): string | null {
+/**
+ * The code in a URL the browser was sent to, or null when it is not this session's. The callback
+ * reads its request with this, and `auth` a pasted URL, so a pasted one is no easier to forge than
+ * a request to the port.
+ */
+export function codeFrom(url: string, expected: string): string | null {
   const query = url.indexOf('?')
 
   if (query === -1) {
