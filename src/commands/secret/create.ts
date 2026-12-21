@@ -3,8 +3,8 @@ import type { CloudClient } from '../../api/client.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '@laravel/baton/oclif'
 import { CloudError } from '../../core/errors.js'
+import { pipedInput } from '../../core/piped-input.js'
 import { fetchPublicKey } from '../../core/secret-key.js'
-import { readPipedInput } from '@laravel/baton/core'
 import { SecretModel } from '../../models/secret.js'
 import type { Secret } from '../../models/types.js'
 import type { Ui } from '../../ui/headless.js'
@@ -18,11 +18,16 @@ export default class SecretCreate extends CloudCommand {
     'secret:create',
     'secret:create --name=STRIPE_KEY --value=sk_live_...',
     'cat key.pem | <%= config.bin %> secret:create --name=SIGNING_KEY',
+    'op read op://Vault/Stripe/key | <%= config.bin %> secret:create --name=STRIPE_KEY --value-stdin',
   )
 
   static override flags = {
     name: Flags.string({ description: 'The secret name, e.g. STRIPE_KEY' }),
     value: Flags.string({ description: 'The secret value (may also be piped to STDIN)' }),
+    'value-stdin': Flags.boolean({
+      description: 'Wait for the value on STDIN, however long the writer takes (e.g. `op read`)',
+      exclusive: ['value'],
+    }),
     notes: Flags.string({ description: 'Notes describing the secret (max 500 characters)' }),
   }
 
@@ -35,7 +40,7 @@ export default class SecretCreate extends CloudCommand {
     // Piped in rather than typed, so the value never lands in shell history or the process list.
     const given = { ...flags }
 
-    given.value ??= (await readPipedInput()) ?? undefined
+    given.value ??= await pipedInput('value-stdin', flags['value-stdin'])
 
     const form = this.form(ui, { flags: given })
     const publicKey = await ui.spin('Fetching public key...', () => fetchPublicKey(context))

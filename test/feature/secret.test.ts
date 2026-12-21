@@ -68,6 +68,54 @@ describe('secret:create', () => {
     expect(run.exitCode).toBe(5)
     expect(run.stderr).not.toContain('hunter2')
   })
+  // A secret manager such as `op read` writes long after the moment a guess waits for.
+  it('waits for a slow writer when told the value is coming on STDIN', async () => {
+    const run = await runCloud(
+      ['secret:create', '--name=SIGNING_KEY', '--value-stdin'],
+      {
+        ...ORGANIZATION,
+        ...READ,
+        'GET /secrets/public-key': PUBLIC_KEY,
+        'POST /secrets': one(SECRET),
+      },
+      { stdin: 'hunter2\n', stdinAfter: 2500 },
+    )
+
+    succeeded(run)
+
+    const body = run.to('POST /secrets')[0]?.body as Record<string, unknown>
+
+    expect(body.value).toEqual(expect.any(String))
+    expect(JSON.stringify(body)).not.toContain('hunter2')
+    expect(run.payload).toMatchObject({ key: 'SIGNING_KEY' })
+  }, 10_000)
+
+  it('refuses --value-stdin when nothing was piped, before creating anything', async () => {
+    const run = await runCloud(
+      ['secret:create', '--name=SIGNING_KEY', '--value-stdin'],
+      {
+        ...ORGANIZATION,
+        ...READ,
+        'GET /secrets/public-key': PUBLIC_KEY,
+        'POST /secrets': one(SECRET),
+      },
+      { stdin: '' },
+    )
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error).toMatchObject({ code: 'validation_failed' })
+    expect(run.to('POST /secrets')).toHaveLength(0)
+  })
+
+  it('refuses --value with --value-stdin', async () => {
+    const run = await runCloud(
+      ['secret:create', '--name=SIGNING_KEY', '--value=hunter2', '--value-stdin'],
+      { ...ORGANIZATION, ...READ, 'POST /secrets': one(SECRET) },
+    )
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.to('POST /secrets')).toHaveLength(0)
+  })
 })
 
 describe('secret:update', () => {

@@ -875,6 +875,31 @@ describe('environment:variables', () => {
     })
   })
 
+  it('waits for a slow writer when told the value is coming on STDIN', async () => {
+    const run = await runCloud(
+      [
+        'environment:variables',
+        'env-1',
+        '--action=set',
+        '--key=STRIPE_SECRET',
+        '--value-stdin',
+        '--force',
+      ],
+      {
+        ...ORGANIZATION,
+        ...READ,
+        'POST /environments/{environment}/variables': one(ENVIRONMENT),
+      },
+      { stdin: 'sk_live_123\n', stdinAfter: 2500 },
+    )
+
+    succeeded(run)
+    expect(run.to('POST /environments/{environment}/variables')[0]?.body).toEqual({
+      method: 'set',
+      variables: [{ key: 'STRIPE_SECRET', value: 'sk_live_123' }],
+    })
+  }, 10_000)
+
   it('deletes through the sibling endpoint rather than sending null', async () => {
     // A request body drops nulls, so no field can ever be cleared by sending one.
     const run = await runCloud(
