@@ -1,6 +1,6 @@
 # Release Notes
 
-## [Unreleased](https://github.com/laravel/cloud-cli-php/compare/v0.8.17...main)
+## [Unreleased](https://github.com/laravel/cloud-cli-php/compare/v0.8.18...main)
 
 ### Breaking
 
@@ -18,6 +18,28 @@
 - `deploy` exits 1 when the deployment is cancelled, where it used to report it deployed and exit 0. `deploy:monitor` exits 1 when the deployment it watched failed or was cancelled.
 - Headless `ship` creates a database cluster only for a Laravel app, or when `--database` or `--database-preset` names one, where it used to create one for every stack. `--database=none` skips it.
 - `database-cluster`, `deployment`, `environment` and `instance` no longer publish `updatedAt`. The API never sends it for these resources, so it was always `null`.
+
+## [v0.8.18](https://github.com/laravel/cloud-cli-php/compare/v0.8.17...v0.8.18) - 2026-12-21
+
+### What's Changed
+
+* Sync Model gateway: publish a model's type; refresh instance sizes by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/113
+* Bump the npm group with 4 updates by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/cloud-cli/pull/115
+* Sync spec: organization domains gain the `custom` source by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/116
+* Bump wrap-ansi from 10.0.2 to 11.0.0 by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/cloud-cli/pull/121
+* Sync spec: dedicated clusters gain the `postgres-databases` type by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/122
+* Bump the npm group across 1 directory with 6 updates by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/cloud-cli/pull/120
+* Add --value-stdin and --token-stdin for slow writers by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/124
+* Bump [@laravel](https://github.com/laravel)/baton to 0.1.6 by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/125
+* Mutation audit 2026-12-21 by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/123
+* Let auth take a pasted redirect URL when the browser is on another machine by [@martinssipenko](https://github.com/martinssipenko) in https://github.com/laravel/cloud-cli/pull/119
+* Rerun a mutation area when the test harness changes by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/126
+
+### New Contributors
+
+* [@martinssipenko](https://github.com/martinssipenko) made their first contribution in https://github.com/laravel/cloud-cli/pull/119
+
+**Full Changelog**: https://github.com/laravel/cloud-cli/compare/v0.8.17...v0.8.18
 
 ## [v0.8.17](https://github.com/laravel/cloud-cli-php/compare/v0.8.16...v0.8.17) - 2026-12-17
 
