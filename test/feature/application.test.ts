@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import {
   application,
+  environment,
   many,
   one,
   ORGANIZATION,
@@ -108,6 +109,55 @@ describe('application:get', () => {
 
     succeeded(unlinked)
     expect(unlinked.payload).toMatchObject({ sourceControlProviderType: null })
+  })
+
+  it('publishes the avatar, notes and creation time the API sends', async () => {
+    const annotated = res(
+      'applications',
+      'app-1',
+      {
+        ...APPLICATION.attributes,
+        avatar_url: 'https://cdn.laravel.cloud/avatars/store.png',
+        notes: 'The storefront.',
+      },
+      WITH_RELATIONS.relationships,
+    )
+
+    const run = await runCloud(['application:get', 'app-1'], {
+      ...ORGANIZATION,
+      'GET /applications/{application}': one(annotated, [organization()]),
+    })
+
+    succeeded(run)
+    expect(run.payload).toMatchObject({
+      avatarUrl: 'https://cdn.laravel.cloud/avatars/store.png',
+      notes: 'The storefront.',
+      createdAt: '2026-01-02T03:04:05.000000Z',
+    })
+  })
+
+  it('masks its environments’ variables unless asked to show them', async () => {
+    const routes = {
+      ...ORGANIZATION,
+      'GET /applications/{application}': one(WITH_RELATIONS, [
+        organization(),
+        environment({ environment_variables: [{ key: 'APP_KEY', value: 'base64:secret' }] }),
+      ]),
+    }
+
+    const masked = await runCloud(['application:get', 'app-1'], routes)
+    const shown = await runCloud(['application:get', 'app-1', '--show-sensitive'], routes)
+
+    succeeded(masked)
+    succeeded(shown)
+    expect(masked.payload).toMatchObject({
+      environments: [{ id: 'env-1', environmentVariables: [{ key: 'APP_KEY', value: '*****' }] }],
+    })
+    expect(shown.payload).toMatchObject({
+      environments: [
+        { id: 'env-1', environmentVariables: [{ key: 'APP_KEY', value: 'base64:secret' }] },
+      ],
+    })
   })
 
   it('exits non-zero and names the failure when the application is unknown', async () => {

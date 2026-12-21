@@ -518,6 +518,27 @@ describe('ship --no-interaction', () => {
     expect(run.to('POST /applications')).toHaveLength(0)
   })
 
+  it('ships beside an application for another repository, or another directory of this one', async () => {
+    // Only this checkout's own application stops it: same repository, same root directory.
+    const elsewhere = res('applications', 'app-2', {
+      ...APPLICATION.attributes,
+      repository: { full_name: 'laravel/blog', default_branch: 'main' },
+    })
+    const sibling = res('applications', 'app-3', {
+      ...APPLICATION.attributes,
+      root_directory: 'apps/admin',
+    })
+
+    const run = await runCloud(
+      SHIP,
+      { ...ROUTES, 'GET /applications': many([elsewhere, sibling], [organization()]) },
+      { repo: 'laravel/store' },
+    )
+
+    succeeded(run)
+    expect(run.to('POST /applications')).toHaveLength(1)
+  })
+
   it('emits what it shipped before handing off to deploy', async () => {
     // Before, not after: `deploy` ends the process on a JSON run, so a summary written afterwards
     // would never be read.

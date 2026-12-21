@@ -233,7 +233,9 @@ describe('database-user:update', () => {
     )
 
     expect(run.exitCode).not.toBe(0)
-    expect(run.stderr).toContain('superuser')
+    // By name, and before the permission is checked: the superuser's own type is not one that
+    // can be given, so that refusal would fire too and also say `superuser`.
+    expect(run.error?.message).toContain("laravel is the cluster's superuser")
     expect(run.to('PATCH /databases/clusters/{database}/users/{databaseUser}')).toHaveLength(0)
   })
 })
@@ -257,6 +259,7 @@ describe('database-user:delete', () => {
     const run = await runCloud(['database-user:delete', 'db-1', 'laravel', '--force'], routes)
 
     expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain("laravel is the cluster's superuser")
     expect(run.to('DELETE /databases/clusters/{database}/users/{databaseUser}')).toHaveLength(0)
   })
 

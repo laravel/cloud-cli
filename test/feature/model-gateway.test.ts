@@ -666,6 +666,21 @@ describe('model-gateway:top-up', () => {
     })
   })
 
+  it('asks for a threshold rather than charging, when turning automatic top-up on with none stored', async () => {
+    // The API requires one with `auto_top_up`, and with none stored there is nothing to keep.
+    const run = await runCloud(
+      ['model-gateway:top-up', '--amount=25', '--auto-top-up=true', '--force'],
+      ROUTES,
+    )
+
+    expect(run.exitCode).toBe(5)
+    expect(run.error).toMatchObject({
+      code: 'validation_failed',
+      message: expect.stringContaining('Provide --threshold'),
+    })
+    expect(run.to('POST /model-gateway/credits/top-ups')).toEqual([])
+  })
+
   it('will not charge the card headlessly without --force', async () => {
     const run = await runCloud(['model-gateway:top-up', '--amount=25'], ROUTES)
 

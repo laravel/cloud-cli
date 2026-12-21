@@ -113,6 +113,7 @@ describe('bucket:create', () => {
       // Not the deprecated top-level `allowed_origins`.
       cors_settings: { allowed_origins: ['https://store.example.com'] },
     })
+    expect(run.payload).toMatchObject({ id: 'fls-1', name: 'uploads', visibility: 'private' })
   })
 
   it('sends the CORS settings beside the origins, and no rule when none were given', async () => {
@@ -211,6 +212,7 @@ describe('bucket:update', () => {
 
     succeeded(run)
     expect(run.to('PATCH /buckets/{filesystem}')[0]?.body).toEqual({ visibility: 'public' })
+    expect(run.payload).toMatchObject({ id: 'fls-1', name: 'uploads' })
   })
 
   it('sends only the CORS settings named, as the types the API takes', async () => {
@@ -382,6 +384,12 @@ describe('bucket:list and the key siblings', () => {
 
     succeeded(run)
     expect(run.to('PATCH /bucket-keys/{filesystemKey}')[0]?.body).toEqual({ name: 'ci' })
+    expect(run.payload).toMatchObject({
+      id: 'flsk-1',
+      name: 'deploy',
+      permission: 'read_write',
+      createdAt: '2026-01-02T03:04:05.000000Z',
+    })
   })
 
   it('deletes a key once --force is given', async () => {

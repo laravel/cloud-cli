@@ -139,6 +139,48 @@ describe('background-process:create', () => {
     )
     expect(run.payload).toMatchObject({ id: 'process-1', type: 'worker' })
   })
+
+  it('sends a custom command with one process and no worker settings', async () => {
+    const custom = res(
+      'backgroundProcesses',
+      'process-2',
+      { type: 'custom', command: 'node server.js', processes: 1, config: null },
+      { instance: rel('instances', 'inst-1') },
+    )
+
+    const run = await runCloud(
+      ['background-process:create', 'inst-1', '--type=custom', '--command=node server.js'],
+      {
+        ...ORGANIZATION,
+        ...READ,
+        'POST /instances/{instance}/background-processes': one(custom, [INSTANCE]),
+      },
+    )
+
+    succeeded(run)
+    expect(run.to('POST /instances/{instance}/background-processes')[0]?.body).toEqual({
+      type: 'custom',
+      command: 'node server.js',
+      processes: 1,
+    })
+    expect(run.payload).toMatchObject({
+      id: 'process-2',
+      type: 'custom',
+      command: 'node server.js',
+    })
+  })
+
+  it('refuses a process type it does not know, before creating anything', async () => {
+    const run = await runCloud(['background-process:create', 'inst-1', '--type=daemon'], {
+      ...ORGANIZATION,
+      ...READ,
+      'POST /instances/{instance}/background-processes': one(PROCESS, [INSTANCE]),
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain('Unknown process type [daemon]')
+    expect(run.to('POST /instances/{instance}/background-processes')).toEqual([])
+  })
 })
 
 describe('background-process:update', () => {

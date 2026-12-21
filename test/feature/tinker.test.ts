@@ -97,6 +97,29 @@ describe('tinker --no-interaction', () => {
     expect(run.json.at(-1)).toMatchObject({ status: 'command.success', output: null })
   }, 20_000)
 
+  it('prints one line per status change while it waits, not one per poll', async () => {
+    let polls = 0
+
+    const run = await runCloud(['tinker', 'env-1', '--code=sleep(1);'], {
+      ...READ,
+      'POST /environments/{environment}/code-executions': one(execution()),
+      'GET /code-executions/{codeExecution}': () =>
+        one(
+          polls++ < 2
+            ? execution()
+            : execution({ output: '= null', status: 'command.success', exit_code: 0 }),
+        ),
+    })
+
+    succeeded(run)
+    expect(run.to('GET /code-executions/{codeExecution}')).toHaveLength(3)
+    expect(run.json).toEqual([
+      { code_execution_id: 'cexe-1', status: 'command.running', message: 'Running' },
+      { code_execution_id: 'cexe-1', status: 'command.success', message: 'Success' },
+      expect.objectContaining({ id: 'cexe-1', status: 'command.success', output: '= null' }),
+    ])
+  }, 20_000)
+
   it('refuses an environment that does not run PHP, before sending anything', async () => {
     const run = await runCloud(['tinker', 'env-1', '--code=1'], {
       ...READ,

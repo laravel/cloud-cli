@@ -59,12 +59,17 @@ describe('domain:get and :list', () => {
     expect(run.payload).toMatchObject({
       id: 'domain-1',
       name: 'store.example.com',
+      type: 'custom',
       hostnameStatus: 'active',
+      sslStatus: 'active',
+      originStatus: 'active',
       stage: 'origin',
       cloudflareStrategy: 'dns_proxy',
       downtime: false,
       wildcardEnabled: true,
       actionRequired: 'add_txt_records',
+      lastVerifiedAt: '2026-01-02T03:04:05.000000Z',
+      createdAt: '2026-01-01T00:00:00.000000Z',
       environmentId: 'env-1',
       dnsRecords: {
         ssl: [{ type: 'CNAME', name: 'store', value: 'cname.laravel.cloud' }],

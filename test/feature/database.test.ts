@@ -795,6 +795,30 @@ describe('the database list and delete siblings', () => {
       run.requests.filter((request) => request.method === 'DELETE').map((request) => request.path),
     ).toEqual(['/databases/clusters/db-1/databases/4021', '/databases/clusters/db-1'])
   })
+
+  it('waits out "please wait" while the schema delete settles, then deletes the cluster', async () => {
+    let attempts = 0
+
+    const run = await runCloud(['database-cluster:delete', 'db-1', '--force'], {
+      ...ORGANIZATION,
+      ...READ,
+      'DELETE /databases/clusters/{database}/databases/{schema}': { status: 204 },
+      'DELETE /databases/clusters/{database}': () =>
+        ++attempts === 1
+          ? {
+              status: 422,
+              body: {
+                message: 'Please wait a few seconds before deleting the cluster.',
+                errors: { global: ['Please wait a few seconds before deleting the cluster.'] },
+              },
+            }
+          : { status: 204 },
+    })
+
+    succeeded(run)
+    expect(run.to('DELETE /databases/clusters/{database}')).toHaveLength(2)
+    expect(run.payload).toEqual({ message: 'Database cluster deleted.' })
+  }, 20_000)
 })
 
 describe('database-cluster:start', () => {
