@@ -3095,6 +3095,7 @@ export interface components {
     ClusterType:
       | 'applications'
       | 'mysql-databases'
+      | 'postgres-databases'
       | 'rds-databases'
       | 'redis-caches'
       | 'elasticache-clusters'
@@ -3567,7 +3568,7 @@ export interface components {
       attributes?: {
         name: string
         /** @enum {string} */
-        status: 'creating' | 'available'
+        status: 'creating' | 'available' | 'deleted'
         /** Format: date-time */
         created_at: string | null
       }
@@ -24846,6 +24847,7 @@ export const clusterTypeValues: ReadonlyArray<
 > = [
   'applications',
   'mysql-databases',
+  'postgres-databases',
   'rds-databases',
   'redis-caches',
   'elasticache-clusters',
@@ -24975,7 +24977,7 @@ export const databaseSchemaResourceTypeValues: ReadonlyArray<
 > = ['databaseSchemas']
 export const databaseSchemaResourceAttributesStatusValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['DatabaseSchemaResource']['attributes']['status']
-> = ['creating', 'available']
+> = ['creating', 'available', 'deleted']
 export const databaseSchemaResourceIdentifierTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['DatabaseSchemaResourceIdentifier']['type']
 > = ['databaseSchemas']

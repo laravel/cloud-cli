@@ -29990,6 +29990,7 @@
         "enum": [
           "applications",
           "mysql-databases",
+          "postgres-databases",
           "rds-databases",
           "redis-caches",
           "elasticache-clusters",
@@ -30911,7 +30912,7 @@
               },
               "status": {
                 "type": "string",
-                "enum": ["creating", "available"]
+                "enum": ["creating", "available", "deleted"]
               },
               "created_at": {
                 "type": ["string", "null"],
