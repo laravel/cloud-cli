@@ -245,8 +245,8 @@ importers:
         specifier: 5.0.0
         version: 5.0.0
       wrap-ansi:
-        specifier: 10.0.2
-        version: 10.0.2
+        specifier: 11.0.0
+        version: 11.0.0
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -3160,6 +3160,10 @@ packages:
     resolution: {integrity: sha512-6OLRNZqRntVGBm26ghZ5eZhCuWWyOkRCSn8XsOIuq5stpCE/tjLbdozd93naILZig0lmD8ANfRwnhn0DLeXGlg==}
     engines: {node: '>=20'}
 
+  wrap-ansi@11.0.0:
+    resolution: {integrity: sha512-lhEX8rzE7NDwQTeWYNfmjkLjHboETVPTSwyILt8pJ6gYumUOGyTubEHoExHfM5tVd+WG34HYTeW2AGYdNdRkUQ==}
+    engines: {node: '>=22'}
+
   wrap-ansi@6.2.0:
     resolution: {integrity: sha512-r6lPcBGxZXlIcymEu7InxDMhdW0KDxpLgoFLcguasxCaJ/SOIZwINatK9KY/tf+ZrlywOKU0UDj3ATXUBfxJXA==}
     engines: {node: '>=8'}
@@ -5982,6 +5986,11 @@ snapshots:
     dependencies:
       ansi-styles: 6.2.3
       string-width: 8.2.2
+
+  wrap-ansi@11.0.0:
+    dependencies:
+      ansi-styles: 7.0.0
+      string-width: 9.0.0
 
   wrap-ansi@6.2.0:
     dependencies:
