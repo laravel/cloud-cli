@@ -713,6 +713,10 @@ costly bugs have been.
   live on the orphan branch `mutation-reports`. `tools/stryker-ignore-output.mjs` skips human
   output, for the same reason as above. Stryker prints no survivors; `mutate:survivors` pages
   through the area's report, one line each, so a run never dumps thousands into the agent.
+- **A changed harness reruns an area from scratch.** Stryker's incremental mode doesn't see
+  `test/helpers`, its config or the ignorer, so `mutate:area` stores their hash in each report
+  and passes `--force` when it differs. Without it, verdicts the harness has since changed are
+  reused.
 
 **Fixtures must come from reality.** Hand-written fixtures have agreed with the code and not the
 API four times.
