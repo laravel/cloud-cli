@@ -219,6 +219,24 @@ describe('new --no-interaction', () => {
     })
   })
 
+  it('creates the newest version, whatever order the API listed them in', async () => {
+    // Nothing promises `/databases/types` sends versions in order.
+    const run = await runCloud(NEW, {
+      ...ROUTES,
+      'GET /databases/types': {
+        data: ROUTES['GET /databases/types'].data.map((type) =>
+          type.type === 'laravel_mysql' ? { ...type, versions: ['8.4', '8.0'] } : type,
+        ),
+      },
+    })
+
+    succeeded(run)
+    expect(run.to('POST /databases/clusters')[0]?.body).toMatchObject({
+      type: 'laravel_mysql',
+      version: '8.4',
+    })
+  })
+
   it('falls back to Postgres where MySQL is not offered, and checks its presets instead', async () => {
     const run = await runCloud(newWith({ 'database-preset': 'prod' }), {
       ...ROUTES,
@@ -382,6 +400,15 @@ describe('new --no-interaction', () => {
 
     expect(run.exitCode).not.toBe(0)
     expect(run.error?.message).toContain('laravel-react')
+    expect(writes(run.requests)).toEqual([])
+  })
+
+  it('refuses a repository not named owner/name, before creating anything', async () => {
+    const run = await runCloud(newWith({ repository: 'new-app' }), ROUTES)
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.code).toBe('invalid_usage')
+    expect(run.error?.message).toContain('Name the repository as owner/name, not [new-app]')
     expect(writes(run.requests)).toEqual([])
   })
 

@@ -200,6 +200,7 @@ describe('webhook-endpoint:create', () => {
     expect(masked.payload).toMatchObject({ secret: expect.not.stringContaining('whsec_') })
     expect(masked.stderr).toContain('--show-sensitive')
     expect(shown.payload).toMatchObject({ secret: 'whsec_9c1f0e7a2b5d4c3e8f6a1b0d' })
+    expect(shown.stderr).not.toContain('"warning":true')
   })
 
   it('requires an event headlessly', async () => {
@@ -428,5 +429,7 @@ describe('webhook-endpoint:rotate-secret', () => {
     expect(masked.payload).toMatchObject({ secret: expect.not.stringContaining('whsec_') })
     expect(masked.stderr).toContain('--show-sensitive')
     expect(shown.payload).toMatchObject({ secret: 'whsec_9c1f0e7a2b5d4c3e8f6a1b0d' })
+    // Nothing was masked, so there is nothing to warn about.
+    expect(shown.stderr).not.toContain('"warning":true')
   })
 })

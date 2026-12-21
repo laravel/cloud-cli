@@ -76,4 +76,21 @@ describe('feedback', () => {
 
     expect(run.error?.message).toContain('Try again tomorrow.')
   })
+
+  it('reports any other refusal as the API words it, not as the daily limit', async () => {
+    const run = await runCloud(['feedback', 'Hi'], {
+      ...ORGANIZATION,
+      'POST /feedback': {
+        status: 422,
+        body: {
+          message: 'The message field must be at least 3 characters.',
+          errors: { message: ['The message field must be at least 3 characters.'] },
+        },
+      },
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.stderr).toContain('at least 3 characters')
+    expect(run.stderr).not.toContain('20 submissions a day')
+  })
 })

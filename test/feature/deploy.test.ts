@@ -272,6 +272,7 @@ describe('deploy --push-env-keys', () => {
     )
 
     expect(run.exitCode).not.toBe(0)
+    expect(run.error?.code).toBe('invalid_usage')
     expect(run.stderr).toContain('--push-env-keys')
     expect(run.to('POST /environments/{environment}/deployments')).toHaveLength(0)
   })

@@ -423,6 +423,45 @@ describe('instance:update', () => {
     expect(run.to('PATCH /instances/{instance}')[0]?.body).toEqual({ hibernation_timeout: 90 })
   })
 
+  it.each([
+    ['false', { hibernation_timeout: null }],
+    ['no', { hibernation_timeout: null }],
+    // A digit is minutes on an app cluster, not a yes: `1` is one minute of quiet.
+    ['1', { hibernation_timeout: 1 }],
+  ])('reads --scale-to-zero=%s on an app cluster', async (value, body) => {
+    const run = await runCloud(
+      ['instance:update', 'inst-1', `--scale-to-zero=${value}`, '--force'],
+      {
+        ...ORGANIZATION,
+        ...SIZES,
+        ...READ,
+        'PATCH /instances/{instance}': one(INSTANCE, [environment()]),
+      },
+    )
+
+    succeeded(run)
+    expect(run.to('PATCH /instances/{instance}')[0]?.body).toEqual(body)
+  })
+
+  it.each(['true', '0', '1.5'])(
+    'refuses --scale-to-zero=%s on an app cluster, which takes minutes, before sending',
+    async (value) => {
+      const run = await runCloud(
+        ['instance:update', 'inst-1', `--scale-to-zero=${value}`, '--force'],
+        {
+          ...ORGANIZATION,
+          ...SIZES,
+          ...READ,
+          'PATCH /instances/{instance}': one(INSTANCE, [environment()]),
+        },
+      )
+
+      expect(run.exitCode).not.toBe(0)
+      expect(run.error?.message).toContain('takes a whole number of minutes')
+      expect(run.to('PATCH /instances/{instance}')).toEqual([])
+    },
+  )
+
   it('merges a health check into the ones in force, since the API replaces them all', async () => {
     const withProbes = res(
       'instances',

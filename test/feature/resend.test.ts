@@ -218,6 +218,26 @@ describe('resend:attach', () => {
     expect(run.stderr).toContain('composer require resend/resend-laravel')
   })
 
+  it('warns about nothing when Resend replaced no variable and nothing is missing', async () => {
+    const bare = res(
+      'environments',
+      'env-1',
+      {
+        ...PRODUCTION.attributes,
+        environment_variables: [{ key: 'APP_ENV', value: 'production' }],
+      },
+      PRODUCTION.relationships,
+    )
+
+    const run = await runCloud(['resend:attach', 'env-1', '--from-address=team@example.com'], {
+      ...ROUTES,
+      'GET /environments/{environment}': one(bare, [application()]),
+    })
+
+    succeeded(run)
+    expect(run.stderr).not.toContain('"warning":true')
+  })
+
   it('asks for no package when Laravel has the bare SDK, or the app is not Laravel', async () => {
     for (const files of [
       {

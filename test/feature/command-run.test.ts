@@ -86,12 +86,23 @@ describe('command:run --no-interaction', () => {
       ...READ,
       'POST /environments/{environment}/commands': one(command('command.created')),
       'GET /commands/{command}': one(
-        command('command.failure', { exit_code: 1, failure_reason: 'Migration failed' }),
+        command('command.failure', {
+          exit_code: 1,
+          failure_reason: 'Migration failed',
+          created_at: '2026-01-02T03:03:58.000000Z',
+        }),
       ),
     })
 
     expect(run.exitCode).toBe(1)
-    expect(run.json.at(-1)).toMatchObject({ status: 'command.failure', exitCode: 1 })
+    expect(run.json.at(-1)).toMatchObject({
+      status: 'command.failure',
+      exitCode: 1,
+      failureReason: 'Migration failed',
+      startedAt: '2026-01-02T03:04:00.000000Z',
+      finishedAt: '2026-01-02T03:04:09.000000Z',
+      createdAt: '2026-01-02T03:03:58.000000Z',
+    })
   }, 20_000)
 
   it('starts and stops with --no-monitor, without asking how it went', async () => {

@@ -855,6 +855,7 @@ describe('environment:variables', () => {
       method: 'set',
       variables: [{ key: 'APP_DEBUG', value: 'false' }],
     })
+    expect(run.payload).toEqual({ message: 'Environment variables updated' })
   })
 
   it('takes the value from stdin, so it stays out of shell history', async () => {
@@ -878,7 +879,13 @@ describe('environment:variables', () => {
   it('deletes through the sibling endpoint rather than sending null', async () => {
     // A request body drops nulls, so no field can ever be cleared by sending one.
     const run = await runCloud(
-      ['environment:variables', 'env-1', '--action=delete', '--key=APP_DEBUG', '--force'],
+      [
+        'environment:variables',
+        'env-1',
+        '--action=delete',
+        '--key=APP_DEBUG, LOG_LEVEL,',
+        '--force',
+      ],
       {
         ...ORGANIZATION,
         ...READ,
@@ -888,6 +895,27 @@ describe('environment:variables', () => {
 
     succeeded(run)
     expect(run.to('POST /environments/{environment}/variables/delete')).toHaveLength(1)
+    expect(run.to('POST /environments/{environment}/variables/delete')[0]?.body).toEqual({
+      keys: ['APP_DEBUG', 'LOG_LEVEL'],
+    })
+    expect(run.payload).toEqual({ message: 'Environment variables deleted' })
+  })
+
+  it.each([
+    [['--action=unset', '--key=APP_DEBUG'], 'Invalid action'],
+    [['--action=delete', '--key= , '], 'No variable keys given'],
+  ])('refuses %j before sending anything', async (flags, message) => {
+    const run = await runCloud(['environment:variables', 'env-1', ...flags, '--force'], {
+      ...ORGANIZATION,
+      ...READ,
+      'POST /environments/{environment}/variables': one(ENVIRONMENT),
+      'POST /environments/{environment}/variables/delete': one(ENVIRONMENT),
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain(message)
+    expect(run.to('POST /environments/{environment}/variables')).toEqual([])
+    expect(run.to('POST /environments/{environment}/variables/delete')).toEqual([])
   })
 })
 
@@ -1273,6 +1301,45 @@ describe('environment:vanity-domain', () => {
       '/environments/env-1/deployments',
     )
     expect(run.payload).toMatchObject({ id: 'env-1' })
+  })
+
+  it('fails with the reason when the deployment afterwards fails', async () => {
+    const failed = res('deployments', 'depl-1', {
+      status: 'deployment.failed',
+      failure_reason: 'Build step exited 1',
+    })
+
+    const run = await runCloud(
+      ['environment:vanity-domain', 'env-1', '--name=my-store', '--deploy', '--force'],
+      {
+        ...routes,
+        'POST /environments/{environment}/deployments': one(failed),
+        'GET /deployments/{deployment}': one(failed),
+      },
+    )
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain('Deployment failed: Build step exited 1')
+  })
+
+  it('reports any other refusal as the API words it, not as the rate limit', async () => {
+    const run = await runCloud(
+      ['environment:vanity-domain', 'env-1', '--name=my-store', '--force'],
+      {
+        ...routes,
+        'PUT /environments/{environment}/vanity-domain': {
+          status: 422,
+          body: {
+            message: 'The name has already been taken.',
+            errors: { name: ['The name has already been taken.'] },
+          },
+        },
+      },
+    )
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.stderr).toContain('already been taken')
+    expect(run.stderr).not.toContain('30 minutes')
   })
 })
 

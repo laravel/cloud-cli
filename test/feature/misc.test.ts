@@ -266,6 +266,37 @@ describe('usage', () => {
     expect(run.payload).toMatchObject({ currency: 'USD', currentSpendCents: 0 })
   })
 
+  it('asks for a named period by its offset', async () => {
+    const run = await runCloud(['usage', '--period=previous'], {
+      ...ORGANIZATION,
+      'GET /applications': many([application()], [organization()]),
+      'GET /usage': {
+        data: {
+          summary: { current_spend_cents: 0 },
+          resources: {},
+          addons: {},
+          application_totals: {},
+          environment_usage: {},
+        },
+        meta: { periods: [] },
+      },
+    })
+
+    succeeded(run)
+    expect(run.to('GET /usage')[0]?.query.get('period')).toBe('1')
+  })
+
+  it('refuses a period it does not know, before asking', async () => {
+    const run = await runCloud(['usage', '--period=last-year'], {
+      ...ORGANIZATION,
+      'GET /applications': many([application()], [organization()]),
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain("Invalid --period value 'last-year'")
+    expect(run.to('GET /usage')).toEqual([])
+  })
+
   it('reads each database cost line as the API nests it', async () => {
     const metric = (cents: number, units: number, unitLabel: string) => ({
       cents,
@@ -367,6 +398,17 @@ describe('repo:config', () => {
     expect(run.error?.message).toContain('Unable to resolve application [app-nope]')
     expect(run.text('.cloud/config.json')).toBeNull()
   })
+
+  it('refuses outside a Git repository, before connecting', async () => {
+    const run = await runCloud(['repo:config', 'app-1'], {
+      ...ORGANIZATION,
+      'GET /applications': many([application()], [organization()]),
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain('not a Git repository')
+    expect(run.requests).toEqual([])
+  })
 })
 
 describe('auth:token --list', () => {
@@ -416,6 +458,18 @@ describe('auth:token --add and --remove', () => {
     succeeded(run)
     expect(run.config()).toMatchObject({ api_tokens: ['cloud-token-aaaa', 'cloud-token-bbbb'] })
     expect(run.payload).toEqual({ message: expect.stringMatching(/^API token saved to /) })
+    expect(run.stderr).not.toContain('"warning":true')
+  })
+
+  it('warns on stderr when LARAVEL_CLOUD_TOKEN outranks the token it saved', async () => {
+    // No `tokens`, so the harness sets the variable, as a CI job with it exported would.
+    const run = await runCloud(['auth:token', '--add', '--token=cloud-token-bbbb'], ORGANIZATION)
+
+    succeeded(run)
+    expect(run.config()).toMatchObject({ api_tokens: ['cloud-token-bbbb'] })
+    expect(run.payload).toEqual({ message: expect.stringMatching(/^API token saved to /) })
+    expect(run.stderr).toContain('"warning":true')
+    expect(run.stderr).toContain('LARAVEL_CLOUD_TOKEN is set in your environment')
   })
 
   it('reads a piped token, trimmed', async () => {
