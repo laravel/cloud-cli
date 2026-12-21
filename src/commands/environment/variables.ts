@@ -55,7 +55,10 @@ export default class EnvironmentVariables extends CloudCommand {
     const { ui, client, context } = await this.begin('Update Environment Variables', flags)
 
     // Piped in rather than typed, so the value never lands in shell history or the process list.
-    flags.value ??= await pipedInput('value-stdin', flags['value-stdin'])
+    // A delete takes no value, so it doesn't wait on a pipe nobody may be writing to.
+    if (flags.action !== 'delete') {
+      flags.value ??= await pipedInput('value-stdin', flags['value-stdin'])
+    }
 
     const form = this.form(ui, { flags, args })
 

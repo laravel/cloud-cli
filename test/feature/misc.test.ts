@@ -475,6 +475,15 @@ describe('auth:token --add and --remove', () => {
     expect(run.config()).toMatchObject({ api_tokens: [] })
   })
 
+  it('refuses --token-stdin beside --list, which reads no token', async () => {
+    const run = await runCloud(['auth:token', '--list', '--token-stdin'], ORGANIZATION, {
+      tokens: ['cloud-token-aaaa'],
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.to('GET /meta/organization')).toHaveLength(0)
+  })
+
   it('does not save a token twice', async () => {
     const run = await runCloud(['auth:token', '--add', '--token=cloud-token-aaaa'], ORGANIZATION, {
       tokens: ['cloud-token-aaaa'],

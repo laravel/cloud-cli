@@ -3,7 +3,7 @@ import { createCloudClient } from '../../api/client.js'
 import { CloudCommand, hidingOrganization } from '../../core/cloud-command.js'
 import { cli } from '@laravel/baton/oclif'
 import { API_TOKEN_ENV_VAR, apiTokenFromEnvironment } from '../../core/cloud.js'
-import { writeWarningJson, maskWithSuffix } from '@laravel/baton/core'
+import { writeWarningJson, maskWithSuffix, readPipedInput } from '@laravel/baton/core'
 import { pipedInput } from '../../core/piped-input.js'
 import { revealFile } from '../../core/open.js'
 import { OrganizationModel } from '../../models/organization.js'
@@ -35,7 +35,7 @@ export default class AuthToken extends CloudCommand {
     }),
     'token-stdin': Flags.boolean({
       description: 'Wait for the token on STDIN, however long the writer takes (e.g. `op read`)',
-      exclusive: ['token'],
+      exclusive: ['token', 'list', 'reveal'],
     }),
     reveal: Flags.boolean({ description: 'Reveal the config file in Finder' }),
     list: Flags.boolean({ description: 'List API tokens' }),
@@ -217,7 +217,7 @@ export default class AuthToken extends CloudCommand {
 }
 
 async function tokenFromInput(given?: string): Promise<string | null> {
-  const piped = given ?? (await pipedInput('token-stdin', false))
+  const piped = given ?? (await readPipedInput())
 
   return piped === null || piped === undefined || piped.trim() === '' ? null : piped.trim()
 }
