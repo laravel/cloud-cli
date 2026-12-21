@@ -91,6 +91,34 @@ describe('deploy:monitor --no-interaction', () => {
     expect(run.to('GET /deployments/{deployment}')).toHaveLength(1)
   }, 20_000)
 
+  it('prints one line per status change while it waits, not one per poll', async () => {
+    let polls = 0
+
+    const run = await runCloud(
+      ['deploy:monitor', 'app-1', 'production'],
+      {
+        ...READ,
+        'GET /environments/{environment}/deployments': many(
+          [deployment('build.running')],
+          [environment()],
+        ),
+        'GET /deployments/{deployment}': () =>
+          one(deployment(polls++ === 0 ? 'build.running' : 'deployment.succeeded'), [
+            environment(),
+          ]),
+      },
+      { repo: 'laravel/store' },
+    )
+
+    succeeded(run)
+    expect(run.to('GET /deployments/{deployment}')).toHaveLength(2)
+    expect(run.json.map((line) => (line as { status: string }).status)).toEqual([
+      'build.running',
+      'deployment.succeeded',
+      'deployment.succeeded',
+    ])
+  }, 30_000)
+
   it('names the failed step in the summary when the deployment fails', async () => {
     const run = await runCloud(
       ['deploy:monitor', 'app-1', 'production'],
