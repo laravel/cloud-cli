@@ -22,6 +22,8 @@ export const headlessUi: Ui = {
   docs: () => Promise.resolve(undefined),
   logs: () => {},
   logTail: () => Promise.resolve(),
+  // Nobody to paste a URL, so only the callback can answer.
+  signIn: ({ callback }) => callback(new AbortController().signal),
   // A headless run takes one look and emits it instead; see `watchtower`.
   watchtower: () => Promise.resolve(),
 }

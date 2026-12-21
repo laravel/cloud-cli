@@ -1,12 +1,13 @@
 import { createHash } from 'node:crypto'
-import { PassThrough } from 'node:stream'
 import { describe, expect, it } from 'vite-plus/test'
+import { KEY, renderView } from '@laravel/baton/testing'
 import {
+  codeFrom,
   findAvailablePort,
   pkce,
   waitForExchangeCode,
-  waitForPastedCode,
 } from '../../src/core/auth-server.js'
+import { signInPrompt } from '../../src/ui/views/sign-in.js'
 
 /**
  * The callback server is the one part of `auth` that cannot be exercised against the API, and a
@@ -112,60 +113,76 @@ describe('PKCE', () => {
 
 /** The same check as the callback's, for a browser that cannot reach this machine's localhost. */
 describe('a pasted redirect URL', () => {
-  const paste = (state: string, signal?: AbortSignal) => {
-    const input = new PassThrough()
-    const output = new PassThrough()
-    let written = ''
+  const OURS = 'http://localhost:49513/?exchange_code=a%2Fb&state=expected'
 
-    output.on('data', (chunk: Buffer) => {
-      written += chunk.toString()
-    })
+  const signIn = () => {
+    let answer!: (code: string | null) => void
+    let stopped = false
 
-    const waiting = waitForPastedCode(
-      state,
-      { input, output, prompt: 'Paste: ', rejected: 'Not this session.' },
-      signal,
+    const view = renderView(
+      signInPrompt({
+        callback: (signal) => {
+          signal.addEventListener('abort', () => {
+            stopped = true
+          })
+
+          return new Promise((resolve) => {
+            answer = resolve
+          })
+        },
+        accept: (url) => codeFrom(url, 'expected'),
+      }),
     )
 
-    return { input, waiting, written: () => written }
+    return { view, answer: (code: string | null) => answer(code), stopped: () => stopped }
   }
 
-  it('resolves with the code in the URL the browser was sent to', async () => {
-    const { input, waiting } = paste('expected')
+  it('answers with the code in the URL and stops the callback', async () => {
+    const { view, stopped } = signIn()
 
-    input.write('  http://localhost:49513/?exchange_code=a%2Fb&state=expected  \n')
+    await view.press(`  ${OURS}  `, KEY.enter)
 
-    await expect(waiting).resolves.toBe('a/b')
+    expect(view.result()).toEqual({ answered: 'a/b' })
+    expect(stopped()).toBe(true)
   })
 
   it('asks again after a URL with the wrong state, or none', async () => {
-    const { input, waiting, written } = paste('expected')
+    const { view } = signIn()
 
-    input.write('http://localhost:49513/?exchange_code=injected&state=theirs\n')
-    input.write('http://localhost:49513/?exchange_code=injected\n')
-    input.write('not a url\n')
-    input.write('http://localhost:49513/?exchange_code=ours&state=expected\n')
+    for (const pasted of [
+      'http://localhost:49513/?exchange_code=injected&state=theirs',
+      'http://localhost:49513/?exchange_code=injected',
+      'not a url',
+    ]) {
+      await view.press(pasted, KEY.enter)
 
-    await expect(waiting).resolves.toBe('ours')
-    expect(written().match(/Not this session\./g)).toHaveLength(3)
+      expect(view.frame()).toContain('That URL does not carry a sign-in code for this session.')
+      expect(view.result()).toBeUndefined()
+
+      await view.press(...Array.from(pasted, () => KEY.backspace))
+    }
+
+    await view.press(OURS, KEY.enter)
+
+    expect(view.result()).toEqual({ answered: 'a/b' })
   })
 
-  it('gives up when the callback wins', async () => {
-    const done = new AbortController()
-    const { input, waiting } = paste('expected', done.signal)
+  it('answers with what the callback brings back', async () => {
+    const { view, answer } = signIn()
 
-    done.abort()
+    answer('from-the-browser')
+    await new Promise((resolve) => setImmediate(resolve))
 
-    await expect(waiting).resolves.toBeNull()
-    expect(input.listenerCount('data')).toBe(0)
+    expect(view.result()).toEqual({ answered: 'from-the-browser' })
   })
 
-  it('gives up when input ends', async () => {
-    const { input, waiting } = paste('expected')
+  it('stops the callback on Ctrl-C', async () => {
+    const { view, stopped } = signIn()
 
-    input.end()
+    await view.press(KEY.ctrl('c'))
 
-    await expect(waiting).resolves.toBeNull()
+    expect(view.result()).toHaveProperty('canceled')
+    expect(stopped()).toBe(true)
   })
 })
 

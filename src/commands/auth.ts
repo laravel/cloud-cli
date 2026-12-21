@@ -1,12 +1,7 @@
 import { createCloudClient } from '../api/client.js'
 import { CloudApiError } from '../api/errors.js'
 import type { CliAuthToken } from '../api/undocumented.js'
-import {
-  findAvailablePort,
-  pkce,
-  waitForExchangeCode,
-  waitForPastedCode,
-} from '../core/auth-server.js'
+import { codeFrom, findAvailablePort, pkce, waitForExchangeCode } from '../core/auth-server.js'
 import { API_TOKEN_ENV_VAR, apiTokenFromEnvironment } from '../core/cloud.js'
 import { CloudCommand, hidingOrganization } from '../core/cloud-command.js'
 import { cli } from '@laravel/baton/oclif'
@@ -77,7 +72,7 @@ export default class Auth extends CloudCommand {
 
     ui.info('Waiting for authentication...')
 
-    const code = await this.exchangeCode(port, state)
+    const code = await this.exchangeCode(ui, port, state)
 
     if (code === null) {
       return this.stop(ui, 'Authentication canceled or timed out.')
@@ -115,34 +110,16 @@ export default class Auth extends CloudCommand {
     ui.success(`Tokens saved to \`${this.configStore.path}\`.`)
   }
 
-  /**
-   * The callback, raced against a pasted URL when someone is at the terminal to paste one. The
-   * loser is stopped, so neither the port nor stdin is held once the code is in.
-   */
-  private async exchangeCode(port: number, state: string): Promise<string | null> {
+  /** The callback, or a pasted URL as well when someone is at the terminal to paste one. */
+  private exchangeCode(ui: Ui, port: number, state: string): Promise<string | null> {
     if (!this.isInteractive || !process.stdin.isTTY) {
       return waitForExchangeCode(port, state)
     }
 
-    const done = new AbortController()
-
-    const code = await Promise.race([
-      waitForExchangeCode(port, state, done.signal),
-      waitForPastedCode(
-        state,
-        {
-          input: process.stdin,
-          output: process.stdout,
-          prompt: 'Browser on another machine? Paste the URL it was redirected to: ',
-          rejected: 'That URL does not carry a sign-in code for this session.',
-        },
-        done.signal,
-      ),
-    ])
-
-    done.abort()
-
-    return code
+    return ui.signIn({
+      callback: (signal) => waitForExchangeCode(port, state, signal),
+      accept: (url) => codeFrom(url, state),
+    })
   }
 
   /**

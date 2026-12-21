@@ -1,4 +1,4 @@
-import { block, show } from '@laravel/baton'
+import { ask, block, show } from '@laravel/baton'
 import { contentColumns, Interrupted, type View } from '@laravel/baton/components'
 import { registerLanguage } from '@laravel/baton/highlight'
 import php from 'highlight.js/lib/languages/php'
@@ -9,6 +9,7 @@ import {
   deployMonitor as deployMonitorView,
   type DeployMonitorOptions,
 } from './views/deploy-monitor.js'
+import { signInPrompt, type SignInOptions } from './views/sign-in.js'
 import { logLines, logTail as logTailView, type LogTailOptions } from './views/log-view.js'
 import { watchtower as watchtowerView, type WatchtowerOptions } from './views/watchtower.js'
 
@@ -38,6 +39,11 @@ export async function logTail(options: LogTailOptions): Promise<void> {
   }
 
   await watch(logTailView(options))
+}
+
+/** Waits for the browser's callback or a pasted redirect URL, whichever comes first. */
+export function signIn(options: SignInOptions): Promise<string | null> {
+  return ask(signInPrompt(options))
 }
 
 /** Watches an environment until there is nothing left to watch, `q` is pressed, or polling fails. */
@@ -124,6 +130,7 @@ export type {
   DocsViewOptions,
   DocsVisit,
   LogTailOptions,
+  SignInOptions,
   WatchtowerOptions,
 }
 export type { FinishedDeployment, Poll, RunningDeployment } from './views/deploy-monitor.js'
