@@ -29273,8 +29273,14 @@
             "maxLength": 255
           },
           "delivery_method": {
-            "type": ["string", "null"],
-            "enum": ["api", null]
+            "anyOf": [
+              {
+                "$ref": "#\/components\/schemas\/ResendDeliveryMethod"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "key_name": {
             "type": ["string", "null"],
@@ -35090,6 +35096,11 @@
         "required": ["type", "id"],
         "title": "RepositoryResourceIdentifier"
       },
+      "ResendDeliveryMethod": {
+        "type": "string",
+        "enum": ["api", "smtp"],
+        "title": "ResendDeliveryMethod"
+      },
       "ResendDomainResource": {
         "type": "object",
         "properties": {
@@ -38377,8 +38388,14 @@
             "maxLength": 255
           },
           "delivery_method": {
-            "type": ["string", "null"],
-            "enum": ["api", null]
+            "anyOf": [
+              {
+                "$ref": "#\/components\/schemas\/ResendDeliveryMethod"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": ["from_address", "from_name"],
