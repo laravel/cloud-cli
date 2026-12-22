@@ -1,6 +1,6 @@
 # Release Notes
 
-## [Unreleased](https://github.com/laravel/cloud-cli-php/compare/v0.8.18...main)
+## [Unreleased](https://github.com/laravel/cloud-cli-php/compare/v0.8.19...main)
 
 ### Breaking
 
@@ -18,6 +18,18 @@
 - `deploy` exits 1 when the deployment is cancelled, where it used to report it deployed and exit 0. `deploy:monitor` exits 1 when the deployment it watched failed or was cancelled.
 - Headless `ship` creates a database cluster only for a Laravel app, or when `--database` or `--database-preset` names one, where it used to create one for every stack. `--database=none` skips it.
 - `database-cluster`, `deployment`, `environment` and `instance` no longer publish `updatedAt`. The API never sends it for these resources, so it was always `null`.
+
+## [v0.8.19](https://github.com/laravel/cloud-cli-php/compare/v0.8.18...v0.8.19) - 2026-12-22
+
+### What's Changed
+
+* Sync spec: Resend requests gain `delivery_method` by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/127
+* Bump the npm group with 4 updates by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/cloud-cli/pull/128
+* Sync spec: Resend delivery method gains `smtp` by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/129
+* Fix live views repeating when text has a line break by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/130
+* Bump [@laravel](https://github.com/laravel)/baton to 0.1.7 by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/cloud-cli/pull/131
+
+**Full Changelog**: https://github.com/laravel/cloud-cli/compare/v0.8.18...v0.8.19
 
 ## [v0.8.18](https://github.com/laravel/cloud-cli-php/compare/v0.8.17...v0.8.18) - 2026-12-21
 
