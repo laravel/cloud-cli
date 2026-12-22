@@ -2749,8 +2749,7 @@ export interface components {
       /** Format: email */
       from_address: string
       from_name: string
-      /** @enum {string|null} */
-      delivery_method?: 'api' | null
+      delivery_method?: components['schemas']['ResendDeliveryMethod'] | null
       key_name?: string | null
       reuse_key_id?: string | null
     }
@@ -5686,6 +5685,11 @@ export interface components {
       type: 'repositories'
       id: string
     }
+    /**
+     * ResendDeliveryMethod
+     * @enum {string}
+     */
+    ResendDeliveryMethod: 'api' | 'smtp'
     /** ResendDomainResource */
     ResendDomainResource: {
       id: string
@@ -7942,8 +7946,7 @@ export interface components {
       /** Format: email */
       from_address: string
       from_name: string
-      /** @enum {string|null} */
-      delivery_method?: 'api' | null
+      delivery_method?: components['schemas']['ResendDeliveryMethod'] | null
     }
     /** UpdateScheduledCommandRequest */
     UpdateScheduledCommandRequest: {
@@ -25828,6 +25831,9 @@ export const repositoryResourceTypeValues: ReadonlyArray<
 export const repositoryResourceIdentifierTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['RepositoryResourceIdentifier']['type']
 > = ['repositories']
+export const resendDeliveryMethodValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['ResendDeliveryMethod']
+> = ['api', 'smtp']
 export const resendDomainResourceTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['ResendDomainResource']['type']
 > = ['resend_domains']
