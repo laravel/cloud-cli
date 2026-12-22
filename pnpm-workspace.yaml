@@ -11,7 +11,7 @@ minimumReleaseAgeExclude:
   - '@biomejs/cli-linux-x64@2.5.13'
   - '@biomejs/cli-win32-arm64@2.5.13'
   - '@biomejs/cli-win32-x64@2.5.13'
-  - '@laravel/baton@0.1.4 || 0.1.5 || 0.1.6'
+  - '@laravel/baton@0.1.4 || 0.1.5 || 0.1.6 || 0.1.7'
 catalog:
   vite: npm:@voidzero-dev/vite-plus-core@8.4.4001
   vitest: 5.1.2
