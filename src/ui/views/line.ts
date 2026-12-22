@@ -11,8 +11,11 @@ import { printable, raw, RawString } from '@laravel/baton/utils'
  */
 export type Span = string | RawString | readonly [string, Style]
 
+// A newline inside a line makes the frame taller than Baton counts, so each redraw leaves rows behind.
 const textOf = (span: Span): string =>
-  span instanceof RawString ? span.value : printable(typeof span === 'string' ? span : span[0])
+  span instanceof RawString
+    ? span.value
+    : printable(typeof span === 'string' ? span : span[0]).replace(/\s*\n\s*/g, ' ')
 
 const styleOf = (span: Span): Style =>
   typeof span === 'string' || span instanceof RawString ? {} : span[1]

@@ -6,7 +6,7 @@ import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '@laravel/baton/oclif'
 import { CloudError } from '../../core/errors.js'
 import { EXIT_CODES, type Form } from '@laravel/baton/core'
-import { duration } from '../../core/format.js'
+import { duration, oneLine } from '../../core/format.js'
 import { STATUS_POLL_MS, TICK_MS } from '../../core/polling.js'
 import { commandSuggestions, localCommands } from '../../core/local-commands.js'
 import { fetchCommand, fetchCommands } from '../../core/resolve-command.js'
@@ -167,7 +167,7 @@ export default class CommandRun extends CloudCommand {
 
     return context.ui.select({
       label: 'Command history',
-      options: unique.map((code) => ({ value: code, label: code })),
+      options: unique.map((code) => ({ value: code, label: oneLine(code) })),
       hint: 'You will be able to edit the command in the next step',
     })
   }

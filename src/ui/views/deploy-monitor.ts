@@ -99,7 +99,7 @@ export function deployMonitor({
           : line(
               [
                 'Deploying ',
-                [running.title, { color: 'cyan' }],
+                [subject(running.title), { color: 'cyan' }],
                 ...(running.author === null
                   ? []
                   : [' by ', [running.author, { color: 'cyan' }] as const]),
@@ -209,6 +209,8 @@ export function deployMonitor({
     },
   }
 }
+
+const subject = (title: string): string => title.trimStart().split('\n')[0] ?? ''
 
 function status(running: RunningDeployment | null, nextCheckAt: number | null): string {
   if (running !== null) {
