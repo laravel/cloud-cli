@@ -3,6 +3,9 @@
 import type { DetailItem } from '@laravel/baton/components'
 import { relativeTime } from '@laravel/baton/utils'
 
+/** For text a live view draws, where a line break pushes the rest outside the frame. */
+export const oneLine = (text: string): string => text.trim().replace(/\s*\n\s*/g, ' ')
+
 export const centsToDollars = (cents: number): string =>
   `$${(cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 

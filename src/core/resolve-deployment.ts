@@ -5,7 +5,7 @@ import { DeploymentModel } from '../models/deployment.js'
 import { failedStep, fromResponse, type FailedStep } from '../models/deployment-logs.js'
 import type { Deployment, DeploymentLogs, Environment } from '../models/types.js'
 import { CloudError } from './errors.js'
-import { dateTime } from './format.js'
+import { dateTime, oneLine } from './format.js'
 import { ID_PREFIX } from './id-prefixes.js'
 import { resolveEnvironment } from './resolve-environment.js'
 import type { ResolverContext } from './resolvers.js'
@@ -95,7 +95,7 @@ async function fromList(
     label: 'Deployment',
     options: deployments.map((deployment) => ({
       value: deployment.id,
-      label: `${dateTime(deployment.startedAt) ?? '—'} (${(deployment.commitMessage ?? '').slice(0, 10)})`,
+      label: `${dateTime(deployment.startedAt) ?? '—'} (${oneLine(deployment.commitMessage ?? '').slice(0, 10)})`,
     })),
     info: (option) => option?.value,
   })
