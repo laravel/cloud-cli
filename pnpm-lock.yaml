@@ -215,8 +215,8 @@ importers:
         specifier: 5.1.18
         version: 5.1.18
       '@oclif/plugin-commands':
-        specifier: 5.0.17
-        version: 5.0.17
+        specifier: 5.0.18
+        version: 5.0.18
       ansis:
         specifier: 4.6.0
         version: 4.6.0
@@ -1078,8 +1078,8 @@ packages:
     resolution: {integrity: sha512-+xOC24L+EkmOD6dag7+8YVwg3gBZMLwGfy5AvUB8u3tCyAy1y4oeg0xRczAHbNHeLdGLhmQNnDX5oBP6a7UHKg==}
     engines: {node: '>=22.0.0'}
 
-  '@oclif/plugin-commands@5.0.17':
-    resolution: {integrity: sha512-pkZAEs03EhxXtoYUGTaNTeDi9sqG1dft6/FeAsHLhRKgMcwYB77mMuq8kxpaVcVue8IEtvmT2RJEeZu6yuVakg==}
+  '@oclif/plugin-commands@5.0.18':
+    resolution: {integrity: sha512-MG5PbF4+kJ7DLYUmPf9S5n3u+7PSc9M5DuYEur3+PB5QdwIWDQwsxkj0LORbqaDMKc0DDGNP6tqW7s/q9/32TQ==}
     engines: {node: '>=22.0.0'}
 
   '@oclif/plugin-help@7.0.7':
@@ -4075,7 +4075,7 @@ snapshots:
       wrap-ansi: 7.0.0
       wsl-utils: 0.4.0
 
-  '@oclif/plugin-commands@5.0.17':
+  '@oclif/plugin-commands@5.0.18':
     dependencies:
       '@oclif/core': 5.1.18
       '@oclif/table': 1.0.8

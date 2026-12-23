@@ -63,7 +63,7 @@
     "@noble/curves": "2.5.1",
     "@noble/hashes": "2.5.1",
     "@oclif/core": "5.1.18",
-    "@oclif/plugin-commands": "5.0.17",
+    "@oclif/plugin-commands": "5.0.18",
     "ansis": "4.6.0",
     "execa": "10.2.1",
     "highlight.js": "11.13.0",
