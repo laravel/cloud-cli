@@ -4,6 +4,7 @@
  */
 import { commandNotFound } from '@laravel/baton/oclif'
 import CloudHelp from './ui/help.js'
+import Api from './commands/api.js'
 import ApplicationCreate from './commands/application/create.js'
 import ApplicationDelete from './commands/application/delete.js'
 import ApplicationDeleteAvatar from './commands/application/delete-avatar.js'
@@ -173,6 +174,7 @@ import WebsocketClusterTypes from './commands/websocket-cluster/types.js'
 import WebsocketClusterUpdate from './commands/websocket-cluster/update.js'
 
 export const COMMANDS = {
+  api: Api,
   'application:create': ApplicationCreate,
   'application:delete': ApplicationDelete,
   'application:delete-avatar': ApplicationDeleteAvatar,
