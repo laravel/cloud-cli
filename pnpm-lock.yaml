@@ -206,8 +206,8 @@ importers:
         specifier: 2.5.0
         version: 2.5.0
       '@noble/curves':
-        specifier: 2.5.1
-        version: 2.5.1
+        specifier: 2.5.2
+        version: 2.5.2
       '@noble/hashes':
         specifier: 2.5.1
         version: 2.5.1
@@ -215,8 +215,8 @@ importers:
         specifier: 5.1.18
         version: 5.1.18
       '@oclif/plugin-commands':
-        specifier: 5.0.18
-        version: 5.0.18
+        specifier: 5.0.19
+        version: 5.0.19
       ansis:
         specifier: 4.6.0
         version: 4.6.0
@@ -227,8 +227,8 @@ importers:
         specifier: 11.13.0
         version: 11.13.0
       marked:
-        specifier: 18.4.2
-        version: 18.4.2
+        specifier: 18.4.3
+        version: 18.4.3
       open:
         specifier: 11.0.4
         version: 11.0.4
@@ -270,8 +270,8 @@ importers:
         specifier: 22.20.8
         version: 22.20.8
       oclif:
-        specifier: 6.0.20
-        version: 6.0.20(@types/node@22.20.8)(supports-color@10.2.2)
+        specifier: 6.0.22
+        version: 6.0.22(@types/node@22.20.8)(supports-color@10.2.2)
       openapi-typescript:
         specifier: 7.13.0
         version: 7.13.0(typescript@5.9.3)
@@ -1066,8 +1066,8 @@ packages:
     resolution: {integrity: sha512-8GB6VZwFrAex77/Mu3UBHhoTKxod8lc0yXxoGyhhyp9uXDLBVE4LoIQCJyOcQInmU7s7GcT0jqa3Vm7aTu7Xww==}
     engines: {node: '>= 20.19.0'}
 
-  '@noble/curves@2.5.1':
-    resolution: {integrity: sha512-1FShlPp+nntgIrpGmAShGLiF/hOJGFV7oP99Wckc1VQEXnt9NURZQqXwdAe9f/1lC3tbYs30ca3tiGI/Kg0wdQ==}
+  '@noble/curves@2.5.2':
+    resolution: {integrity: sha512-3bU/EFdhd0MOqZOtnbY3LleUMT4ZFoGJxSWo8vZkmDnsxcQ3iUPHJ0F9PV6nQHo3RAaAG9VGy/OJYQUCk93meQ==}
     engines: {node: '>= 20.19.0'}
 
   '@noble/hashes@2.5.1':
@@ -1078,8 +1078,8 @@ packages:
     resolution: {integrity: sha512-+xOC24L+EkmOD6dag7+8YVwg3gBZMLwGfy5AvUB8u3tCyAy1y4oeg0xRczAHbNHeLdGLhmQNnDX5oBP6a7UHKg==}
     engines: {node: '>=22.0.0'}
 
-  '@oclif/plugin-commands@5.0.18':
-    resolution: {integrity: sha512-MG5PbF4+kJ7DLYUmPf9S5n3u+7PSc9M5DuYEur3+PB5QdwIWDQwsxkj0LORbqaDMKc0DDGNP6tqW7s/q9/32TQ==}
+  '@oclif/plugin-commands@5.0.19':
+    resolution: {integrity: sha512-kNAFuPCj5DSvmQjImz65fIY3zWAB4qFGGZI6L5+OsnHb7eG+7QNWPWF/y5Fx8xZIUXnnT1lqr/gFvFfGxkMD/A==}
     engines: {node: '>=22.0.0'}
 
   '@oclif/plugin-help@7.0.7':
@@ -2481,6 +2481,11 @@ packages:
     engines: {node: '>= 20'}
     hasBin: true
 
+  marked@18.4.3:
+    resolution: {integrity: sha512-8wgkQl1yNNb1PuN9deW8vgaXF2/nnBKQ3ygwj5nW6HLk1Cn5ljOjW3EER5s/lkkwmdar/wMR98tTYkhkx9Q7XQ==}
+    engines: {node: '>= 20'}
+    hasBin: true
+
   math-intrinsics@1.1.0:
     resolution: {integrity: sha512-/IXtbwEk5HTPyEwyKX6hGkYXxM9nbj64B+ilVJnC/R6B0pH5G4V3b0pVbL7DBj4tkhBAppbQUlf6F6Xl9LHu1g==}
     engines: {node: '>= 0.4'}
@@ -2594,8 +2599,8 @@ packages:
     resolution: {integrity: sha512-5vvB5+W7ePv+p3uqxi+RcW1XAzLW0/hxt3/4X4Lc4qHudzOhmBiBwOY6DRob4WnanAEGvNcLjF+KNOufrUoEQw==}
     engines: {node: '>=12.20.0'}
 
-  oclif@6.0.20:
-    resolution: {integrity: sha512-T+LeoqAkydLR0P2GkBede7FIPvv7/ZkCtGpVX2gM+yNQh2xHUqm1cHhNiGyGzkVBO3a8vRgSY6DUqcGJdvPKbQ==}
+  oclif@6.0.22:
+    resolution: {integrity: sha512-ubiUKNVtjI3YbA/YbApALN3o4QGRIqVvnqI0L0qG+MCdH5W+QgEg+cASjdCW0tVReV3H2Kx6vckFWMYww60MVw==}
     engines: {node: '>=22.0.0'}
     hasBin: true
 
@@ -4048,7 +4053,7 @@ snapshots:
 
   '@noble/ciphers@2.5.0': {}
 
-  '@noble/curves@2.5.1':
+  '@noble/curves@2.5.2':
     dependencies:
       '@noble/hashes': 2.5.1
 
@@ -4075,7 +4080,7 @@ snapshots:
       wrap-ansi: 7.0.0
       wsl-utils: 0.4.0
 
-  '@oclif/plugin-commands@5.0.18':
+  '@oclif/plugin-commands@5.0.19':
     dependencies:
       '@oclif/core': 5.1.18
       '@oclif/table': 1.0.8
@@ -5303,6 +5308,8 @@ snapshots:
 
   marked@18.4.2: {}
 
+  marked@18.4.3: {}
+
   math-intrinsics@1.1.0: {}
 
   micromatch@4.0.8:
@@ -5384,7 +5391,7 @@ snapshots:
 
   obug@3.0.0: {}
 
-  oclif@6.0.20(@types/node@22.20.8)(supports-color@10.2.2):
+  oclif@6.0.22(@types/node@22.20.8)(supports-color@10.2.2):
     dependencies:
       '@aws-sdk/client-cloudfront': 3.1166.0
       '@aws-sdk/client-s3': 3.1166.0
