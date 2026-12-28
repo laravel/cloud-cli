@@ -54,6 +54,9 @@ describe('the auth callback server', () => {
     expect(rejected.status).toBe(400)
     expect(await rejected.text()).toContain('Authentication Failed')
 
+    // An empty code is no code, even with this session's state.
+    expect((await get(port, '/?exchange_code=&state=expected')).status).toBe(400)
+
     await get(port, '/?exchange_code=late&state=expected')
 
     await expect(waiting).resolves.toBe('late')
