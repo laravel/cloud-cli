@@ -147,6 +147,8 @@ export async function runCloud(
 
   // The choice outlives a command on purpose, but each run here stands for a separate process.
   forgetChosenToken()
+  // oclif keeps what it read from stdin for the life of the process.
+  delete (globalThis as { oclif?: { stdinCache?: string } }).oclif?.stdinCache
 
   const wasIn = process.cwd()
 

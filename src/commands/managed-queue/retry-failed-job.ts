@@ -32,10 +32,11 @@ export default class ManagedQueueFailedJobRetry extends CloudCommand {
   async run(): Promise<void> {
     const { argv, args, flags } = await this.parse(ManagedQueueFailedJobRetry)
     const { ui, client, context } = await this.begin('Retry Failed Job', flags)
-    const instance = await resolveInstance(context, args.instance, { type: 'managed_queue' })
 
-    // Everything after the instance, since `strict = false` puts every positional in `argv`.
-    const given = failedJobIdsFrom(argv.slice(1))
+    // `argv` puts a job ID piped on stdin ahead of the instance, so the first one comes from `args`.
+    const given = failedJobIdsFrom([args.jobs, ...argv.slice(2)])
+
+    const instance = await resolveInstance(context, args.instance, { type: 'managed_queue' })
     const jobIds = given.length === 0 ? await this.selectFailedJobs(ui, client, instance.id) : given
 
     // One job or several, and the wording follows.

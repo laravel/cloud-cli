@@ -43,8 +43,8 @@ export default class ManagedQueueFailedJobDelete extends CloudCommand {
     const { argv, args, flags } = await this.parse(ManagedQueueFailedJobDelete)
     const { ui, client, context } = await this.begin('Delete Failed Job', flags)
 
-    // Everything after the instance, since `strict = false` puts every positional in `argv`.
-    const jobIds = failedJobIdsFrom(argv.slice(1))
+    // `argv` puts a job ID piped on stdin ahead of the instance, so the first one comes from `args`.
+    const jobIds = failedJobIdsFrom([args.jobs, ...argv.slice(2)])
 
     if (jobIds.length > 0 && flags['failed-before'] !== undefined) {
       throw new CloudError('Pass a job ID or --failed-before, not both.')

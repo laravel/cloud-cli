@@ -10,7 +10,7 @@ import {
   rel,
   res,
 } from '../helpers/fixtures.js'
-import { runCloud, succeeded } from '../helpers/run-cloud.js'
+import { runCloud, succeeded, type CloudRun } from '../helpers/run-cloud.js'
 
 const QUEUE = res(
   'instances',
@@ -385,6 +385,17 @@ describe('managed-queue:delete-failed-job with job IDs', () => {
     expect(run.payload).toEqual({ message: 'Failed jobs queued for deletion.' })
   })
 
+  it('reads job IDs piped on stdin', async () => {
+    const run = await runCloud(['managed-queue:delete-failed-job', 'inst-mq1', '--force'], routes, {
+      stdin: 'job-1\njob-2\n',
+    })
+
+    succeeded(run)
+    expect(run.to('DELETE /instances/{instance}/failed-jobs')[0]?.query.get('jobIds')).toBe(
+      'job-1,job-2',
+    )
+  })
+
   it('deletes one job on its own route', async () => {
     const run = await runCloud(
       ['managed-queue:delete-failed-job', 'inst-mq1', ' job-1 ,', '--force'],
@@ -410,6 +421,18 @@ describe('managed-queue:delete-failed-job with job IDs', () => {
 })
 
 describe('managed-queue:retry-failed-job with job IDs', () => {
+  const RETRY = 'POST /instances/{instance}/failed-jobs/{jobId}/retry'
+
+  const routes = {
+    ...ORGANIZATION,
+    ...READ,
+    ...FAILED_JOBS,
+    [RETRY]: { status: 202, body: null },
+  }
+
+  const retried = (run: CloudRun): string[] =>
+    run.to(RETRY).map(({ path }) => path.replace(/^.*failed-jobs\/(.*)\/retry$/, '$1'))
+
   it('retries each job once, however they were separated', async () => {
     const run = await runCloud(
       [
@@ -421,19 +444,21 @@ describe('managed-queue:retry-failed-job with job IDs', () => {
         'job-4 job-5',
         'job-6\njob-7',
       ],
-      {
-        ...ORGANIZATION,
-        ...READ,
-        'POST /instances/{instance}/failed-jobs/{jobId}/retry': { status: 202, body: null },
-      },
+      routes,
     )
 
     succeeded(run)
-    expect(
-      run.to('POST /instances/{instance}/failed-jobs/{jobId}/retry').map(({ path }) => path),
-    ).toEqual(
-      [1, 2, 3, 4, 5, 6, 7].map((job) => `/instances/inst-mq1/failed-jobs/job-${job}/retry`),
-    )
+    expect(run.to(RETRY)[0]?.path).toBe('/instances/inst-mq1/failed-jobs/job-1/retry')
+    expect(retried(run)).toEqual(['job-1', 'job-2', 'job-3', 'job-4', 'job-5', 'job-6', 'job-7'])
     expect(run.payload).toEqual({ message: 'Failed jobs queued for retry.' })
+  })
+
+  it('reads job IDs piped on stdin', async () => {
+    const run = await runCloud(['managed-queue:retry-failed-job', 'inst-mq1'], routes, {
+      stdin: 'job-1\njob-2\n',
+    })
+
+    succeeded(run)
+    expect(retried(run)).toEqual(['job-1', 'job-2'])
   })
 })
