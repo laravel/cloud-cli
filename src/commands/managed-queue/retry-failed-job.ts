@@ -48,10 +48,14 @@ export default class ManagedQueueFailedJobRetry extends CloudCommand {
 
     await ui.spin(`Retrying failed ${label}...`, async () => {
       // One request per job: the endpoint retries a single one.
-      for (const jobId of jobIds) {
-        await client.POST('/instances/{instance}/failed-jobs/{jobId}/retry', {
-          params: { path: { instance: instance.id, jobId } },
-        })
+      for (const [index, jobId] of jobIds.entries()) {
+        try {
+          await client.POST('/instances/{instance}/failed-jobs/{jobId}/retry', {
+            params: { path: { instance: instance.id, jobId } },
+          })
+        } catch (error) {
+          throw jobIds.length === 1 ? error : stoppedAt(index, jobIds, error)
+        }
       }
     })
 
@@ -92,4 +96,23 @@ export default class ManagedQueueFailedJobRetry extends CloudCommand {
       })),
     ]
   }
+}
+
+/** Names what is already queued, so a second run can leave it out. */
+function stoppedAt(index: number, jobIds: readonly string[], error: unknown): CloudError {
+  const listed = (ids: readonly string[]): string => ids.map((id) => `\`${id}\``).join(', ')
+  const queued = jobIds.slice(0, index)
+  const left = jobIds.slice(index + 1)
+  const reason = error instanceof Error ? error.message : String(error)
+
+  return new CloudError(
+    [
+      `Could not retry failed job \`${jobIds[index]}\`: ${reason}`,
+      ...(queued.length > 0 ? [`Queued for retry: ${listed(queued)}.`] : []),
+      ...(left.length > 0 ? [`Not tried: ${listed(left)}.`] : []),
+    ].join(' '),
+    error instanceof CloudError
+      ? { code: error.code, exitCode: error.exitCode, cause: error }
+      : { cause: error },
+  )
 }

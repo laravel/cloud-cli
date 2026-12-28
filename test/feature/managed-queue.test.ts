@@ -462,6 +462,28 @@ describe('managed-queue:retry-failed-job with job IDs', () => {
     expect(retried(run)).toEqual(['job-1', 'job-2'])
   })
 
+  it('says what was queued and what was not tried when a job is refused', async () => {
+    const run = await runCloud(
+      ['managed-queue:retry-failed-job', 'inst-mq1', 'job-1,job-2,job-3'],
+      {
+        ...routes,
+        'POST /instances/{instance}/failed-jobs/job-2/retry': {
+          status: 404,
+          body: { message: 'Not found.' },
+        },
+      },
+    )
+
+    expect(run.exitCode).toBe(1)
+    expect(run.error).toMatchObject({
+      code: 'resource_not_found',
+      message:
+        'Could not retry failed job job-2: Not found. Queued for retry: job-1. Not tried: job-3.',
+    })
+    expect(run.payload).toBeUndefined()
+    expect(retried(run)).toEqual(['job-1', 'job-2'])
+  })
+
   it.each([
     ['no job IDs', []],
     ['only separators', [',']],
