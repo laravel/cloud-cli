@@ -1,6 +1,7 @@
 import { Args, Flags } from '@oclif/core'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '@laravel/baton/oclif'
+import { failedJobIdsFrom } from '../../core/failed-job-ids.js'
 import { resolveInstance } from '../../core/resolve-instance.js'
 import { moment } from '../../core/time-window.js'
 import { failedJobFromResource } from '../../models/managed-queue-failed-job.js'
@@ -43,16 +44,7 @@ export default class ManagedQueueFailedJobDelete extends CloudCommand {
     const { ui, client, context } = await this.begin('Delete Failed Job', flags)
 
     // Everything after the instance, since `strict = false` puts every positional in `argv`.
-    const jobIds = [
-      ...new Set(
-        argv
-          .slice(1)
-          .filter((value): value is string => typeof value === 'string')
-          .flatMap((value) => value.split(','))
-          .map((id) => id.trim())
-          .filter((id) => id !== ''),
-      ),
-    ]
+    const jobIds = failedJobIdsFrom(argv.slice(1))
 
     if (jobIds.length > 0 && flags['failed-before'] !== undefined) {
       throw new CloudError('Pass a job ID or --failed-before, not both.')

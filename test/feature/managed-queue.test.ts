@@ -363,13 +363,23 @@ describe('managed-queue:delete-failed-job with job IDs', () => {
 
   it('sends several jobs in one request, however they were separated', async () => {
     const run = await runCloud(
-      ['managed-queue:delete-failed-job', 'inst-mq1', 'job-1,job-2', 'job-3', 'job-2', '--force'],
+      [
+        'managed-queue:delete-failed-job',
+        'inst-mq1',
+        'job-1,job-2',
+        'job-3',
+        'job-2',
+        'job-4 job-5',
+        'job-6\njob-7',
+        '--force',
+      ],
       routes,
     )
 
     succeeded(run)
+    expect(run.to('DELETE /instances/{instance}/failed-jobs')).toHaveLength(1)
     expect(run.to('DELETE /instances/{instance}/failed-jobs')[0]?.query.get('jobIds')).toBe(
-      'job-1,job-2,job-3',
+      'job-1,job-2,job-3,job-4,job-5,job-6,job-7',
     )
     expect(run.to('DELETE /instances/{instance}/failed-jobs/{jobId}')).toHaveLength(0)
     expect(run.payload).toEqual({ message: 'Failed jobs queued for deletion.' })
