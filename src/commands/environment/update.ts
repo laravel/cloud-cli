@@ -536,7 +536,7 @@ const FIELDS: readonly Field[] = [
       ui.text({
         label: 'Build add-ons',
         defaultValue: typeof current === 'string' ? current : buildAddonList(environment),
-        hint: 'Comma-separated slugs, such as `ffmpeg`, or `slug:version` to pin a version. Leave empty to remove them all',
+        hint: 'Comma-separated `slug` or `slug:version`. Leave empty to remove them all',
       }),
   },
   {
