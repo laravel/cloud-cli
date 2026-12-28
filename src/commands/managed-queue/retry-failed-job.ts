@@ -2,6 +2,7 @@ import { Args } from '@oclif/core'
 import type { CloudClient } from '../../api/client.js'
 import { CloudCommand } from '../../core/cloud-command.js'
 import { cli } from '@laravel/baton/oclif'
+import { failedJobIdsFrom } from '../../core/failed-job-ids.js'
 import { resolveInstance } from '../../core/resolve-instance.js'
 import { failedJobFromResource } from '../../models/managed-queue-failed-job.js'
 import type { ManagedQueueFailedJob } from '../../models/types.js'
@@ -10,32 +11,38 @@ import { dateTime } from '../../core/format.js'
 import { CloudError } from '../../core/errors.js'
 
 export default class ManagedQueueFailedJobRetry extends CloudCommand {
-  static override description = 'Retry a failed job on a managed queue'
+  static override description = 'Retry failed jobs on a managed queue'
 
   static override aliases = ['queue:retry-failed-job']
 
+  /** The jobs are variadic, so the parser has to stop counting positionals. */
+  static override strict = false
+
   static override args = {
     instance: Args.string({ description: 'The instance ID' }),
-    job: Args.string({ description: 'The failed job ID' }),
+    jobs: Args.string({ description: 'One or more failed job IDs' }),
   }
 
   static override examples = cli(
     'managed-queue:retry-failed-job',
     'managed-queue:retry-failed-job inst-… job-…',
+    'managed-queue:retry-failed-job inst-… job-1,job-2,job-3',
   )
 
   async run(): Promise<void> {
-    const { args, flags } = await this.parse(ManagedQueueFailedJobRetry)
+    const { argv, args, flags } = await this.parse(ManagedQueueFailedJobRetry)
     const { ui, client, context } = await this.begin('Retry Failed Job', flags)
     const instance = await resolveInstance(context, args.instance, { type: 'managed_queue' })
 
-    const jobIds =
-      args.job === undefined ? await this.selectFailedJobs(ui, client, instance.id) : [args.job]
+    // Everything after the instance, since `strict = false` puts every positional in `argv`.
+    const given = failedJobIdsFrom(argv.slice(1))
+    const jobIds = given.length === 0 ? await this.selectFailedJobs(ui, client, instance.id) : given
 
     // One job or several, and the wording follows.
     const label = jobIds.length === 1 ? 'job' : 'jobs'
 
     await ui.spin(`Retrying failed ${label}...`, async () => {
+      // One request per job: the endpoint retries a single one.
       for (const jobId of jobIds) {
         await client.POST('/instances/{instance}/failed-jobs/{jobId}/retry', {
           params: { path: { instance: instance.id, jobId } },

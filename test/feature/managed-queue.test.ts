@@ -408,3 +408,32 @@ describe('managed-queue:delete-failed-job with job IDs', () => {
     expect(run.to('GET /instances/{instance}/failed-jobs')).toHaveLength(0)
   })
 })
+
+describe('managed-queue:retry-failed-job with job IDs', () => {
+  it('retries each job once, however they were separated', async () => {
+    const run = await runCloud(
+      [
+        'managed-queue:retry-failed-job',
+        'inst-mq1',
+        'job-1,job-2',
+        'job-3',
+        'job-2',
+        'job-4 job-5',
+        'job-6\njob-7',
+      ],
+      {
+        ...ORGANIZATION,
+        ...READ,
+        'POST /instances/{instance}/failed-jobs/{jobId}/retry': { status: 202, body: null },
+      },
+    )
+
+    succeeded(run)
+    expect(
+      run.to('POST /instances/{instance}/failed-jobs/{jobId}/retry').map(({ path }) => path),
+    ).toEqual(
+      [1, 2, 3, 4, 5, 6, 7].map((job) => `/instances/inst-mq1/failed-jobs/job-${job}/retry`),
+    )
+    expect(run.payload).toEqual({ message: 'Failed jobs queued for retry.' })
+  })
+})
