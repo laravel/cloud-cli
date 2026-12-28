@@ -248,7 +248,7 @@ export async function sourceConfig(): Promise<Config> {
  * not expect. Quoting here keeps a test's argv list meaning what it says.
  */
 function quoted(argument: string): string {
-  if (!argument.includes(' ') || argument.includes('"')) {
+  if (!/\s/.test(argument) || argument.includes('"')) {
     return argument
   }
 
