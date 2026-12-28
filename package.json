@@ -166,10 +166,10 @@
         "description": "View dedicated clusters"
       },
       "deploy": {
-        "description": "Deploy an application and watch deployments"
+        "description": "Deploy an application, watch deployments and roll back"
       },
       "deployment": {
-        "description": "View deployments and their logs"
+        "description": "View and cancel deployments, and read their logs"
       },
       "docs": {
         "description": "Search and read the Laravel Cloud documentation"

@@ -47,6 +47,19 @@ export async function startDeployment(
   return { queued: false, deployment: DeploymentModel.fromResource(data.data, data.included) }
 }
 
+/** Starts a new deployment from the target's build. Unlike a deploy, it never comes back queued. */
+export async function startRollback(client: CloudClient, targetId: string): Promise<Deployment> {
+  const { data } = await client.POST('/deployments/{deployment}/rollback', {
+    params: { path: { deployment: targetId } },
+  })
+
+  if (data === undefined) {
+    throw new CloudError('Laravel Cloud did not return the rollback it started.')
+  }
+
+  return DeploymentModel.fromResource(data.data, data.included)
+}
+
 /**
  * Waits for Cloud to start a queued deployment, and returns the deployment it started. Anything
  * else — failed, expired, canceled — ends the command, since there is nothing to watch.

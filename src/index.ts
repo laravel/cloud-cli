@@ -70,6 +70,8 @@ import Daydream from './commands/daydream.js'
 import DedicatedClusterList from './commands/dedicated-cluster/list.js'
 import Deploy from './commands/deploy.js'
 import DeployMonitor from './commands/deploy/monitor.js'
+import DeployRollback from './commands/deploy/rollback.js'
+import DeploymentCancel from './commands/deployment/cancel.js'
 import DeploymentGet from './commands/deployment/get.js'
 import DeploymentList from './commands/deployment/list.js'
 import DeploymentLogs from './commands/deployment/logs.js'
@@ -239,6 +241,8 @@ export const COMMANDS = {
   'dedicated-cluster:list': DedicatedClusterList,
   deploy: Deploy,
   'deploy:monitor': DeployMonitor,
+  'deploy:rollback': DeployRollback,
+  'deployment:cancel': DeploymentCancel,
   'deployment:get': DeploymentGet,
   'deployment:list': DeploymentList,
   'deployment:logs': DeploymentLogs,

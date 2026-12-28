@@ -843,6 +843,18 @@ handing off to `deploy`.
   private; otherwise plain `git clone` over HTTPS. The feature test points git at a local bare
   repository with `url.insteadOf` and keeps `gh` signed out.
 
+### `deploy:rollback` and `deployment:cancel`
+
+- **Whether a deployment can still be rolled back to or canceled is the API's answer**, a 409 or 422.
+  Nothing is refused locally on `isRollbackTarget` or the status, which move while a command runs.
+- **A rollback is refused while another deployment is queued, pending or running.** The API's
+  message names that deployment.
+- **`--to` is checked against the environment here**, because the API rolls back whichever
+  environment the deployment belongs to.
+- **Canceling twice succeeds**, so a retry after a lost response is safe.
+- **A second rollback undoes the first**: the release rolled back from becomes the next target.
+- `deployment:cancel` takes a `qdepl-` id too, since `deploy --no-wait` can hand one back.
+
 ### `deploy:monitor`
 
 - **The view owns the clock and keys; the caller owns fetching.** `deployMonitor` takes a

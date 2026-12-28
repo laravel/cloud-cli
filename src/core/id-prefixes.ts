@@ -20,6 +20,7 @@ export const ID_PREFIX = {
   environment: 'env-',
   instance: 'inst-',
   modelGatewayKey: 'mgk-',
+  queuedDeployment: 'qdepl-',
   scheduledCommand: 'schcmd-',
   secret: 'scrt-',
   websocketApplication: 'wsa-',

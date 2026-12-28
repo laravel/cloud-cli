@@ -155,7 +155,8 @@
       "slug",
       "hibernationWakeUpInterval",
       "trigger",
-      "triggerReference"
+      "triggerReference",
+      "isRollbackTarget"
     ],
     "domain": [
       "id",

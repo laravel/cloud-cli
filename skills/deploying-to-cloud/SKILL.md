@@ -155,6 +155,10 @@ cloud deploy {app_name} {environment} -n
 
 Watching a deployment started elsewhere (push-to-deploy, or `deploy --no-wait`)? → `cloud deploy:monitor {app_name} {environment} -n`. It waits up to `--timeout` seconds (default 300) for a deployment to be in progress, and exits non-zero if none is. Do not run it after a `deploy -n` that has already finished.
 
+Bad release? → `cloud deploy:rollback {app_name} {environment} -n --force`. Confirm with the user first. It redeploys the last successful release before the current one, with that release's build and environment variables, and waits like `deploy -n`. Database migrations are not reversed. If the error says a deployment is still in progress, wait for the deployment it names to finish, or cancel it, then try again. Do not run it again after it succeeds: a second rollback returns to the release you rolled back from. Pass `--to={deployment_id}` for a deployment whose `isRollbackTarget` is true in `cloud deployment:list {environment} --json -n`.
+
+Stop a deployment in progress? → `cloud deployment:cancel {deployment_id} -n --force`. It works until the build finishes and the release starts rolling out. After that, let it finish and roll back.
+
 Environment variables? → `echo "$VALUE" | cloud environment:variables {environment} --action=set --key=NAME -n --force` (`--action` is `append`, `set` or `delete`)
 
 New keys in the local `.env` to send up with a deploy? → `cloud deploy {app_name} {environment} -n --push-env-keys=KEY_ONE,KEY_TWO` sets them on the environment, then deploys. A key missing from `.env` fails before anything is set or deployed.

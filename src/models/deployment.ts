@@ -44,6 +44,7 @@ export const DeploymentModel: Model<Deployment, 'deployments'> = defineModel<Dep
     'hibernationWakeUpInterval',
     'trigger',
     'triggerReference',
+    'isRollbackTarget',
   ],
   defaultIncludes: [],
   mask: (deployment, reveal) => ({
@@ -100,6 +101,7 @@ export const DeploymentModel: Model<Deployment, 'deployments'> = defineModel<Dep
       hibernationWakeUpInterval: attributes?.hibernation_wake_up_interval ?? null,
       trigger: attributes?.trigger ?? null,
       triggerReference: attributes?.trigger_reference ?? null,
+      isRollbackTarget: attributes?.is_rollback_target ?? false,
     }
   },
 })
