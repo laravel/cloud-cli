@@ -260,6 +260,7 @@ describe('deploy --push-env-keys', () => {
 
     expect(run.exitCode).not.toBe(0)
     expect(run.stderr).toContain('MISSING_KEY')
+    expect(run.error?.code).toBe('validation_failed')
     expect(run.to('POST /environments/{environment}/variables')).toHaveLength(0)
     expect(run.to('POST /environments/{environment}/deployments')).toHaveLength(0)
   })

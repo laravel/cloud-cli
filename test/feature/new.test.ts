@@ -278,6 +278,14 @@ describe('new --no-interaction', () => {
     expect((run.payload as { path: string }).path).toMatch(/\/new-app$/)
   })
 
+  it('clones into a directory named after the repository when no path is given', async () => {
+    const run = await runCloud(newWith({ path: undefined }), ROUTES)
+
+    succeeded(run)
+    expect((run.payload as { path: string }).path).toMatch(/\/new-app$/)
+    expect(run.written('new-app/.cloud/config.json')).toMatchObject({ application_id: 'app-1' })
+  })
+
   it('clones the repository and points it at the new application', async () => {
     const run = await runCloud(NEW, ROUTES)
 
@@ -392,6 +400,7 @@ describe('new --no-interaction', () => {
 
     expect(run.exitCode).not.toBe(0)
     expect(run.error?.message).toContain('already exists and is not empty')
+    expect(run.error?.code).toBe('invalid_usage')
     expect(writes(run.requests)).toEqual([])
   })
 
@@ -400,6 +409,7 @@ describe('new --no-interaction', () => {
 
     expect(run.exitCode).not.toBe(0)
     expect(run.error?.message).toContain('laravel-react')
+    expect(run.error?.code).toBe('invalid_usage')
     expect(writes(run.requests)).toEqual([])
   })
 
@@ -417,6 +427,7 @@ describe('new --no-interaction', () => {
 
     expect(run.exitCode).not.toBe(0)
     expect(run.error?.message).toContain('Unknown starter kit [symfony]')
+    expect(run.error?.code).toBe('invalid_usage')
     expect(writes(run.requests)).toEqual([])
   })
 
