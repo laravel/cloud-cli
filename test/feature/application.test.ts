@@ -233,6 +233,27 @@ describe('application:create', () => {
     })
   })
 
+  it('takes the repository and its provider from the origin remote when not told', async () => {
+    const run = await runCloud(
+      ['application:create', '--name=Store', '--region=us-east-2'],
+      {
+        ...ORGANIZATION,
+        'GET /meta/regions': { data: [{ name: 'us-east-2', label: 'Ohio' }] },
+        'POST /applications': one(WITH_RELATIONS, [organization()]),
+        ...READ,
+      },
+      { repo: 'laravel/store' },
+    )
+
+    succeeded(run)
+    expect(run.to('POST /applications')[0]?.body).toEqual({
+      name: 'Store',
+      repository: 'laravel/store',
+      region: 'us-east-2',
+      source_control_provider_type: 'github',
+    })
+  })
+
   it('refuses an unknown source provider before creating anything', async () => {
     const run = await runCloud(
       [
