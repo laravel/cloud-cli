@@ -1834,7 +1834,7 @@ export interface paths {
     }
     /**
      * List Model gateway keys
-     * @description List the organization's Model gateway keys, newest first. Revoked keys are listed for 14 days after they were revoked. Include `environments` to get the environments each key is attached to. The response never includes the keys themselves. A key is returned only when it is created.
+     * @description List the organization's Model gateway keys, newest first. Revoked keys are listed for 14 days after they were revoked. Include `environments` to get the environments each key is attached to. The response never includes the keys themselves. A key is returned only when it is created or rotated.
      */
     get: operations['public.model-gateway.keys.index']
     put?: never
@@ -1858,7 +1858,7 @@ export interface paths {
     }
     /**
      * Get Model gateway key
-     * @description Get a specific Model gateway key. Keys revoked more than 14 days ago are not found. The response does not include the key itself, which is returned only when the key is created.
+     * @description Get a specific Model gateway key. Keys revoked more than 14 days ago are not found. The response does not include the key itself, which is returned only when the key is created or rotated.
      */
     get: operations['public.model-gateway.keys.show']
     put?: never
@@ -1875,6 +1875,32 @@ export interface paths {
      * @description Rename a key, change its access level or change its budget. A revoked key cannot be updated.
      */
     patch: operations['public.model-gateway.keys.update']
+    trace?: never
+  }
+  '/model-gateway/keys/{modelGatewayKey}/rotations': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Rotate a Model gateway key
+     * @description Rotate the key while keeping its ID, name, access level, budget, spend, and attached environments.
+     *     Save the new key from this response. You cannot retrieve it later.
+     *
+     *     Redeploy each attached environment to update the existing `LARAVEL_CLOUD_MODEL_GATEWAY_API_KEY` environment variable.
+     *     The previous key works until those environments redeploy and their old deployments shut down.
+     *     With no attached environments, the previous key stops working within a few minutes.
+     *     Wait for the rotation to finish before rotating again. If the key was exposed, revoke it instead.
+     */
+    post: operations['public.model-gateway.keys.rotations.store']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
     trace?: never
   }
   '/model-gateway/credits': {
@@ -1908,7 +1934,7 @@ export interface paths {
     put?: never
     /**
      * Top up Model Gateway credits
-     * @description Buy Model Gateway credits with the organization's card, and set or turn off the automatic top-up. The payment completes in the background. The credits are added once it succeeds, so `balance_cents` in the response does not include them yet. Returns `409` while an earlier top-up is still waiting on its payment. The first top-up has to be made in the Laravel Cloud dashboard, where the organization accepts the Model Gateway terms; until then this returns `422`. Until the organization builds up its payment history, top-ups are limited per billing period and the automatic top-up can't be turned on; both return `422`. If the request fails with `503`, the card may still have been charged, so check the balance before you try again.
+     * @description Buy Model Gateway credits with the organization's card, and set or turn off the automatic top-up. The payment completes in the background. The credits are added once it succeeds, so `balance_cents` in the response does not include them yet. Returns `409` while an earlier top-up is still waiting on its payment. The first top-up has to be made in the Laravel Cloud dashboard, where the organization accepts the Model Gateway terms; until then this returns `422`. A restricted, suspended, or locked organization can't top up, which also returns `422`. Until the organization builds up its payment history, top-ups are limited per billing period and the automatic top-up can't be turned on; both return `422`. If the request fails with `503`, the card may still have been charged, so check the balance before you try again.
      */
     post: operations['public.model-gateway.credits.top-ups.store']
     delete?: never
@@ -4737,8 +4763,12 @@ export interface components {
         /** @description The commands that run after the deployment goes live. */
         post_deploy_command: string | null
         start_command: string | null
-        /** @description The slugs of the build add-ons installed on the environment, such as `ffmpeg`. */
+        /** @description The names of the build add-ons installed on the environment, such as `ffmpeg`. */
         build_addons: string[]
+        /** @description The version of each installed build add-on that has versions, by add-on name, such as `{"valkey-glide": "1.3.0"}`. */
+        build_addon_versions: {
+          [key: string]: string
+        }
         uses_octane: boolean
         uses_hibernation: boolean
         hibernation_wake_up_interval: number | null
@@ -5336,7 +5366,7 @@ export interface components {
       type: 'model_gateway_keys'
       attributes?: {
         name: string
-        /** @description The key to send as a bearer token to the Model gateway. Returned only when the key is created, and it cannot be retrieved again. */
+        /** @description The key to send as a bearer token to the Model gateway. Returned only when the key is created or rotated, and it cannot be retrieved again. */
         key?: string
         /** @description The prefix every key starts with. */
         prefix: string
@@ -7745,8 +7775,14 @@ export interface components {
       deploy_command?: string | null
       /** @description The commands that run after the deployment goes live, one per line, such as `php artisan queue:restart`. A failure does not roll back the deployment. */
       post_deploy_command?: string | null
-      /** @description The slugs of the build add-ons to install, such as `ffmpeg`. Replaces the environment's add-ons, so send an empty array to remove them all. Only add-ons on the organization's plan that support the environment's language are allowed. Applies on the next deployment. */
-      build_addons?: string[]
+      /** @description The build add-ons to install. Each one is an add-on name, such as `ffmpeg`, or an object with a name and a version, such as `{"name": "valkey-glide", "version": "1.3.0"}`. An add-on given by name alone keeps its version, and a newly added one gets the newest. Replaces the environment's add-ons, so send an empty array to remove them all. Only add-ons on the organization's plan that support the environment's language are allowed. Applies on the next deployment. */
+      build_addons?: (
+        | string
+        | {
+            name: string
+            version: string
+          }
+      )[]
       /** @description The command that starts a dynamic application, e.g. `gunicorn myproject.wsgi`. Required for dynamic JavaScript, Python, Ruby, Go, Rust and Java apps; prohibited for PHP apps and static websites. */
       start_command?: string | null
       uses_vanity_domain?: boolean
@@ -7761,6 +7797,7 @@ export interface components {
       /** @description An array of the object storage buckets that should be attached to the environment. Send an empty array ([]) to detach all buckets. */
       filesystem_keys?: {
         id: string
+        /** @description The bucket's name within the environment. On Laravel PHP, Laravel Go, and Laravel Rust, this is the filesystem disk name. On other frameworks, it prefixes the variables of every bucket except the default. For example, `user-uploads` gives `USER_UPLOADS_AWS_BUCKET`. Two names cannot give the same prefix. */
         disk: string
         is_default_disk: boolean
       }[]
@@ -18074,18 +18111,31 @@ export interface operations {
           }
         }
       }
-      /** @description You already used this `Idempotency-Key` for a request with a different method, path, query string, or body. */
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
       422: {
         headers: {
           [name: string]: unknown
         }
         content: {
-          'application/json': {
-            /** @description A description of the error. */
-            message: string
-            /** @enum {string} */
-            code: 'idempotency_key_reused'
-          }
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
         }
       }
       /** @description Too many requests */
@@ -18127,6 +18177,7 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
+      422: components['responses']['ValidationException']
       /** @description Too many requests */
       429: {
         headers: {
@@ -18802,6 +18853,126 @@ export interface operations {
             /**
              * @description Error overview.
              * @example Could not update the key. Try again.
+             */
+            message: string
+          }
+        }
+      }
+    }
+  }
+  'public.model-gateway.keys.rotations.store': {
+    parameters: {
+      query?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
+      path: {
+        /** @description The model gateway key identifier */
+        modelGatewayKey: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description `ModelGatewayKeyResource` */
+      200: {
+        headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
+          [name: string]: unknown
+        }
+        content: {
+          'application/vnd.api+json': {
+            data: components['schemas']['ModelGatewayKeyResource']
+            included?: components['schemas']['EnvironmentResource'][]
+          }
+        }
+      }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+      /** @description A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response. */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+          }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
+      /** @description An error */
+      503: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /**
+             * @description Error overview.
+             * @example Could not rotate the key. The current key still works. Try again.
              */
             message: string
           }
@@ -24232,8 +24403,13 @@ export const pathsInstancesInstanceFailedJobsJobIdRetryPostResponses400ContentAp
 export const pathsInstancesInstanceFailedJobsJobIdRetryPostResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/instances/{instance}/failed-jobs/{jobId}/retry']['post']['responses']['409']['content']['application/json']['code']
 > = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
-export const pathsInstancesInstanceFailedJobsJobIdRetryPostResponses422ContentApplicationJsonCodeValues: ReadonlyArray<
-  FlattenedDeepRequired<paths>['/instances/{instance}/failed-jobs/{jobId}/retry']['post']['responses']['422']['content']['application/json']['code']
+export const pathsInstancesInstanceFailedJobsJobIdRetryPostResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/instances/{instance}/failed-jobs/{jobId}/retry']['post']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
 > = ['idempotency_key_reused']
 export const pathsFeedbackPostResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/feedback']['post']['responses']['200']['headers']['Idempotent-Replayed']
@@ -24290,6 +24466,23 @@ export const pathsModelGatewayKeysModelGatewayKeyPatchResponses409ContentApplica
 export const pathsModelGatewayKeysModelGatewayKeyPatchResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
   Extract<
     FlattenedDeepRequired<paths>['/model-gateway/keys/{modelGatewayKey}']['patch']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
+export const pathsModelGatewayKeysModelGatewayKeyRotationsPostResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/model-gateway/keys/{modelGatewayKey}/rotations']['post']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsModelGatewayKeysModelGatewayKeyRotationsPostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/model-gateway/keys/{modelGatewayKey}/rotations']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsModelGatewayKeysModelGatewayKeyRotationsPostResponses409ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/model-gateway/keys/{modelGatewayKey}/rotations']['post']['responses']['409']['content']['application/json']['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsModelGatewayKeysModelGatewayKeyRotationsPostResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/model-gateway/keys/{modelGatewayKey}/rotations']['post']['responses']['422']['content']['application/json'],
     {
       code: unknown
     }

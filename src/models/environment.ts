@@ -67,6 +67,19 @@ export const runsPhp = (environment: Environment | null | undefined): boolean =>
 export const runsLaravel = (environment: Environment | null | undefined): boolean =>
   environment?.framework == null || environment.framework === 'laravel'
 
+/**
+ * The installed build add-ons as someone would type them back into `environment:update`: a slug,
+ * or `slug:version` where the add-on has versions. Empty when there are none.
+ */
+export const buildAddonList = (environment: Environment): string =>
+  environment.buildAddons
+    .map((slug) => {
+      const version = environment.buildAddonVersions[slug]
+
+      return version === undefined ? slug : `${slug}:${version}`
+    })
+    .join(', ')
+
 const LANGUAGE_NAMES: Record<string, string> = {
   html: 'HTML',
   php: 'PHP',
@@ -126,6 +139,7 @@ export const EnvironmentModel: Model<Environment, 'environments'> = defineModel<
     'serving',
     'startCommand',
     'buildAddons',
+    'buildAddonVersions',
     'timeout',
     'shutdownTimeout',
     'color',
@@ -206,6 +220,7 @@ export const EnvironmentModel: Model<Environment, 'environments'> = defineModel<
       serving: attributes?.serving ?? null,
       startCommand: attributes?.start_command ?? null,
       buildAddons: attributes?.build_addons ?? [],
+      buildAddonVersions: attributes?.build_addon_versions ?? {},
       timeout: attributes?.timeout ?? null,
       shutdownTimeout: attributes?.shutdown_timeout ?? null,
       color: attributes?.color ?? null,
