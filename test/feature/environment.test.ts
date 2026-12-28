@@ -23,6 +23,15 @@ const ENVIRONMENT = res(
     language: 'php',
     serving: { mode: 'process', root: null },
     start_command: null,
+    build_command: 'composer install --no-dev',
+    deploy_command: 'php artisan migrate --force',
+    node_version: '22',
+    uses_octane: true,
+    uses_hibernation: true,
+    hibernation_wake_up_interval: 15,
+    uses_push_to_deploy: true,
+    uses_deploy_hook: true,
+    created_from_automation: true,
     build_addons: ['ffmpeg'],
     timeout: 30,
     shutdown_timeout: 45,
@@ -84,9 +93,21 @@ describe('environment:get', () => {
     expect(run.payload).toMatchObject({
       id: 'env-1',
       name: 'production',
+      slug: 'production',
+      status: 'running',
+      createdAt: '2026-01-02T03:04:05.000000Z',
       url: 'https://store-production.laravel.cloud',
       vanityDomain: 'store-production.laravel.cloud',
       phpMajorVersion: '8.4',
+      buildCommand: 'composer install --no-dev',
+      deployCommand: 'php artisan migrate --force',
+      nodeVersion: '22',
+      usesOctane: true,
+      usesHibernation: true,
+      hibernationWakeUpInterval: 15,
+      usesPushToDeploy: true,
+      usesDeployHook: true,
+      createdFromAutomation: true,
       color: 'orange',
       framework: 'laravel',
       language: 'php',
@@ -308,6 +329,25 @@ describe('environment:create', () => {
       branch: 'develop',
     })
     expect(run.to('GET /edge-networks')).toHaveLength(0)
+    expect(run.payload).toMatchObject({ id: 'env-1', name: 'production' })
+  })
+
+  it('names the environment and its branch after the checked-out branch when not told', async () => {
+    const run = await runCloud(
+      ['environment:create', 'app-1'],
+      {
+        ...ORGANIZATION,
+        ...READ,
+        'POST /applications/{application}/environments': one(ENVIRONMENT, [application()]),
+      },
+      { branch: 'feature-checkout' },
+    )
+
+    succeeded(run)
+    expect(run.to('POST /applications/{application}/environments')[0]?.body).toEqual({
+      name: 'feature-checkout',
+      branch: 'feature-checkout',
+    })
   })
 
   it('sends the id of an edge network named by --edge-network', async () => {
@@ -395,6 +435,7 @@ describe('environment:update', () => {
     expect(run.to('PATCH /environments/{environment}')[0]?.body).toEqual({
       build_command: 'npm run build',
     })
+    expect(run.payload).toMatchObject({ id: 'env-1', name: 'production' })
   })
 
   it('turns off purging the edge cache on deploy', async () => {
@@ -545,16 +586,55 @@ describe('environment:update', () => {
     },
   )
 
-  it.each(['', '1.5', 'soon'])('refuses --timeout=%j before sending anything', async (value) => {
-    const run = await runCloud(['environment:update', 'env-1', `--timeout=${value}`, '--force'], {
+  it.each(['', ' ', '1.5', 'soon'])(
+    'refuses --timeout=%j before sending anything',
+    async (value) => {
+      const run = await runCloud(['environment:update', 'env-1', `--timeout=${value}`, '--force'], {
+        ...ORGANIZATION,
+        ...READ,
+        'PATCH /environments/{environment}': one(ENVIRONMENT),
+      })
+
+      expect(run.exitCode).not.toBe(0)
+      expect(run.error?.message).toContain('--timeout takes a whole number')
+      expect(run.to('PATCH /environments/{environment}')).toHaveLength(0)
+    },
+  )
+
+  it('keeps a stored include-subdomains of false when the max age changes', async () => {
+    const withHsts = res('environments', 'env-1', {
+      ...ENVIRONMENT.attributes,
+      network_settings: {
+        response_headers: {
+          hsts: { max_age: 300, include_subdomains: false, preload: true },
+        },
+      },
+    })
+
+    const run = await runCloud(['environment:update', 'env-1', '--hsts-max-age=600', '--force'], {
+      ...ORGANIZATION,
+      ...READ,
+      'GET /environments/{environment}': one(withHsts, [application()]),
+      'PATCH /environments/{environment}': one(withHsts),
+    })
+
+    succeeded(run)
+    expect(run.to('PATCH /environments/{environment}')[0]?.body).toEqual({
+      response_headers_hsts: { max_age: 600, include_subdomains: false, preload: true },
+    })
+  })
+
+  it('switches the wake-up interval off with 0, as with false', async () => {
+    const run = await runCloud(['environment:update', 'env-1', '--wake-up-interval=0', '--force'], {
       ...ORGANIZATION,
       ...READ,
       'PATCH /environments/{environment}': one(ENVIRONMENT),
     })
 
-    expect(run.exitCode).not.toBe(0)
-    expect(run.error?.message).toContain('--timeout takes a whole number')
-    expect(run.to('PATCH /environments/{environment}')).toHaveLength(0)
+    succeeded(run)
+    expect(run.to('PATCH /environments/{environment}')[0]?.body).toEqual({
+      hibernation_wake_up_interval: null,
+    })
   })
 
   it('sends every HSTS setting it was given', async () => {
@@ -954,6 +1034,7 @@ describe('environment:delete', () => {
 
     succeeded(run)
     expect(run.to('DELETE /environments/{environment}')).toHaveLength(1)
+    expect(run.payload).toEqual({ message: 'Environment deleted.' })
   })
 })
 
@@ -1544,6 +1625,7 @@ describe('environment:primary-domain', () => {
 
     expect(run.exitCode).not.toBe(0)
     expect(run.stderr).toContain('Provide a domain with')
+    expect(run.error?.code).toBe('invalid_usage')
     expect(run.requests.filter((request) => request.method !== 'GET')).toHaveLength(0)
   })
 
@@ -1631,6 +1713,7 @@ describe('environment:update --bucket-keys', () => {
 
     expect(run.exitCode).not.toBe(0)
     expect(run.error?.message).toContain(message)
+    expect(run.error?.code).toBe('invalid_usage')
     expect(run.to('PATCH /environments/{environment}')).toHaveLength(0)
   })
 })

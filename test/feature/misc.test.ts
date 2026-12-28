@@ -462,6 +462,46 @@ describe('auth:token --list', () => {
     expect(run.payload).toMatchObject([{ token: '*****aaaa', organization: '' }])
   })
 
+  it('names each token by the organization that token belongs to', async () => {
+    // Each token asks on its own behalf; asking with any other credential labels them all alike.
+    const run = await runCloud(
+      ['auth:token', '--list'],
+      {
+        'GET /meta/organization': (request: RecordedRequest) =>
+          request.headers.authorization === 'Bearer cloud-token-bbbb'
+            ? one(organization({ name: 'Acme' }))
+            : request.headers.authorization === 'Bearer cloud-token-aaaa'
+              ? one(organization())
+              : { status: 401, body: { message: 'Unauthenticated.' } },
+      },
+      { tokens: ['cloud-token-aaaa', 'cloud-token-bbbb'] },
+    )
+
+    succeeded(run)
+    expect(run.payload).toMatchObject([
+      { token: '*****aaaa', organization: 'Laravel' },
+      { token: '*****bbbb', organization: 'Acme' },
+    ])
+  })
+
+  it('lists the LARAVEL_CLOUD_TOKEN variable, which outranks the file', async () => {
+    // No `tokens`, so the harness sets the variable and stores nothing.
+    const run = await runCloud(['auth:token', '--list'], ORGANIZATION)
+
+    succeeded(run)
+    expect(run.payload).toEqual([
+      { token: '*****oken', organization: 'Laravel', source: 'LARAVEL_CLOUD_TOKEN' },
+    ])
+  })
+
+  it('refuses when there is no token anywhere, before asking about any', async () => {
+    const run = await runCloud(['auth:token', '--list'], ORGANIZATION, { tokens: [] })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain('No API tokens found')
+    expect(run.requests).toEqual([])
+  })
+
   it('shows the whole token with --show-sensitive', async () => {
     const run = await runCloud(['auth:token', '--list', '--show-sensitive'], ORGANIZATION, {
       tokens: ['cloud-token-aaaa'],
@@ -566,6 +606,39 @@ describe('auth:token --add and --remove', () => {
     succeeded(run)
     expect(run.config()).toMatchObject({ api_tokens: ['cloud-token-bbbb'] })
     expect(run.payload).toEqual({ message: 'API token removed' })
+  })
+
+  it('refuses a blank token rather than saving it', async () => {
+    const run = await runCloud(['auth:token', '--add', '--token=   '], ORGANIZATION, {
+      tokens: [],
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain('No API token given')
+    expect(run.config()).toEqual({ api_tokens: [] })
+  })
+
+  it('refuses headless to remove with no token named, and keeps them all', async () => {
+    const run = await runCloud(['auth:token', '--remove'], ORGANIZATION, {
+      tokens: ['cloud-token-aaaa'],
+    })
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain('No API token given')
+    expect(run.config()).toEqual({ api_tokens: ['cloud-token-aaaa'] })
+  })
+
+  it('refuses to remove when nothing is saved', async () => {
+    const run = await runCloud(
+      ['auth:token', '--remove', '--token=cloud-token-aaaa'],
+      ORGANIZATION,
+      {
+        tokens: [],
+      },
+    )
+
+    expect(run.exitCode).not.toBe(0)
+    expect(run.error?.message).toContain('No API tokens to remove')
   })
 
   it('refuses to remove a token that is not saved, and keeps the rest', async () => {

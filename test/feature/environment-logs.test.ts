@@ -245,6 +245,7 @@ describe('environment:logs filters', () => {
 
     expect(run.exitCode).not.toBe(0)
     expect(run.error?.message).toContain('exception')
+    expect(run.error?.code).toBe('invalid_usage')
     expect(run.requests).toHaveLength(0)
   })
 })

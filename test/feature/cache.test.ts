@@ -494,6 +494,20 @@ describe('cache:update', () => {
     expect(off.to('PATCH /caches/{cache}')[0]?.body).toEqual({ uses_hibernation: false })
   })
 
+  it.each(['-1', '61'])(
+    'refuses a scale-to-zero delay of %s minutes, outside what a cache takes',
+    async (minutes) => {
+      const run = await runCloud(
+        ['cache:update', 'cache-1', `--scale-to-zero=${minutes}`, '--force'],
+        { ...ORGANIZATION, ...TYPES, ...READ, 'PATCH /caches/{cache}': one(CACHE) },
+      )
+
+      expect(run.exitCode).not.toBe(0)
+      expect(run.error?.message).toContain('between 1 and 60')
+      expect(run.to('PATCH /caches/{cache}')).toHaveLength(0)
+    },
+  )
+
   it('refuses a scale-to-zero delay it cannot read as minutes', async () => {
     const run = await runCloud(['cache:update', 'cache-1', '--scale-to-zero=true', '--force'], {
       ...ORGANIZATION,

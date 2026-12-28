@@ -69,6 +69,47 @@ describe('background-process:get', () => {
     })
   })
 
+  it('reads settings stored as real booleans and numbers, and the scaling strategy', async () => {
+    const stored = (config: Record<string, unknown>) =>
+      res(
+        'backgroundProcesses',
+        'process-1',
+        {
+          ...PROCESS.attributes,
+          strategy_type: 'queue_size',
+          strategy_threshold: 50,
+          config,
+        },
+        { instance: rel('instances', 'inst-1') },
+      )
+
+    const on = await runCloud(['background-process:get', 'process-1'], {
+      ...ORGANIZATION,
+      ...READ,
+      'GET /background-processes/{backgroundProcess}': one(
+        stored({ force: true, sleep: 3, backoff: 5, rest: 1 }),
+        [INSTANCE],
+      ),
+    })
+    const off = await runCloud(['background-process:get', 'process-1'], {
+      ...ORGANIZATION,
+      ...READ,
+      'GET /background-processes/{backgroundProcess}': one(stored({ force: 0 }), [INSTANCE]),
+    })
+
+    succeeded(on)
+    expect(on.payload).toMatchObject({
+      force: true,
+      sleep: 3,
+      backoff: 5,
+      rest: 1,
+      strategyType: 'queue_size',
+      strategyThreshold: 50,
+    })
+    succeeded(off)
+    expect(off.payload).toMatchObject({ force: false })
+  })
+
   it('reads a false setting stored as a string, and a blank number as absent', async () => {
     const stored = res(
       'backgroundProcesses',
@@ -192,7 +233,7 @@ describe('background-process:update', () => {
     })
 
     succeeded(run)
-    expect(run.to('PATCH /background-processes/{backgroundProcess}')[0]?.body).toMatchObject({
+    expect(run.to('PATCH /background-processes/{backgroundProcess}')[0]?.body).toEqual({
       config: { tries: 5 },
     })
     expect(run.to('PATCH /background-processes/{backgroundProcess}')[0]?.path).toBe(
@@ -278,6 +319,10 @@ describe('background-process:update --type', () => {
 
   it('leaves the type out when it is not changing', async () => {
     expect(await update(WORKER, ['--type=worker', '--processes=3'])).toEqual({ processes: 3 })
+  })
+
+  it('sends a worker switch as a boolean', async () => {
+    expect(await update(WORKER, ['--run-in-maintenance=true'])).toEqual({ config: { force: true } })
   })
 
   it('never sends a command it was not given', async () => {

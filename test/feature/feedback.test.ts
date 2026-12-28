@@ -42,6 +42,7 @@ describe('feedback', () => {
 
     expect(run.exitCode).not.toBe(0)
     expect(run.error?.message).toContain('--type must be one of: feedback, question')
+    expect(run.error?.code).toBe('invalid_usage')
     expect(run.to('POST /feedback')).toHaveLength(0)
   })
 

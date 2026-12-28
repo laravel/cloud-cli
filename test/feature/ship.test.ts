@@ -128,6 +128,37 @@ describe('ship --no-interaction', () => {
     })
   })
 
+  it('names the application after the repository, in the region already in use, when not told', async () => {
+    const elsewhere = res('applications', 'app-2', {
+      ...APPLICATION.attributes,
+      region: 'eu-west-1',
+      repository: { full_name: 'laravel/blog', default_branch: 'main' },
+    })
+
+    const run = await runCloud(
+      ['ship'],
+      { ...ROUTES, 'GET /applications': many([elsewhere], [organization()]) },
+      { repo: 'laravel/store' },
+    )
+
+    succeeded(run)
+    expect(run.to('POST /applications')[0]?.body).toEqual({
+      name: 'store',
+      repository: 'laravel/store',
+      region: 'eu-west-1',
+      source_control_provider_type: 'github',
+    })
+  })
+
+  it('sends the root directory without its trailing slashes', async () => {
+    const run = await runCloud([...SHIP, '--root-directory=apps/api//'], ROUTES, {
+      repo: 'laravel/store',
+    })
+
+    succeeded(run)
+    expect(run.to('POST /applications')[0]?.body).toMatchObject({ root_directory: 'apps/api' })
+  })
+
   it('sends the build command and dedicated cluster', async () => {
     const run = await runCloud(
       [...SHIP, '--build-command=npm run build', '--cluster=cluster-1'],

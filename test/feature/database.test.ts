@@ -168,6 +168,22 @@ describe('database-cluster:get', () => {
     expect(run.payload).toMatchObject({ id: 'db-1', clusterId: 'cluster-1' })
   })
 
+  it.each([
+    [true, true],
+    [1, true],
+    [0, false],
+  ])('reads point-in-time support sent as %j', async (sent, read) => {
+    const run = await runCloud(['database-cluster:get', 'db-1'], {
+      ...ORGANIZATION,
+      'GET /databases/clusters/{database}': one(
+        res('databases', 'db-1', { ...CLUSTER.attributes, supports_pitr: sent }),
+      ),
+    })
+
+    succeeded(run)
+    expect(run.payload).toMatchObject({ supportsPitr: read })
+  })
+
   it('reads point-in-time support, which the API has sent as a string', async () => {
     const neon = res('databases', 'db-1', {
       ...CLUSTER.attributes,
@@ -481,6 +497,7 @@ describe('database-cluster:update', () => {
     expect(run.to('PATCH /databases/clusters/{database}')[0]?.body).toEqual({
       config: { size: 'mysql-flex-512mb', storage: 20, retention_days: 7 },
     })
+    expect(run.payload).toMatchObject({ id: 'db-1', name: 'primary' })
   })
 
   const updating = (cluster: typeof CLUSTER, ...flags: string[]) =>
@@ -817,6 +834,31 @@ describe('the database list and delete siblings', () => {
 
     succeeded(run)
     expect(run.to('DELETE /databases/clusters/{database}')).toHaveLength(2)
+    expect(run.payload).toEqual({ message: 'Database cluster deleted.' })
+  }, 20_000)
+
+  it('waits out "please wait" on a schema delete too, rather than failing the cluster delete', async () => {
+    let attempts = 0
+
+    const run = await runCloud(['database-cluster:delete', 'db-1', '--force'], {
+      ...ORGANIZATION,
+      ...READ,
+      'DELETE /databases/clusters/{database}/databases/{schema}': () =>
+        ++attempts === 1
+          ? {
+              status: 422,
+              body: {
+                message: 'Please wait a few seconds before deleting the database.',
+                errors: { global: ['Please wait a few seconds before deleting the database.'] },
+              },
+            }
+          : { status: 204 },
+      'DELETE /databases/clusters/{database}': { status: 204 },
+    })
+
+    succeeded(run)
+    expect(attempts).toBeGreaterThan(1)
+    expect(run.to('DELETE /databases/clusters/{database}')).toHaveLength(1)
     expect(run.payload).toEqual({ message: 'Database cluster deleted.' })
   }, 20_000)
 })
