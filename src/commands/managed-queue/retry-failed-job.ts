@@ -36,6 +36,10 @@ export default class ManagedQueueFailedJobRetry extends CloudCommand {
     // `argv` puts a job ID piped on stdin ahead of the instance, so the first one comes from `args`.
     const given = failedJobIdsFrom([args.jobs, ...argv.slice(2)])
 
+    if (given.length === 0 && !this.isInteractive) {
+      throw new CloudError('Provide one or more job IDs.')
+    }
+
     const instance = await resolveInstance(context, args.instance, { type: 'managed_queue' })
     const jobIds = given.length === 0 ? await this.selectFailedJobs(ui, client, instance.id) : given
 
@@ -76,10 +80,6 @@ export default class ManagedQueueFailedJobRetry extends CloudCommand {
 
     if (jobs.length === 0) {
       throw new CloudError('No failed jobs found.')
-    }
-
-    if (!this.isInteractive) {
-      throw new CloudError('No failed jobs found. Provide a job ID.')
     }
 
     return [

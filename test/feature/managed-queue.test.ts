@@ -461,4 +461,16 @@ describe('managed-queue:retry-failed-job with job IDs', () => {
     succeeded(run)
     expect(retried(run)).toEqual(['job-1', 'job-2'])
   })
+
+  it.each([
+    ['no job IDs', []],
+    ['only separators', [',']],
+  ])('asks for job IDs before fetching anything, given %s', async (_, args) => {
+    const run = await runCloud(['managed-queue:retry-failed-job', 'inst-mq1', ...args], routes)
+
+    expect(run.exitCode).toBe(1)
+    expect(run.error).toMatchObject({ message: 'Provide one or more job IDs.' })
+    expect(run.to('GET /instances/{instance}/failed-jobs')).toHaveLength(0)
+    expect(retried(run)).toEqual([])
+  })
 })
