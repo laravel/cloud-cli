@@ -107,6 +107,18 @@ describe('secret:create', () => {
     expect(run.to('POST /secrets')).toHaveLength(0)
   })
 
+  it('sends no notes as null rather than an empty string', async () => {
+    const run = await runCloud(['secret:create', '--name=SIGNING_KEY', '--value=hunter2'], {
+      ...ORGANIZATION,
+      ...READ,
+      'GET /secrets/public-key': PUBLIC_KEY,
+      'POST /secrets': one(SECRET),
+    })
+
+    succeeded(run)
+    expect(run.to('POST /secrets')[0]?.body).toMatchObject({ key: 'SIGNING_KEY', notes: null })
+  })
+
   it('refuses --value with --value-stdin', async () => {
     const run = await runCloud(
       ['secret:create', '--name=SIGNING_KEY', '--value=hunter2', '--value-stdin'],
@@ -134,6 +146,66 @@ describe('secret:update', () => {
       key: 'SIGNING_KEY',
       notes: 'Rotated again',
     })
+    expect(run.payload).toMatchObject({ id: 'scrt-1', key: 'SIGNING_KEY' })
+  })
+
+  it('seals a new value beside a new name', async () => {
+    const run = await runCloud(
+      ['secret:update', 'scrt-1', '--name=SIGNING_SECRET', '--value=hunter2', '--force'],
+      {
+        ...ORGANIZATION,
+        ...READ,
+        'GET /secrets/public-key': PUBLIC_KEY,
+        'PATCH /secrets/{secret}': one(SECRET),
+      },
+    )
+
+    succeeded(run)
+
+    const body = run.to('PATCH /secrets/{secret}')[0]?.body as Record<string, unknown>
+
+    expect(body).toEqual({
+      key: 'SIGNING_SECRET',
+      key_pair_id: 'key-1',
+      value: expect.any(String),
+    })
+    expect(JSON.stringify(body)).not.toContain('hunter2')
+  })
+
+  it('waits for a slow writer when told the new value is coming on STDIN', async () => {
+    const run = await runCloud(
+      ['secret:update', 'scrt-1', '--value-stdin', '--force'],
+      {
+        ...ORGANIZATION,
+        ...READ,
+        'GET /secrets/public-key': PUBLIC_KEY,
+        'PATCH /secrets/{secret}': one(SECRET),
+      },
+      { stdin: 'hunter2\n', stdinAfter: 2500 },
+    )
+
+    succeeded(run)
+
+    const body = run.to('PATCH /secrets/{secret}')[0]?.body as Record<string, unknown>
+
+    expect(body).toEqual({ key: 'SIGNING_KEY', key_pair_id: 'key-1', value: expect.any(String) })
+    expect(JSON.stringify(body)).not.toContain('hunter2')
+  }, 10_000)
+
+  it('keeps the new value out of a headless rejection, which lands in CI logs', async () => {
+    const run = await runCloud(['secret:update', 'scrt-1', '--value=hunter2', '--force'], {
+      ...ORGANIZATION,
+      ...READ,
+      'GET /secrets/public-key': PUBLIC_KEY,
+      'PATCH /secrets/{secret}': {
+        status: 422,
+        body: { message: 'The value is invalid.', errors: { value: ['The value is invalid.'] } },
+      },
+    })
+
+    expect(run.exitCode).toBe(5)
+    expect(run.stderr).toContain('The value is invalid')
+    expect(run.stderr).not.toContain('hunter2')
   })
 })
 
@@ -147,6 +219,7 @@ describe('secret:delete', () => {
 
     succeeded(run)
     expect(run.to('DELETE /secrets/{secret}')).toHaveLength(1)
+    expect(run.payload).toEqual({ message: 'Secret deleted.' })
   })
 })
 
