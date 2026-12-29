@@ -748,10 +748,7 @@ so it goes quiet when upstream fixes them:
 6. The Model gateway top-up answers `202` with the credits, not a bare `200` object, and its
    `threshold_cents` is required only with `auto_top_up`.
 7. The Model gateway key `GET`s lost `include`, though the list still says to include
-   `environments` and both answers still carry them; `include=environments` is restored. The
-   WebSocket application list lost every parameter when the exporter timed out on it:
-   `include=server` is restored, and any `{name}` in a path template that an operation doesn't
-   declare is added as a required string.
+   `environments` and both answers still carry them; `include=environments` is restored.
 8. Some answers lost their body. Writes that declare a bare `object` (bucket keys, restores,
    snapshots, environments) get their JSON:API document back from `RESOURCE_RESPONSES`; the
    environment logs, typed as an array of strings with no `meta`, get `NormalizedLogResource` and

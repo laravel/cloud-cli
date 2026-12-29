@@ -21,7 +21,6 @@ const fixes = {
   responses: [],
   namedEnums: [],
   includes: [],
-  pathParameters: [],
 }
 
 const resolveRef = (ref) => {
@@ -385,25 +384,15 @@ const restoreLogsResponse = () => {
 }
 
 /**
- * Query `include`s an operation lost from the export though the API still honors them.
- *
  * The Model gateway key routes stopped declaring `include` when they joined the export, though
  * the list's own description still says to include `environments`, both answers still declare
  * `included` environments, and the resource keeps its `environments` relationship. Without it the
  * typed client refuses the one way to learn which environments a key is attached to.
- *
- * The WebSocket application list lost every parameter when the exporter timed out on it (its
- * description says so: "Cannot generate request documentation"). Its answer still declares
- * `included` servers, and `include=server` is how an application's cluster is known.
  */
-const RESTORED_INCLUDES = {
-  '/model-gateway/keys': ['environments'],
-  '/model-gateway/keys/{modelGatewayKey}': ['environments'],
-  '/websocket-servers/{websocketServer}/applications': ['server'],
-}
+const KEY_INCLUDES = ['/model-gateway/keys', '/model-gateway/keys/{modelGatewayKey}']
 
-const restoreIncludes = () => {
-  for (const [path, values] of Object.entries(RESTORED_INCLUDES)) {
+const restoreKeyIncludes = () => {
+  for (const path of KEY_INCLUDES) {
     const operation = spec.paths?.[path]?.get
 
     if (operation === undefined) {
@@ -419,47 +408,12 @@ const restoreIncludes = () => {
     parameters.push({
       name: 'include',
       in: 'query',
-      schema: { type: 'array', items: { type: 'string', enum: values } },
+      schema: { type: 'array', items: { type: 'string', enum: ['environments'] } },
       explode: false,
     })
-    fixes.includes.push(`GET ${path}: restored include=${values.join(',')}`)
+    fixes.includes.push(`GET ${path}: restored include=environments`)
   }
 }
-
-/**
- * Every `{name}` in a path template is a required path parameter, but an operation the exporter
- * gave up on declares none. Without them the typed client has nowhere to put the identifier, so
- * declare each missing one the way the spec declares the rest: a required string.
- */
-const declareTemplateParameters = () => {
-  for (const [path, item] of Object.entries(spec.paths ?? {})) {
-    const names = [...path.matchAll(/\{([^}]+)\}/g)].map((match) => match[1])
-
-    for (const [method, operation] of Object.entries(item)) {
-      if (!METHODS.has(method)) {
-        continue
-      }
-
-      const parameters = (operation.parameters ??= [])
-      const declared = new Set(
-        [...(item.parameters ?? []), ...parameters]
-          .filter((p) => p.in === 'path')
-          .map((p) => p.name),
-      )
-      const missing = names.filter((name) => !declared.has(name))
-
-      for (const name of missing) {
-        parameters.unshift({ name, in: 'path', required: true, schema: { type: 'string' } })
-      }
-
-      if (missing.length > 0) {
-        fixes.pathParameters.push(`${method.toUpperCase()} ${path}: declared ${missing.join(', ')}`)
-      }
-    }
-  }
-}
-
-const METHODS = new Set(['get', 'post', 'put', 'patch', 'delete'])
 
 /**
  * Every list endpoint answers with a Laravel paginator — `links`, `meta.current_page`,
@@ -553,8 +507,7 @@ addPageParameters()
 restoreResourceResponses()
 restoreTopUpResponse()
 restoreLogsResponse()
-declareTemplateParameters()
-restoreIncludes()
+restoreKeyIncludes()
 nameParameterEnums()
 
 writeFileSync(OUT, `${JSON.stringify(spec, null, 2)}\n`)

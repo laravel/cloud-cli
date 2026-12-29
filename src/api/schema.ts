@@ -2449,7 +2449,7 @@ export interface paths {
     }
     /**
      * List WebSocket applications
-     * @description Get a list of all applications for a specific WebSocket cluster.⚠️ Cannot generate request documentation: Still running app/Http/Controllers/Api/ScrambleController.php:25 after 27 seconds, so the request was stopped before Lambda's timeout.
+     * @description Get a list of all applications for a specific WebSocket cluster.
      */
     get: operations['public.websocket-servers.applications.index']
     put?: never
@@ -22001,12 +22001,13 @@ export interface operations {
   'public.websocket-servers.applications.index': {
     parameters: {
       query?: {
+        include?: 'server'[]
         page?: number
         per_page?: number
-        include?: 'server'[]
       }
       header?: never
       path: {
+        /** @description The websocket server identifier */
         websocketServer: string
       }
       cookie?: never
@@ -22051,6 +22052,7 @@ export interface operations {
         }
       }
       403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
       /** @description Too many requests */
       429: {
         headers: {

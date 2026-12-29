@@ -26482,9 +26482,32 @@
     "\/websocket-servers\/{websocketServer}\/applications": {
       "get": {
         "operationId": "public.websocket-servers.applications.index",
-        "description": "Get a list of all applications for a specific WebSocket cluster.\u26a0\ufe0f Cannot generate request documentation: Still running app\/Http\/Controllers\/Api\/ScrambleController.php:25 after 27 seconds, so the request was stopped before Lambda's timeout.",
+        "description": "Get a list of all applications for a specific WebSocket cluster.",
         "summary": "List WebSocket applications",
         "tags": ["WebSocket Applications"],
+        "parameters": [
+          {
+            "name": "websocketServer",
+            "in": "path",
+            "required": true,
+            "description": "The websocket server identifier",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "include",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": ["server"]
+              }
+            },
+            "explode": false
+          }
+        ],
         "responses": {
           "200": {
             "description": "Paginated set of `WebsocketApplicationResource`",
@@ -26609,6 +26632,9 @@
                 }
               }
             }
+          },
+          "404": {
+            "$ref": "#\/components\/responses\/ModelNotFoundException"
           },
           "403": {
             "$ref": "#\/components\/responses\/AuthorizationException"
