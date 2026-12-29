@@ -861,6 +861,46 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/deployments/{deployment}/cancel': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Cancel deployment
+     * @description Cancel a deployment that is pending or building. Canceling a deployment that is already canceled succeeds and changes nothing. Once its status starts with `deployment.`, the release is already rolling out and the deployment can no longer be canceled. To undo it, wait for it to finish and roll the environment back.
+     */
+    post: operations['public.deployments.cancel']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/deployments/{deployment}/rollback': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Roll back to deployment
+     * @description Roll the environment back to this deployment, which must have `is_rollback_target` set to true. This starts a new deployment that reuses this deployment's build, environment variables, and secrets, and returns the new deployment. Database migrations are not reversed. If another deployment is queued, pending, or running, wait for it to finish or cancel it first.
+     */
+    post: operations['public.deployments.rollback']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/queued-deployments/{queuedDeployment}': {
     parameters: {
       query?: never
@@ -871,13 +911,34 @@ export interface paths {
     /**
      * Get queued deployment
      * @description Get a deployment requested while the environment's resources were still provisioning. A
-     *     `pending` queued deployment is still waiting and a `cancelled` one was replaced by a newer
-     *     request. For a `promoted` one, the `deployment` relationship is the deployment it started;
-     *     for a `failed` or `expired` one, it is the failed deployment recorded in its place.
+     *     `pending` queued deployment is still waiting and a `cancelled` one was canceled or
+     *     replaced by a newer request. For a `promoted` one, the `deployment` relationship is the
+     *     deployment it started; for a `failed` or `expired` one, it is the failed deployment recorded
+     *     in its place.
      */
     get: operations['public.queued-deployments.show']
     put?: never
     post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/queued-deployments/{queuedDeployment}/cancel': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Cancel queued deployment
+     * @description Cancel a `pending` queued deployment, so it does not start once the environment's resources are ready. Canceling a queued deployment that is already `cancelled` succeeds and changes nothing. If it was already `promoted`, cancel the deployment it started instead.
+     */
+    post: operations['public.queued-deployments.cancel']
     delete?: never
     options?: never
     head?: never
@@ -1278,7 +1339,7 @@ export interface paths {
     put?: never
     /**
      * Stop environment
-     * @description Stop an environment. An environment cannot be stopped while a deployment is in progress, so wait for the deployment to finish, or cancel it in the dashboard, before stopping the environment.
+     * @description Stop an environment. An environment cannot be stopped while a deployment is in progress, so wait for the deployment to finish, or cancel it, before stopping the environment.
      */
     post: operations['public.environments.stop']
     delete?: never
@@ -3746,6 +3807,8 @@ export interface components {
         trigger: components['schemas']['DeploymentTrigger'] | null
         /** @description What a deployment Laravel Cloud started addresses, such as the CVE a patch fixes. Null when `trigger` is null. */
         trigger_reference: string | null
+        /** @description Whether you can roll the environment back to this deployment. */
+        is_rollback_target: boolean
       }
       relationships?: {
         environment?: {
@@ -13293,6 +13356,224 @@ export interface operations {
       }
     }
   }
+  'public.deployments.cancel': {
+    parameters: {
+      query?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
+      path: {
+        /** @description The deployment identifier */
+        deployment: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description `DeploymentResource` */
+      200: {
+        headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
+          [name: string]: unknown
+        }
+        content: {
+          'application/vnd.api+json': {
+            data: components['schemas']['DeploymentResource']
+            included?: (
+              | components['schemas']['EnvironmentResource']
+              | components['schemas']['UserResource']
+            )[]
+          }
+        }
+      }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+      /**
+       * @description The deployment is already rolling out or has finished, or Laravel Cloud is processing the environment's deployments.
+       *
+       *     A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response.
+       */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | string
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+              }
+        }
+      }
+      /** @description You already used this `Idempotency-Key` for a request with a different method, path, query string, or body. */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_reused'
+          }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
+    }
+  }
+  'public.deployments.rollback': {
+    parameters: {
+      query?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
+      path: {
+        /** @description The deployment identifier */
+        deployment: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description `DeploymentResource` */
+      201: {
+        headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
+          [name: string]: unknown
+        }
+        content: {
+          'application/vnd.api+json': {
+            data: components['schemas']['DeploymentResource']
+            included?: (
+              | components['schemas']['EnvironmentResource']
+              | components['schemas']['UserResource']
+            )[]
+          }
+        }
+      }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+      /**
+       * @description Another deployment is queued, pending, or running for the environment.
+       *
+       *     A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response.
+       */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Error overview. */
+                message: string
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+              }
+        }
+      }
+      /**
+       * @description Validation error
+       *
+       *     You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.
+       */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | {
+                /** @description Errors overview. */
+                message: string
+                /** @description A detailed description of each field that failed validation. */
+                errors: {
+                  [key: string]: string[]
+                }
+              }
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_reused'
+              }
+        }
+      }
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
+    }
+  }
   'public.queued-deployments.show': {
     parameters: {
       query?: {
@@ -13325,6 +13606,108 @@ export interface operations {
       }
       403: components['responses']['AuthorizationException']
       404: components['responses']['ModelNotFoundException']
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description Error overview. */
+            message: string
+          }
+        }
+      }
+    }
+  }
+  'public.queued-deployments.cancel': {
+    parameters: {
+      query?: never
+      header?: {
+        /**
+         * @description A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https://laravel.com/cloud/docs/api/idempotency).
+         * @example 3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b
+         */
+        'Idempotency-Key'?: string
+      }
+      path: {
+        /** @description The queued deployment identifier */
+        queuedDeployment: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description `QueuedDeploymentResource` */
+      200: {
+        headers: {
+          /** @description Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`. */
+          'Idempotent-Replayed'?: 'true'
+          [name: string]: unknown
+        }
+        content: {
+          'application/vnd.api+json': {
+            data: components['schemas']['QueuedDeploymentResource']
+            included?: (
+              | components['schemas']['EnvironmentResource']
+              | components['schemas']['UserResource']
+              | components['schemas']['DeploymentResource']
+            )[]
+          }
+        }
+      }
+      /** @description The `Idempotency-Key` header is empty or longer than 255 characters. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_invalid'
+          }
+        }
+      }
+      403: components['responses']['AuthorizationException']
+      404: components['responses']['ModelNotFoundException']
+      /**
+       * @description The queued deployment is starting, or is no longer waiting to start.
+       *
+       *     A request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response.
+       */
+      409: {
+        headers: {
+          /** @description The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code. */
+          'Retry-After'?: number
+          [name: string]: unknown
+        }
+        content: {
+          'application/json':
+            | string
+            | {
+                /** @description A description of the error. */
+                message: string
+                /** @enum {string} */
+                code: 'idempotency_key_in_use' | 'idempotency_key_response_unavailable'
+              }
+        }
+      }
+      /** @description You already used this `Idempotency-Key` for a request with a different method, path, query string, or body. */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** @description A description of the error. */
+            message: string
+            /** @enum {string} */
+            code: 'idempotency_key_reused'
+          }
+        }
+      }
       /** @description Too many requests */
       429: {
         headers: {
@@ -23869,9 +24252,65 @@ export const pathsEnvironmentsEnvironmentQueuedDeploymentsGetParametersQueryIncl
 export const pathsDeploymentsDeploymentGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/deployments/{deployment}']['get']['parameters']['query']['include']
 > = ['environment', 'initiator']
+export const pathsDeploymentsDeploymentCancelPostResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/deployments/{deployment}/cancel']['post']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsDeploymentsDeploymentCancelPostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/deployments/{deployment}/cancel']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsDeploymentsDeploymentCancelPostResponses409ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/deployments/{deployment}/cancel']['post']['responses']['409']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsDeploymentsDeploymentCancelPostResponses422ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/deployments/{deployment}/cancel']['post']['responses']['422']['content']['application/json']['code']
+> = ['idempotency_key_reused']
+export const pathsDeploymentsDeploymentRollbackPostResponses201HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/deployments/{deployment}/rollback']['post']['responses']['201']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsDeploymentsDeploymentRollbackPostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/deployments/{deployment}/rollback']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsDeploymentsDeploymentRollbackPostResponses409ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/deployments/{deployment}/rollback']['post']['responses']['409']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsDeploymentsDeploymentRollbackPostResponses422ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/deployments/{deployment}/rollback']['post']['responses']['422']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_reused']
 export const pathsQueuedDeploymentsQueuedDeploymentGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/queued-deployments/{queuedDeployment}']['get']['parameters']['query']['include']
 > = ['environment', 'initiator', 'deployment']
+export const pathsQueuedDeploymentsQueuedDeploymentCancelPostResponses200HeadersIdempotentReplayedValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/queued-deployments/{queuedDeployment}/cancel']['post']['responses']['200']['headers']['Idempotent-Replayed']
+> = ['true']
+export const pathsQueuedDeploymentsQueuedDeploymentCancelPostResponses400ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/queued-deployments/{queuedDeployment}/cancel']['post']['responses']['400']['content']['application/json']['code']
+> = ['idempotency_key_invalid']
+export const pathsQueuedDeploymentsQueuedDeploymentCancelPostResponses409ContentApplicationJsonOneOf1CodeValues: ReadonlyArray<
+  Extract<
+    FlattenedDeepRequired<paths>['/queued-deployments/{queuedDeployment}/cancel']['post']['responses']['409']['content']['application/json'],
+    {
+      code: unknown
+    }
+  >['code']
+> = ['idempotency_key_in_use', 'idempotency_key_response_unavailable']
+export const pathsQueuedDeploymentsQueuedDeploymentCancelPostResponses422ContentApplicationJsonCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<paths>['/queued-deployments/{queuedDeployment}/cancel']['post']['responses']['422']['content']['application/json']['code']
+> = ['idempotency_key_reused']
 export const pathsEnvironmentsEnvironmentDomainsGetParametersQueryIncludeValues: ReadonlyArray<
   FlattenedDeepRequired<paths>['/environments/{environment}/domains']['get']['parameters']['query']['include']
 > = ['environment']

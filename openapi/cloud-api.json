@@ -9623,10 +9623,389 @@
         }
       }
     },
+    "\/deployments\/{deployment}\/cancel": {
+      "post": {
+        "operationId": "public.deployments.cancel",
+        "description": "Cancel a deployment that is pending or building. Canceling a deployment that is already canceled succeeds and changes nothing. Once its status starts with `deployment.`, the release is already rolling out and the deployment can no longer be canceled. To undo it, wait for it to finish and roll the environment back.",
+        "summary": "Cancel deployment",
+        "tags": ["Deployments"],
+        "parameters": [
+          {
+            "name": "deployment",
+            "in": "path",
+            "required": true,
+            "description": "The deployment identifier",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https:\/\/laravel.com\/cloud\/docs\/api\/idempotency).",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "example": "3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`DeploymentResource`",
+            "content": {
+              "application\/vnd.api+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#\/components\/schemas\/DeploymentResource"
+                    },
+                    "included": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "$ref": "#\/components\/schemas\/EnvironmentResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/UserResource"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "required": ["data"]
+                }
+              }
+            },
+            "headers": {
+              "Idempotent-Replayed": {
+                "description": "Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`.",
+                "schema": {
+                  "type": "string",
+                  "enum": ["true"]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application\/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "Error overview."
+                    }
+                  },
+                  "required": ["message"]
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#\/components\/responses\/ModelNotFoundException"
+          },
+          "403": {
+            "$ref": "#\/components\/responses\/AuthorizationException"
+          },
+          "409": {
+            "description": "The deployment is already rolling out or has finished, or Laravel Cloud is processing the environment's deployments.\n\nA request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response.",
+            "content": {
+              "application\/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "type": "string",
+                          "description": "A description of the error."
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": ["idempotency_key_in_use", "idempotency_key_response_unavailable"]
+                        }
+                      },
+                      "required": ["message", "code"]
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The `Idempotency-Key` header is empty or longer than 255 characters.",
+            "content": {
+              "application\/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "A description of the error."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": ["idempotency_key_invalid"]
+                    }
+                  },
+                  "required": ["message", "code"]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.",
+            "content": {
+              "application\/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "A description of the error."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": ["idempotency_key_reused"]
+                    }
+                  },
+                  "required": ["message", "code"]
+                }
+              }
+            }
+          }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `deployment.cancel`\n<\/Callout>"
+        }
+      }
+    },
+    "\/deployments\/{deployment}\/rollback": {
+      "post": {
+        "operationId": "public.deployments.rollback",
+        "description": "Roll the environment back to this deployment, which must have `is_rollback_target` set to true. This starts a new deployment that reuses this deployment's build, environment variables, and secrets, and returns the new deployment. Database migrations are not reversed. If another deployment is queued, pending, or running, wait for it to finish or cancel it first.",
+        "summary": "Roll back to deployment",
+        "tags": ["Deployments"],
+        "parameters": [
+          {
+            "name": "deployment",
+            "in": "path",
+            "required": true,
+            "description": "The deployment identifier",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https:\/\/laravel.com\/cloud\/docs\/api\/idempotency).",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "example": "3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "`DeploymentResource`",
+            "content": {
+              "application\/vnd.api+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#\/components\/schemas\/DeploymentResource"
+                    },
+                    "included": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "$ref": "#\/components\/schemas\/EnvironmentResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/UserResource"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "required": ["data"]
+                }
+              }
+            },
+            "headers": {
+              "Idempotent-Replayed": {
+                "description": "Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`.",
+                "schema": {
+                  "type": "string",
+                  "enum": ["true"]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Another deployment is queued, pending, or running for the environment.\n\nA request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response.",
+            "content": {
+              "application\/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "type": "string",
+                          "description": "Error overview."
+                        }
+                      },
+                      "required": ["message"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "type": "string",
+                          "description": "A description of the error."
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": ["idempotency_key_in_use", "idempotency_key_response_unavailable"]
+                        }
+                      },
+                      "required": ["message", "code"]
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application\/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "Error overview."
+                    }
+                  },
+                  "required": ["message"]
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#\/components\/responses\/ModelNotFoundException"
+          },
+          "403": {
+            "$ref": "#\/components\/responses\/AuthorizationException"
+          },
+          "422": {
+            "description": "Validation error\n\nYou already used this `Idempotency-Key` for a request with a different method, path, query string, or body.",
+            "content": {
+              "application\/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "type": "string",
+                          "description": "Errors overview."
+                        },
+                        "errors": {
+                          "type": "object",
+                          "description": "A detailed description of each field that failed validation.",
+                          "additionalProperties": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      },
+                      "required": ["message", "errors"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "type": "string",
+                          "description": "A description of the error."
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": ["idempotency_key_reused"]
+                        }
+                      },
+                      "required": ["message", "code"]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The `Idempotency-Key` header is empty or longer than 255 characters.",
+            "content": {
+              "application\/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "A description of the error."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": ["idempotency_key_invalid"]
+                    }
+                  },
+                  "required": ["message", "code"]
+                }
+              }
+            }
+          }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `deployment.create`\n<\/Callout>"
+        }
+      }
+    },
     "\/queued-deployments\/{queuedDeployment}": {
       "get": {
         "operationId": "public.queued-deployments.show",
-        "description": "Get a deployment requested while the environment's resources were still provisioning. A\n`pending` queued deployment is still waiting and a `cancelled` one was replaced by a newer\nrequest. For a `promoted` one, the `deployment` relationship is the deployment it started;\nfor a `failed` or `expired` one, it is the failed deployment recorded in its place.",
+        "description": "Get a deployment requested while the environment's resources were still provisioning. A\n`pending` queued deployment is still waiting and a `cancelled` one was canceled or\nreplaced by a newer request. For a `promoted` one, the `deployment` relationship is the\ndeployment it started; for a `failed` or `expired` one, it is the failed deployment recorded\nin its place.",
         "summary": "Get queued deployment",
         "tags": ["Deployments"],
         "parameters": [
@@ -9711,6 +10090,183 @@
         },
         "x-mint": {
           "content": "<Callout>\n**Required permission:** `environment.view`\n<\/Callout>"
+        }
+      }
+    },
+    "\/queued-deployments\/{queuedDeployment}\/cancel": {
+      "post": {
+        "operationId": "public.queued-deployments.cancel",
+        "description": "Cancel a `pending` queued deployment, so it does not start once the environment's resources are ready. Canceling a queued deployment that is already `cancelled` succeeds and changes nothing. If it was already `promoted`, cancel the deployment it started instead.",
+        "summary": "Cancel queued deployment",
+        "tags": ["Deployments"],
+        "parameters": [
+          {
+            "name": "queuedDeployment",
+            "in": "path",
+            "required": true,
+            "description": "The queued deployment identifier",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A unique value, such as a UUID, that identifies this operation. When you send the same request again with the same key, Laravel Cloud returns the first successful response from the last 24 hours instead of performing the action again. See [Idempotent requests](https:\/\/laravel.com\/cloud\/docs\/api\/idempotency).",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "example": "3f8b2a6e-5c1d-4e7a-9b0c-2d4f6a8e1c3b"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`QueuedDeploymentResource`",
+            "content": {
+              "application\/vnd.api+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#\/components\/schemas\/QueuedDeploymentResource"
+                    },
+                    "included": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "$ref": "#\/components\/schemas\/EnvironmentResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/UserResource"
+                          },
+                          {
+                            "$ref": "#\/components\/schemas\/DeploymentResource"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "required": ["data"]
+                }
+              }
+            },
+            "headers": {
+              "Idempotent-Replayed": {
+                "description": "Present with the value `true` when this response is the stored response of an earlier request with the same `Idempotency-Key`.",
+                "schema": {
+                  "type": "string",
+                  "enum": ["true"]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application\/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "Error overview."
+                    }
+                  },
+                  "required": ["message"]
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#\/components\/responses\/ModelNotFoundException"
+          },
+          "403": {
+            "$ref": "#\/components\/responses\/AuthorizationException"
+          },
+          "409": {
+            "description": "The queued deployment is starting, or is no longer waiting to start.\n\nA request with the same `Idempotency-Key` is still in progress, or it succeeded but Cloud could not store its response.",
+            "content": {
+              "application\/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "type": "string",
+                          "description": "A description of the error."
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": ["idempotency_key_in_use", "idempotency_key_response_unavailable"]
+                        }
+                      },
+                      "required": ["message", "code"]
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "The number of seconds to wait before you retry. Cloud sends this header only with the `idempotency_key_in_use` code.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The `Idempotency-Key` header is empty or longer than 255 characters.",
+            "content": {
+              "application\/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "A description of the error."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": ["idempotency_key_invalid"]
+                    }
+                  },
+                  "required": ["message", "code"]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "You already used this `Idempotency-Key` for a request with a different method, path, query string, or body.",
+            "content": {
+              "application\/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "A description of the error."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": ["idempotency_key_reused"]
+                    }
+                  },
+                  "required": ["message", "code"]
+                }
+              }
+            }
+          }
+        },
+        "x-mint": {
+          "content": "<Callout>\n**Required permission:** `deployment.cancel`\n<\/Callout>"
         }
       }
     },
@@ -13945,7 +14501,7 @@
     "\/environments\/{environment}\/stop": {
       "post": {
         "operationId": "public.environments.stop",
-        "description": "Stop an environment. An environment cannot be stopped while a deployment is in progress, so wait for the deployment to finish, or cancel it in the dashboard, before stopping the environment.",
+        "description": "Stop an environment. An environment cannot be stopped while a deployment is in progress, so wait for the deployment to finish, or cancel it, before stopping the environment.",
         "summary": "Stop environment",
         "tags": ["Environments"],
         "parameters": [
@@ -31510,6 +32066,10 @@
               "trigger_reference": {
                 "type": ["string", "null"],
                 "description": "What a deployment Laravel Cloud started addresses, such as the CVE a patch fixes. Null when `trigger` is null."
+              },
+              "is_rollback_target": {
+                "type": "boolean",
+                "description": "Whether you can roll the environment back to this deployment."
               }
             },
             "required": [
@@ -31529,7 +32089,8 @@
               "started_at",
               "finished_at",
               "trigger",
-              "trigger_reference"
+              "trigger_reference",
+              "is_rollback_target"
             ]
           },
           "relationships": {
