@@ -454,6 +454,13 @@ describe('websocket-application:list and :delete', () => {
 
     succeeded(run)
     expect(run.payload).toMatchObject([{ id: 'wsa-1', name: 'chat' }])
+
+    // The exporter dropped this route's parameters once; normalize.mjs restores them, and the
+    // cluster each application names comes only from `include=server`.
+    const request = run.to('GET /websocket-servers/{websocketServer}/applications')[0]
+
+    expect(request?.path).toContain('/websocket-servers/ws-1/applications')
+    expect(request?.query.get('include')).toBe('server')
   })
 
   it('deletes once --force is given', async () => {
