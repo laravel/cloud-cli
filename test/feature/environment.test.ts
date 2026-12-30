@@ -23,7 +23,8 @@ const ENVIRONMENT = res(
     language: 'php',
     serving: { mode: 'process', root: null },
     start_command: null,
-    build_addons: ['ffmpeg'],
+    build_addons: ['ffmpeg', 'valkey-glide'],
+    build_addon_versions: { 'valkey-glide': '1.3.0' },
     timeout: 30,
     shutdown_timeout: 45,
     post_deploy_command: 'php artisan cache:clear',
@@ -92,7 +93,8 @@ describe('environment:get', () => {
       language: 'php',
       serving: { mode: 'process', root: null },
       startCommand: null,
-      buildAddons: ['ffmpeg'],
+      buildAddons: ['ffmpeg', 'valkey-glide'],
+      buildAddonVersions: { 'valkey-glide': '1.3.0' },
       timeout: 30,
       shutdownTimeout: 45,
       postDeployCommand: 'php artisan cache:clear',
@@ -656,6 +658,28 @@ describe('environment:update', () => {
     succeeded(run)
     expect(run.to('PATCH /environments/{environment}')[0]?.body).toEqual({
       build_addons: ['ffmpeg', 'imagemagick'],
+    })
+  })
+
+  it('pins a build add-on written with a version, and leaves a bare slug to keep its own', async () => {
+    const run = await runCloud(
+      [
+        'environment:update',
+        'env-1',
+        '--build-addons=ffmpeg, valkey-glide:1.3.0, valkey-glide:2.0.0, imagemagick:',
+        '--force',
+      ],
+      { ...ORGANIZATION, ...READ, 'PATCH /environments/{environment}': one(ENVIRONMENT) },
+    )
+
+    succeeded(run)
+    expect(run.to('PATCH /environments/{environment}')[0]?.body).toEqual({
+      build_addons: ['ffmpeg', { name: 'valkey-glide', version: '1.3.0' }, 'imagemagick'],
+    })
+    expect(run.payload).toMatchObject({
+      id: 'env-1',
+      buildAddons: ['ffmpeg', 'valkey-glide'],
+      buildAddonVersions: { 'valkey-glide': '1.3.0' },
     })
   })
 

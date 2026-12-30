@@ -4,7 +4,13 @@ import { cli } from '@laravel/baton/oclif'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 import { resolveApplication } from '../../core/resolvers.js'
 import { applicationUrl } from '../../models/application.js'
-import { EnvironmentModel, runsPhp, sender, statusLabel } from '../../models/environment.js'
+import {
+  buildAddonList,
+  EnvironmentModel,
+  runsPhp,
+  sender,
+  statusLabel,
+} from '../../models/environment.js'
 import type { DetailEntry } from '@laravel/baton/components'
 import type { Environment } from '../../models/types.js'
 import { maskEnvironmentVariables } from '../../models/environment.js'
@@ -66,7 +72,7 @@ export default class EnvironmentGet extends CloudCommand {
       { label: 'Deploy Command', value: environment.deployCommand },
       {
         label: 'Build Add-ons',
-        value: environment.buildAddons.length === 0 ? null : environment.buildAddons.join(', '),
+        value: environment.buildAddons.length === 0 ? null : buildAddonList(environment),
       },
       { label: 'Instances', value: String((environment.instances ?? []).length) },
       { label: 'Resend', value: environment.resend === null ? null : sender(environment.resend) },

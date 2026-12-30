@@ -25,7 +25,7 @@ import { cli, booleanFlag, isTrue } from '@laravel/baton/oclif'
 import { resolveEnvironment } from '../../core/resolve-environment.js'
 import type { ResolverContext } from '../../core/resolvers.js'
 import { MASK } from '@laravel/baton/core'
-import { EnvironmentModel, runsLaravel, runsPhp } from '../../models/environment.js'
+import { buildAddonList, EnvironmentModel, runsLaravel, runsPhp } from '../../models/environment.js'
 import type { Environment } from '../../models/types.js'
 import type { Ui } from '../../ui/headless.js'
 
@@ -333,15 +333,28 @@ const HTTP_BASIC_AUTH_PASSWORD: Field = {
     ui.password({ label: 'HTTP basic auth password', hint: 'Visitors sign in as `admin`' }),
 }
 
-/** The API wants each slug once; which slugs exist is the API's to say, by plan and language. */
-const addonSlugs = (value: string): string[] => [
-  ...new Set(
-    value
-      .split(',')
-      .map((slug) => slug.trim())
-      .filter((slug) => slug !== ''),
-  ),
-]
+type BuildAddons = NonNullable<UpdateBody['build_addons']>
+
+/**
+ * `ffmpeg, valkey-glide:1.3.0` as the API takes it. A slug alone keeps the version installed (or
+ * gets the newest), so only an add-on written with a version pins one. Each slug goes once, as it
+ * was first written; which slugs and versions exist is the API's to say, by plan and language.
+ */
+function buildAddons(value: string): BuildAddons {
+  const addons = new Map<string, BuildAddons[number]>()
+
+  for (const entry of value.split(',')) {
+    const [slug = '', version = ''] = entry.split(':', 2).map((part) => part.trim())
+
+    if (slug === '' || addons.has(slug)) {
+      continue
+    }
+
+    addons.set(slug, version === '' ? slug : { name: slug, version })
+  }
+
+  return [...addons.values()]
+}
 
 type FilesystemKeys = NonNullable<UpdateBody['filesystem_keys']>
 
@@ -515,15 +528,15 @@ const FIELDS: readonly Field[] = [
     label: 'Build add-ons',
     // The list replaces what is installed, so empty removes every add-on.
     write: (body, value) => {
-      body.build_addons = addonSlugs(String(value))
+      body.build_addons = buildAddons(String(value))
     },
     was: (environment) =>
-      environment.buildAddons.length === 0 ? null : environment.buildAddons.join(', '),
+      environment.buildAddons.length === 0 ? null : buildAddonList(environment),
     ask: ({ ui }, environment, current) =>
       ui.text({
         label: 'Build add-ons',
-        defaultValue: typeof current === 'string' ? current : environment.buildAddons.join(', '),
-        hint: 'Comma-separated slugs, such as `ffmpeg`. Leave empty to remove them all',
+        defaultValue: typeof current === 'string' ? current : buildAddonList(environment),
+        hint: 'Comma-separated `slug` or `slug:version`. Leave empty to remove them all',
       }),
   },
   {
@@ -896,7 +909,7 @@ export default class EnvironmentUpdate extends CloudCommand {
     }),
     'build-addons': Flags.string({
       description:
-        'Build add-ons to install, as comma-separated slugs such as ffmpeg. Replaces the installed add-ons; empty string to remove them all',
+        'Build add-ons to install, as comma-separated slugs such as ffmpeg, or slug:version (valkey-glide:1.3.0) to pin a version. A slug alone keeps its version. Replaces the installed add-ons; empty string to remove them all',
     }),
     'uses-octane': trueOrFalse('Serve the application with Octane'),
     'sleep-timeout': Flags.string({

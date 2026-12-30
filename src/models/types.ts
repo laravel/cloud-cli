@@ -118,6 +118,8 @@ export type Environment = {
   startCommand: string | null
   /** The slugs of the build add-ons installed, such as `ffmpeg`; empty when there are none. */
   buildAddons: string[]
+  /** The version of each installed add-on that has versions, by slug, such as `{"valkey-glide": "1.3.0"}`. */
+  buildAddonVersions: Record<string, string>
   /** Seconds to wait for the application to respond. */
   timeout: number | null
   /** Seconds the previous deployment keeps serving after a new one goes live. */

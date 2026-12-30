@@ -198,6 +198,7 @@
       "serving",
       "startCommand",
       "buildAddons",
+      "buildAddonVersions",
       "timeout",
       "shutdownTimeout",
       "color",
