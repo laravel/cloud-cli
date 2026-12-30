@@ -25374,7 +25374,7 @@
           {
             "name": "period",
             "in": "query",
-            "description": "The billing period offset. 0 returns the current billing period, 1 returns the previous period, and so on. Periods are not necessarily month-long \u2014 they match your billing cycle. Must be between 0 and 3.",
+            "description": "The billing period offset. 0 returns the current billing period, 1 returns the previous period, and so on. Periods are not necessarily month-long — they match your billing cycle. Must be between 0 and 3.",
             "schema": {
               "type": ["integer", "null"],
               "minimum": 0,
@@ -31458,7 +31458,7 @@
                       },
                       "suspend_seconds": {
                         "type": "integer",
-                        "description": "Seconds of inactivity before hibernation (0 = never, otherwise 60\u2013604800) (min: 0, max: 604800)"
+                        "description": "Seconds of inactivity before hibernation (0 = never, otherwise 60–604800) (min: 0, max: 604800)"
                       },
                       "retention_days": {
                         "type": "integer",
@@ -34619,11 +34619,11 @@
               },
               "visibility_timeout": {
                 "type": ["integer", "null"],
-                "description": "How long, in seconds (0\u201343200), a received job stays hidden from other workers before it becomes available again. Null for non-queue instances."
+                "description": "How long, in seconds (0–43200), a received job stays hidden from other workers before it becomes available again. Null for non-queue instances."
               },
               "polling_interval": {
                 "type": ["integer", "null"],
-                "description": "How often, in seconds (1\u201360), the queue is polled for new jobs. Null for non-queue instances."
+                "description": "How often, in seconds (1–60), the queue is polled for new jobs. Null for non-queue instances."
               },
               "shutdown_timeout": {
                 "type": ["integer", "null"]
@@ -36374,7 +36374,7 @@
                   },
                   "suspend_seconds": {
                     "type": "integer",
-                    "description": "Seconds of inactivity before hibernation (0 = never, otherwise 60\u2013604800) (min: 0, max: 604800)"
+                    "description": "Seconds of inactivity before hibernation (0 = never, otherwise 60–604800) (min: 0, max: 604800)"
                   },
                   "retention_days": {
                     "type": "integer",
@@ -37776,7 +37776,7 @@
                   },
                   "suspend_seconds": {
                     "type": "integer",
-                    "description": "Seconds of inactivity before hibernation (0 = never, otherwise 60\u2013604800) (min: 0, max: 604800)"
+                    "description": "Seconds of inactivity before hibernation (0 = never, otherwise 60–604800) (min: 0, max: 604800)"
                   },
                   "retention_days": {
                     "type": "integer",
@@ -39026,7 +39026,7 @@
           },
           "probes": {
             "type": ["object", "null"],
-            "description": "Custom health checks for the app's web process, keyed by `startup`, `readiness`, and `liveness`. Each check and each of its\nfields (`path`, `port`, `delay`, `interval`, `timeout`, `tries`) is optional and falls back to the platform default. A path selects HTTP and a port alone selects TCP.\nTiming overrides without a path or port keep the default handler. Only applicable to app instances; ignored otherwise. Replaces all existing checks, set to null to\nremove them, or omit it to keep the current checks. The startup check may take at most 600 seconds (delay + interval \u00d7 tries), and the liveness check at most 295 seconds\n(delay + interval \u00d7 tries + timeout).",
+            "description": "Custom health checks for the app's web process, keyed by `startup`, `readiness`, and `liveness`. Each check and each of its\nfields (`path`, `port`, `delay`, `interval`, `timeout`, `tries`) is optional and falls back to the platform default. A path selects HTTP and a port alone selects TCP.\nTiming overrides without a path or port keep the default handler. Only applicable to app instances; ignored otherwise. Replaces all existing checks, set to null to\nremove them, or omit it to keep the current checks. The startup check may take at most 600 seconds (delay + interval × tries), and the liveness check at most 295 seconds\n(delay + interval × tries + timeout).",
             "examples": [
               {
                 "startup": {

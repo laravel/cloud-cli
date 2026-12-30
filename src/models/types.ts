@@ -206,6 +206,8 @@ export type Deployment = {
   trigger: string | null
   /** What a deployment Cloud started addresses, such as the CVE a patch fixes. */
   triggerReference: string | null
+  /** Whether `deploy:rollback` can go back to this deployment. */
+  isRollbackTarget: boolean
 }
 
 export type User = {

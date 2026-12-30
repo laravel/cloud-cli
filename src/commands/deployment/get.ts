@@ -66,6 +66,7 @@ export default class DeploymentGet extends CloudCommand {
       { label: 'Finished At', value: timestamp(deployment.finishedAt) },
       { label: 'Duration', value: duration(deployment) },
       { label: 'Failure Reason', value: deployment.failureReason },
+      { label: 'Rollback Target', value: deployment.isRollbackTarget ? 'Yes' : 'No' },
     ]
   }
 }
