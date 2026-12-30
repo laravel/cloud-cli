@@ -147,6 +147,8 @@ export async function runCloud(
 
   // The choice outlives a command on purpose, but each run here stands for a separate process.
   forgetChosenToken()
+  // oclif keeps what it read from stdin for the life of the process.
+  delete (globalThis as { oclif?: { stdinCache?: string } }).oclif?.stdinCache
 
   const wasIn = process.cwd()
 
@@ -248,7 +250,7 @@ export async function sourceConfig(): Promise<Config> {
  * not expect. Quoting here keeps a test's argv list meaning what it says.
  */
 function quoted(argument: string): string {
-  if (!argument.includes(' ') || argument.includes('"')) {
+  if (!/\s/.test(argument) || argument.includes('"')) {
     return argument
   }
 
