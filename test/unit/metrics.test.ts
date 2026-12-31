@@ -39,6 +39,7 @@ describe('formatMetric', () => {
     expect(formatMetric(512 * 1024 * 1024, 'memory')).toBe('512 MiB')
     expect(formatMetric(2 * 1024 * 1024 * 1024, 'memory')).toBe('2 GiB')
     expect(formatMetric(1_500_000_000, 'storage')).toBe('1.5 GB')
+    expect(formatMetric(19 * 1024 * 1024 * 1024, 'binaryStorage')).toBe('19 GiB')
   })
 })
 

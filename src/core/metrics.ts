@@ -117,6 +117,7 @@ export type Unit =
   | 'ratio'
   | 'count'
   | 'memory'
+  | 'binaryStorage'
   | 'storage'
   | 'perSecond'
   | 'hours'
@@ -171,7 +172,8 @@ export function formatMetric(value: number, unit: Unit): string {
       return percent > 0 && percent < 0.1 ? '<0.1%' : `${trim(percent, 1)}%`
     }
 
-    case 'memory': {
+    case 'memory':
+    case 'binaryStorage': {
       const mebibytes = value / (1024 * 1024)
 
       return mebibytes >= 1000 ? `${trim(mebibytes / 1024, 1)} GiB` : `${trim(mebibytes, 1)} MiB`

@@ -60,7 +60,12 @@ export default class DatabaseClusterMetrics extends CloudCommand {
         series: metrics.writes,
       },
       {
-        view: { title: 'Storage', unit: 'storage', summary: 'current', scale: 'row' },
+        view: {
+          title: 'Storage',
+          unit: cluster.type === 'neon_serverless_postgres' ? 'storage' : 'binaryStorage',
+          summary: 'current',
+          scale: 'row',
+        },
         series: metrics.storageUsage,
       },
     ]

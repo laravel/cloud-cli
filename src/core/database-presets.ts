@@ -74,7 +74,7 @@ export function describePreset(type: string, config: PresetConfig): string {
 
   const days = Number(config.retention_days)
 
-  return `${instanceSize(String(config.size))} · ${String(config.storage)}GB storage · ${days} ${days === 1 ? 'day' : 'days'} backups`
+  return `${instanceSize(String(config.size))} · ${String(config.storage)} GiB storage · ${days} ${days === 1 ? 'day' : 'days'} backups`
 }
 
 function describeNeon(config: PresetConfig): string {
