@@ -63,7 +63,12 @@ export default class CacheMetrics extends CloudCommand {
           series: metrics.hitsAndMisses,
         },
         {
-          view: { title: 'Storage', unit: 'storage', summary: 'current', scale: 'row' },
+          view: {
+            title: 'Storage',
+            unit: cache.type === 'upstash_redis' ? 'storage' : 'binaryStorage',
+            summary: 'current',
+            scale: 'row',
+          },
           series: metrics.size,
         },
         ...(WITHOUT_BANDWIDTH.includes(cache.type)

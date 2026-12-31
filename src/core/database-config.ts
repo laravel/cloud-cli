@@ -18,10 +18,10 @@ import { databaseDeploymentOptionValues } from '../api/schema.js'
  */
 export const CONFIG_FLAGS = {
   size: Flags.string({ description: 'Instance size (Laravel MySQL, AWS RDS)' }),
-  storage: Flags.string({ description: 'Storage in GB (Laravel MySQL, AWS RDS)' }),
+  storage: Flags.string({ description: 'Storage in GiB (Laravel MySQL, AWS RDS)' }),
   'storage-autoscale-max-gb': Flags.string({
     description:
-      'Largest storage in GB the cluster may grow to on its own, or "null" to turn it off (Laravel MySQL)',
+      'Largest storage in GiB the cluster may grow to on its own, or "null" to turn it off (Laravel MySQL)',
   }),
   'retention-days': Flags.string({ description: 'Days to keep automatic backups (0-30)' }),
   'is-public': booleanFlag({
